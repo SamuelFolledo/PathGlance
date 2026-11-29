@@ -147,7 +147,8 @@ struct RoundWidgetTests {
 }
 
 /// Presets and their edits live in the app's defaults, so these put back what they found.
-@MainActor @Suite(.serialized) struct PresetEditTests {
+extension StoredState {
+@MainActor @Suite struct PresetEditTests {
     private static let keys = ["customWidgetPreset", "customRoundPreset", "widgetPresetID", "widgetPresetEdits", "roundPresetID", "roundPresetEdits"]
 
     private func keepingDefaults(_ body: () throws -> Void) rethrows {
@@ -330,6 +331,7 @@ struct RoundWidgetTests {
         #expect(try JSONDecoder().decode(RoundLook.self, from: Data(#"{"content":"ring"}"#.utf8)).showsMinutes)
         #expect(!look.style.showsMinutes)
     }
+}
 }
 
 @Suite("Round look options")

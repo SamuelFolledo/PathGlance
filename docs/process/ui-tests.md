@@ -8,7 +8,7 @@
 xcodebuild test -scheme PathGlance -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
-Add `-only-testing:PathGlanceTests` for the unit tests alone.
+Add `-only-testing:PathGlanceTests` for the unit tests alone. Unit tests that change stored preferences or the App Group's files (`AppModelTests`, `SharedStoreTests`, `PresetEditTests`, `GuideTests`) sit under the serialized `StoredState` suite and use `StoredState.fresh { }`, which starts from a fresh install's preferences and restores what was there. For coverage add `-enableCodeCoverage YES -resultBundlePath <path>` and read it with `xcrun xccov view --report <path>`; the unit tests run inside the app, so view files show coverage from the app merely launching.
 
 - **Unit tests** run the real importer on a made-up timetable (`Fixture.swift`), so they need no network.
 - **UI tests** drive the app against PATH's live data, so they need the network and take several minutes.

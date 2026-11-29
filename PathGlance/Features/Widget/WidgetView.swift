@@ -408,19 +408,7 @@ struct WidgetView: View {
     }
 
     /// What the Show section is set to, for when it is folded.
-    private var showSummary: String {
-        let style = model.widgetStyle
-        var parts = [style.maxTimes >= Board.mostPerLine ? "All that fit" : "Up to \(style.maxTimes)"]
-        parts.append(style.showsMinutes ? "minutes" : "clock times")
-        if style.showArrival, !style.showsMinutes { parts.append("arrival") }
-        if style.skipNext { parts.append("skip next") }
-        if style.showsPeriod, !style.showsMinutes { parts.append("AM/PM") }
-        if style.timeFormat == .short, !style.showsMinutes { parts.append("compact") }
-        if style.compress { parts.append("compressed") }
-        if !style.showsHeader { parts.append("no station") }
-        if style.lineCount == 3 { parts.append("3 lines") }
-        return parts.joined(separator: ", ")
-    }
+    private var showSummary: String { model.widgetStyle.showSummary }
 
     /// Asked before the top row is hidden, since more than the station's name goes with it.
     static func hideHeaderGuide(_ hide: @escaping () -> Void) -> Guide {
@@ -550,13 +538,7 @@ struct WidgetView: View {
         restoreButton(.round)
     }
 
-    private var roundShowSummary: String {
-        var parts: [String] = [model.roundLook.countsMinutes ? "Minutes" : "Clock times"]
-        if model.roundLook.skipNext { parts.append("Skip next") }
-        if model.roundLook.canShowFrom, model.roundLook.showsFrom { parts.append("From") }
-        if model.roundLook.hasClock, model.roundLook.showsPeriod { parts.append("AM/PM") }
-        return parts.joined(separator: ", ")
-    }
+    private var roundShowSummary: String { model.roundLook.showSummary }
 
     // MARK: Inline
 
@@ -637,15 +619,7 @@ struct WidgetView: View {
         restoreButton(.inline)
     }
 
-    private var inlineShowSummary: String {
-        let look = model.inlineLook
-        var parts = [look.maxTrains == 1 ? "1 train" : "Up to \(look.maxTrains)"]
-        if look.showsFrom { parts.append("From") }
-        parts.append(look.showsMinutes ? "minutes" : "clock times")
-        if look.skipNext { parts.append("skip next") }
-        if look.showsIssueMark { parts.append("issue mark") }
-        return parts.joined(separator: ", ")
-    }
+    private var inlineShowSummary: String { model.inlineLook.showSummary }
 
     // MARK: Clock times or minutes
 

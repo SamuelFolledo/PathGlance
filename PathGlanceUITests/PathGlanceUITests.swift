@@ -117,7 +117,9 @@ final class PathGlanceUITests: XCTestCase {
         launch()
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
         // A favorite stop is starred in the station list, which stays open for it.
-        app.buttons["originMenu"].firstMatch.tap()
+        let origin = app.buttons["originMenu"].firstMatch
+        XCTAssertTrue(origin.waitForExistence(timeout: 10), "The station title can take a moment after the tabs")
+        origin.tap()
         let star = app.buttons["star-newport"]
         XCTAssertTrue(star.waitForExistence(timeout: 5))
         reveal(star)
@@ -131,6 +133,13 @@ final class PathGlanceUITests: XCTestCase {
         for _ in 0..<4 where !current.isHittable { app.swipeDown() }
         current.tap()
         confirmGuideIfShown()
+        // The tab an earlier run or test left showing may be another line: this is about 33rd.
+        let uptown = picker.buttons["33rd Street"]
+        XCTAssertTrue(uptown.waitForExistence(timeout: 5))
+        uptown.tap()
+        // And an earlier run may have been stopped with the column hidden: bring it back.
+        let leftHidden = app.buttons["showColumn-newport"]
+        if leftHidden.waitForExistence(timeout: 2) { leftHidden.tap() }
         let column = app.buttons["column-newport"]
         XCTAssertTrue(column.waitForExistence(timeout: 5), "Journal Square to 33rd passes Newport, so it gets a column")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Departs'")).firstMatch.waitForExistence(timeout: 10), "The list comes back with the new column")

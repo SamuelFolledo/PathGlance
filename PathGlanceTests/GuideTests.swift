@@ -2,8 +2,9 @@ import Foundation
 import Testing
 @testable import PathGlance
 
+extension StoredState {
 /// Guides keep "don't show again" in the app's defaults, so these put back what they found.
-@Suite(.serialized) struct GuideTests {
+@Suite struct GuideTests {
     private func keepingSilenced(_ body: () -> Void) {
         let saved = UserDefaults.standard.stringArray(forKey: "silencedGuides")
         defer { UserDefaults.standard.set(saved, forKey: "silencedGuides") }
@@ -54,4 +55,5 @@ import Testing
             #expect(UserDefaults.standard.stringArray(forKey: "silencedGuides") == ["a"])
         }
     }
+}
 }

@@ -303,9 +303,20 @@ enum CompactTimes {
             defer { lastPeriod = name }
             return name == lastPeriod ? "" : " \(name)"
         }
+        /// The first time and its arrival: "7:10→7:33 AM", one period speaking for both.
+        /// A train that arrives on the other side of noon or midnight gets one each,
+        /// "11:50 AM→12:13 PM", so neither time is read with the wrong one.
+        func first(_ time: Date, _ write: (Date) -> String) -> String {
+            guard let arrivalOfFirst else { return write(time) + period(time) }
+            let isMorning: (Date) -> Bool = { PathTime.calendar.component(.hour, from: $0) < 12 }
+            guard showsPeriod, isMorning(time) != isMorning(arrivalOfFirst) else {
+                return write(time) + "→" + write(arrivalOfFirst) + period(time)
+            }
+            return write(time) + period(time) + "→" + write(arrivalOfFirst) + period(arrivalOfFirst)
+        }
         if format == .full {
             return times.enumerated().map { index, time in
-                (index == 0 ? clock(time) + (arrivalOfFirst.map { "→" + clock($0) } ?? "") : clock(time)) + period(time)
+                index == 0 ? first(time, clock) : clock(time) + period(time)
             }.joined(separator: compress ? "," : ", ")
         }
         var parts: [String] = []
@@ -318,11 +329,7 @@ enum CompactTimes {
             return hour == lastHour ? ":\(minute)" : "\(hour):\(minute)"
         }
         for (index, time) in times.enumerated() {
-            var part = short(time)
-            if index == 0, let arrivalOfFirst {
-                part += "→" + short(arrivalOfFirst)
-            }
-            parts.append(part + period(time))
+            parts.append(index == 0 ? first(time, short) : short(time) + period(time))
         }
         return parts.joined(separator: " ")
     }

@@ -16,11 +16,18 @@ enum RealtimeFeed {
         var request = URLRequest(url: url)
         request.timeoutInterval = timeout
         request.cachePolicy = .reloadIgnoringLocalCacheData
-        guard let (data, _) = try? await URLSession.shared.data(for: request),
-              let payload = try? JSONDecoder().decode(Payload.self, from: data) else {
+        guard let (data, _) = try? await URLSession.shared.data(for: request) else {
             return []
         }
-        let now = Date()
+        return arrivals(in: data, now: Date())
+    }
+
+    /// The arrivals in one answer from the feed. An answer that cannot be read gives none.
+    /// A station the app does not know, and a train with no sign or no time, are left out.
+    static func arrivals(in data: Data, now: Date) -> [RealtimeArrival] {
+        guard let payload = try? JSONDecoder().decode(Payload.self, from: data) else {
+            return []
+        }
         var arrivals: [RealtimeArrival] = []
         for result in payload.results {
             guard let station = Station.allCases.first(where: { $0.realtimeCode == result.consideredStation }) else {

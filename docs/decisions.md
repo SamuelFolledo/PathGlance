@@ -6,6 +6,8 @@ Add a line here in the same change that rewrites the owning doc. A choice made f
 
 ## 2026-11-29
 
+- AM and PM with an arrival time: when the train leaves and arrives on different sides of noon or midnight, each time gets its own ("11:50 AM→12:13 PM"). Before, the arrival carried the departure's period. Found by the coverage pass before build 2; fixed. → [Widget](app/widget.md)
+- Tests that change stored preferences or App Group files run one at a time under one suite (`StoredState`) and put back what they found. → [Running the tests](process/ui-tests.md)
 - Round: a single wait reads "4 min", also with From station on ("JSQ", "4 min", "33rd"). A Show option, "“min” after the wait", turns it off. Built. → [Widget](app/widget.md#look-settings)
 - A face never mixes a wait with a clock time. Round "Wait and time" is removed (a look saved on it reads as Minutes), and Round Arrival always writes clock times. The one exception kept: a train an hour or more away reads as a clock time among minutes. Built. → [Widget](app/widget.md#round-presets)
 - Rectangle "Roomy" is removed; anyone on it is back on Default. The Extra large size it brought stays as a size. Built. → [Widget](app/widget.md#rectangle-presets)
