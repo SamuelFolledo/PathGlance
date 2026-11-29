@@ -26,7 +26,11 @@ enum WidgetFontStyle: String, CaseIterable, Identifiable, Codable, Sendable {
         case .condensed: compact = (10, 16)
         case .serif: compact = (10, 14)
         }
-        return density == .compact ? compact : (compact.header + 1, compact.body + 3)
+        switch density {
+        case .compact: return compact
+        case .regular: return (compact.header + 1, compact.body + 3)
+        case .large: return (compact.header + 1, compact.body + 5)
+        }
     }
 
     private var design: Font.Design {
@@ -141,6 +145,8 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
             .lineLimit(max(board.lines(perLine: count).count, 1))
             .multilineTextAlignment(.leading)
             .tracking(style.compress ? -0.5 : 0)
+            // Without the "From" row, two lines have room to stand apart.
+            .lineSpacing(!style.showsHeader && board.lines(perLine: count).count <= 2 ? (style.density == .large ? 6 : 4) : 0)
             // Where the view is animated (the app's preview), a change of text fades through.
             .contentTransition(.opacity)
     }
@@ -191,6 +197,10 @@ struct WidgetPreset: Identifiable, Hashable, Sendable {
                      look: WidgetLook(font: .monospaced, style: WidgetStyle(density: .regular, timeFormat: .short, maxTimes: 4))),
         WidgetPreset(id: "headline", name: "Headline", detail: "Big serif text, up to three trains",
                      look: WidgetLook(font: .serif, style: WidgetStyle(density: .regular, timeFormat: .short, maxTimes: 3))),
+        WidgetPreset(id: "threelines", name: "Three lines", detail: "No station row, a third line of trains",
+                     look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, timeFormat: .short, showsHeader: false, thirdLine: true))),
+        WidgetPreset(id: "roomy", name: "Roomy", detail: "No station row, two large lines with air between",
+                     look: WidgetLook(font: .rounded, style: WidgetStyle(density: .large, timeFormat: .full, maxTimes: 2, showsHeader: false))),
     ]
 
     static func matching(_ look: WidgetLook) -> WidgetPreset? {

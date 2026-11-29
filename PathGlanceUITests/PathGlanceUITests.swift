@@ -364,8 +364,15 @@ final class PathGlanceUITests: XCTestCase {
         preset("round-clock").tap()
         expectSelected(preset("round-clock"))
         XCTAssertTrue(save.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["roundShowsPeriod"].waitForExistence(timeout: 5), "A clock time can show AM or PM")
+        // The station on top takes the room AM or PM would have; without it there is room.
+        XCTAssertFalse(app.buttons["roundShowsPeriod"].exists)
+        let roundFrom = app.buttons["roundShowsFrom"]
+        revealBelowPreview(roundFrom, preview: "roundPreview")
+        XCTAssertTrue(roundFrom.isSelected, "From station starts on")
         shot("13-round-clock")
+        roundFrom.tap()
+        XCTAssertTrue(app.buttons["roundShowsPeriod"].waitForExistence(timeout: 5), "A clock time can show AM or PM")
+        shot("13a-round-clock-no-station")
         // The same option on the round widget: Clock time counting minutes has no AM or PM.
         let roundMinutes = app.buttons["roundShowsMinutes"]
         revealBelowPreview(roundMinutes, preview: "roundPreview")
@@ -395,6 +402,79 @@ final class PathGlanceUITests: XCTestCase {
 
         // Back to the default for later runs.
         backToDefault()
+    }
+
+    /// The One line tab has its own presets and options; the rectangle and the circle have
+    /// presets that use the room the station leaves.
+    func testOneLineTabAndPresetsWithoutTheStation() {
+        launch(tab: "widget")
+        let picker = app.descendants(matching: .any)["shapePicker"].firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        let save = app.buttons["saveLook"]
+        let cancel = app.buttons["cancelLook"]
+        func preset(_ id: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(identifier: "preset-\(id)").firstMatch
+        }
+        // Walks a carousel to `id` by tapping each neighbour in turn, as a person would.
+        func turn(through ids: [String], prefix: String = "") {
+            for id in ids {
+                let card = preset(prefix + id)
+                XCTAssertTrue(card.waitForExistence(timeout: 5), "No card for \(id)")
+                if !card.isSelected { card.tap() }
+                expectSelected(card)
+            }
+        }
+        XCTAssertTrue(preset("default").waitForExistence(timeout: 10))
+
+        // Rectangle: Three lines and Roomy are the last two cards.
+        turn(through: ["packed", "large", "arrivals", "board", "timetable", "soft", "commuter", "nexttwo", "terminal", "headline", "threelines"])
+        shot("41-rectangle-three-lines")
+        let third = app.buttons["thirdLine"]
+        revealBelowPreview(third)
+        XCTAssertTrue(third.isSelected && third.isEnabled)
+        XCTAssertFalse(app.buttons["showsHeader"].isSelected, "Three lines has no station row")
+        turn(through: ["roomy"])
+        shot("42-rectangle-roomy")
+        XCTAssertFalse(app.buttons["thirdLine"].isEnabled, "Extra large text leaves no room for a third line")
+        cancel.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+
+        // Round: the new presets, and the station on top of the default one.
+        picker.buttons["Round widget"].tap()
+        XCTAssertTrue(preset("round-minutes").waitForExistence(timeout: 5))
+        XCTAssertFalse(preset("round-ring").exists, "The countdown ring is gone")
+        shot("43a-round-minutes-with-station")
+        for (number, id) in [(43, "clock"), (44, "nexttwo"), (45, "twolines"), (46, "arrival"), (47, "bignumber"), (48, "waitandtime")] {
+            turn(through: [id], prefix: "round-")
+            shot("\(number)-round-\(id)")
+        }
+        cancel.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+
+        // One line: five presets, no font, and an edit that stays with its preset.
+        picker.buttons["One line widget"].tap()
+        XCTAssertTrue(preset("inline-clock").waitForExistence(timeout: 5))
+        shot("49-one-line-tab")
+        XCTAssertFalse(app.buttons["font-serif"].isHittable)
+        for (number, id) in [(50, "arrival"), (51, "minutes"), (52, "packed"), (53, "three")] {
+            turn(through: [id], prefix: "inline-")
+            shot("\(number)-one-line-\(id)")
+        }
+        let from = app.buttons["inlineShowsFrom"]
+        revealBelowPreview(from, preview: "inlinePreview")
+        XCTAssertFalse(from.isSelected, "Three trains leaves the station out")
+        from.tap()
+        XCTAssertTrue(from.isSelected)
+        XCTAssertTrue(preset("inline-three").label.contains("edited"))
+        shot("54-one-line-edited")
+        let restore = app.buttons["restoreInlinePreset"]
+        revealBelowPreview(restore, preview: "inlinePreview")
+        XCTAssertTrue(restore.isEnabled)
+        restore.tap()
+        XCTAssertFalse(preset("inline-three").label.contains("edited"))
+        cancel.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        expectSelected(preset("inline-clock"))
     }
 
     /// The legend closes for good and comes back from Settings; hiding the station row

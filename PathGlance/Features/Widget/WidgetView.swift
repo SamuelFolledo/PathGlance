@@ -9,7 +9,7 @@ private struct PresetCard<Look>: Identifiable {
     let isEdited: Bool
 }
 
-/// The Widget tab: both lock screen widgets as they will look, and everything that
+/// The Widget tab: the three lock screen widgets as they will look, and everything that
 /// changes them. Underline tabs pick the shape; under them the preview is a carousel of
 /// that shape's presets. Edits change the preset in hand, show in the preview at once, and
 /// reach the real widgets on Save, when they are also kept with that preset. The menu button opens the settings that are not
@@ -127,6 +127,7 @@ struct WidgetView: View {
                     switch shape {
                     case .rectangle: rectangleOptions
                     case .round: roundOptions
+                    case .inline: inlineOptions
                     }
                 }
                 .padding(.horizontal, Theme.Spacing.contentSide)
@@ -184,8 +185,16 @@ struct WidgetView: View {
                 item("now", "clock", "Now, 4 min, 9:20",
                      "Now is under a minute away. Minutes count down to the next train. Past an hour, it is the time the train leaves."),
                 delay,
-                item("ring", "circle.dashed", "The ring", "Full at twenty minutes or more, it empties as the train gets closer."),
+                item("from", "arrow.up", "JSQ above the number",
+                     "The station the trains leave from. The line they run to is under the number."),
                 bold,
+            ]
+        case .inline:
+            return [
+                item("from", "arrow.right", "JSQ → 33rd", "From Journal Square, trains to 33rd Street: the station you are at, then the end of the line."),
+                item("issue", "exclamationmark.triangle.fill", "Warning and “delays”",
+                     "The line has a long delay, or PATH has posted an issue about it. The Issues tab has it."),
+                item("fit", "scissors", "Fewer trains than you set", "The lock screen gives this line little room. A train is dropped before any text is cut off."),
             ]
         }
     }
@@ -225,13 +234,28 @@ struct WidgetView: View {
                          "This is the one-slot widget at its real proportions. Swipe, or tap a neighbour, for another preset.",
                          "It follows one line, chosen under Line.",
                          "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.")
+        case .inline:
+            let cards = InlinePreset.builtIn.map {
+                PresetCard(id: $0.id, name: $0.name, look: model.inlineLook(forPreset: $0.id), isEdited: model.isEdited(preset: $0.id, shape: .inline))
+            }
+            Carousel(items: cards, selection: selection(.inline), peek: 44, noun: "Preset") { card, isSelected in
+                presetCard(card.name, id: "inline-\(card.id)", isSelected: isSelected, isEdited: card.isEdited) {
+                    InlinePreviewCard(look: card.look)
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("inlinePreview")
+            .infoPopover("One line preview",
+                         "This is the line above the lock screen clock. iOS sets it in its own font, so the real one may fit a train more or less.",
+                         "It follows one line, chosen under Line.",
+                         "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.")
         }
     }
 
     /// The preset in hand. Turning to another drops what was not saved on this one.
     private func selection(_ shape: WidgetShape) -> Binding<String> {
         Binding {
-            shape == .rectangle ? model.presetID : model.roundPresetID
+            model.presetID(shape)
         } set: { id in
             model.selectPreset(id, shape: shape)
         }
@@ -379,8 +403,18 @@ struct WidgetView: View {
             } label: {
                 Text("From station")
             }
-            .infoPopover("From station", "The top row: the station the trains leave from and when the widget last updated.", "Tapping that row on the lock screen refreshes the widget.")
+            .infoPopover("From station", "The top row: the station the trains leave from and when the widget last updated.", "Tapping that row on the lock screen refreshes the widget.",
+                         "Off, the lines stand further apart, and there is room for a third line.")
             .accessibilityIdentifier("showsHeader")
+            CheckRow(isOn: model.widgetStyle.thirdLine) {
+                model.widgetStyle.thirdLine.toggle()
+            } label: {
+                Text("A third line of trains")
+            }
+            .disabled(model.widgetStyle.showsHeader || model.widgetStyle.density == .large)
+            .infoPopover("A third line of trains", "Adds one more line your station has trains to, in the room From station leaves.",
+                         "Needs From station off and a size smaller than Extra large.", "A station with two lines stays at two.")
+            .accessibilityIdentifier("thirdLine")
         }
         restoreButton(.rectangle)
     }
@@ -395,6 +429,7 @@ struct WidgetView: View {
         if style.showsPeriod, !style.showsMinutes { parts.append("AM/PM") }
         if style.compress { parts.append("compressed") }
         if !style.showsHeader { parts.append("no station") }
+        if style.lineCount == 3 { parts.append("3 lines") }
         return parts.joined(separator: ", ")
     }
 
@@ -429,7 +464,7 @@ struct WidgetView: View {
         .foregroundStyle(canRestore ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
         .card()
         .disabled(!canRestore)
-        .accessibilityIdentifier(shape == .rectangle ? "restorePreset" : "restoreRoundPreset")
+        .accessibilityIdentifier(shape == .rectangle ? "restorePreset" : (shape == .round ? "restoreRoundPreset" : "restoreInlinePreset"))
         .infoPopover("Restore preset", "Puts this preset back the way it came, undoing your changes to it.", "Like any change, it reaches the widget when you tap Save.")
     }
 
@@ -490,6 +525,16 @@ struct WidgetView: View {
             }
             .infoPopover("Skip the next train", "The circle follows the line's second train.", "For when the walk to the station is too long to catch the next one.", "The last train of the night still shows.")
             .accessibilityIdentifier("roundSkipNext")
+            if model.roundLook.canShowFrom {
+                CheckRow(isOn: model.roundLook.showsFrom) {
+                    model.roundLook.showsFrom.toggle()
+                } label: {
+                    Text("From station")
+                }
+                .infoPopover("From station", "The station the trains leave from, small above the number. The line moves under it.",
+                             "Off, the line is on top and the number has more room.")
+                .accessibilityIdentifier("roundShowsFrom")
+            }
             // Only a clock time has an AM or PM to show.
             if model.roundLook.hasClock {
                 CheckRow(isOn: model.roundLook.showsPeriod) {
@@ -507,7 +552,86 @@ struct WidgetView: View {
     private var roundShowSummary: String {
         var parts: [String] = [model.roundLook.showsMinutes ? "Minutes" : "Clock times"]
         if model.roundLook.skipNext { parts.append("Skip next") }
+        if model.roundLook.canShowFrom, model.roundLook.showsFrom { parts.append("From") }
         if model.roundLook.hasClock, model.roundLook.showsPeriod { parts.append("AM/PM") }
+        return parts.joined(separator: ", ")
+    }
+
+    // MARK: One line
+
+    @ViewBuilder
+    private var inlineOptions: some View {
+        FoldCard(id: "inline-line", title: "Line", value: model.inlineLine?.shortName ?? "First shown") {
+            RadioRow(isSelected: model.inlineLine == nil) {
+                model.inlineLine = nil
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("First line shown")
+                    Text("The first line of the rectangle widget")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .infoPopover("First line shown", "Follows whichever line your station lists first.", "It changes with the station and with Lines preferred, in Settings.")
+            .accessibilityIdentifier("inlineLine-first")
+            ForEach(BoardRules.terminals, id: \.self) { station in
+                RadioRow(isSelected: model.inlineLine == station) {
+                    model.inlineLine = station
+                } label: {
+                    Text("Trains to \(station.name)")
+                }
+                .infoPopover("Trains to \(station.name)", "The line follows these trains, to the end of their line.", "At a station this line does not leave from, it follows the first line shown.")
+                .accessibilityIdentifier("inlineLine-\(station.rawValue)")
+            }
+        }
+        FoldCard(id: "inline-show", title: "Show", value: inlineShowSummary) {
+            Stepper(value: $model.inlineLook.maxTrains, in: 1...4) {
+                Text(model.inlineLook.maxTrains == 1 ? "The next train" : "Up to \(model.inlineLook.maxTrains) trains")
+            }
+            .padding(.vertical, 6)
+            .overlay(alignment: .bottom) { Divider() }
+            .accessibilityIdentifier("inlineMaxTrains")
+            .infoPopover("Trains", "The most trains the line names.", "Fewer show when fewer fit: a train is dropped before any text is cut off.")
+            CheckRow(isOn: model.inlineLook.showsFrom) {
+                model.inlineLook.showsFrom.toggle()
+            } label: {
+                Text("From station")
+            }
+            .infoPopover("From station", "Starts the line with the station the trains leave from: JSQ → 33rd.", "Off, there is room for one more train.")
+            .accessibilityIdentifier("inlineShowsFrom")
+            CheckRow(isOn: model.inlineLook.showsMinutes) {
+                model.inlineLook.showsMinutes.toggle()
+            } label: {
+                Text("Minutes instead of clock times")
+            }
+            .infoPopover("Minutes instead of clock times", "Counts the minutes until the trains: in 4, 24 min.", "A train an hour or more away is still written as a time.")
+            .accessibilityIdentifier("inlineShowsMinutes")
+            CheckRow(isOn: model.inlineLook.skipNext) {
+                model.inlineLook.skipNext.toggle()
+            } label: {
+                Text("Skip the next train")
+            }
+            .infoPopover("Skip the next train", "The line starts from the second train.", "For when the walk to the station is too long to catch the next one.", "The last train of the night still shows.")
+            .accessibilityIdentifier("inlineSkipNext")
+            CheckRow(isOn: model.inlineLook.showsIssueMark) {
+                model.inlineLook.showsIssueMark.toggle()
+            } label: {
+                Text("Issue mark")
+            }
+            .infoPopover("Issue mark", "A warning symbol and the word “delays” when the line has a long delay or PATH has posted an issue about it.",
+                         "Off, a ! after the line's name says the same, as on the other widgets.")
+            .accessibilityIdentifier("inlineShowsIssueMark")
+        }
+        restoreButton(.inline)
+    }
+
+    private var inlineShowSummary: String {
+        let look = model.inlineLook
+        var parts = [look.maxTrains == 1 ? "1 train" : "Up to \(look.maxTrains)"]
+        if look.showsFrom { parts.append("From") }
+        if look.showsMinutes { parts.append("minutes") }
+        if look.skipNext { parts.append("skip next") }
+        if look.showsIssueMark { parts.append("issue mark") }
         return parts.joined(separator: ", ")
     }
 }

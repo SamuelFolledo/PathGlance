@@ -96,7 +96,8 @@ struct BoardProvider: TimelineProvider {
             schedule.dayOverrides = dayTypes.overrides(around: now)
         }
 
-        let targets = BoardRules.widgetTargets(from: station, hidden: SharedStore.hiddenTargets, order: SharedStore.lineOrder)
+        let targets = BoardRules.widgetTargets(from: station, hidden: SharedStore.hiddenTargets, order: SharedStore.lineOrder,
+                                               schedule: schedule, count: style.lineCount)
         var plan = BoardPlan(station: station, targets: targets, schedule: schedule, now: now)
         plan.style = style
         plan.apply(realtime: arrivals, now: now)
@@ -260,10 +261,90 @@ struct PathGlanceRoundWidget: Widget {
     }
 }
 
+// MARK: One line widget
+
+struct InlineEntry: TimelineEntry {
+    let date: Date
+    let board: Board?
+    var look = InlineLook()
+    var line: Station?
+
+    static var sample: InlineEntry {
+        InlineEntry(date: BoardEntry.sample.date, board: BoardEntry.sample.board)
+    }
+}
+
+/// The one line above the clock. Counting minutes it has an entry for every minute;
+/// writing clock times it changes only when a train leaves.
+struct InlineProvider: TimelineProvider {
+    func placeholder(in context: Context) -> InlineEntry {
+        .sample
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (InlineEntry) -> Void) {
+        if context.isPreview {
+            completion(.sample)
+            return
+        }
+        Task {
+            let result = await InlineProvider.build()
+            completion(result.entries.first ?? .sample)
+        }
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<InlineEntry>) -> Void) {
+        Task {
+            let result = await InlineProvider.build()
+            completion(Timeline(entries: result.entries, policy: .after(result.reload)))
+        }
+    }
+
+    private static func build() async -> (entries: [InlineEntry], reload: Date) {
+        let now = Date()
+        let look = SharedStore.inlineLook
+        let line = SharedStore.inlineLine
+        guard let plan = await BoardProvider.plan(now: now, style: look.boardStyle) else {
+            return ([InlineEntry(date: now, board: nil, look: look, line: line)], now.addingTimeInterval(30 * 60))
+        }
+        let reload = BoardProvider.reloadDate(from: now)
+        let dates = look.showsMinutes ? RoundFace.minuteDates(from: now, until: reload.addingTimeInterval(10 * 60)) : plan.refreshDates(from: now)
+        return (dates.map { InlineEntry(date: $0, board: plan.board(at: $0), look: look, line: line) }, reload)
+    }
+}
+
+struct InlineView: View {
+    let entry: InlineEntry
+
+    var body: some View {
+        InlineWidgetView(face: entry.board.flatMap { InlineFace.make(board: $0, look: entry.look, line: entry.line, now: entry.date) })
+            .widgetURL(link)
+            .containerBackground(.clear, for: .widget)
+    }
+
+    /// Tapping the line opens its trains in the app.
+    private var link: URL? {
+        guard let board = entry.board else { return nil }
+        let row = board.rows.first { $0.target == entry.line } ?? board.rows.first
+        return row.map { AppLink.line(from: board.station, to: $0.target) }
+    }
+}
+
+struct PathGlanceInlineWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: SharedStore.inlineWidgetKind, provider: InlineProvider()) { entry in
+            InlineView(entry: entry)
+        }
+        .configurationDisplayName("PATH trains in one line")
+        .description("One line's next trains, above the clock.")
+        .supportedFamilies([.accessoryInline])
+    }
+}
+
 @main
 struct PathGlanceWidgets: WidgetBundle {
     var body: some Widget {
         PathGlanceWidget()
         PathGlanceRoundWidget()
+        PathGlanceInlineWidget()
     }
 }

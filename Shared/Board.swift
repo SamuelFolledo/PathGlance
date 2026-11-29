@@ -70,7 +70,7 @@ struct Board: Hashable, Sendable {
     static let mostPerLine = 8
 
     var station: Station
-    /// Zero, one or two destinations.
+    /// Zero to three destinations.
     var rows: [BoardRow]
     /// How many times a line shows when nothing measures what fits.
     var perLine = 5
@@ -80,7 +80,7 @@ struct Board: Hashable, Sendable {
     /// The lines at the usual number of times each.
     var lines: [BoardLine] { lines(perLine: perLine) }
 
-    /// The lines with `count` times each. Two destinations get a line each. One
+    /// The lines with `count` times each. Two or three destinations get a line each. One
     /// destination runs on across both lines, the second without a label.
     func lines(perLine count: Int) -> [BoardLine] {
         if rows.count == 1, let row = rows.first {
@@ -160,6 +160,15 @@ extension BoardRules {
         return arranged(kept.isEmpty ? rules : kept, by: order)
     }
 
+    /// The widget's lines when it has room for `count` of them: the usual ones, then the
+    /// other stations where trains from `station` end, in the user's order.
+    static func widgetTargets(from station: Station, hidden: Set<Station>, order: [Station] = terminals, schedule: ScheduleData, count: Int) -> [Station] {
+        let usual = widgetTargets(from: station, hidden: hidden, order: order)
+        guard count > usual.count else { return usual }
+        let more = destinations(from: station, hidden: hidden, order: order, schedule: schedule).filter { !usual.contains($0) }
+        return Array((usual + more).prefix(count))
+    }
+
     /// The destination tabs in the app: the widget's lines, then the other stations where
     /// trains from `station` end, without the ones turned off. Hoboken is not a tab at
     /// Journal Square: trains only pass through it there. A preferred order of the user's
@@ -188,11 +197,23 @@ enum WidgetTimeFormat: String, CaseIterable, Identifiable, Codable, Sendable {
 
 /// How much the widget fits in.
 enum WidgetDensity: String, CaseIterable, Identifiable, Codable, Sendable {
-    case compact, regular
+    case compact, regular, large
 
     var id: String { rawValue }
-    var name: String { self == .compact ? "Compact" : "Regular" }
-    var detail: String { self == .compact ? "Smaller text, more trains" : "Larger text, fewer trains" }
+    var name: String {
+        switch self {
+        case .compact: return "Compact"
+        case .regular: return "Regular"
+        case .large: return "Extra large"
+        }
+    }
+    var detail: String {
+        switch self {
+        case .compact: return "Smaller text, more trains"
+        case .regular: return "Larger text, fewer trains"
+        case .large: return "The largest text, fewest trains"
+        }
+    }
 }
 
 struct WidgetStyle: Hashable, Codable, Sendable {
@@ -211,10 +232,16 @@ struct WidgetStyle: Hashable, Codable, Sendable {
     var showsHeader = true
     /// Minutes until each train ("4, 14, 24 min") instead of clock times.
     var showsMinutes = false
+    /// A third line of trains, in the room the "From" row leaves when it is hidden.
+    var thirdLine = false
 
     enum CodingKeys: String, CodingKey {
-        case density, timeFormat, showArrival, maxTimes, skipNext, showsPeriod, compress, showsHeader, showsMinutes
+        case density, timeFormat, showArrival, maxTimes, skipNext, showsPeriod, compress, showsHeader, showsMinutes, thirdLine
     }
+
+    /// How many lines of trains the widget draws. The third needs the room of the "From"
+    /// row, and text small enough for three lines to fit.
+    var lineCount: Int { thirdLine && !showsHeader && density != .large ? 3 : 2 }
 
     /// Train times on each line where nothing measures what fits (VoiceOver, tests).
     var timesPerLine: Int {
@@ -223,6 +250,8 @@ struct WidgetStyle: Hashable, Codable, Sendable {
         case (.short, .regular): return 4
         case (.full, .compact): return 4
         case (.full, .regular): return 3
+        case (.short, .large): return 3
+        case (.full, .large): return 2
         }
     }
 }
@@ -242,6 +271,7 @@ extension WidgetStyle {
         compress = try values.decodeIfPresent(Bool.self, forKey: .compress) ?? compress
         showsHeader = try values.decodeIfPresent(Bool.self, forKey: .showsHeader) ?? showsHeader
         showsMinutes = try values.decodeIfPresent(Bool.self, forKey: .showsMinutes) ?? showsMinutes
+        thirdLine = try values.decodeIfPresent(Bool.self, forKey: .thirdLine) ?? thirdLine
     }
 }
 
@@ -468,8 +498,8 @@ struct BoardPlan: Sendable {
                                delay: max(first.delay, second.delay), count: Board.mostPerLine * 2)
                 return Board(station: station, rows: [both], perLine: style.timesPerLine, hasAlert: hasAlert)
             }
-            return Board(station: station, rows: [row(first, count: Board.mostPerLine), row(second, count: Board.mostPerLine)],
-                         perLine: style.timesPerLine, hasAlert: hasAlert)
+            let shown = upcoming.prefix(style.lineCount).map { row($0, count: Board.mostPerLine) }
+            return Board(station: station, rows: shown, perLine: style.timesPerLine, hasAlert: hasAlert)
         }
 
         return Board(station: station, rows: [row(first, count: Board.mostPerLine * 2)], perLine: style.timesPerLine, hasAlert: hasAlert)

@@ -134,8 +134,31 @@ final class AppModel: ObservableObject {
         didSet { SharedStore.roundLine = roundLine; reloadWidgets() }
     }
 
+    /// And for the one-line widget.
+    @Published var inlineLook: InlineLook
+    @Published private(set) var savedInlineLook: InlineLook
+    @Published private(set) var inlinePresetID: String
+    @Published private(set) var inlinePresets: PresetBook<InlineLook> {
+        didSet { AppModel.store(inlinePresets, id: "inlinePresetID", edits: "inlinePresetEdits") }
+    }
+
+    /// The line the one-line widget follows. `nil` is the first line shown.
+    @Published var inlineLine: Station? {
+        didSet { SharedStore.inlineLine = inlineLine; reloadWidgets() }
+    }
+
     var hasUnsavedLook: Bool {
-        look != savedLook || roundLook != savedRoundLook || presetID != presets.selected || roundPresetID != roundPresets.selected
+        look != savedLook || roundLook != savedRoundLook || inlineLook != savedInlineLook
+            || presetID != presets.selected || roundPresetID != roundPresets.selected || inlinePresetID != inlinePresets.selected
+    }
+
+    /// The preset in hand for `shape`.
+    func presetID(_ shape: WidgetShape) -> String {
+        switch shape {
+        case .rectangle: return presetID
+        case .round: return roundPresetID
+        case .inline: return inlinePresetID
+        }
     }
 
     private static func store<Look>(_ book: PresetBook<Look>, id: String, edits: String) {
@@ -170,11 +193,20 @@ final class AppModel: ObservableObject {
         id == roundPresetID ? roundLook : roundPresets.look(id, builtIn: AppModel.builtInRoundLook(id))
     }
 
+    private static func builtInInlineLook(_ id: String) -> InlineLook {
+        InlinePreset.builtIn.first { $0.id == id }?.look ?? InlineLook()
+    }
+
+    func inlineLook(forPreset id: String) -> InlineLook {
+        id == inlinePresetID ? inlineLook : inlinePresets.look(id, builtIn: AppModel.builtInInlineLook(id))
+    }
+
     /// Whether a preset differs from the way it is built.
     func isEdited(preset id: String, shape: WidgetShape) -> Bool {
         switch shape {
         case .rectangle: return look(forPreset: id) != AppModel.builtInLook(id)
         case .round: return roundLook(forPreset: id) != AppModel.builtInRoundLook(id)
+        case .inline: return inlineLook(forPreset: id) != AppModel.builtInInlineLook(id)
         }
     }
 
@@ -190,12 +222,16 @@ final class AppModel: ObservableObject {
             guard id != roundPresetID, RoundPreset.builtIn.contains(where: { $0.id == id }) else { return }
             roundPresetID = id
             roundLook = roundPresets.look(id, builtIn: AppModel.builtInRoundLook(id))
+        case .inline:
+            guard id != inlinePresetID, InlinePreset.builtIn.contains(where: { $0.id == id }) else { return }
+            inlinePresetID = id
+            inlineLook = inlinePresets.look(id, builtIn: AppModel.builtInInlineLook(id))
         }
     }
 
     /// Whether the preset in hand has anything to restore.
     func canRestorePreset(_ shape: WidgetShape) -> Bool {
-        isEdited(preset: shape == .rectangle ? presetID : roundPresetID, shape: shape)
+        isEdited(preset: presetID(shape), shape: shape)
     }
 
     /// Puts the preset in hand back to how it is built. Like any other edit, it reaches
@@ -204,6 +240,7 @@ final class AppModel: ObservableObject {
         switch shape {
         case .rectangle: look = AppModel.builtInLook(presetID)
         case .round: roundLook = AppModel.builtInRoundLook(roundPresetID)
+        case .inline: inlineLook = AppModel.builtInInlineLook(inlinePresetID)
         }
     }
 
@@ -213,22 +250,27 @@ final class AppModel: ObservableObject {
         look = savedLook
         roundPresetID = roundPresets.selected
         roundLook = savedRoundLook
+        inlinePresetID = inlinePresets.selected
+        inlineLook = savedInlineLook
     }
 
     /// Sends the edited looks to the widgets, and keeps each with its preset.
     func saveLook() {
         presets.save(look, for: presetID, builtIn: AppModel.builtInLook(presetID))
         roundPresets.save(roundLook, for: roundPresetID, builtIn: AppModel.builtInRoundLook(roundPresetID))
+        inlinePresets.save(inlineLook, for: inlinePresetID, builtIn: AppModel.builtInInlineLook(inlinePresetID))
         savedLook = look
         savedRoundLook = roundLook
+        savedInlineLook = inlineLook
         SharedStore.widgetLook = look
         SharedStore.roundLook = roundLook
+        SharedStore.inlineLook = inlineLook
         reloadWidgets()
     }
 
     /// Reads both shapes' presets, taking over what an older build left: its look that
     /// matches no preset, and its one custom look, become edits on the first preset.
-    private static func loadPresets() -> (rectangle: PresetBook<WidgetLook>, round: PresetBook<RoundLook>) {
+    private static func loadPresets() -> (rectangle: PresetBook<WidgetLook>, round: PresetBook<RoundLook>, inline: PresetBook<InlineLook>) {
         let defaults = UserDefaults.standard
         let rectangle = PresetBook.resolve(
             saved: SharedStore.widgetLook, storedID: defaults.string(forKey: "widgetPresetID"), storedEdits: storedEdits("widgetPresetEdits"),
@@ -240,7 +282,11 @@ final class AppModel: ObservableObject {
         defaults.removeObject(forKey: "customRoundPreset")
         store(rectangle, id: "widgetPresetID", edits: "widgetPresetEdits")
         store(round, id: "roundPresetID", edits: "roundPresetEdits")
-        return (rectangle, round)
+        let inline = PresetBook.resolve(
+            saved: SharedStore.inlineLook, storedID: defaults.string(forKey: "inlinePresetID"), storedEdits: storedEdits("inlinePresetEdits"),
+            custom: nil, builtIn: InlinePreset.builtIn.map { (id: $0.id, look: $0.look) }, fallback: InlinePreset.builtIn[0].id)
+        store(inline, id: "inlinePresetID", edits: "inlinePresetEdits")
+        return (rectangle, round, inline)
     }
 
     // MARK: Train list preferences
@@ -335,6 +381,11 @@ final class AppModel: ObservableObject {
         presetID = books.rectangle.selected
         roundPresets = books.round
         roundPresetID = books.round.selected
+        inlineLook = SharedStore.inlineLook
+        savedInlineLook = SharedStore.inlineLook
+        inlinePresets = books.inline
+        inlinePresetID = books.inline.selected
+        inlineLine = SharedStore.inlineLine
         legendHidden = UserDefaults.standard.bool(forKey: "widgetLegendHidden")
         roundLine = SharedStore.roundLine
         hiddenColumns = Set((UserDefaults.standard.stringArray(forKey: "hiddenColumns") ?? []).compactMap(Station.init(rawValue:)))
@@ -472,7 +523,7 @@ final class AppModel: ObservableObject {
         SharedStore.restoreDefaults(keeping: kept)
         Guide.showAllAgain()
         var keys = ["textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden"]
-        if !kept.contains(.presets) { keys += ["widgetPresetID", "widgetPresetEdits", "roundPresetID", "roundPresetEdits"] }
+        if !kept.contains(.presets) { keys += ["widgetPresetID", "widgetPresetEdits", "roundPresetID", "roundPresetEdits", "inlinePresetID", "inlinePresetEdits"] }
         if !kept.contains(.favoriteStops) { keys.append("hiddenColumns") }
         for key in keys {
             UserDefaults.standard.removeObject(forKey: key)
@@ -484,12 +535,17 @@ final class AppModel: ObservableObject {
         roundLook = SharedStore.roundLook
         savedRoundLook = SharedStore.roundLook
         roundLine = SharedStore.roundLine
+        inlineLook = SharedStore.inlineLook
+        savedInlineLook = SharedStore.inlineLook
+        inlineLine = SharedStore.inlineLine
         if !kept.contains(.presets) {
             presets = PresetBook(selected: WidgetPreset.builtIn[0].id)
             roundPresets = PresetBook(selected: RoundPreset.builtIn[0].id)
+            inlinePresets = PresetBook(selected: InlinePreset.builtIn[0].id)
         }
         presetID = presets.selected
         roundPresetID = roundPresets.selected
+        inlinePresetID = inlinePresets.selected
         legendHidden = false
         if !kept.contains(.favoriteStops) { hiddenColumns = [] }
         showsPeriod = true

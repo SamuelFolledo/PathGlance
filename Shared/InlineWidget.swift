@@ -1,0 +1,142 @@
+import SwiftUI
+
+/// Everything about how the one-line widget reads: what a one-line preset holds. iOS
+/// draws the line in its own font and colour, so there is no font or size here.
+struct InlineLook: Hashable, Codable, Sendable {
+    /// "JSQ → " before the line: the station the trains leave from.
+    var showsFrom = true
+    /// "in 4, 24 min" instead of clock times.
+    var showsMinutes = false
+    /// Follows the line's second train: for a walk too long to catch the next one.
+    var skipNext = false
+    /// A warning symbol and the word "delays" when the line has a long delay or an issue.
+    var showsIssueMark = true
+    /// "9:20 → 9:42": when the next train reaches the end of its line.
+    var showArrival = false
+    var timeFormat: WidgetTimeFormat = .full
+    /// The most trains the line names. Fewer show when fewer fit.
+    var maxTrains = 2
+
+    enum CodingKeys: String, CodingKey {
+        case showsFrom, showsMinutes, skipNext, showsIssueMark, showArrival, timeFormat, maxTrains
+    }
+
+    /// What the board is built with for this look.
+    var boardStyle: WidgetStyle {
+        var style = WidgetStyle()
+        style.skipNext = skipNext
+        style.showArrival = showArrival && !showsMinutes
+        return style
+    }
+}
+
+extension InlineLook {
+    /// A look saved before an option existed still reads, with that option at its default.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        showsFrom = try values.decodeIfPresent(Bool.self, forKey: .showsFrom) ?? showsFrom
+        showsMinutes = try values.decodeIfPresent(Bool.self, forKey: .showsMinutes) ?? showsMinutes
+        skipNext = try values.decodeIfPresent(Bool.self, forKey: .skipNext) ?? skipNext
+        showsIssueMark = try values.decodeIfPresent(Bool.self, forKey: .showsIssueMark) ?? showsIssueMark
+        showArrival = try values.decodeIfPresent(Bool.self, forKey: .showArrival) ?? showArrival
+        timeFormat = try values.decodeIfPresent(WidgetTimeFormat.self, forKey: .timeFormat) ?? timeFormat
+        maxTrains = try values.decodeIfPresent(Int.self, forKey: .maxTrains) ?? maxTrains
+    }
+}
+
+/// A named look for the one-line widget.
+struct InlinePreset: Identifiable, Hashable, Sendable {
+    let id: String
+    let name: String
+    let detail: String
+    let look: InlineLook
+
+    static let builtIn: [InlinePreset] = [
+        InlinePreset(id: "clock", name: "Clock times", detail: "From, the line and its next two trains",
+                     look: InlineLook()),
+        InlinePreset(id: "arrival", name: "Arrival", detail: "When the next train leaves and arrives",
+                     look: InlineLook(showArrival: true, maxTrains: 1)),
+        InlinePreset(id: "minutes", name: "Minutes", detail: "Minutes until the next two trains",
+                     look: InlineLook(showsMinutes: true)),
+        InlinePreset(id: "packed", name: "Packed", detail: "No station, shortened times",
+                     look: InlineLook(showsFrom: false, timeFormat: .short, maxTrains: 4)),
+        InlinePreset(id: "three", name: "Three trains", detail: "No station, the next three trains",
+                     look: InlineLook(showsFrom: false, maxTrains: 3)),
+    ]
+}
+
+/// What the one line says, worked out apart from drawing it.
+struct InlineFace: Hashable, Sendable {
+    /// The SF Symbol before the text: a warning triangle for an issue, a train when the
+    /// "From" station is hidden, nothing when the line starts with the station.
+    var symbol: String?
+    /// The same line with fewer and fewer trains, the fullest first. The widget draws the
+    /// first that fits, so a train is dropped before any text is cut off.
+    var candidates: [String]
+
+    static let trainSymbol = "tram.fill"
+    static let issueSymbol = "exclamationmark.triangle.fill"
+
+    /// The face following `line` if the board has it, and the board's first line
+    /// otherwise. `nil` when the board has no trains.
+    static func make(board: Board, look: InlineLook, line: Station?, now: Date) -> InlineFace? {
+        let rows = board.rows.filter { !$0.times.isEmpty }
+        guard let row = rows.first(where: { $0.target == line }) ?? rows.first else { return nil }
+        // The mark says "delays" in a word, so the "!" after the name would say it twice.
+        let marked = look.showsIssueMark && row.delay == .major
+        let name = row.label + (marked ? "" : row.delay.marker)
+        let lead = look.showsFrom ? "\(board.station.lineLabel) → \(name)" : name
+        let most = min(max(look.maxTrains, 1), row.times.count)
+        let candidates = (1...most).reversed().map { count -> String in
+            let times = Array(row.times.prefix(count))
+            let text: String
+            if look.showsMinutes {
+                let minutes = CompactTimes.minutes(times, from: now)
+                // "in 4, 24 min", but "Now, 10 min" and "1:20" stand alone.
+                text = minutes.first?.isNumber == true && minutes.contains("min") ? "in \(minutes)" : minutes
+            } else if look.showArrival, let arrival = row.arrival {
+                text = ([CompactTimes.clock(times[0]) + " → " + CompactTimes.clock(arrival)] + times.dropFirst().map(CompactTimes.clock)).joined(separator: ", ")
+            } else {
+                text = CompactTimes.string(times, format: look.timeFormat)
+            }
+            return "\(lead) \(text)" + (marked ? " · delays" : "")
+        }
+        return InlineFace(symbol: marked ? issueSymbol : (look.showsFrom ? nil : trainSymbol), candidates: candidates)
+    }
+
+    /// For VoiceOver: the fullest line, with the arrows said as words.
+    var spokenText: String {
+        (candidates.first ?? "").replacingOccurrences(of: " → ", with: " to ").replacingOccurrences(of: " · ", with: ", ")
+    }
+}
+
+/// The whole one-line lock screen widget. The widget and the app's preview both draw this.
+struct InlineWidgetView: View {
+    let face: InlineFace?
+
+    var body: some View {
+        if let face {
+            ViewThatFits(in: .horizontal) {
+                ForEach(face.candidates, id: \.self) { text in
+                    line(text, symbol: face.symbol)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(face.spokenText)
+        } else {
+            Text("No PATH trains")
+        }
+    }
+
+    @ViewBuilder
+    private func line(_ text: String, symbol: String?) -> some View {
+        if let symbol {
+            Label(text, systemImage: symbol)
+                .lineLimit(1)
+        } else {
+            Text(text)
+                .lineLimit(1)
+        }
+    }
+}

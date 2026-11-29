@@ -6,6 +6,7 @@ enum SharedStore {
     static let appGroup = "group.com.samuelfolledo.PathGlance"
     static let widgetKind = "PathBoard"
     static let roundWidgetKind = "PathRound"
+    static let inlineWidgetKind = "PathInline"
 
     static var defaults: UserDefaults {
         UserDefaults(suiteName: appGroup) ?? .standard
@@ -93,8 +94,8 @@ enum SharedStore {
     /// Every setting kept here, for "Restore defaults".
     static let preferenceKeys = ["manualStation", "useRealtime", "mutedIssueKinds", "favoriteStops", "hiddenTargets",
                                  "widgetDensity", "widgetTimeFormat", "showArrivalOnWidget", "widgetMaxTimes", "fontStyle",
-                                 "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes",
-                                 "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundLine", "lineOrder"]
+                                 "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes", "widgetThirdLine",
+                                 "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundShowsFrom", "roundLine", "inlineLook", "inlineLine", "lineOrder"]
 
     /// What "Restore defaults" can be told to leave alone.
     enum Kept: String, CaseIterable, Sendable {
@@ -107,8 +108,8 @@ enum SharedStore {
             case .favoriteStops: return ["favoriteStops", "lineOrder", "hiddenTargets"]
             case .mutedIssues: return ["mutedIssueKinds"]
             case .presets: return ["widgetDensity", "widgetTimeFormat", "showArrivalOnWidget", "widgetMaxTimes", "fontStyle",
-                                   "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes",
-                                   "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundLine"]
+                                   "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes", "widgetThirdLine",
+                                   "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundShowsFrom", "roundLine", "inlineLook", "inlineLine"]
             }
         }
     }
@@ -159,7 +160,8 @@ enum SharedStore {
                 showsPeriod: defaults.bool(forKey: "widgetShowsPeriod"),
                 compress: defaults.bool(forKey: "widgetCompress"),
                 showsHeader: defaults.object(forKey: "widgetShowsHeader") as? Bool ?? true,
-                showsMinutes: defaults.bool(forKey: "widgetShowsMinutes")
+                showsMinutes: defaults.bool(forKey: "widgetShowsMinutes"),
+                thirdLine: defaults.bool(forKey: "widgetThirdLine")
             )
         }
         set {
@@ -168,6 +170,7 @@ enum SharedStore {
             defaults.set(newValue.compress, forKey: "widgetCompress")
             defaults.set(newValue.showsHeader, forKey: "widgetShowsHeader")
             defaults.set(newValue.showsMinutes, forKey: "widgetShowsMinutes")
+            defaults.set(newValue.thirdLine, forKey: "widgetThirdLine")
             defaults.set(newValue.density.rawValue, forKey: "widgetDensity")
             defaults.set(newValue.timeFormat.rawValue, forKey: "widgetTimeFormat")
             defaults.set(newValue.showArrival, forKey: "showArrivalOnWidget")
@@ -191,12 +194,14 @@ enum SharedStore {
                              skipNext: defaults.bool(forKey: "roundSkipNext"),
                              showsPeriod: defaults.bool(forKey: "roundShowsPeriod"),
                              // A look saved before the option existed: only "Clock time" wrote clock times.
-                             showsMinutes: defaults.object(forKey: "roundShowsMinutes") as? Bool ?? (content != .clock))
+                             showsMinutes: defaults.object(forKey: "roundShowsMinutes") as? Bool ?? (content != .clock),
+                             showsFrom: defaults.object(forKey: "roundShowsFrom") as? Bool ?? RoundLook.fromDefault(content))
         }
         set {
             defaults.set(newValue.skipNext, forKey: "roundSkipNext")
             defaults.set(newValue.showsPeriod, forKey: "roundShowsPeriod")
             defaults.set(newValue.showsMinutes, forKey: "roundShowsMinutes")
+            defaults.set(newValue.showsFrom, forKey: "roundShowsFrom")
             defaults.set(newValue.content.rawValue, forKey: "roundContent")
             defaults.set(newValue.font.rawValue, forKey: "roundFont")
         }
@@ -206,5 +211,19 @@ enum SharedStore {
     static var roundLine: Station? {
         get { defaults.string(forKey: "roundLine").flatMap(Station.init(rawValue:)) }
         set { defaults.set(newValue?.rawValue, forKey: "roundLine") }
+    }
+
+    // MARK: One line widget
+
+    /// The look the one-line widget draws with: what was last saved in the app.
+    static var inlineLook: InlineLook {
+        get { defaults.data(forKey: "inlineLook").flatMap { try? JSONDecoder().decode(InlineLook.self, from: $0) } ?? InlineLook() }
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "inlineLook") }
+    }
+
+    /// The line the one-line widget follows. `nil` is the station's first line shown.
+    static var inlineLine: Station? {
+        get { defaults.string(forKey: "inlineLine").flatMap(Station.init(rawValue:)) }
+        set { defaults.set(newValue?.rawValue, forKey: "inlineLine") }
     }
 }

@@ -155,7 +155,7 @@ struct BoardPlanTests {
     @Test func theNewOptionsAreOffAndTheStationRowOnByDefault() {
         let style = WidgetStyle()
         #expect(!style.skipNext && !style.showsPeriod && !style.compress && style.showsHeader)
-        #expect(WidgetPreset.builtIn.allSatisfy { $0.look.style.showsHeader && !$0.look.style.skipNext })
+        #expect(WidgetPreset.builtIn.allSatisfy { !$0.look.style.skipNext })
     }
 
     @Test func trainsDropOffAMinuteAfterLeaving() {

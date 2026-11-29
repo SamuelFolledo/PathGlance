@@ -18,8 +18,9 @@ final class PreviewFeed: ObservableObject {
     /// The board the widgets would draw right now from `station`.
     func board(model: AppModel, station: Station, style: WidgetStyle) -> Board? {
         guard let schedule = model.schedule else { return nil }
-        var plan = BoardPlan(station: station, targets: BoardRules.widgetTargets(from: station, hidden: model.hiddenTargets, order: model.lineOrder),
-                             schedule: schedule, now: now)
+        let targets = BoardRules.widgetTargets(from: station, hidden: model.hiddenTargets, order: model.lineOrder,
+                                               schedule: schedule, count: style.lineCount)
+        var plan = BoardPlan(station: station, targets: targets, schedule: schedule, now: now)
         plan.style = style
         plan.apply(realtime: arrivals, now: now)
         plan.apply(issues: model.issues.active, muted: model.mutedKinds)
@@ -132,5 +133,40 @@ struct RoundPreviewCard: View {
             .frame(width: size * scale, height: size * scale)
             .animation(Theme.Motion.content, value: look)
             .animation(Theme.Motion.content, value: face)
+    }
+}
+
+/// The one-line lock screen widget, drawn by the widget's own view above a stand-in clock.
+/// iOS sets the real line in its own font and gives it the width the date has, so this
+/// is close to the lock screen, not exact.
+struct InlinePreviewCard: View {
+    let look: InlineLook
+
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var location: LocationService
+    @EnvironmentObject private var feed: PreviewFeed
+
+    /// Roughly the room the lock screen gives the line above the clock, in points.
+    static let lineWidth: CGFloat = 250
+
+    private var face: InlineFace? {
+        feed.board(model: model, station: model.station(nearest: location.station), style: look.boardStyle)
+            .flatMap { InlineFace.make(board: $0, look: look, line: model.inlineLine, now: feed.now) }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            InlineWidgetView(face: face)
+                .font(.system(size: 17, weight: .semibold))
+                .frame(width: InlinePreviewCard.lineWidth, height: 24)
+            Text(CompactTimes.clock(feed.now))
+                .font(.system(size: 64, weight: .bold, design: .rounded))
+                .opacity(0.35)
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity)
+        .animation(Theme.Motion.content, value: look)
+        .animation(Theme.Motion.content, value: face)
     }
 }

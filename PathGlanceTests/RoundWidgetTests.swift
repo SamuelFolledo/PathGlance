@@ -18,11 +18,14 @@ struct RoundWidgetTests {
         RoundFace.make(board: board, content: content, line: line, now: now)
     }
 
-    @Test func fivePresetsEachWithItsOwnContentAndFont() {
-        #expect(RoundPreset.builtIn.map(\.id) == ["minutes", "clock", "ring", "nexttwo", "twolines"])
+    @Test func sevenPresetsEachWithItsOwnContentAndFont() {
+        #expect(RoundPreset.builtIn.map(\.id) == ["minutes", "clock", "nexttwo", "twolines", "arrival", "bignumber", "waitandtime"])
         #expect(Set(RoundPreset.builtIn.map(\.look.content)) == Set(RoundContent.allCases))
         let fonts = Dictionary(uniqueKeysWithValues: RoundPreset.builtIn.map { ($0.look.content, $0.look.font) })
-        #expect(fonts == [.minutes: .standard, .clock: .standard, .ring: .standard, .nextTwo: .rounded, .twoLines: .condensed])
+        #expect(fonts == [.minutes: .standard, .clock: .standard, .nextTwo: .rounded, .twoLines: .condensed,
+                          .arrival: .standard, .bigNumber: .standard, .waitAndTime: .standard])
+        // From station is on wherever the preset was not made to use its room.
+        #expect(RoundPreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["twolines", "bignumber", "waitandtime"])
         #expect(RoundPreset.matching(RoundLook()) == RoundPreset.builtIn[0])
         #expect(RoundPreset.matching(RoundLook(content: .minutes, font: .serif)) == nil)
     }
@@ -50,11 +53,34 @@ struct RoundWidgetTests {
         #expect(face?.unit == "")
     }
 
-    @Test func ringFillsWithTheWaitAndIsFullAtTwentyMinutes() {
-        #expect(face(.ring, board([5]))?.fraction == 0.25)
-        #expect(face(.ring, board([40]))?.fraction == 1)
-        #expect(face(.ring, board([0.2]))?.fraction == 0)
-        #expect(face(.ring, board([5]))?.value == "5")
+    @Test func fromStationGoesOnTopAndTheLineUnderTheNumber() {
+        let off = face(.minutes, board([4, 14]))
+        #expect(off?.top == "33rd" && off?.bottom == "min" && off?.from == "")
+        let on = RoundFace.make(board: board([4, 14]), content: .minutes, line: nil, now: now, showsFrom: true)
+        #expect(on?.top == "JSQ" && on?.value == "4" && on?.bottom == "33rd")
+        #expect(on?.spokenText == "From JSQ, 33rd, 4 min")
+        // Two lines has no room for it, whatever the look says.
+        let two = RoundFace.make(board: board([4, 14]), look: RoundLook(content: .twoLines, showsFrom: true), line: nil, now: now)
+        #expect(two?.from == "" && two?.pairs.count == 2)
+    }
+
+    @Test func bigNumberPutsTheLineUnderTheWait() {
+        let face = face(.bigNumber, board([4, 14]))
+        #expect(face?.top == "" && face?.value == "4" && face?.bottom == "33rd")
+    }
+
+    @Test func waitAndTimeShowsBoth() {
+        let face = face(.waitAndTime, board([4, 14]))
+        #expect(face?.top == "33rd" && face?.value == "4 min")
+        #expect(face?.bottom == CompactTimes.clock(now.addingTimeInterval(4 * 60)))
+        // With the station shown, it and the line share the top.
+        let on = RoundFace.make(board: board([4, 14]), content: .waitAndTime, line: nil, now: now, showsFrom: true)
+        #expect(on?.top == "JSQ→33rd" && on?.bottom == CompactTimes.clock(now.addingTimeInterval(4 * 60)))
+    }
+
+    @Test func theCountdownRingOfOlderBuildsBecomesMinutes() throws {
+        let old = try JSONDecoder().decode(RoundLook.self, from: Data(#"{"content":"ring","font":"standard"}"#.utf8))
+        #expect(old == RoundLook())
     }
 
     @Test func nextTwoListsBothWaits() {
@@ -194,17 +220,17 @@ struct RoundWidgetTests {
         keepingDefaults {
             let model = AppModel()
             #expect(!model.hasUnsavedLook)
-            model.selectPreset("ring", shape: .round)
+            model.selectPreset("nexttwo", shape: .round)
             #expect(model.hasUnsavedLook)
             model.revertLook()
             #expect(model.roundLook == RoundLook())
-            model.selectPreset("ring", shape: .round)
+            model.selectPreset("nexttwo", shape: .round)
             model.selectPreset("packed", shape: .rectangle)
             model.saveLook()
             #expect(!model.hasUnsavedLook)
             #expect(SharedStore.roundLook == RoundPreset.builtIn[2].look)
             #expect(SharedStore.widgetLook == WidgetPreset.builtIn[1].look)
-            #expect(model.presets.selected == "packed" && model.roundPresets.selected == "ring")
+            #expect(model.presets.selected == "packed" && model.roundPresets.selected == "nexttwo")
         }
     }
 
@@ -302,7 +328,7 @@ struct RoundOptionTests {
     }
 
     @Test func onlyAClockTimeHasAPeriod() throws {
-        var look = RoundLook(content: .clock, showsMinutes: false)
+        var look = RoundLook(content: .clock, showsMinutes: false, showsFrom: false)
         look.showsPeriod = true
         #expect(look.hasClock && !RoundLook().hasClock)
         let clock = try #require(RoundFace.make(board: board(look), content: .clock, line: nil, now: now, showsPeriod: true))
@@ -319,12 +345,20 @@ struct RoundOptionTests {
         // Minutes and Clock time are one layout: the option says which it writes.
         #expect(try value(.minutes, minutes: false).value == "7:10")
         #expect(try value(.clock, minutes: true).value == "9" && value(.clock, minutes: true).unit == "min")
-        #expect(try value(.ring, minutes: false).value == "7:10")
+        #expect(try value(.bigNumber, minutes: false).value == "7:10")
         #expect(try value(.nextTwo, minutes: false).value == "7:10 :20")
         #expect(try value(.twoLines, minutes: false).pairs.allSatisfy { $0.value.contains(":") })
-        #expect(RoundPreset.builtIn.filter { !$0.look.showsMinutes }.map(\.id) == ["clock"])
+        #expect(RoundPreset.builtIn.filter { !$0.look.showsMinutes }.map(\.id) == ["clock", "arrival"])
         // AM and PM only has room under the one large clock time.
-        #expect(RoundLook(content: .minutes, showsMinutes: false).hasClock && !RoundLook(content: .ring, showsMinutes: false).hasClock)
+        #expect(RoundLook(content: .minutes, showsMinutes: false, showsFrom: false).hasClock && !RoundLook(content: .nextTwo, showsMinutes: false, showsFrom: false).hasClock)
+        // And the station on top takes that room.
+        #expect(!RoundLook(content: .clock, showsMinutes: false).hasClock)
+    }
+
+    @Test func arrivalShowsWhenTheTrainLeavesAndArrives() throws {
+        let look = RoundPreset.builtIn.first { $0.id == "arrival" }!.look
+        let face = try #require(RoundFace.make(board: board(look), look: look, line: nil, now: now))
+        #expect(face.top == "JSQ→33rd" && face.value == "7:10" && face.bottom == "→7:33")
     }
 
     @Test func theRectangleCountsMinutes() {
@@ -347,5 +381,110 @@ struct RoundOptionTests {
         #expect(CompactTimes.minutes(at([0.2]), from: now) == "Now")
         // An hour or more away is a clock time, and "min" is not put after one.
         #expect(CompactTimes.minutes(at([55, 75]), from: now) == "55 min, " + CompactTimes.clock(now.addingTimeInterval(75 * 60)))
+    }
+}
+
+@Suite("One line widget")
+struct InlineWidgetTests {
+    let now = Fixture.date("2026-11-24 07:01")
+
+    private func face(_ look: InlineLook, line: Station? = nil, delay: DelayLevel = .none) throws -> InlineFace {
+        var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
+        plan.style = look.boardStyle
+        var board = plan.board(at: now)
+        board.rows[0].delay = delay
+        return try #require(InlineFace.make(board: board, look: look, line: line, now: now))
+    }
+
+    private func preset(_ id: String) -> InlineLook { InlinePreset.builtIn.first { $0.id == id }!.look }
+
+    @Test func fivePresetsThatAllDiffer() {
+        #expect(InlinePreset.builtIn.map(\.id) == ["clock", "arrival", "minutes", "packed", "three"])
+        #expect(Set(InlinePreset.builtIn.map(\.look)).count == 5)
+        #expect(InlinePreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["packed", "three"])
+    }
+
+    @Test func eachPresetReadsAsDrawn() throws {
+        #expect(try face(preset("clock")).candidates.first == "JSQ → 33rd 7:10, 7:20")
+        #expect(try face(preset("arrival")).candidates == ["JSQ → 33rd 7:10 → 7:33"])
+        #expect(try face(preset("minutes")).candidates.first == "JSQ → 33rd in 9, 19 min")
+        #expect(try face(preset("packed")).candidates.first == "33rd 7:10 :20 :30 :40")
+        #expect(try face(preset("three")).candidates.first == "33rd 7:10, 7:20, 7:30")
+    }
+
+    @Test func trainsAreDroppedBeforeTextIsCut() throws {
+        let face = try face(preset("three"))
+        #expect(face.candidates == ["33rd 7:10, 7:20, 7:30", "33rd 7:10, 7:20", "33rd 7:10"])
+    }
+
+    @Test func theSymbolIsATrainOnlyWithoutTheStation() throws {
+        #expect(try face(preset("clock")).symbol == nil)
+        #expect(try face(preset("three")).symbol == InlineFace.trainSymbol)
+    }
+
+    @Test func anIssueTurnsTheSymbolIntoAWarningAndAddsAWord() throws {
+        let marked = try face(preset("clock"), delay: .major)
+        #expect(marked.symbol == InlineFace.issueSymbol)
+        #expect(marked.candidates.first == "JSQ → 33rd 7:10, 7:20 · delays")
+        var look = preset("clock")
+        look.showsIssueMark = false
+        let plain = try face(look, delay: .major)
+        #expect(plain.symbol == nil && plain.candidates.first == "JSQ → 33rd! 7:10, 7:20")
+        // A short delay keeps its "?" either way.
+        #expect(try face(preset("clock"), delay: .minor).candidates.first == "JSQ → 33rd? 7:10, 7:20")
+    }
+
+    @Test func itFollowsItsLineAndSkipsTheNextTrain() throws {
+        #expect(try face(preset("three"), line: .worldTradeCenter).candidates.first?.hasPrefix("WTC ") == true)
+        var look = preset("clock")
+        look.skipNext = true
+        #expect(try face(look).candidates.first == "JSQ → 33rd 7:20, 7:30")
+    }
+
+    @Test func aLookSavedBeforeAnOptionExistedStillReads() throws {
+        #expect(try JSONDecoder().decode(InlineLook.self, from: Data(#"{"showsFrom":false}"#.utf8)) == InlineLook(showsFrom: false))
+    }
+
+    @Test func spokenTextSaysTheArrowsAsWords() throws {
+        #expect(try face(preset("arrival")).spokenText == "JSQ to 33rd 7:10 to 7:33")
+    }
+}
+
+@Suite("Rectangle without the station row")
+struct HeaderlessRectangleTests {
+    let now = Fixture.date("2026-11-24 07:01")
+
+    private func board(_ style: WidgetStyle, station: Station = .journalSquare) -> Board {
+        let targets = BoardRules.widgetTargets(from: station, hidden: [], schedule: Fixture.schedule, count: style.lineCount)
+        var plan = BoardPlan(station: station, targets: targets, schedule: Fixture.schedule, now: now)
+        plan.style = style
+        return plan.board(at: now)
+    }
+
+    @Test func aThirdLineNeedsTheStationRowGoneAndTextThatFits() {
+        #expect(WidgetStyle(thirdLine: true).lineCount == 2)
+        #expect(WidgetStyle(showsHeader: false, thirdLine: true).lineCount == 3)
+        #expect(WidgetStyle(density: .large, showsHeader: false, thirdLine: true).lineCount == 2)
+        #expect(WidgetStyle(showsHeader: false).lineCount == 2)
+    }
+
+    @Test func threeLinesAddsTheStationsOtherLine() {
+        let look = WidgetPreset.builtIn.first { $0.id == "threelines" }!.look
+        #expect(board(look.style).rows.map(\.label) == ["33rd", "WTC", "NWK"])
+        #expect(board(WidgetStyle()).rows.map(\.label) == ["33rd", "WTC"])
+        // A station with no third line stays at what it has.
+        #expect(board(look.style, station: .newark).rows.count == 1)
+    }
+
+    @Test func thirteenPresetsAndOnlyTheTwoNewOnesHideTheStation() {
+        #expect(WidgetPreset.builtIn.count == 13)
+        #expect(WidgetPreset.builtIn.filter { !$0.look.style.showsHeader }.map(\.id) == ["threelines", "roomy"])
+        #expect(WidgetPreset.builtIn.first { $0.id == "roomy" }?.look.style.density == .large)
+    }
+
+    @Test func extraLargeIsLargerThanRegular() {
+        #expect(WidgetStyle(density: .large).timesPerLine < WidgetStyle(density: .regular).timesPerLine)
+        let saved = try? JSONDecoder().decode(WidgetStyle.self, from: Data(#"{"density":"large","thirdLine":true}"#.utf8))
+        #expect(saved?.density == .large && saved?.thirdLine == true)
     }
 }

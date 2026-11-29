@@ -26,7 +26,8 @@ Things that might be worth doing and that nobody has agreed to yet. Nothing here
 	- Show the ? and ! delay marks
 	- Show the warning triangle for an open issue
 	- Show the line's name on the round widget; off leaves only the number, larger
-- With the station row hidden, use the freed height: larger lines, or a third line of times (2026-11-27)
+- ~~With the station row hidden, use the freed height: larger lines, or a third line of times (2026-11-27)~~ built 2026-11-29
+- Low priority: any station as "To" on the One line widget, not only the end of a line ("JSQ → Chris St"). Open question from the owner: when is that stop shown and when not, for example at a station past it or on a line that does not call there? (2026-11-29)
 
 ## App
 

@@ -70,8 +70,11 @@ Open work, in one list. No tickets, no board.
 	- AM and PM once per line confirmed. The owner asked what "hiding From station" refers to (it is the Show row that hides the widget's top row); that one and "Compress more" are still open (2026-11-29)
 - [ ] Owner to pick from the suggested Show toggles in [`ideas.md`](ideas.md) (2026-11-27)
 	- "Minutes instead of clock times" picked, for both shapes, and built. The rest were not picked (2026-11-29)
-- [ ] Remind the owner to review the widget presets: the eleven Rectangle ones, and the Round pairings and fonts (2026-11-29)
-- [ ] Explore a one-line (inline) lock screen widget, perhaps forced to one from station and one to station; ideas are on the design page's Review tab (2026-11-29)
+- [ ] Remind the owner to review the widget presets: the thirteen Rectangle, seven Round and five One line ones, and their pairings and fonts (2026-11-29)
+- [x] One-line (inline) lock screen widget: one From, one To, five presets (2026-11-29)
+- [ ] See all three widgets on a real lock screen: what fits on One line, Round with the station on top, Rectangle with three lines (2026-11-29)
+- [ ] Retake the landing page's screenshots: they are from 2026-11-22 and show the old tabs (2026-11-29)
+- [ ] Owner to confirm the site workflow in `docs/process/releases.md`, then hand `scripts/site_handoff.sh`'s command to the site repo (2026-11-29)
 - [ ] See "Minutes instead of clock times" on a real lock screen: iOS may not redraw the rectangle every minute as asked (2026-11-29)
 - [ ] See both widgets on a real lock screen with each new option on (2026-11-27)
 

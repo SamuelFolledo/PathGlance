@@ -1,31 +1,45 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PathGlance — next PATH trains on your lock screen</title>
+  <title>PathGlance: next PATH trains on your lock screen</title>
   <meta name="description" content="The next PATH trains from your nearest station, in the app and on your iPhone lock screen. No account, no tracking. An unofficial app." />
   <link rel="icon" type="image/png" href="icon.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)" />
+  <link rel="preload" href="fonts/titillium-web-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <script>
+    /* Same theme rule as samuelfolledo.com: your saved choice, else the system setting. */
+    (function () { var d = document.documentElement, s = null; d.classList.add('js');
+      try { s = localStorage.getItem('theme'); } catch (e) {}
+      d.dataset.theme = s || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); })();
+  </script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-  <!-- ── Nav ──────────────────────────────────────────────────────────────── -->
-  <nav>
-    <div class="nav-inner">
-      <div class="nav-brand">
-        <img src="icon.png" alt="" width="28" height="28" />
-        <span>PathGlance</span>
-      </div>
-      <a href="#testflight" class="btn btn-sm btn-primary">Get the beta</a>
-    </div>
-  </nav>
+  <!-- ── Site header (same as samuelfolledo.com) ──────────────────────────── -->
+  <header class="site">
+    <a class="logo" href="https://samuelfolledo.com/">Samuel P. Folledo</a>
+    <nav aria-label="Main">
+      <a class="hide-sm" href="https://samuelfolledo.com/projects/" aria-current="page">Projects</a>
+      <a class="hide-sm" href="https://samuelfolledo.com/blogs/">Blogs</a>
+      <a class="hide-sm" href="https://samuelfolledo.com/contact/">Contact Me</a>
+      <a href="#testflight" class="btn btn-primary btn-sm">Get the beta</a>
+      <button class="theme" type="button" data-theme-toggle aria-label="Toggle light and dark theme">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+      </button>
+    </nav>
+  </header>
 
   <!-- ── Hero ─────────────────────────────────────────────────────────────── -->
   <section class="hero">
-    <img src="icon.png" alt="App icon" class="hero-icon" />
-    <h1>Your next PATH train,<br />before you unlock your phone.</h1>
+    <p class="crumb"><a href="https://samuelfolledo.com/projects/path-glance/">← How I built it</a> · iPhone app</p>
+    <img src="icon.png" alt="PathGlance" class="hero-icon" width="104" height="104" />
+    <h1>Your next PATH train,<br /><em>before you unlock your phone.</em></h1>
     <p class="hero-sub">
       The next trains from your nearest station, in the app and in a lock screen widget
       that follows you from Journal Square to 33rd Street.
@@ -33,32 +47,33 @@
     <div class="hero-actions">
       <!-- build_release.sh replaces this href with the TestFlight public link. Keep the id and one href. -->
       <a id="testflight" href="#" class="btn btn-primary btn-lg">Join the TestFlight beta</a>
-      <p class="hero-beta" id="testflight-note">The beta opens soon. Check back for the link.</p>
       <span class="hero-meta">Free &nbsp;·&nbsp; iPhone, iOS 26 or later &nbsp;·&nbsp; Version <span id="app-version">1.0</span></span>
     </div>
+    <!-- Hidden by build_release.sh once the button has a real link. Keep the id. -->
+    <p class="hero-beta" id="testflight-note">The beta opens soon. Check back for the link.</p>
   </section>
 
   <!-- ── Screenshots ──────────────────────────────────────────────────────── -->
   <section class="shots">
     <h2>A look inside</h2>
     <div class="shots-row">
-      <figure>
+      <figure class="shot">
         <img src="screenshots/trains.png" alt="The Trains tab listing upcoming departures" width="600" height="1304" loading="lazy" />
         <figcaption>Every train from your station</figcaption>
       </figure>
-      <figure>
+      <figure class="shot">
         <img src="screenshots/stops.png" alt="A sheet listing each stop of one train with its times" width="600" height="1304" loading="lazy" />
         <figcaption>Each stop of a train</figcaption>
       </figure>
-      <figure>
+      <figure class="shot">
         <img src="screenshots/widget.png" alt="The Widget tab with a preview of the lock screen widget" width="600" height="1304" loading="lazy" />
         <figcaption>The lock screen widget, previewed</figcaption>
       </figure>
-      <figure>
+      <figure class="shot">
         <img src="screenshots/presets.png" alt="A list of ready-made widget looks" width="600" height="1304" loading="lazy" />
         <figcaption>Ready-made looks, or your own</figcaption>
       </figure>
-      <figure>
+      <figure class="shot">
         <img src="screenshots/issues.png" alt="The Issues tab listing service alerts" width="600" height="1304" loading="lazy" />
         <figcaption>Service issues in one place</figcaption>
       </figure>
@@ -161,19 +176,28 @@
 
   <!-- ── CTA ───────────────────────────────────────────────────────────────── -->
   <section class="cta">
+    <div>
     <h2>Stop opening an app to catch a train.</h2>
     <a href="#testflight" class="btn btn-primary btn-lg">Get the beta</a>
-    <p class="cta-meta">Free &nbsp;·&nbsp; Questions? See <a href="support.html" style="text-decoration:underline">Support</a></p>
+    <p class="cta-meta">Free &nbsp;·&nbsp; Questions? See <a href="support.html">Support</a></p>
+    </div>
   </section>
 
   <!-- ── Footer ────────────────────────────────────────────────────────────── -->
   <footer>
-    <div class="footer-links">
-      <a href="privacy.html">Privacy</a>
-      <a href="support.html">Support</a>
-    </div>
-    <p>&copy; 2026 Samuel Folledo. Not affiliated with, endorsed by, or sponsored by the Port Authority of New York and New Jersey or PATH.</p>
+    <p>PathGlance &copy; 2026 <a href="https://samuelfolledo.com/">Samuel Folledo</a>. Not affiliated with, endorsed by, or sponsored by the Port Authority of New York and New Jersey or PATH.</p>
+    <p><a href="privacy.html">Privacy</a> · <a href="support.html">Support</a> · <a href="https://samuelfolledo.com/projects/path-glance/">How it's built</a> · <a href="https://samuelfolledo.com/projects/">More projects</a></p>
   </footer>
+
+  <script>
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (b) { b.addEventListener('click', function () {
+      var d = document.documentElement, t = d.dataset.theme === 'dark' ? 'light' : 'dark'; d.dataset.theme = t;
+      try { localStorage.setItem('theme', t); } catch (e) {} }); });
+    // Cards rise in as they scroll into view (skipped for reduced motion via CSS).
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
+      document.querySelectorAll('.feature, .shot, .steps li, .requirements li').forEach(function (el) { el.classList.add('reveal'); io.observe(el); });
+    } </script>
 
 </body>
 </html>
