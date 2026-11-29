@@ -217,7 +217,8 @@ struct RoundProvider: TimelineProvider {
 
     private static func build() async -> (entries: [RoundEntry], reload: Date) {
         let now = Date()
-        let look = SharedStore.roundLook
+        // The font and size it takes from the Rectangle widget, if it is set to.
+        let look = SharedStore.roundLook.resolved(rectangle: SharedStore.widgetLook)
         let line = SharedStore.roundLine
         guard let plan = await BoardProvider.plan(now: now, style: look.boardStyle) else {
             return ([RoundEntry(date: now, board: nil, look: look, line: line)], now.addingTimeInterval(30 * 60))

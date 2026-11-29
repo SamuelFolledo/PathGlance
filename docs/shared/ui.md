@@ -8,6 +8,7 @@
 - Explanations go in a press-and-hold popover, not in a footer under the row.
 - A row is tappable across its whole width; a chevron always points right.
 - A lone check box in a guide or beside a section title is square; checks and radios in a list of choices are round.
+- Radios and ticks never share a section. A row that only applies while another is chosen sits directly under it, set in, and slides in and out with it; it is not greyed out. Where a label would be unclear it starts with a verb ("Show the station"). (2026-11-30)
 - Buttons at the bottom of a popup fill its width.
 - The app's blue is PATH's logo blue, set once.
 
@@ -37,6 +38,8 @@
 
 - **Menu** (`PopoverMenu`): a short list that points at what opened it. Choices that stay picked are `PopoverRadioRow`s; things that happen once are `PopoverActionRow`s. Sections get a small title only when there is more than one. The station list (`StationMenu`) is one.
 - **Info** (`.infoPopover(title, tips…)`): press and hold a row, title or control for what it does. This replaces footer text under rows. (decided 2026-11-23)
+- **The hold works on a row that is a button** (2026-11-30). Until then it did not: a plain long-press waited for the button's own tap to give up, which only happened once the finger moved, so holding a tick or radio row still did nothing. The hold is now recognized alongside the tap (`simultaneousGesture`), as usualspots does, and the lift that ends it is not taken as a tap: the popover marks the hold at once (`HoldMark`) and the row's button (`HoldSafeButton`, which `RadioRow`, `CheckRow`, `DetailRow`, `OpenRow`, `LinkRow` and `RoundButton` are built on) does nothing while it is marked. A plain `Button` given an `infoPopover` is not protected: build it on `HoldSafeButton`.
+- **Info with a picture** (`.infoPopover(title, tips:, effect:)`): the same popover with a strip of stand-in lock screen above the tips, showing what the option does to the text: added words green, removed words red and struck through (`EffectPreview`, `TextDiff`). `effect` is worked out when the popover opens. Used by every tick and radio on the Widget tab. (2026-11-30)
 
 ## Guides and alerts
 

@@ -4,6 +4,25 @@ A dated log, newest first: one line per decision and a link to the doc that owns
 
 Add a line here in the same change that rewrites the owning doc. A choice made from a drawing that is not built yet is marked **drawing only**.
 
+## 2026-11-30
+
+Feedback on TestFlight build 2. All built, none of it on a real lock screen yet.
+
+- "Changes on the Inline widget are not applied": no setting was failing to reach the widget, and Inline reads nothing from the Rectangle. The line has little room, so more trains than fit change nothing, and the issue mark is only seen during an issue. The trains row now says how many fit, and a test walks every Inline option through Save. → [Widget](app/widget.md#look-settings)
+- AM and PM follow the last time on the line, and the last time on each side of noon or midnight ("11:50 PM, 12:10, 12:30 AM"), not the first. → [Widget](app/widget.md#look-settings)
+- A wait always says what it counts. Round shows its unit on every preset, including Big number and Two lines ("33rd 4m") and with the station shown; the text shrinks before the unit is dropped. → [Widget](app/widget.md#look-settings)
+- Units are a tick, "Show units", with two radio rows under it while it is on: "hr min" and "h m". The owner's third choice, Off, is the tick. On all three shapes. → [Widget](app/widget.md#look-settings)
+- "Show ride time to the last stop", off by default, under Show minutes left on all three shapes (Round: a single wait with the station hidden). → [Widget](app/widget.md#look-settings)
+- A wait is never written as a clock time, with no exception: an hour or more away is "1 hr 5 min" ("1h 5m" in the circle). This ends the exception kept on 2026-11-29. → [Widget](app/widget.md#look-settings)
+- Radios and ticks never share a section: clock times or minutes left is its own section, Times. Rows start with a verb. Dependent rows slide in under their parent. → [Widget](app/widget.md#look-settings), [UI](shared/ui.md)
+- Each shape owns its settings. Round's Font and Size are "Use the same as Rectangle" or "Choose your own"; every preset starts on its own. Round has a Size for the first time. Inline has one row saying iOS sets its font and size. → [Widget](app/widget.md#look-settings)
+- "Line" is "Trains toward", with "Follow Lines preferred" as its first row. → [Widget](app/widget.md#look-settings)
+- "Show up to N trains" is one row, worded the same, on every shape: 1 to 8 per line on Rectangle, 1 or 2 on Round, 1 to 4 on Inline, each saying its limit. → [Widget](app/widget.md#look-settings)
+- Pressing and holding a tick or radio row now opens its explanation. It never did on rows that are buttons: the hold waited for the button's tap to fail. Recognized alongside the tap now, as in usualspots, and the lift is not a tap. → [UI](shared/ui.md#popovers)
+- A row's press-and-hold explanation can carry a picture of what the option does: added text green, removed text red and struck through. Every tick and radio on the Widget tab has one. → [UI](shared/ui.md#popovers)
+- A preview shows a change as it happens: what goes turns red, the new look arrives with what it added in green, then the colors settle. Skipped with Reduce Motion. → [Widget](app/widget.md#how-a-change-is-shown-in-the-preview)
+- The Widget legend shows every mark at once in one grey banner; no pages. → [Widget](app/widget.md#legend)
+
 ## 2026-11-29
 
 - AM and PM with an arrival time: when the train leaves and arrives on different sides of noon or midnight, each time gets its own ("11:50 AM→12:13 PM"). Before, the arrival carried the departure's period. Found by the coverage pass before build 2; fixed. → [Widget](app/widget.md)

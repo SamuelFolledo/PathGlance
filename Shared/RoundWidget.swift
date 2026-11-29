@@ -45,19 +45,35 @@ struct RoundLook: Hashable, Codable, Sendable {
     var font: WidgetFontStyle = .standard
     /// Follows the line's second train: for a walk too long to catch the next one.
     var skipNext = false
-    /// AM or PM under a clock time.
+    /// AM or PM with a clock time.
     var showsPeriod = false
     /// Minutes until the train instead of when it leaves. Every preset but "Clock time"
     /// starts with it on; turned off, any of them writes clock times.
     var showsMinutes = true
     /// The station the trains leave from, small above the number. Two lines has no room for it.
     var showsFrom = true
-    /// "min" after a single wait: "4 min". Off, the number stands alone.
+    /// Units with a wait: "4 min". Off, the number stands alone.
     var showsUnit = true
+    /// "min" or "m", while `showsUnit` is on.
+    var unitStyle: WaitUnits = .long
+    /// "22m ride" under a single wait: how long the train takes to its last stop.
+    var showsRide = false
+    /// One train or two in the circle. `nil` is what the face starts with: two for
+    /// "Next two", one for the rest.
+    var maxTrains: Int?
+    /// The text's size. The circle is small, so every size still shrinks to fit.
+    var density: WidgetDensity = .regular
+    /// Take the font, or the size, from the Rectangle widget instead of this look's own.
+    var usesRectangleFont = false
+    var usesRectangleSize = false
 
     enum CodingKeys: String, CodingKey {
         case content, font, skipNext, showsPeriod, showsMinutes, showsFrom, showsUnit
+        case unitStyle, showsRide, maxTrains, density, usesRectangleFont, usesRectangleSize
     }
+
+    /// The most trains any circle holds.
+    static let mostTrains = 2
 
     /// What `showsFrom` is for a look saved before the option existed.
     static func fromDefault(_ content: RoundContent) -> Bool {
@@ -67,12 +83,29 @@ struct RoundLook: Hashable, Codable, Sendable {
         }
     }
 
+    /// What `maxTrains` is for a look saved before the option existed.
+    static func trainsDefault(_ content: RoundContent) -> Int { content == .nextTwo ? 2 : 1 }
+
     /// Whether the circle has anywhere to put the "From" station.
     var canShowFrom: Bool { content != .twoLines }
 
-    /// Whether `showsPeriod` changes anything: only the one large clock time has room
-    /// for an AM or PM under it, and only while the "From" station is not taking the room.
-    var hasClock: Bool { !countsMinutes && !showsFrom && (content == .clock || content == .minutes) }
+    /// Whether the number of trains can be chosen. "Two lines" gives each line one train,
+    /// and "Arrival" follows one train to the end of its line.
+    var canChooseTrains: Bool { content != .twoLines && content != .arrival }
+
+    /// How many trains the circle names: one or two.
+    var trainCount: Int { canChooseTrains ? min(max(maxTrains ?? RoundLook.trainsDefault(content), 1), RoundLook.mostTrains) : 1 }
+
+    /// `trainCount` for the stepper. Setting it back to what the face starts with leaves
+    /// the look as built, so the preset does not read as edited.
+    var trains: Int {
+        get { trainCount }
+        set { maxTrains = newValue == RoundLook.trainsDefault(content) ? nil : newValue }
+    }
+
+    /// Whether `showsPeriod` changes anything: every face that writes clock times has
+    /// room for AM or PM except "Two lines".
+    var canShowPeriod: Bool { !countsMinutes && content != .twoLines }
 
     /// Whether the look can count minutes. "Arrival" ends in a clock time, and a face never
     /// mixes a wait with a clock time, so it always writes when the train leaves.
@@ -81,14 +114,43 @@ struct RoundLook: Hashable, Codable, Sendable {
     /// Whether the face counts minutes.
     var countsMinutes: Bool { showsMinutes && canShowMinutes }
 
-    /// Whether `showsUnit` changes anything: only a wait in minutes has a "min".
-    var hasUnit: Bool { countsMinutes && content != .twoLines }
+    /// Whether `showsUnit` changes anything: every face that counts minutes can say so.
+    var hasUnit: Bool { countsMinutes }
+
+    /// Whether the unit can be written long. Beside a line's name there is room for "m" only.
+    var canChooseUnitStyle: Bool { hasUnit && content != .twoLines }
+
+    /// Whether the ride time has a row to itself: under a single wait, with the station hidden.
+    var canShowRide: Bool {
+        countsMinutes && trainCount == 1 && (content == .minutes || content == .clock || content == .nextTwo) && !(showsFrom && canShowFrom)
+    }
+
+    /// How a wait is written on this face.
+    var waitFormat: WaitFormat { WaitFormat(shows: showsUnit, units: content == .twoLines ? .short : unitStyle) }
+
+    /// The look with whatever it takes from the Rectangle widget filled in.
+    func resolved(rectangle: WidgetLook) -> RoundLook {
+        var look = self
+        if usesRectangleFont { look.font = rectangle.font }
+        if usesRectangleSize { look.density = rectangle.style.density }
+        return look
+    }
+
+    /// How much the base sizes are scaled for `density`.
+    var textScale: CGFloat {
+        switch density {
+        case .compact: return 0.86
+        case .regular: return 1
+        case .large: return 1.14
+        }
+    }
 
     /// What the board is built with for this look.
     var boardStyle: WidgetStyle {
         var style = WidgetStyle()
         style.skipNext = skipNext
         style.showArrival = content == .arrival
+        style.showsRide = showsRide && canShowRide
         return style
     }
 }
@@ -107,6 +169,12 @@ extension RoundLook {
         showsFrom = try values.decodeIfPresent(Bool.self, forKey: .showsFrom) ?? RoundLook.fromDefault(content)
         // Saved before the option existed: "Big number" had no "min".
         showsUnit = try values.decodeIfPresent(Bool.self, forKey: .showsUnit) ?? (content != .bigNumber)
+        unitStyle = try values.decodeIfPresent(WaitUnits.self, forKey: .unitStyle) ?? unitStyle
+        showsRide = try values.decodeIfPresent(Bool.self, forKey: .showsRide) ?? showsRide
+        maxTrains = try values.decodeIfPresent(Int.self, forKey: .maxTrains)
+        density = try values.decodeIfPresent(WidgetDensity.self, forKey: .density) ?? density
+        usesRectangleFont = try values.decodeIfPresent(Bool.self, forKey: .usesRectangleFont) ?? usesRectangleFont
+        usesRectangleSize = try values.decodeIfPresent(Bool.self, forKey: .usesRectangleSize) ?? usesRectangleSize
     }
 }
 
@@ -129,7 +197,7 @@ struct RoundPreset: Identifiable, Hashable, Sendable {
         RoundPreset(id: "arrival", name: "Arrival", detail: "When the next train leaves and arrives",
                     look: RoundLook(content: .arrival, font: .standard, showsMinutes: false)),
         RoundPreset(id: "bignumber", name: "Big number", detail: "The wait as large as it goes",
-                    look: RoundLook(content: .bigNumber, font: .standard, showsFrom: false, showsUnit: false)),
+                    look: RoundLook(content: .bigNumber, font: .standard, showsFrom: false)),
     ]
 
     static func matching(_ look: RoundLook) -> RoundPreset? {
@@ -147,11 +215,11 @@ struct RoundFace: Hashable, Sendable {
 
     /// The line's name with its delay mark: "33rd?".
     var label = ""
-    /// The large text: "4", "Now", "9:20" or "4, 14".
+    /// The large text: "4", "Now", "9:20", "4, 14" or "1h 5m".
     var value = ""
-    /// "min" under minutes, "PM" under a clock time set to show it; empty otherwise.
+    /// What the value is counted in or read with: "min", "m", "PM"; for "Arrival", "→9:42".
     var unit = ""
-    /// "min" drawn smaller on the same line as the number, when nothing under it is free.
+    /// The unit drawn smaller on the same line as the number, when nothing under it is free.
     var suffix = ""
     var pairs: [Pair] = []
     /// The station the trains leave from ("JSQ"), when the look shows it; empty otherwise.
@@ -165,74 +233,97 @@ struct RoundFace: Hashable, Sendable {
         max(0, Int(time.timeIntervalSince(now) / 60))
     }
 
-    /// "Now" under a minute, the minutes under an hour, then the clock time.
-    private static func wait(_ time: Date, now: Date) -> (value: String, isMinutes: Bool) {
+    /// "Now" under a minute, the minutes under an hour, then hours and minutes: "1h 5m".
+    /// The circle has no room for "1 hr 5 min", and a wait is never written as a clock time.
+    private static func wait(_ time: Date, now: Date, format: WaitFormat) -> (value: String, isMinutes: Bool) {
         let minutes = minutes(until: time, now: now)
         if time.timeIntervalSince(now) < 60 { return ("Now", false) }
-        if minutes < 60 { return ("\(minutes)", true) }
-        return (CompactTimes.clock(time), false)
+        if minutes < 60 || format == .bare { return ("\(minutes)", true) }
+        return (CompactTimes.duration(minutes, format: .short), false)
     }
 
-    /// The face for `content`, following `line` if the board has it and the board's first
-    /// line otherwise. `nil` when the board has no trains.
-    static func make(board: Board, look: RoundLook, line: Station?, now: Date) -> RoundFace? {
-        // "Minutes" and "Clock time" are one layout; the option says which it writes.
-        let content: RoundContent = look.content == .clock || look.content == .minutes ? (look.showsMinutes ? .minutes : .clock) : look.content
-        return make(board: board, content: content, line: line, now: now, showsPeriod: look.hasClock && look.showsPeriod,
-                    showsMinutes: look.countsMinutes, showsFrom: look.showsFrom && look.canShowFrom, showsUnit: look.showsUnit)
+    private static func period(_ time: Date) -> String {
+        PathTime.calendar.component(.hour, from: time) < 12 ? "AM" : "PM"
     }
 
+    /// The face for a look given piece by piece, as tests and older callers do.
     static func make(board: Board, content: RoundContent, line: Station?, now: Date, showsPeriod: Bool = false, showsMinutes: Bool = true,
                      showsFrom: Bool = false, showsUnit: Bool = true) -> RoundFace? {
+        make(board: board, look: RoundLook(content: content, showsPeriod: showsPeriod, showsMinutes: showsMinutes && content != .clock,
+                                           showsFrom: showsFrom, showsUnit: showsUnit),
+             line: line, now: now)
+    }
+
+    /// The face for `look`, following `line` if the board has it and the board's first
+    /// line otherwise. `nil` when the board has no trains.
+    static func make(board: Board, look: RoundLook, line: Station?, now: Date) -> RoundFace? {
         let rows = board.rows.filter { !$0.times.isEmpty }
         guard let row = rows.first(where: { $0.target == line }) ?? rows.first, let next = row.times.first else { return nil }
         var face = RoundFace(label: row.label + row.delay.marker)
-        let first = wait(next, now: now)
-        if showsFrom { face.from = board.station.lineLabel }
-        switch content {
-        case .minutes:
-            face.value = first.value
-            face.unit = first.isMinutes && showsUnit ? "min" : ""
-        case .clock:
-            face.value = CompactTimes.clock(next)
-            if showsPeriod { face.unit = PathTime.calendar.component(.hour, from: next) < 12 ? "AM" : "PM" }
-        case .bigNumber:
-            face.value = showsMinutes ? first.value : CompactTimes.clock(next)
-            if showsMinutes, first.isMinutes, showsUnit { face.suffix = "min" }
-        case .arrival:
-            // Two clock times: a wait is never mixed with a clock time.
-            face.value = CompactTimes.clock(next)
-            if let arrival = row.arrival { face.unit = "→" + CompactTimes.clock(arrival) }
-        case .nextTwo where !showsMinutes:
-            // "9:20 :40": the hour once when both trains share it.
-            face.value = CompactTimes.string(Array(row.times.prefix(2)), format: .short)
-        case .nextTwo:
-            if first.isMinutes, row.times.count > 1, case let second = wait(row.times[1], now: now), second.isMinutes {
-                face.value = "\(first.value), \(second.value)"
-            } else {
-                face.value = first.value
-            }
-            face.unit = first.isMinutes && showsUnit ? "min" : ""
+        if look.showsFrom, look.canShowFrom { face.from = board.station.lineLabel }
+        let format = look.waitFormat
+        let showsPeriod = look.canShowPeriod && look.showsPeriod
+
+        switch look.content {
         case .twoLines:
             // The followed line first, then the board's other line.
             let ordered = [row] + rows.filter { $0.target != row.target }
             face.pairs = ordered.prefix(2).compactMap { row in
-                row.times.first.map { Pair(label: row.label + row.delay.marker, value: showsMinutes ? wait($0, now: now).value : CompactTimes.clock($0)) }
+                row.times.first.map { time in
+                    let waited = wait(time, now: now, format: format)
+                    let value = look.countsMinutes ? waited.value + (waited.isMinutes ? format.minuteSuffix : "") : CompactTimes.clock(time)
+                    return Pair(label: row.label + row.delay.marker, value: value)
+                }
+            }
+        case .arrival:
+            // Two clock times: a wait is never mixed with a clock time.
+            face.value = CompactTimes.clock(next)
+            if let arrival = row.arrival {
+                face.unit = "→" + CompactTimes.clock(arrival) + (showsPeriod ? " " + period(arrival) : "")
+                // Leaving before noon and arriving after it: each time says its own.
+                if showsPeriod, period(arrival) != period(next) { face.suffix = period(next) }
+            } else if showsPeriod {
+                face.suffix = period(next)
+            }
+        case .minutes, .clock, .nextTwo, .bigNumber:
+            let trains = Array(row.times.prefix(look.trainCount))
+            if look.countsMinutes {
+                let first = wait(next, now: now, format: format)
+                face.value = first.value
+                if first.isMinutes, trains.count > 1, case let second = wait(trains[1], now: now, format: format), second.isMinutes {
+                    face.value = "\(first.value), \(second.value)"
+                }
+                if first.isMinutes { face.unit = format.minuteSuffix.trimmingCharacters(in: .whitespaces) }
+            } else {
+                // "9:20 :40": the hour once when both trains share it.
+                face.value = trains.count > 1 ? CompactTimes.string(trains, format: .short) : CompactTimes.clock(next)
+                if showsPeriod, let last = trains.last { face.unit = period(last) }
             }
         }
-        // With the station shown it goes on top and the line moves under the number,
-        // where "min" was. Where the bottom is already a time, the two share the top.
-        if face.from.isEmpty {
-            face.top = content == .bigNumber ? "" : face.label
-            face.bottom = content == .bigNumber ? face.label : face.unit
-        } else if content == .arrival {
-            face.top = "\(face.from)→\(face.label)"
+
+        // Where each piece goes. With the station shown it takes the top and the line
+        // moves under the number, so the unit sits beside the number instead.
+        let ride = look.canShowRide && look.showsRide ? row.ride.map { CompactTimes.ride($0, format: format == .bare ? .bare : .short) } : nil
+        if look.content == .twoLines {
+            // Nothing but the pairs.
+        } else if look.content == .arrival {
+            face.top = face.from.isEmpty ? face.label : "\(face.from)→\(face.label)"
             face.bottom = face.unit
-        } else {
+        } else if !face.from.isEmpty {
             face.top = face.from
             face.bottom = face.label
-            // The line took the place of "min": a single wait keeps it beside the number.
-            if content == .minutes, !face.unit.isEmpty { face.suffix = face.unit }
+            face.suffix = face.unit
+        } else if look.content == .bigNumber {
+            face.bottom = face.label
+            face.suffix = face.unit
+        } else if let ride {
+            face.top = face.label
+            face.suffix = face.unit
+            face.bottom = ride
+        } else {
+            face.top = face.label
+            // "min" and "PM" have the row under the number to themselves; "m" belongs to the number.
+            if face.unit == "m" { face.suffix = face.unit } else { face.bottom = face.unit }
         }
         return face
     }
@@ -248,12 +339,43 @@ struct RoundFace: Hashable, Sendable {
         return dates
     }
 
+    /// The value with the unit that is written beside it: "4 min", "4m", "9:20 PM".
+    var valueText: String {
+        suffix.isEmpty ? value : (suffix == "m" ? value + suffix : "\(value) \(suffix)")
+    }
+
     /// For VoiceOver: "33rd, 4 min", or "From JSQ, 33rd, 4 min".
     var spokenText: String {
         if !pairs.isEmpty { return pairs.map { "\($0.label) \($0.value)" }.joined(separator: ", ") }
-        let said = [value, suffix.isEmpty ? unit : suffix].filter { !$0.isEmpty }.joined(separator: " ")
-        return ((from.isEmpty ? [] : ["From \(from)"]) + [label, said]).joined(separator: ", ")
+        let unit = suffix.isEmpty ? self.unit : suffix
+        let said = [value, unit == "m" ? "min" : unit].filter { !$0.isEmpty }.joined(separator: " ")
+        let ride = bottom.hasSuffix("ride") ? [bottom] : []
+        return ((from.isEmpty ? [] : ["From \(from)"]) + [label, said] + ride).joined(separator: ", ")
     }
+
+    /// Every piece of text on the face, in reading order, for showing what a change did.
+    var parts: [String] {
+        pairs.isEmpty ? [top, valueText, bottom].filter { !$0.isEmpty } : pairs.map { "\($0.label) \($0.value)" }
+    }
+}
+
+/// Colors laid over parts of the round face while a change is shown: what an option
+/// added, or what it is about to take away.
+struct RoundTint: Hashable, Sendable {
+    var top: Color?
+    var value: Color?
+    var bottom: Color?
+
+    /// The parts of `face` that differ from `other`, in `color`.
+    init(face: RoundFace?, differingFrom other: RoundFace?, color: Color) {
+        guard let face else { return }
+        if face.pairs != other?.pairs, !face.pairs.isEmpty { value = color }
+        if face.top != other?.top { top = color }
+        if face.valueText != other?.valueText { value = color }
+        if face.bottom != other?.bottom { bottom = color }
+    }
+
+    init() {}
 }
 
 /// The whole round lock screen widget. The widget and the app's preview both draw this.
@@ -261,9 +383,11 @@ struct RoundFace: Hashable, Sendable {
 struct RoundWidgetView: View {
     let face: RoundFace?
     let look: RoundLook
+    /// Only the app's preview colors anything.
+    var tint = RoundTint()
 
     private func font(_ size: CGFloat, _ weight: Font.Weight = .medium) -> Font {
-        look.font.font(size: size, weight: weight)
+        look.font.font(size: size * look.textScale, weight: weight)
     }
 
     var body: some View {
@@ -289,8 +413,8 @@ struct RoundWidgetView: View {
     /// The large text's size: as big as its length allows, and bigger still when
     /// nothing sits above it.
     private func valueSize(_ face: RoundFace) -> CGFloat {
-        // "min" beside the number takes about two digits' room.
-        let count = face.value.count + (face.suffix.isEmpty ? 0 : 2)
+        // A unit beside the number takes about two digits' room, "m" about one.
+        let count = face.value.count + (face.suffix.isEmpty ? 0 : (face.suffix.count > 1 ? 2 : 1))
         if face.top.isEmpty { return count > 5 ? 16 : (count > 3 ? 20 : (count > 2 ? 24 : (count > 1 ? 32 : 38))) }
         return count > 5 ? 14 : (count > 2 ? 18 : 26)
     }
@@ -300,19 +424,24 @@ struct RoundWidgetView: View {
             if !face.top.isEmpty {
                 Text(face.top)
                     .font(font(face.top.count > 5 ? 9 : 11, WidgetFontStyle.nameWeight))
+                    .foregroundStyle(tint.top.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
             }
             (Text(face.value).font(font(valueSize(face), .semibold))
-                + Text(face.suffix.isEmpty ? "" : " \(face.suffix)").font(font(10, .medium)))
+                + Text(face.suffix.isEmpty ? "" : (face.suffix == "m" ? face.suffix : " \(face.suffix)")).font(font(10, .medium)))
                 .contentTransition(.numericText())
+                .foregroundStyle(tint.value.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
                 // The circle is narrower at the top and bottom than its frame: the large
                 // text shrinks to the width it really has instead of running over the edge.
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
                 .padding(.horizontal, face.top.isEmpty || face.bottom.isEmpty ? 3 : 0)
             if !face.bottom.isEmpty {
-                // The line's name is heavy wherever it sits; "min" and times are not.
+                // The line's name is heavy wherever it sits; units and times are not.
+                let isName = face.bottom == face.label
                 Text(face.bottom)
-                    .font(font(face.bottom == face.label ? 11 : 10, face.bottom == face.label ? WidgetFontStyle.nameWeight : .medium))
+                    .font(font(isName ? 11 : 10, isName ? WidgetFontStyle.nameWeight : .medium))
+                    .foregroundStyle(tint.bottom.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
+                    .padding(.horizontal, 4)
             }
         }
         .padding(.horizontal, 7)
@@ -324,6 +453,7 @@ struct RoundWidgetView: View {
                 (Text(pair.label).font(font(13, WidgetFontStyle.nameWeight)) + Text(" \(pair.value)").font(font(13)))
             }
         }
+        .foregroundStyle(tint.value.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
         .padding(.horizontal, 7)
     }
 }

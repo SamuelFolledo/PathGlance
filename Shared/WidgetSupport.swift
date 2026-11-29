@@ -70,6 +70,8 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
     let fontStyle: WidgetFontStyle
     let style: WidgetStyle
     var decorate: ((_ line: Int, _ perLine: Int, _ text: String) -> AttributedString)?
+    /// Colors the header row while the preview shows it arriving or leaving.
+    var headerTint: Color?
     /// Wraps the header row: a refresh button in the widget, nothing in the preview.
     @ViewBuilder var header: (AnyView) -> Header
     @ViewBuilder var tapArea: (BoardLine) -> TapArea
@@ -79,6 +81,7 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
             if style.showsHeader {
                 header(AnyView(headerRow))
                     .font(fontStyle.headerFont(style.density))
+                    .foregroundStyle(headerTint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
             }
             if board.rows.isEmpty {
                 Text("No upcoming trains")

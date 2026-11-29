@@ -38,13 +38,15 @@ struct RoundWidgetTests {
         #expect(face?.spokenText == "33rd, 4 min")
     }
 
-    @Test func underAMinuteIsNowAndAnHourAwayIsAClockTime() {
+    @Test func underAMinuteIsNowAndAnHourAwayIsHoursAndMinutes() {
         let soon = face(.minutes, board([0.5, 9]))
         #expect(soon?.value == "Now")
         #expect(soon?.unit == "")
         let far = face(.minutes, board([75]))
-        #expect(far?.value == CompactTimes.clock(now.addingTimeInterval(75 * 60)))
+        #expect(far?.value == "1h 15m", "A wait is never written as a clock time")
         #expect(far?.unit == "")
+        let bare = RoundFace.make(board: board([75]), look: RoundLook(showsFrom: false, showsUnit: false), line: nil, now: now)
+        #expect(bare?.value == "75" && bare?.bottom == "")
     }
 
     @Test func clockShowsWhenTheTrainLeaves() {
@@ -63,8 +65,9 @@ struct RoundWidgetTests {
         let bare = RoundFace.make(board: board([4, 14]), content: .minutes, line: nil, now: now, showsFrom: true, showsUnit: false)
         #expect(bare?.suffix == "" && bare?.spokenText == "From JSQ, 33rd, 4")
         #expect(RoundFace.make(board: board([4, 14]), content: .minutes, line: nil, now: now, showsUnit: false)?.bottom == "")
-        // Two waits have no room for it beside them.
-        #expect(RoundFace.make(board: board([4, 14]), content: .nextTwo, line: nil, now: now, showsFrom: true)?.suffix == "")
+        // Two waits keep it too: the text shrinks before the unit is dropped.
+        let pair = RoundFace.make(board: board([4, 14]), content: .nextTwo, line: nil, now: now, showsFrom: true)
+        #expect(pair?.value == "4, 14" && pair?.suffix == "min")
         // Two lines has no room for it, whatever the look says.
         let two = RoundFace.make(board: board([4, 14]), look: RoundLook(content: .twoLines, showsFrom: true), line: nil, now: now)
         #expect(two?.from == "" && two?.pairs.count == 2)
@@ -89,7 +92,7 @@ struct RoundWidgetTests {
         look.content = .bigNumber
         #expect(look.hasUnit)
         #expect(RoundFace.make(board: board([4, 14]), look: look, line: nil, now: now)?.suffix == "min")
-        #expect(RoundPreset.builtIn.first { $0.id == "bignumber" }?.look.showsUnit == false)
+        #expect(RoundPreset.builtIn.filter { !$0.look.showsUnit }.isEmpty, "Every preset that counts minutes says so")
     }
 
     @Test func aRemovedPresetFallsBackToTheFirstAsBuilt() {
@@ -115,7 +118,10 @@ struct RoundWidgetTests {
 
     @Test func twoLinesPairsEachLineWithItsWait() {
         let face = face(.twoLines, board([4, 14]))
-        #expect(face?.pairs == [RoundFace.Pair(label: "33rd", value: "4"), RoundFace.Pair(label: "WTC", value: "6")])
+        // Beside a line's name the unit is one letter, so a bare 4 is not mistaken for something else.
+        #expect(face?.pairs == [RoundFace.Pair(label: "33rd", value: "4m"), RoundFace.Pair(label: "WTC", value: "6m")])
+        let bare = RoundFace.make(board: board([4, 14]), look: RoundLook(content: .twoLines, showsUnit: false), line: nil, now: now)
+        #expect(bare?.pairs.map(\.value) == ["4", "6"])
         // The followed line comes first.
         let other = self.face(.twoLines, board([4, 14]), line: .worldTradeCenter)
         #expect(other?.pairs.map(\.label) == ["WTC", "33rd"])
@@ -355,7 +361,7 @@ struct RoundOptionTests {
     @Test func onlyAClockTimeHasAPeriod() throws {
         var look = RoundLook(content: .clock, showsMinutes: false, showsFrom: false)
         look.showsPeriod = true
-        #expect(look.hasClock && !RoundLook().hasClock)
+        #expect(look.canShowPeriod && !RoundLook().canShowPeriod)
         let clock = try #require(RoundFace.make(board: board(look), content: .clock, line: nil, now: now, showsPeriod: true))
         #expect(clock.value == "7:10" && clock.unit == "AM")
         let minutes = try #require(RoundFace.make(board: board(look), content: .minutes, line: nil, now: now, showsPeriod: true))
@@ -374,10 +380,14 @@ struct RoundOptionTests {
         #expect(try value(.nextTwo, minutes: false).value == "7:10 :20")
         #expect(try value(.twoLines, minutes: false).pairs.allSatisfy { $0.value.contains(":") })
         #expect(RoundPreset.builtIn.filter { !$0.look.showsMinutes }.map(\.id) == ["clock", "arrival"])
-        // AM and PM only has room under the one large clock time.
-        #expect(RoundLook(content: .minutes, showsMinutes: false, showsFrom: false).hasClock && !RoundLook(content: .nextTwo, showsMinutes: false, showsFrom: false).hasClock)
-        // And the station on top takes that room.
-        #expect(!RoundLook(content: .clock, showsMinutes: false).hasClock)
+        // AM and PM goes under the time, or beside it when the station has taken that row.
+        let under = try #require(RoundFace.make(board: plain, look: RoundLook(content: .clock, showsPeriod: true, showsMinutes: false, showsFrom: false), line: nil, now: now))
+        #expect(under.bottom == "AM" && under.suffix == "")
+        let beside = try #require(RoundFace.make(board: plain, look: RoundLook(content: .clock, showsPeriod: true, showsMinutes: false), line: nil, now: now))
+        #expect(beside.top == "JSQ" && beside.bottom == "33rd" && beside.suffix == "AM" && beside.valueText == "7:10 AM")
+        let two = try #require(RoundFace.make(board: plain, look: RoundLook(content: .nextTwo, showsPeriod: true, showsMinutes: false, showsFrom: false), line: nil, now: now))
+        #expect(two.value == "7:10 :20" && two.bottom == "AM")
+        #expect(!RoundLook(content: .twoLines, showsMinutes: false).canShowPeriod)
     }
 
     @Test func arrivalShowsWhenTheTrainLeavesAndArrives() throws {
@@ -404,8 +414,12 @@ struct RoundOptionTests {
         #expect(CompactTimes.minutes(at([0.5, 4, 14.9]), from: now) == "Now, 4, 14 min")
         #expect(CompactTimes.minutes(at([4, 14]), from: now, compress: true) == "4,14 min")
         #expect(CompactTimes.minutes(at([0.2]), from: now) == "Now")
-        // An hour or more away is a clock time, and "min" is not put after one.
-        #expect(CompactTimes.minutes(at([55, 75]), from: now) == "55 min, " + CompactTimes.clock(now.addingTimeInterval(75 * 60)))
+        // An hour or more away is written in hours and minutes, never as a clock time.
+        #expect(CompactTimes.minutes(at([55, 75]), from: now) == "55 min, 1 hr 15 min")
+        #expect(CompactTimes.minutes(at([55, 75]), from: now, format: .short) == "55m, 1h 15m")
+        #expect(CompactTimes.minutes(at([55, 75]), from: now, format: .bare) == "55, 75")
+        #expect(CompactTimes.minutes(at([4, 14, 24]), from: now, format: .short) == "4, 14, 24m")
+        #expect(CompactTimes.minutes(at([4, 14, 24]), from: now, format: .bare) == "4, 14, 24")
     }
 }
 

@@ -5,26 +5,50 @@ extension View {
     /// per line. Used in place of grey footnotes under sections. VoiceOver reads the tips
     /// as the hint.
     func infoPopover(_ title: String, _ tips: String...) -> some View {
-        modifier(InfoPopoverModifier(title: title, tips: tips))
+        modifier(InfoPopoverModifier(title: title, tips: tips, effect: nil))
+    }
+
+    /// The same, with a picture of what the thing does: lines of text in which what it
+    /// adds is green and what it takes away is red. `effect` is worked out when the
+    /// popover opens, from how things stand then.
+    func infoPopover(_ title: String, tips: [String], effect: (() -> [AttributedString])?) -> some View {
+        modifier(InfoPopoverModifier(title: title, tips: tips, effect: effect))
     }
 }
 
 private struct InfoPopoverModifier: ViewModifier {
     let title: String
     let tips: [String]
+    let effect: (() -> [AttributedString])?
     @State private var isShowing = false
+    @State private var hold = HoldMark()
 
     func body(content: Content) -> some View {
         content
+            // The hold opened the popover: the lift that ends it is not a tap on the row.
+            .environment(\.holdMark, hold)
             .contentShape(.rect)
-            .onLongPressGesture(minimumDuration: 0.35) {
+            // Recognized alongside the row's own tap, not after it. Most rows are buttons,
+            // and a hold that waits for the button to give up only fires once the finger
+            // moves. (usualspots met the same thing and does the same.)
+            .simultaneousGesture(LongPressGesture(minimumDuration: 0.35).onEnded { _ in
+                guard !isShowing else { return }
+                // Marked at once, not on the next redraw: the lift can come before it.
+                hold.isOpen = true
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 isShowing = true
+            })
+            .onChange(of: isShowing) { _, showing in
+                // Closed again: a tap from now on is a tap.
+                if !showing { hold.isOpen = false }
             }
             .popover(isPresented: $isShowing) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(title)
                         .font(.headline)
+                    if let lines = effect?().filter({ !$0.characters.isEmpty }), !lines.isEmpty {
+                        EffectPreview(lines: lines)
+                    }
                     ForEach(tips, id: \.self) { tip in
                         Text(tip)
                             .font(.callout)
@@ -40,6 +64,61 @@ private struct InfoPopoverModifier: ViewModifier {
     }
 }
 
+/// Whether a press and hold has opened a view's explanation. The hold ends with the
+/// finger lifting on the row, which a button would take as a tap.
+final class HoldMark {
+    var isOpen = false
+}
+
+extension EnvironmentValues {
+    /// The mark of the nearest view above that explains itself on a press and hold.
+    @Entry var holdMark: HoldMark?
+}
+
+/// A plain button that does nothing while its own explanation is open, so that pressing
+/// and holding a row explains it without also doing what a tap does.
+struct HoldSafeButton<Label: View>: View {
+    let action: () -> Void
+    @ViewBuilder let label: Label
+    @Environment(\.holdMark) private var hold
+
+    var body: some View {
+        Button {
+            if hold?.isOpen != true { action() }
+        } label: {
+            label
+        }
+    }
+}
+
+/// What an option does to the widget, on a strip of stand-in lock screen: green for what
+/// it adds, red and struck through for what it takes away.
+private struct EffectPreview: View {
+    let lines: [AttributedString]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                Text(line)
+                    .font(.system(size: 15, weight: .medium).monospacedDigit())
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(
+            LinearGradient(colors: [Color(red: 0.10, green: 0.14, blue: 0.28), Color(red: 0.04, green: 0.05, blue: 0.12)], startPoint: .top, endPoint: .bottom),
+            in: .rect(cornerRadius: 12)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Preview: " + lines.map { String($0.characters) }.joined(separator: ". "))
+        .accessibilityIdentifier("effectPreview")
+    }
+}
+
 /// The one row every choice in a sheet is made of: a mark, a label, a hairline under it.
 /// `RadioRow` and `CheckRow` only differ in the mark, so every list of choices looks alike.
 private struct ChoiceRow<Label: View>: View {
@@ -49,7 +128,7 @@ private struct ChoiceRow<Label: View>: View {
     @ViewBuilder let label: Label
 
     var body: some View {
-        Button(action: action) {
+        HoldSafeButton(action: action) {
             HStack(spacing: 12) {
                 Image(systemName: symbol)
                     .font(.title3)
@@ -112,7 +191,7 @@ struct DetailRow: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        HoldSafeButton(action: action) {
             HStack(spacing: Theme.Spacing.md) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
@@ -145,7 +224,7 @@ struct OpenRow: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        HoldSafeButton(action: action) {
             HStack {
                 Text(title)
                     .foregroundStyle(.primary)
@@ -208,7 +287,7 @@ struct LinkRow: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        HoldSafeButton(action: action) {
             LinkRowLabel(title: title, symbol: symbol, color: color, opensOutside: opensOutside)
         }
         .buttonStyle(.plain)
@@ -347,7 +426,7 @@ struct RoundButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        HoldSafeButton(action: action) {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))

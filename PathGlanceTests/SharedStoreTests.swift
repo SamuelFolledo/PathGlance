@@ -54,7 +54,10 @@ extension StoredState {
             SharedStore.defaults.set("clock", forKey: "roundContent")
             #expect(!SharedStore.roundLook.showsMinutes && SharedStore.roundLook.showsFrom && SharedStore.roundLook.showsUnit)
             SharedStore.defaults.set("bigNumber", forKey: "roundContent")
-            #expect(SharedStore.roundLook == RoundPreset.builtIn.first { $0.id == "bignumber" }?.look)
+            // Big number had no "min" then; a look saved that way keeps it off.
+            var big = RoundPreset.builtIn.first { $0.id == "bignumber" }?.look
+            big?.showsUnit = false
+            #expect(SharedStore.roundLook == big)
             SharedStore.defaults.set("twoLines", forKey: "roundContent")
             #expect(SharedStore.roundLook.showsMinutes && !SharedStore.roundLook.showsFrom)
             // A face this build does not have falls back to Minutes.

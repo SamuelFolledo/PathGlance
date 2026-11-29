@@ -33,11 +33,19 @@ struct BoardLine: Hashable, Sendable {
     var compress = false
     /// Set when the line counts minutes from this moment instead of writing clock times.
     var minutesFrom: Date?
+    /// How a wait is written: "4 min", "4m" or "4".
+    var waitFormat: WaitFormat = .long
+    /// Minutes the first train takes to the end of its line, when the widget shows it.
+    var ride: Int?
 
     /// "7:16, 7:30, 7:50" or "7:16 :30 :50". With the first train's arrival time:
-    /// "7:16→7:35, 7:30". Counting minutes: "4, 14, 24 min".
+    /// "7:16→7:35, 7:30". Counting minutes: "4, 14, 24 min", and with the ride time
+    /// "4, 14 min · 22 min ride".
     var timesText: String {
-        if let minutesFrom { return CompactTimes.minutes(times, from: minutesFrom, compress: compress) }
+        if let minutesFrom {
+            let waits = CompactTimes.minutes(times, from: minutesFrom, format: waitFormat, compress: compress)
+            return ride.map { waits + " · " + CompactTimes.ride($0, format: waitFormat) } ?? waits
+        }
         return CompactTimes.string(times, arrivalOfFirst: arrival, format: timeFormat, showsPeriod: showsPeriod, compress: compress)
     }
 
@@ -63,6 +71,9 @@ struct BoardRow: Hashable, Sendable {
     var showsPeriod = false
     var compress = false
     var minutesFrom: Date?
+    var waitFormat: WaitFormat = .long
+    /// Minutes the first train takes to `target`, when the look asks for it.
+    var ride: Int?
 }
 
 struct Board: Hashable, Sendable {
@@ -87,17 +98,19 @@ struct Board: Hashable, Sendable {
             let first = Array(row.times.prefix(count))
             let second = Array(row.times.dropFirst(count).prefix(count))
             var lines = [BoardLine(label: row.label, times: first, delay: row.delay, target: row.target, arrival: row.arrival,
-                                   timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, compress: row.compress, minutesFrom: row.minutesFrom)]
+                                   timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, compress: row.compress, minutesFrom: row.minutesFrom,
+                                   waitFormat: row.waitFormat, ride: row.ride)]
             if !second.isEmpty {
                 lines.append(BoardLine(label: "", times: second, target: row.target, timeFormat: row.timeFormat,
-                                       showsPeriod: row.showsPeriod, compress: row.compress, minutesFrom: row.minutesFrom))
+                                       showsPeriod: row.showsPeriod, compress: row.compress, minutesFrom: row.minutesFrom,
+                                       waitFormat: row.waitFormat))
             }
             return lines
         }
         return rows.map { row in
             BoardLine(label: row.label, times: Array(row.times.prefix(count)), delay: row.delay, target: row.target,
                       arrival: row.arrival, timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, compress: row.compress,
-                      minutesFrom: row.minutesFrom)
+                      minutesFrom: row.minutesFrom, waitFormat: row.waitFormat, ride: row.ride)
         }
     }
 
@@ -195,6 +208,36 @@ enum WidgetTimeFormat: String, CaseIterable, Identifiable, Codable, Sendable {
     var example: String { self == .full ? "10:16, 10:35, 10:55" : "10:16 :35 :55" }
 }
 
+/// How the units of a wait are written when they are shown.
+enum WaitUnits: String, CaseIterable, Identifiable, Codable, Sendable {
+    /// "4 min", "1 hr 5 min"
+    case long
+    /// "4m", "1h 5m"
+    case short
+
+    var id: String { rawValue }
+    var name: String { self == .long ? "hr min" : "h m" }
+    var example: String { self == .long ? "4 min, 1 hr 5 min" : "4m, 1h 5m" }
+}
+
+/// How a wait is written: with long units, short units, or as a bare number.
+enum WaitFormat: Hashable, Sendable {
+    case long, short, bare
+
+    init(shows: Bool, units: WaitUnits) {
+        self = shows ? (units == .long ? .long : .short) : .bare
+    }
+
+    /// What follows a count of minutes: " min", "m" or nothing.
+    var minuteSuffix: String {
+        switch self {
+        case .long: return " min"
+        case .short: return "m"
+        case .bare: return ""
+        }
+    }
+}
+
 /// How much the widget fits in.
 enum WidgetDensity: String, CaseIterable, Identifiable, Codable, Sendable {
     case compact, regular, large
@@ -234,10 +277,19 @@ struct WidgetStyle: Hashable, Codable, Sendable {
     var showsMinutes = false
     /// A third line of trains, in the room the "From" row leaves when it is hidden.
     var thirdLine = false
+    /// Units after a wait: "4 min". Off, the number stands alone.
+    var showsUnits = true
+    /// "hr min" or "h m", while `showsUnits` is on.
+    var unitStyle: WaitUnits = .long
+    /// "· 22 min ride" after a line's waits: how long the first train takes to its last stop.
+    var showsRide = false
 
     enum CodingKeys: String, CodingKey {
         case density, timeFormat, showArrival, maxTimes, skipNext, showsPeriod, compress, showsHeader, showsMinutes, thirdLine
+        case showsUnits, unitStyle, showsRide
     }
+
+    var waitFormat: WaitFormat { WaitFormat(shows: showsUnits, units: unitStyle) }
 
     /// How many lines of trains the widget draws. The third needs the room of the "From"
     /// row, and text small enough for three lines to fit.
@@ -272,6 +324,9 @@ extension WidgetStyle {
         showsHeader = try values.decodeIfPresent(Bool.self, forKey: .showsHeader) ?? showsHeader
         showsMinutes = try values.decodeIfPresent(Bool.self, forKey: .showsMinutes) ?? showsMinutes
         thirdLine = try values.decodeIfPresent(Bool.self, forKey: .thirdLine) ?? thirdLine
+        showsUnits = try values.decodeIfPresent(Bool.self, forKey: .showsUnits) ?? showsUnits
+        unitStyle = try values.decodeIfPresent(WaitUnits.self, forKey: .unitStyle) ?? unitStyle
+        showsRide = try values.decodeIfPresent(Bool.self, forKey: .showsRide) ?? showsRide
     }
 }
 
@@ -290,63 +345,73 @@ enum CompactTimes {
 
     /// "7:10 :30 :50 8:00 :10". The hour is dropped when it repeats.
     ///
-    /// `showsPeriod` puts AM or PM after the first time (after its arrival, when that is
-    /// shown) and again wherever a later time crosses noon or midnight. `compress` drops
-    /// the space after each comma of the full form.
+    /// `showsPeriod` puts AM or PM after the last time, and before that after the last
+    /// time on each side of noon or midnight: "11:50 PM, 12:10, 12:30 AM". Every time
+    /// reads with the next AM or PM to its right. `compress` drops the space after each
+    /// comma of the full form. `arrow` joins the first time to its arrival.
     static func string(_ times: [Date], arrivalOfFirst: Date? = nil, format: WidgetTimeFormat = .short,
-                       showsPeriod: Bool = false, compress: Bool = false) -> String {
-        var lastPeriod: String?
-        /// " PM" where the period should be said: at the start, and where it changes.
-        func period(_ time: Date) -> String {
-            guard showsPeriod else { return "" }
-            let name = PathTime.calendar.component(.hour, from: time) < 12 ? "AM" : "PM"
-            defer { lastPeriod = name }
-            return name == lastPeriod ? "" : " \(name)"
-        }
-        /// The first time and its arrival: "7:10→7:33 AM", one period speaking for both.
-        /// A train that arrives on the other side of noon or midnight gets one each,
-        /// "11:50 AM→12:13 PM", so neither time is read with the wrong one.
-        func first(_ time: Date, _ write: (Date) -> String) -> String {
-            guard let arrivalOfFirst else { return write(time) + period(time) }
-            let isMorning: (Date) -> Bool = { PathTime.calendar.component(.hour, from: $0) < 12 }
-            guard showsPeriod, isMorning(time) != isMorning(arrivalOfFirst) else {
-                return write(time) + "→" + write(arrivalOfFirst) + period(time)
-            }
-            return write(time) + period(time) + "→" + write(arrivalOfFirst) + period(arrivalOfFirst)
-        }
-        if format == .full {
-            return times.enumerated().map { index, time in
-                index == 0 ? first(time, clock) : clock(time) + period(time)
-            }.joined(separator: compress ? "," : ", ")
-        }
-        var parts: [String] = []
+                       showsPeriod: Bool = false, compress: Bool = false, arrow: String = "→") -> String {
+        guard !times.isEmpty else { return "" }
         var lastHour: Int?
-        func short(_ time: Date) -> String {
+        func written(_ time: Date) -> String {
+            guard format == .short else { return clock(time) }
             let components = PathTime.calendar.dateComponents([.hour, .minute], from: time)
             let hour = hour12(components.hour ?? 0)
-            let minute = twoDigits(components.minute ?? 0)
             defer { lastHour = hour }
-            return hour == lastHour ? ":\(minute)" : "\(hour):\(minute)"
+            return hour == lastHour ? ":\(twoDigits(components.minute ?? 0))" : clock(time)
         }
+        // Every time in reading order, the first train's arrival straight after it.
+        var moments: [(time: Date, joiner: String)] = []
         for (index, time) in times.enumerated() {
-            parts.append(index == 0 ? first(time, short) : short(time) + period(time))
+            moments.append((time, index == 0 ? "" : (format == .short ? " " : (compress ? "," : ", "))))
+            if index == 0, let arrivalOfFirst { moments.append((arrivalOfFirst, arrow)) }
         }
-        return parts.joined(separator: " ")
+        func isMorning(_ time: Date) -> Bool { PathTime.calendar.component(.hour, from: time) < 12 }
+        var text = ""
+        for (index, moment) in moments.enumerated() {
+            text += moment.joiner + written(moment.time)
+            let closesRun = index == moments.count - 1 || isMorning(moments[index + 1].time) != isMorning(moment.time)
+            if showsPeriod, closesRun { text += isMorning(moment.time) ? " AM" : " PM" }
+        }
+        return text
+    }
+
+    /// One wait: "Now" under a minute, then "4 min", "4m" or "4", and from an hour on
+    /// "1 hr 5 min", "1h 5m" or "65". A wait is never written as a clock time.
+    static func wait(_ seconds: TimeInterval, format: WaitFormat = .long) -> String {
+        guard seconds >= 60 else { return "Now" }
+        return duration(Int(seconds / 60), format: format)
+    }
+
+    /// A length of time in whole minutes: "22 min", "1 hr 5 min", "1h 5m", "65".
+    static func duration(_ minutes: Int, format: WaitFormat = .long) -> String {
+        let hours = minutes / 60, rest = minutes % 60
+        switch format {
+        case .bare: return "\(minutes)"
+        case .long where hours > 0: return rest == 0 ? "\(hours) hr" : "\(hours) hr \(rest) min"
+        case .short where hours > 0: return rest == 0 ? "\(hours)h" : "\(hours)h \(rest)m"
+        case .long, .short: return "\(minutes)\(format.minuteSuffix)"
+        }
+    }
+
+    /// "22 min ride": how long a train takes to the end of its line.
+    static func ride(_ minutes: Int, format: WaitFormat = .long) -> String {
+        duration(minutes, format: format) + " ride"
     }
 
     /// "4, 14, 24 min": whole minutes from `now` until each train. Under a minute is
-    /// "Now"; an hour or more away is written as its clock time, since "75" reads badly.
-    /// "min" follows the last count, so "32, 51 min, 1:20" cannot be misread.
-    static func minutes(_ times: [Date], from now: Date, compress: Bool = false) -> String {
+    /// "Now". The unit follows the last count under an hour, so it is said once; a train
+    /// an hour or more away is written out in hours and minutes, never as a clock time.
+    static func minutes(_ times: [Date], from now: Date, format: WaitFormat = .long, compress: Bool = false) -> String {
         var lastCount: Int?
         var parts = times.enumerated().map { index, time -> String in
             let wait = time.timeIntervalSince(now)
             if wait < 60 { return "Now" }
-            guard wait < 3600 else { return clock(time) }
+            guard wait < 3600 || format == .bare else { return duration(Int(wait / 60), format: format) }
             lastCount = index
             return "\(Int(wait / 60))"
         }
-        if let lastCount { parts[lastCount] += " min" }
+        if let lastCount { parts[lastCount] += format.minuteSuffix }
         return parts.joined(separator: compress ? "," : ", ")
     }
 
@@ -488,7 +553,8 @@ struct BoardPlan: Sendable {
         func row(_ group: Group, label: String? = nil, delay: DelayLevel? = nil, count: Int) -> BoardRow {
             BoardRow(label: label ?? group.target.lineLabel, target: group.target, delay: delay ?? group.delay,
                      times: group.trains.prefix(count).map(\.time), arrival: arrival(in: group), timeFormat: style.timeFormat,
-                     showsPeriod: style.showsPeriod, compress: style.compress, minutesFrom: style.showsMinutes ? date : nil)
+                     showsPeriod: style.showsPeriod, compress: style.compress, minutesFrom: style.showsMinutes ? date : nil,
+                     waitFormat: style.waitFormat, ride: ride(in: group))
         }
 
         if upcoming.count >= 2 {
@@ -516,6 +582,13 @@ struct BoardPlan: Sendable {
         // Minutes count down to leaving, so an arrival time has no place beside them.
         guard style.showArrival, !style.showsMinutes, let train = group.trains.first else { return nil }
         return schedule.arrival(of: train, from: station, to: group.target)
+    }
+
+    /// Minutes the group's first train takes to the end of its line, when the look shows it.
+    private func ride(in group: Group) -> Int? {
+        guard style.showsRide, let train = group.trains.first,
+              let arrival = schedule.arrival(of: train, from: station, to: group.target) else { return nil }
+        return max(0, Int((arrival.timeIntervalSince(train.time) / 60).rounded()))
     }
 
     /// Moments at which the board changes: now, then one minute after each departure.

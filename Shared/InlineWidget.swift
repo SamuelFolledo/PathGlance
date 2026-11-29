@@ -16,16 +16,31 @@ struct InlineLook: Hashable, Codable, Sendable {
     var timeFormat: WidgetTimeFormat = .full
     /// The most trains the line names. Fewer show when fewer fit.
     var maxTrains = 2
+    /// AM or PM after the last clock time.
+    var showsPeriod = false
+    /// Units after a wait: "4 min". Off, the number stands alone.
+    var showsUnits = true
+    /// "hr min" or "h m", while `showsUnits` is on.
+    var unitStyle: WaitUnits = .long
+    /// "· 22 min ride" after the waits: how long the next train takes to its last stop.
+    var showsRide = false
 
     enum CodingKeys: String, CodingKey {
         case showsFrom, showsMinutes, skipNext, showsIssueMark, showArrival, timeFormat, maxTrains
+        case showsPeriod, showsUnits, unitStyle, showsRide
     }
+
+    /// The most trains the line above the clock is ever asked to name.
+    static let mostTrains = 4
+
+    var waitFormat: WaitFormat { WaitFormat(shows: showsUnits, units: unitStyle) }
 
     /// What the board is built with for this look.
     var boardStyle: WidgetStyle {
         var style = WidgetStyle()
         style.skipNext = skipNext
         style.showArrival = showArrival && !showsMinutes
+        style.showsRide = showsRide && showsMinutes
         return style
     }
 }
@@ -42,6 +57,10 @@ extension InlineLook {
         showArrival = try values.decodeIfPresent(Bool.self, forKey: .showArrival) ?? showArrival
         timeFormat = try values.decodeIfPresent(WidgetTimeFormat.self, forKey: .timeFormat) ?? timeFormat
         maxTrains = try values.decodeIfPresent(Int.self, forKey: .maxTrains) ?? maxTrains
+        showsPeriod = try values.decodeIfPresent(Bool.self, forKey: .showsPeriod) ?? showsPeriod
+        showsUnits = try values.decodeIfPresent(Bool.self, forKey: .showsUnits) ?? showsUnits
+        unitStyle = try values.decodeIfPresent(WaitUnits.self, forKey: .unitStyle) ?? unitStyle
+        showsRide = try values.decodeIfPresent(Bool.self, forKey: .showsRide) ?? showsRide
     }
 }
 
@@ -86,18 +105,18 @@ struct InlineFace: Hashable, Sendable {
         let marked = look.showsIssueMark && row.delay == .major
         let name = row.label + (marked ? "" : row.delay.marker)
         let lead = look.showsFrom ? "\(board.station.lineLabel) → \(name)" : name
-        let most = min(max(look.maxTrains, 1), row.times.count)
+        let most = min(max(min(look.maxTrains, InlineLook.mostTrains), 1), row.times.count)
         let candidates = (1...most).reversed().map { count -> String in
             let times = Array(row.times.prefix(count))
             let text: String
             if look.showsMinutes {
-                let minutes = CompactTimes.minutes(times, from: now)
-                // "in 4, 24 min", but "Now, 10 min" and "1:20" stand alone.
-                text = minutes.first?.isNumber == true && minutes.contains("min") ? "in \(minutes)" : minutes
-            } else if look.showArrival, let arrival = row.arrival {
-                text = ([CompactTimes.clock(times[0]) + " → " + CompactTimes.clock(arrival)] + times.dropFirst().map(CompactTimes.clock)).joined(separator: ", ")
+                let minutes = CompactTimes.minutes(times, from: now, format: look.waitFormat)
+                // "in 4, 24 min", but "Now, 10 min" stands alone.
+                let waits = minutes.first?.isNumber == true ? "in \(minutes)" : minutes
+                text = row.ride.map { waits + " · " + CompactTimes.ride($0, format: look.waitFormat) } ?? waits
             } else {
-                text = CompactTimes.string(times, format: look.timeFormat)
+                text = CompactTimes.string(times, arrivalOfFirst: look.showArrival ? row.arrival : nil, format: look.timeFormat,
+                                           showsPeriod: look.showsPeriod, arrow: " → ")
             }
             return "\(lead) \(text)" + (marked ? " · delays" : "")
         }
@@ -113,6 +132,8 @@ struct InlineFace: Hashable, Sendable {
 /// The whole one-line lock screen widget. The widget and the app's preview both draw this.
 struct InlineWidgetView: View {
     let face: InlineFace?
+    /// Lets the app's preview color the words a change added or is about to take away.
+    var decorate: ((String) -> AttributedString)?
 
     var body: some View {
         if let face {
@@ -130,11 +151,12 @@ struct InlineWidgetView: View {
 
     @ViewBuilder
     private func line(_ text: String, symbol: String?) -> some View {
+        let styled = decorate?(text) ?? AttributedString(text)
         if let symbol {
-            Label(text, systemImage: symbol)
+            Label { Text(styled) } icon: { Image(systemName: symbol) }
                 .lineLimit(1)
         } else {
-            Text(text)
+            Text(styled)
                 .lineLimit(1)
         }
     }

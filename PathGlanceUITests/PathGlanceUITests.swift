@@ -52,7 +52,10 @@ final class PathGlanceUITests: XCTestCase {
         let middle = (preview.frame.maxY + tabBarTop) / 2
         for _ in 0..<12 {
             let frame = element.frame
-            if frame.minY > preview.frame.maxY + 8 && frame.maxY < tabBarTop - 8 { return }
+            // With an edit in hand, Save and Cancel float above the tab bar and would take the tap.
+            let save = app.buttons["saveLook"]
+            let floor = save.exists ? min(save.frame.minY, tabBarTop) : tabBarTop
+            if frame.minY > preview.frame.maxY + 8 && frame.maxY < floor - 8 { return }
             let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 60, dy: middle))
             let distance = max(-220, min(220, middle - frame.midY))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
@@ -373,14 +376,14 @@ final class PathGlanceUITests: XCTestCase {
         preset("round-clock").tap()
         expectSelected(preset("round-clock"))
         XCTAssertTrue(save.waitForExistence(timeout: 5))
-        // The station on top takes the room AM or PM would have; without it there is room.
-        XCTAssertFalse(app.buttons["roundShowsPeriod"].exists)
+        // A clock time can say AM or PM whether or not the station is on top.
+        XCTAssertTrue(app.buttons["roundShowsPeriod"].waitForExistence(timeout: 5), "A clock time can show AM or PM")
         let roundFrom = app.buttons["roundShowsFrom"]
         revealBelowPreview(roundFrom, preview: "roundPreview")
-        XCTAssertTrue(roundFrom.isSelected, "From station starts on")
+        XCTAssertTrue(roundFrom.isSelected, "The station starts on")
         shot("13-round-clock")
         roundFrom.tap()
-        XCTAssertTrue(app.buttons["roundShowsPeriod"].waitForExistence(timeout: 5), "A clock time can show AM or PM")
+        XCTAssertTrue(app.buttons["roundShowsPeriod"].exists)
         shot("13a-round-clock-no-station")
         // The same option on the round widget: Clock time counting minutes has no AM or PM.
         let roundMinutes = app.buttons["roundTimesMinutes"]
@@ -393,10 +396,33 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(roundMinutes.isSelected)
         XCTAssertTrue(app.buttons["roundShowsPeriod"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["roundShowsUnit"].waitForExistence(timeout: 5), "Minutes left brings its own option")
+        // Units are on, so how they are written shows under them; off takes that away.
+        let roundUnits = app.buttons["roundShowsUnit"]
+        XCTAssertTrue(roundUnits.isSelected, "A wait says what it counts")
+        XCTAssertTrue(app.buttons["roundShowsUnit-long"].isSelected && app.buttons["roundShowsUnit-short"].exists)
+        // The station is off here, so there is a row for the ride time.
+        XCTAssertTrue(app.buttons["roundShowsRide"].exists)
         shot("13b-round-clock-as-minutes")
+        revealBelowPreview(roundUnits, preview: "roundPreview")
+        roundUnits.tap()
+        XCTAssertTrue(app.buttons["roundShowsUnit-long"].waitForNonExistence(timeout: 5))
+        roundUnits.tap()
+        XCTAssertTrue(app.buttons["roundShowsUnit-short"].waitForExistence(timeout: 5))
         roundClock.tap()
         XCTAssertTrue(app.buttons["roundShowsPeriod"].waitForExistence(timeout: 5))
+        // Round keeps its own font unless told to follow the Rectangle's.
+        let sameFont = app.buttons["roundFontSource-same"]
+        let ownFont = app.buttons["roundFontSource-own"]
+        revealBelowPreview(ownFont, preview: "roundPreview")
+        XCTAssertTrue(ownFont.isSelected && !sameFont.isSelected)
         let roundSerif = app.buttons["roundFont-serif"]
+        XCTAssertTrue(roundSerif.exists)
+        sameFont.tap()
+        XCTAssertTrue(roundSerif.waitForNonExistence(timeout: 5), "Its own fonts go while it follows the Rectangle")
+        shot("14a-round-font-same-as-rectangle")
+        ownFont.tap()
+        XCTAssertTrue(roundSerif.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["roundSizeSource-own"].exists && app.buttons["roundLine-first"].exists && app.descendants(matching: .any)["roundMaxTrains"].firstMatch.exists)
         revealBelowPreview(roundSerif, preview: "roundPreview")
         roundSerif.tap()
         expectSelected(preset("round-clock"))
@@ -461,13 +487,13 @@ final class PathGlanceUITests: XCTestCase {
             shot("\(number)-round-\(id)")
         }
         XCTAssertFalse(preset("round-waitandtime").exists, "Wait and time is gone")
-        // Big number: "min" can be turned on, and the number still stays inside the circle.
+        // Big number says "min" too, and can be told not to; the number stays inside the circle.
         let unit = app.buttons["roundShowsUnit"]
-        revealBelowPreview(unit)
-        XCTAssertFalse(unit.isSelected, "Big number starts without min")
-        unit.tap()
-        XCTAssertTrue(unit.isSelected)
+        revealBelowPreview(unit, preview: "roundPreview")
+        XCTAssertTrue(unit.isSelected, "Big number starts with min")
         shot("48-round-bignumber-min")
+        unit.tap()
+        XCTAssertFalse(unit.isSelected)
         cancel.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
 
@@ -476,6 +502,8 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(preset("inline-clock").waitForExistence(timeout: 5))
         shot("49-inline-tab")
         XCTAssertFalse(app.buttons["font-serif"].isHittable)
+        XCTAssertTrue(app.staticTexts["inlineFontNote"].exists, "iOS sets the Inline widget's font, and the tab says so")
+        XCTAssertTrue(app.descendants(matching: .any)["inlineMaxTrains"].firstMatch.exists && app.buttons["inlineLine-first"].exists)
         for (number, id) in [(50, "arrival"), (51, "minutes"), (52, "packed"), (53, "three")] {
             turn(through: [id], prefix: "inline-")
             shot("\(number)-inline-\(id)")
@@ -490,9 +518,11 @@ final class PathGlanceUITests: XCTestCase {
         let inlineMinutes = app.buttons["inlineTimesMinutes"]
         revealBelowPreview(inlineMinutes, preview: "inlinePreview")
         XCTAssertTrue(app.buttons["inlineCompactTimes"].exists && app.buttons["inlineShowArrival"].exists)
+        XCTAssertTrue(app.buttons["inlineShowsPeriod"].exists)
         inlineMinutes.tap()
         XCTAssertTrue(app.buttons["inlineCompactTimes"].waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.buttons["inlineShowArrival"].exists)
+        XCTAssertTrue(app.buttons["inlineShowsRide"].exists && app.buttons["inlineShowsUnits"].isSelected, "Minutes left brings the ride time and the units")
         shot("54-inline-edited")
         let restore = app.buttons["restoreInlinePreset"]
         revealBelowPreview(restore, preview: "inlinePreview")
@@ -511,8 +541,11 @@ final class PathGlanceUITests: XCTestCase {
         launch(tab: "widget", extra: ["-widgetLegendHidden", "NO", "-silencedGuides", "()"])
         let legend = app.descendants(matching: .any)["widgetLegend"].firstMatch
         XCTAssertTrue(legend.waitForExistence(timeout: 30), "The legend sits under the preview")
-        let dots = app.descendants(matching: .any)["widgetLegendDots"].firstMatch
-        XCTAssertTrue(dots.label.hasPrefix("Mark 1 of"), "label is \(dots.label)")
+        // Every mark at once, in the one banner.
+        for mark in ["legend-updated", "legend-delay", "legend-alert", "legend-arrival", "legend-bold"] {
+            XCTAssertTrue(app.descendants(matching: .any)[mark].firstMatch.exists, "\(mark) is in the legend")
+        }
+        XCTAssertFalse(app.descendants(matching: .any)["widgetLegendDots"].firstMatch.exists, "No pages to step through")
         shot("15-legend")
         app.buttons["widgetLegendDismiss"].firstMatch.tap()
         XCTAssertTrue(legend.waitForNonExistence(timeout: 5), "The X closes the legend")
@@ -522,7 +555,12 @@ final class PathGlanceUITests: XCTestCase {
         let row = app.buttons["widgetLegendRow"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         reveal(row)
-        for _ in 0..<3 where row.frame.maxY > app.buttons["tab-trains"].frame.minY - 8 { app.swipeUp() }
+        // Drag by the sheet's left margin: a swipe from the middle of the screen can start
+        // on the Text size slider, which then moves instead of the list.
+        for _ in 0..<12 where row.frame.maxY > app.buttons["tab-trains"].frame.minY - 8 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.4)))
+        }
         row.tap()
         XCTAssertTrue(app.buttons["Close"].waitForNonExistence(timeout: 5), "Settings closes")
         XCTAssertTrue(legend.waitForExistence(timeout: 5), "The legend is back")
@@ -565,7 +603,31 @@ final class PathGlanceUITests: XCTestCase {
         for gone in ["showsPeriod", "compactTimes", "showArrival"] {
             XCTAssertTrue(app.buttons[gone].waitForNonExistence(timeout: 5), "\(gone) belongs to clock times")
         }
+        // Its own options slide in: the ride time, and the units with how they are written.
+        let units = app.buttons["showsUnits"]
+        XCTAssertTrue(app.buttons["showsRide"].waitForExistence(timeout: 5) && units.isSelected)
+        XCTAssertFalse(app.buttons["showsRide"].isSelected, "The ride time starts off")
+        XCTAssertTrue(app.buttons["showsUnits-long"].isSelected && app.buttons["showsUnits-short"].exists)
         shot("19-show-minutes")
+        revealBelowPreview(units)
+        units.tap()
+        XCTAssertTrue(app.buttons["showsUnits-long"].waitForNonExistence(timeout: 5), "Units off takes their style away")
+        units.tap()
+        XCTAssertTrue(app.buttons["showsUnits-short"].waitForExistence(timeout: 5))
+        // Pressing and holding an option shows what it does to the widget.
+        let skip = app.buttons["skipNext"]
+        revealBelowPreview(skip)
+        let wasSkipping = skip.isSelected
+        skip.press(forDuration: 1.0)
+        let effect = app.descendants(matching: .any)["effectPreview"].firstMatch
+        _ = effect.waitForExistence(timeout: 5)
+        shot("19a-skip-next-explained")
+        XCTAssertTrue(effect.exists, "The explanation carries a preview of the change")
+        XCTAssertEqual(skip.isSelected, wasSkipping, "Holding a row explains it and does not also tap it")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        XCTAssertTrue(effect.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(skip.isSelected, wasSkipping)
+        revealBelowPreview(app.buttons["timesClock"])
         app.buttons["timesClock"].tap()
         XCTAssertTrue(app.buttons["showsPeriod"].waitForExistence(timeout: 5), "Clock times brings its options back")
         XCTAssertTrue(app.buttons["showsPeriod"].isSelected, "and they kept what they were set to")

@@ -1,0 +1,224 @@
+import SwiftUI
+import Combine
+
+/// What changed between two lines of widget text, word by word. The previews use it to
+/// show a change as it happens, and the long-press explanations to show what an option does.
+enum TextDiff {
+    enum Kind: Hashable, Sendable {
+        case same, added, removed
+    }
+
+    struct Token: Hashable, Sendable {
+        var text: String
+        var kind: Kind
+    }
+
+    /// What an option adds, and what it takes away.
+    static let addedColor = Color.green
+    static let removedColor = Color.red
+
+    /// `text` cut into the pieces a reader sees as one thing: a time ("9:20", ":40",
+    /// "9:20→9:43"), a word, a number. Everything else is a piece on its own.
+    static func tokens(_ text: String) -> [String] {
+        var result: [String] = []
+        var word = ""
+        for character in text {
+            if character.isLetter || character.isNumber || character == ":" || character == "→" {
+                word.append(character)
+            } else {
+                if !word.isEmpty { result.append(word); word = "" }
+                result.append(String(character))
+            }
+        }
+        if !word.isEmpty { result.append(word) }
+        return result
+    }
+
+    /// Both texts as one run of pieces: what only `old` had is `removed`, what only `new`
+    /// has is `added`, and the rest is `same`, in reading order.
+    static func diff(from old: String, to new: String) -> [Token] {
+        let a = tokens(old), b = tokens(new)
+        // Longest common run of pieces, worked back from the ends.
+        var length = Array(repeating: Array(repeating: 0, count: b.count + 1), count: a.count + 1)
+        for i in stride(from: a.count - 1, through: 0, by: -1) {
+            for j in stride(from: b.count - 1, through: 0, by: -1) {
+                length[i][j] = a[i] == b[j] ? length[i + 1][j + 1] + 1 : max(length[i + 1][j], length[i][j + 1])
+            }
+        }
+        var result: [Token] = []
+        var i = 0, j = 0
+        while i < a.count, j < b.count {
+            if a[i] == b[j] {
+                result.append(Token(text: a[i], kind: .same)); i += 1; j += 1
+            } else if length[i + 1][j] >= length[i][j + 1] {
+                result.append(Token(text: a[i], kind: .removed)); i += 1
+            } else {
+                result.append(Token(text: b[j], kind: .added)); j += 1
+            }
+        }
+        result += a[i...].map { Token(text: $0, kind: .removed) }
+        result += b[j...].map { Token(text: $0, kind: .added) }
+        return result
+    }
+
+    /// Whether going from `old` to `new` takes anything away that a reader would miss.
+    static func removesText(from old: String, to new: String) -> Bool {
+        diff(from: old, to: new).contains { $0.kind == .removed && !$0.text.allSatisfy(\.isWhitespace) }
+    }
+
+    /// `text` with the pieces `other` does not have in `color`.
+    static func attributed(_ text: String, comparedTo other: String, color: Color) -> AttributedString {
+        var result = AttributedString()
+        for token in diff(from: other, to: text) where token.kind != .removed {
+            var piece = AttributedString(token.text)
+            if token.kind == .added { piece.foregroundColor = color }
+            result += piece
+        }
+        return result
+    }
+
+    /// Both texts in one line: what goes is red and struck through, what comes is green.
+    static func merged(from old: String, to new: String) -> AttributedString {
+        var result = AttributedString()
+        for token in diff(from: old, to: new) {
+            var piece = AttributedString(token.text)
+            switch token.kind {
+            case .same: break
+            case .added: piece.foregroundColor = addedColor
+            case .removed:
+                piece.foregroundColor = removedColor
+                piece.strikethroughStyle = .single
+            }
+            result += piece
+        }
+        return result
+    }
+
+    /// A merged line read the other way: what was green is red and struck through, and
+    /// what was red is green.
+    static func reversed(_ line: AttributedString) -> AttributedString {
+        var result = AttributedString()
+        for run in line.runs {
+            var piece = AttributedString(line[run.range].characters)
+            if run.strikethroughStyle != nil {
+                piece.foregroundColor = addedColor
+            } else if run.foregroundColor != nil {
+                piece.foregroundColor = removedColor
+                piece.strikethroughStyle = .single
+            }
+            result += piece
+        }
+        return result
+    }
+
+    /// Lines paired up by position, each merged. A line only one side has is all red or all green.
+    static func merged(from old: [String], to new: [String]) -> [AttributedString] {
+        (0..<max(old.count, new.count)).map { index in
+            merged(from: index < old.count ? old[index] : "", to: index < new.count ? new[index] : "")
+        }
+    }
+}
+
+/// Walks a preview from one look to the next so the change can be seen: what goes turns
+/// red first, then the new look arrives with what it added in green, then the colors settle.
+@MainActor
+final class LookChange<Look: Equatable>: ObservableObject {
+    enum Phase: Equatable {
+        case idle
+        /// Still drawing the old look; `next` is on its way.
+        case removing(next: Look)
+        /// Drawing the new look; `previous` is what it replaced.
+        case inserting(previous: Look)
+    }
+
+    /// The look the preview draws. It trails the look it is given while a change is shown.
+    @Published private(set) var shown: Look
+    @Published private(set) var phase = Phase.idle
+    private var task: Task<Void, Never>?
+
+    init(_ look: Look) {
+        shown = look
+    }
+
+    /// `removes` says whether anything is lost on the way; if not, the red step is skipped.
+    /// With `animated` off (Reduce Motion) the new look is simply drawn.
+    func move(to new: Look, animated: Bool, removes: (Look, Look) -> Bool) {
+        task?.cancel()
+        let old = shown
+        guard old != new else { phase = .idle; return }
+        guard animated else {
+            shown = new
+            phase = .idle
+            return
+        }
+        let loses = removes(old, new)
+        task = Task { [weak self] in
+            if loses {
+                withAnimation(.easeIn(duration: 0.15)) { self?.phase = .removing(next: new) }
+                try? await Task.sleep(for: .milliseconds(380))
+                if Task.isCancelled { return }
+            }
+            withAnimation(Theme.Motion.content) {
+                self?.shown = new
+                self?.phase = .inserting(previous: old)
+            }
+            try? await Task.sleep(for: .milliseconds(800))
+            if Task.isCancelled { return }
+            withAnimation(.easeOut(duration: 0.4)) { self?.phase = .idle }
+        }
+    }
+}
+
+/// What every mark in a widget means, all at once in one grey banner. Its X puts the
+/// whole legend away for good.
+struct LegendBanner: View {
+    let items: [IssueBannerItem]
+    let dismiss: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(items) { item in
+                    HStack(alignment: .top, spacing: Theme.Spacing.md) {
+                        Image(systemName: item.symbol)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.gray)
+                            .frame(width: 24)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.title)
+                                .font(.subheadline.weight(.bold))
+                            Text(item.subtitle)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier(item.id)
+                }
+            }
+            .padding(.leading, Theme.Spacing.md)
+            .padding(.vertical, 10)
+
+            Button(action: dismiss) {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 40, height: 40)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close the legend")
+            .accessibilityIdentifier("widgetLegendDismiss")
+        }
+        .background(Color.gray.opacity(0.14), in: .rect(cornerRadius: Theme.Radius.banner))
+        .overlay {
+            RoundedRectangle(cornerRadius: Theme.Radius.banner)
+                .strokeBorder(Color.gray.opacity(0.45), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("widgetLegend")
+    }
+}

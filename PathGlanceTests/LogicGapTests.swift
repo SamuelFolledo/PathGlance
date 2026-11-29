@@ -6,28 +6,28 @@ import Testing
 struct TimeEdgeTests {
     private func at(_ clock: String) -> Date { Fixture.date("2026-11-24 \(clock)") }
 
-    @Test func thePeriodIsSaidAgainAcrossMidnight() {
+    @Test func thePeriodClosesEachSideOfMidnight() {
         let night = [at("23:40"), at("23:55"), Fixture.date("2026-11-25 00:10"), Fixture.date("2026-11-25 00:25")]
-        #expect(CompactTimes.string(night, format: .full, showsPeriod: true) == "11:40 PM, 11:55, 12:10 AM, 12:25")
-        #expect(CompactTimes.string(night, format: .short, showsPeriod: true) == "11:40 PM :55 12:10 AM :25")
+        #expect(CompactTimes.string(night, format: .full, showsPeriod: true) == "11:40, 11:55 PM, 12:10, 12:25 AM")
+        #expect(CompactTimes.string(night, format: .short, showsPeriod: true) == "11:40 :55 PM 12:10 :25 AM")
         // Without AM and PM the hour alone carries it.
         #expect(CompactTimes.string(night, format: .short) == "11:40 :55 12:10 :25")
     }
 
     @Test func anArrivalInTheSameHalfOfTheDaySharesOnePeriod() {
         let times = [at("07:10"), at("07:30")]
-        #expect(CompactTimes.string(times, arrivalOfFirst: at("07:33"), format: .full, showsPeriod: true) == "7:10→7:33 AM, 7:30")
-        #expect(CompactTimes.string(times, arrivalOfFirst: at("07:33"), format: .short, showsPeriod: true) == "7:10→:33 AM :30")
+        #expect(CompactTimes.string(times, arrivalOfFirst: at("07:33"), format: .full, showsPeriod: true) == "7:10→7:33, 7:30 AM")
+        #expect(CompactTimes.string(times, arrivalOfFirst: at("07:33"), format: .short, showsPeriod: true) == "7:10→:33 :30 AM")
     }
 
     @Test func anArrivalAcrossNoonOrMidnightGetsItsOwnPeriod() {
         // Leaves before noon, arrives after: "12:13 AM" would be twelve hours wrong.
         let noon = [at("11:50"), at("12:05")]
-        #expect(CompactTimes.string(noon, arrivalOfFirst: at("12:13"), format: .full, showsPeriod: true) == "11:50 AM→12:13 PM, 12:05")
-        #expect(CompactTimes.string(noon, arrivalOfFirst: at("12:13"), format: .short, showsPeriod: true) == "11:50 AM→12:13 PM :05")
+        #expect(CompactTimes.string(noon, arrivalOfFirst: at("12:13"), format: .full, showsPeriod: true) == "11:50 AM→12:13, 12:05 PM")
+        #expect(CompactTimes.string(noon, arrivalOfFirst: at("12:13"), format: .short, showsPeriod: true) == "11:50 AM→12:13 :05 PM")
         let midnight = [at("23:50"), Fixture.date("2026-11-25 00:10")]
         let arrival = Fixture.date("2026-11-25 00:13")
-        #expect(CompactTimes.string(midnight, arrivalOfFirst: arrival, format: .full, showsPeriod: true) == "11:50 PM→12:13 AM, 12:10")
+        #expect(CompactTimes.string(midnight, arrivalOfFirst: arrival, format: .full, showsPeriod: true) == "11:50 PM→12:13, 12:10 AM")
         // A later train still in the morning is marked, since the arrival moved on to PM.
         let late = [at("11:50"), at("11:58"), at("12:05")]
         #expect(CompactTimes.string(late, arrivalOfFirst: at("12:13"), format: .full, showsPeriod: true) == "11:50 AM→12:13 PM, 11:58 AM, 12:05 PM")
@@ -53,10 +53,10 @@ struct TimeEdgeTests {
         // A train that left within the last minute is still on the board, as "Now".
         #expect(CompactTimes.minutes(after(-30, 59), from: now) == "Now, Now")
         #expect(CompactTimes.minutes(after(60, 119, 120), from: now) == "1, 1, 2 min")
-        // 59 minutes is a count; 60 is a clock time, and "min" stays with the last count.
-        #expect(CompactTimes.minutes(after(59 * 60 + 59, 3600), from: now) == "59 min, 8:00")
-        #expect(CompactTimes.minutes(after(3600, 4500), from: now) == "8:00, 8:15", "No count, no \"min\"")
-        #expect(CompactTimes.minutes(after(30, 3600), from: now) == "Now, 8:00")
+        // 59 minutes is a count; 60 is an hour, written out, and "min" stays with the last count.
+        #expect(CompactTimes.minutes(after(59 * 60 + 59, 3600), from: now) == "59 min, 1 hr")
+        #expect(CompactTimes.minutes(after(3600, 4500), from: now) == "1 hr, 1 hr 15 min", "Never a clock time among waits")
+        #expect(CompactTimes.minutes(after(30, 3600), from: now) == "Now, 1 hr")
     }
 
     // MARK: The board late at night
@@ -327,38 +327,37 @@ struct AlertEntryTests {
 @Suite("What a folded Show section says")
 struct ShowSummaryTests {
     @Test func theRectangleNamesOnlyWhatHasAnEffect() {
-        #expect(WidgetStyle().showSummary == "All that fit, clock times")
+        #expect(WidgetStyle().showSummary == "All that fit")
         var style = WidgetStyle(timeFormat: .short, showArrival: true, maxTimes: 2)
         style.showsPeriod = true
         style.skipNext = true
         style.compress = true
-        #expect(style.showSummary == "Up to 2, clock times, arrival, skip next, AM/PM, compact, compressed")
-        // Counting minutes, the clock-time options stay set but change nothing, so they are not named.
+        // The Times section has its own summary, so nothing about clock times is named here.
+        #expect(style.showSummary == "Up to 2, skip next, squeezed")
         style.showsMinutes = true
-        #expect(style.showSummary == "Up to 2, minutes, skip next, compressed")
+        #expect(style.showSummary == "Up to 2, skip next, squeezed")
     }
 
     @Test func theRectangleNamesAThirdLineOnlyWhenItIsDrawn() {
         var style = WidgetStyle(showsHeader: false, thirdLine: true)
-        #expect(style.showSummary == "All that fit, clock times, no station, 3 lines")
+        #expect(style.showSummary == "All that fit, no station, 3 lines")
         style.density = .large
-        #expect(style.showSummary == "All that fit, clock times, no station")
+        #expect(style.showSummary == "All that fit, no station")
         style.density = .compact
         style.showsHeader = true
-        #expect(style.showSummary == "All that fit, clock times", "The third line waits, unseen, for the station row to go")
+        #expect(style.showSummary == "All that fit", "The third line waits, unseen, for the station row to go")
     }
 
     @Test func theRoundSummaryFollowsWhatTheFaceCanShow() {
-        #expect(RoundLook().showSummary == "Minutes, From")
-        #expect(RoundLook(content: .clock, showsPeriod: true, showsMinutes: false).showSummary == "Clock times, From", "From takes the room AM/PM needs")
-        #expect(RoundLook(content: .clock, showsPeriod: true, showsMinutes: false, showsFrom: false).showSummary == "Clock times, AM/PM")
-        #expect(RoundLook(content: .arrival, skipNext: true, showsMinutes: true).showSummary == "Clock times, Skip next, From", "Arrival never counts minutes")
-        #expect(RoundLook(content: .twoLines, showsFrom: true).showSummary == "Minutes", "Two lines has nowhere for the station")
+        #expect(RoundLook().showSummary == "1 train, station")
+        #expect(RoundLook(content: .nextTwo).showSummary == "Up to 2, station")
+        #expect(RoundLook(content: .arrival, skipNext: true, maxTrains: 2).showSummary == "1 train, skip next, station", "Arrival follows one train")
+        #expect(RoundLook(content: .twoLines, showsFrom: true).showSummary == "1 train", "Two lines has nowhere for the station")
     }
 
     @Test func theInlineSummary() {
-        #expect(InlineLook().showSummary == "Up to 2, From, clock times, issue mark")
-        #expect(InlineLook(showsFrom: false, showsMinutes: true, skipNext: true, showsIssueMark: false, maxTrains: 1).showSummary == "1 train, minutes, skip next")
+        #expect(InlineLook().showSummary == "Up to 2, station, issue mark")
+        #expect(InlineLook(showsFrom: false, showsMinutes: true, skipNext: true, showsIssueMark: false, maxTrains: 1).showSummary == "1 train, skip next")
     }
 }
 
@@ -370,16 +369,27 @@ struct RoundOptionMatrixTests {
         #expect(look.canShowFrom == (content != .twoLines))
         #expect(look.canShowMinutes == (content != .arrival))
         #expect(look.countsMinutes == (content != .arrival))
-        // "min" belongs to a single wait: not to two stacked lines, nor to a clock time.
-        #expect(look.hasUnit == (content != .arrival && content != .twoLines))
-        #expect(!look.hasClock, "No AM/PM while the station is shown or minutes are counted")
+        // Every face that counts minutes can say so; beside a line's name it is one letter.
+        #expect(look.hasUnit == (content != .arrival))
+        #expect(look.canChooseUnitStyle == (content != .arrival && content != .twoLines))
+        #expect(look.canShowPeriod == (content == .arrival), "No AM/PM while minutes are counted")
+        #expect(!look.canShowRide, "The station takes the row a ride time needs")
+        #expect(look.canChooseTrains == (content != .arrival && content != .twoLines))
+
+        look.showsFrom = false
+        look.maxTrains = 1
+        #expect(look.canShowRide == (content == .minutes || content == .clock || content == .nextTwo))
+        look.maxTrains = 2
+        #expect(!look.canShowRide, "A ride time belongs to one train")
+        #expect(look.trainCount == (look.canChooseTrains ? 2 : 1))
+        look.maxTrains = 9
+        #expect(look.trainCount <= RoundLook.mostTrains)
 
         look.showsMinutes = false
-        look.showsFrom = false
-        #expect(!look.hasUnit)
-        #expect(look.hasClock == (content == .clock || content == .minutes), "Only one large clock time has room for AM/PM")
+        #expect(!look.hasUnit && !look.canShowRide)
+        #expect(look.canShowPeriod == (content != .twoLines), "Every face with clock times but Two lines has room for AM/PM")
         look.showsFrom = true
-        #expect(!look.hasClock)
+        #expect(look.canShowPeriod == (content != .twoLines), "With the station shown it sits beside the time")
     }
 
     @Test func aRoundLooksBoardSkipsAndAddsArrivalOnlyWhenAsked() {
@@ -421,7 +431,7 @@ struct InlineEdgeTests {
         let look = InlineLook(showsFrom: false, showsMinutes: true)
         #expect(try #require(InlineFace.make(board: board([4, 24]), look: look, line: nil, now: now)).candidates.first == "33rd in 4, 24 min")
         #expect(try #require(InlineFace.make(board: board([0.5, 10]), look: look, line: nil, now: now)).candidates.first == "33rd Now, 10 min")
-        #expect(try #require(InlineFace.make(board: board([75]), look: look, line: nil, now: now)).candidates.first == "33rd 8:16")
+        #expect(try #require(InlineFace.make(board: board([75]), look: look, line: nil, now: now)).candidates.first == "33rd in 1 hr 15 min")
     }
 
     @Test func aShortDelayKeepsItsMarkAndOnlyALongOneBecomesTheWarning() throws {

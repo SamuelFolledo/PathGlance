@@ -134,13 +134,13 @@ struct BoardPlanTests {
         #expect(only.board(at: now).lines.first?.times.count == 1)
     }
 
-    @Test func amAndPmFollowTheFirstTimeAndAChangeOfPeriod() {
+    @Test func amAndPmFollowTheLastTimeOnEachSideOfNoon() {
         var style = WidgetStyle(density: .regular, timeFormat: .full, showArrival: true)
         style.showsPeriod = true
-        #expect(plan(.journalSquare, style: style).board(at: now).lines.first?.text == "33rd 7:10→7:33 AM, 7:20, 7:30")
+        #expect(plan(.journalSquare, style: style).board(at: now).lines.first?.text == "33rd 7:10→7:33, 7:20, 7:30 AM")
         let late = [Fixture.date("2026-11-24 11:50"), Fixture.date("2026-11-24 12:05"), Fixture.date("2026-11-24 12:20")]
-        #expect(CompactTimes.string(late, format: .full, showsPeriod: true) == "11:50 AM, 12:05 PM, 12:20")
-        #expect(CompactTimes.string(late, format: .short, showsPeriod: true) == "11:50 AM 12:05 PM :20")
+        #expect(CompactTimes.string(late, format: .full, showsPeriod: true) == "11:50 AM, 12:05, 12:20 PM")
+        #expect(CompactTimes.string(late, format: .short, showsPeriod: true) == "11:50 AM 12:05 :20 PM")
         #expect(CompactTimes.string(late, format: .full) == "11:50, 12:05, 12:20", "Off by default")
     }
 

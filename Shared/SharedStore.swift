@@ -94,8 +94,8 @@ enum SharedStore {
     /// Every setting kept here, for "Restore defaults".
     static let preferenceKeys = ["manualStation", "useRealtime", "mutedIssueKinds", "favoriteStops", "hiddenTargets",
                                  "widgetDensity", "widgetTimeFormat", "showArrivalOnWidget", "widgetMaxTimes", "fontStyle",
-                                 "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes", "widgetThirdLine",
-                                 "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundShowsFrom", "roundShowsUnit", "roundLine", "inlineLook", "inlineLine", "lineOrder"]
+                                 "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes", "widgetThirdLine", "widgetShowsUnits", "widgetUnitStyle", "widgetShowsRide",
+                                 "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundShowsFrom", "roundShowsUnit", "roundUnitStyle", "roundShowsRide", "roundMaxTrains", "roundDensity", "roundUsesRectangleFont", "roundUsesRectangleSize", "roundLine", "inlineLook", "inlineLine", "lineOrder"]
 
     /// What "Restore defaults" can be told to leave alone.
     enum Kept: String, CaseIterable, Sendable {
@@ -108,8 +108,8 @@ enum SharedStore {
             case .favoriteStops: return ["favoriteStops", "lineOrder", "hiddenTargets"]
             case .mutedIssues: return ["mutedIssueKinds"]
             case .presets: return ["widgetDensity", "widgetTimeFormat", "showArrivalOnWidget", "widgetMaxTimes", "fontStyle",
-                                   "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes", "widgetThirdLine",
-                                   "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundShowsFrom", "roundShowsUnit", "roundLine", "inlineLook", "inlineLine"]
+                                   "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes", "widgetThirdLine", "widgetShowsUnits", "widgetUnitStyle", "widgetShowsRide",
+                                   "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundShowsFrom", "roundShowsUnit", "roundUnitStyle", "roundShowsRide", "roundMaxTrains", "roundDensity", "roundUsesRectangleFont", "roundUsesRectangleSize", "roundLine", "inlineLook", "inlineLine"]
             }
         }
     }
@@ -161,7 +161,10 @@ enum SharedStore {
                 compress: defaults.bool(forKey: "widgetCompress"),
                 showsHeader: defaults.object(forKey: "widgetShowsHeader") as? Bool ?? true,
                 showsMinutes: defaults.bool(forKey: "widgetShowsMinutes"),
-                thirdLine: defaults.bool(forKey: "widgetThirdLine")
+                thirdLine: defaults.bool(forKey: "widgetThirdLine"),
+                showsUnits: defaults.object(forKey: "widgetShowsUnits") as? Bool ?? true,
+                unitStyle: defaults.string(forKey: "widgetUnitStyle").flatMap(WaitUnits.init(rawValue:)) ?? .long,
+                showsRide: defaults.bool(forKey: "widgetShowsRide")
             )
         }
         set {
@@ -171,6 +174,9 @@ enum SharedStore {
             defaults.set(newValue.showsHeader, forKey: "widgetShowsHeader")
             defaults.set(newValue.showsMinutes, forKey: "widgetShowsMinutes")
             defaults.set(newValue.thirdLine, forKey: "widgetThirdLine")
+            defaults.set(newValue.showsUnits, forKey: "widgetShowsUnits")
+            defaults.set(newValue.unitStyle.rawValue, forKey: "widgetUnitStyle")
+            defaults.set(newValue.showsRide, forKey: "widgetShowsRide")
             defaults.set(newValue.density.rawValue, forKey: "widgetDensity")
             defaults.set(newValue.timeFormat.rawValue, forKey: "widgetTimeFormat")
             defaults.set(newValue.showArrival, forKey: "showArrivalOnWidget")
@@ -196,7 +202,13 @@ enum SharedStore {
                              // A look saved before the option existed: only "Clock time" wrote clock times.
                              showsMinutes: defaults.object(forKey: "roundShowsMinutes") as? Bool ?? (content != .clock),
                              showsFrom: defaults.object(forKey: "roundShowsFrom") as? Bool ?? RoundLook.fromDefault(content),
-                             showsUnit: defaults.object(forKey: "roundShowsUnit") as? Bool ?? (content != .bigNumber))
+                             showsUnit: defaults.object(forKey: "roundShowsUnit") as? Bool ?? (content != .bigNumber),
+                             unitStyle: defaults.string(forKey: "roundUnitStyle").flatMap(WaitUnits.init(rawValue:)) ?? .long,
+                             showsRide: defaults.bool(forKey: "roundShowsRide"),
+                             maxTrains: defaults.object(forKey: "roundMaxTrains") as? Int,
+                             density: defaults.string(forKey: "roundDensity").flatMap(WidgetDensity.init(rawValue:)) ?? .regular,
+                             usesRectangleFont: defaults.bool(forKey: "roundUsesRectangleFont"),
+                             usesRectangleSize: defaults.bool(forKey: "roundUsesRectangleSize"))
         }
         set {
             defaults.set(newValue.skipNext, forKey: "roundSkipNext")
@@ -204,6 +216,12 @@ enum SharedStore {
             defaults.set(newValue.showsMinutes, forKey: "roundShowsMinutes")
             defaults.set(newValue.showsFrom, forKey: "roundShowsFrom")
             defaults.set(newValue.showsUnit, forKey: "roundShowsUnit")
+            defaults.set(newValue.unitStyle.rawValue, forKey: "roundUnitStyle")
+            defaults.set(newValue.showsRide, forKey: "roundShowsRide")
+            defaults.set(newValue.maxTrains, forKey: "roundMaxTrains")
+            defaults.set(newValue.density.rawValue, forKey: "roundDensity")
+            defaults.set(newValue.usesRectangleFont, forKey: "roundUsesRectangleFont")
+            defaults.set(newValue.usesRectangleSize, forKey: "roundUsesRectangleSize")
             defaults.set(newValue.content.rawValue, forKey: "roundContent")
             defaults.set(newValue.font.rawValue, forKey: "roundFont")
         }
