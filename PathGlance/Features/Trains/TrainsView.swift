@@ -184,7 +184,7 @@ struct TrainsView: View {
     /// away today.
     private func issueBanners(target: Station?) -> [IssueBannerItem] {
         model.relevantIssues(station: origin, target: target)
-            .filter { !model.isBannerDismissed($0.issue.id, now: now) }
+            .filter { !model.isBannerDismissed($0.issue.id, issue: $0.issue, now: now) }
             .map { $0.issue.banner(now: now) }
     }
 

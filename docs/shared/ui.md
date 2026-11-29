@@ -29,7 +29,8 @@
 - **Styles** (`AppSheetStyle`): from the bottom edge at about half height (pull up for full, pull down to close), or `.popup`, a small card in the middle for one quick choice (a date, a guide).
 - **Accessibility:** a sheet hides the screen under it from VoiceOver. A popup does not: its card is modal, which is enough, and hiding the screen a second time over a sheet that had already hidden its own left controls with the whole screen as their frame. (2026-11-27)
 - **Dragging** works the way a system sheet does, with one gesture: the content's own scroll drag (`SheetScrollBridge`). The content scrolls at either height; a pull down from its top lowers or closes the sheet, a push up from its end raises a half-height sheet to full. A drag never also taps what it started on.
-- **Closing:** the X, tapping the dimmed area, VoiceOver's escape gesture.
+- **Closing:** the X, tapping the dimmed area, VoiceOver's escape gesture. Closing closes that sheet and nothing under it.
+- **One over another:** a sheet that opens from inside another is a second `appSheet` with its own state, applied after the first so it lies on top. Never one sheet whose item is swapped: closing it would take the first with it, which is what the Issues archive did until 2026-11-29. The one underneath is told with `isCovered`: it stops hiding the screen (the one on top does that; twice breaks frames) and stops being modal, so VoiceOver stays in the top sheet. Its card is not hidden: switching that on and off stretched its X's accessibility frame across the whole header, and hiding from outside does not reach a sheet's card anyway. So a UI test still finds the lower sheet's controls.
 - **Header:** grabber, title, optional subtitle saying what the sheet is for, optional accessory beside the X.
 
 ## Popovers

@@ -21,7 +21,7 @@ Things that might be worth doing and that nobody has agreed to yet. Nothing here
 
 - Preview the widget's states (delayed, last train, no service) from the Widget tab (drawing WF) (2026-11-23)
 - More toggles for the widget's Show section, suggested to the owner and not chosen (2026-11-27):
-	- Minutes instead of clock times on the rectangle ("33rd 4, 14 min")
+	- ~~Minutes instead of clock times on the rectangle ("33rd 4, 14 min")~~ chosen and built for both shapes 2026-11-29
 	- Show the last-updated time, apart from the station's name
 	- Show the ? and ! delay marks
 	- Show the warning triangle for an open issue

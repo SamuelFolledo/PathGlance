@@ -120,7 +120,7 @@ struct RoundPreviewCard: View {
 
     private var face: RoundFace? {
         feed.board(model: model, station: model.station(nearest: location.station), style: look.boardStyle)
-            .flatMap { RoundFace.make(board: $0, content: look.content, line: model.roundLine, now: feed.now, showsPeriod: look.showsPeriod) }
+            .flatMap { RoundFace.make(board: $0, look: look, line: model.roundLine, now: feed.now) }
     }
 
     var body: some View {

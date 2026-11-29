@@ -31,11 +31,14 @@ struct BoardLine: Hashable, Sendable {
     var showsPeriod = false
     /// No space after the commas, to fit one more train.
     var compress = false
+    /// Set when the line counts minutes from this moment instead of writing clock times.
+    var minutesFrom: Date?
 
     /// "7:16, 7:30, 7:50" or "7:16 :30 :50". With the first train's arrival time:
-    /// "7:16→7:35, 7:30".
+    /// "7:16→7:35, 7:30". Counting minutes: "4, 14, 24 min".
     var timesText: String {
-        CompactTimes.string(times, arrivalOfFirst: arrival, format: timeFormat, showsPeriod: showsPeriod, compress: compress)
+        if let minutesFrom { return CompactTimes.minutes(times, from: minutesFrom, compress: compress) }
+        return CompactTimes.string(times, arrivalOfFirst: arrival, format: timeFormat, showsPeriod: showsPeriod, compress: compress)
     }
 
     /// "33rd? 7:16 :30 :50 8:00 :10"
@@ -59,6 +62,7 @@ struct BoardRow: Hashable, Sendable {
     var timeFormat: WidgetTimeFormat = .full
     var showsPeriod = false
     var compress = false
+    var minutesFrom: Date?
 }
 
 struct Board: Hashable, Sendable {
@@ -83,16 +87,17 @@ struct Board: Hashable, Sendable {
             let first = Array(row.times.prefix(count))
             let second = Array(row.times.dropFirst(count).prefix(count))
             var lines = [BoardLine(label: row.label, times: first, delay: row.delay, target: row.target, arrival: row.arrival,
-                                   timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, compress: row.compress)]
+                                   timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, compress: row.compress, minutesFrom: row.minutesFrom)]
             if !second.isEmpty {
                 lines.append(BoardLine(label: "", times: second, target: row.target, timeFormat: row.timeFormat,
-                                       showsPeriod: row.showsPeriod, compress: row.compress))
+                                       showsPeriod: row.showsPeriod, compress: row.compress, minutesFrom: row.minutesFrom))
             }
             return lines
         }
         return rows.map { row in
             BoardLine(label: row.label, times: Array(row.times.prefix(count)), delay: row.delay, target: row.target,
-                      arrival: row.arrival, timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, compress: row.compress)
+                      arrival: row.arrival, timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, compress: row.compress,
+                      minutesFrom: row.minutesFrom)
         }
     }
 
@@ -204,9 +209,11 @@ struct WidgetStyle: Hashable, Codable, Sendable {
     var compress = false
     /// The "From J Sq: 9:04 PM" row above the lines.
     var showsHeader = true
+    /// Minutes until each train ("4, 14, 24 min") instead of clock times.
+    var showsMinutes = false
 
     enum CodingKeys: String, CodingKey {
-        case density, timeFormat, showArrival, maxTimes, skipNext, showsPeriod, compress, showsHeader
+        case density, timeFormat, showArrival, maxTimes, skipNext, showsPeriod, compress, showsHeader, showsMinutes
     }
 
     /// Train times on each line where nothing measures what fits (VoiceOver, tests).
@@ -234,6 +241,7 @@ extension WidgetStyle {
         showsPeriod = try values.decodeIfPresent(Bool.self, forKey: .showsPeriod) ?? showsPeriod
         compress = try values.decodeIfPresent(Bool.self, forKey: .compress) ?? compress
         showsHeader = try values.decodeIfPresent(Bool.self, forKey: .showsHeader) ?? showsHeader
+        showsMinutes = try values.decodeIfPresent(Bool.self, forKey: .showsMinutes) ?? showsMinutes
     }
 }
 
@@ -287,6 +295,22 @@ enum CompactTimes {
             parts.append(part + period(time))
         }
         return parts.joined(separator: " ")
+    }
+
+    /// "4, 14, 24 min": whole minutes from `now` until each train. Under a minute is
+    /// "Now"; an hour or more away is written as its clock time, since "75" reads badly.
+    /// "min" follows the last count, so "32, 51 min, 1:20" cannot be misread.
+    static func minutes(_ times: [Date], from now: Date, compress: Bool = false) -> String {
+        var lastCount: Int?
+        var parts = times.enumerated().map { index, time -> String in
+            let wait = time.timeIntervalSince(now)
+            if wait < 60 { return "Now" }
+            guard wait < 3600 else { return clock(time) }
+            lastCount = index
+            return "\(Int(wait / 60))"
+        }
+        if let lastCount { parts[lastCount] += " min" }
+        return parts.joined(separator: compress ? "," : ", ")
     }
 
     private static func hour12(_ hour: Int) -> Int {
@@ -427,7 +451,7 @@ struct BoardPlan: Sendable {
         func row(_ group: Group, label: String? = nil, delay: DelayLevel? = nil, count: Int) -> BoardRow {
             BoardRow(label: label ?? group.target.lineLabel, target: group.target, delay: delay ?? group.delay,
                      times: group.trains.prefix(count).map(\.time), arrival: arrival(in: group), timeFormat: style.timeFormat,
-                     showsPeriod: style.showsPeriod, compress: style.compress)
+                     showsPeriod: style.showsPeriod, compress: style.compress, minutesFrom: style.showsMinutes ? date : nil)
         }
 
         if upcoming.count >= 2 {
@@ -452,7 +476,8 @@ struct BoardPlan: Sendable {
     }
 
     private func arrival(in group: Group) -> Date? {
-        guard style.showArrival, let train = group.trains.first else { return nil }
+        // Minutes count down to leaving, so an arrival time has no place beside them.
+        guard style.showArrival, !style.showsMinutes, let train = group.trains.first else { return nil }
         return schedule.arrival(of: train, from: station, to: group.target)
     }
 

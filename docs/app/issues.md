@@ -6,13 +6,14 @@
 
 - A tab per line; under it the line drawn as its stops, with every open issue written out at the stop it names. (decided and built 2026-11-27: design IG's tabs with IH-b's content)
 - Tapping an issue opens its sheet.
+- A round button beside the title switches to a plain list of the tab's issues and back. (2026-11-29)
 - The tab's red badge counts open issues whose kind is not muted.
 - Muting a kind keeps it listed but takes it off the badge, the tabs' counts and the widget; it is explained first.
 - Elevator and escalator notices start muted.
 
 ## Title
 
-"Issues", small and centered (`TabTitle`). (decided 2026-11-23)
+"Issues", small and centered (`TabTitle`). (decided 2026-11-23) At its right, a round button switches between the stops and the list; it shows the view a tap goes to. (2026-11-29)
 
 ## Tabs
 
@@ -44,6 +45,16 @@ The line's stops on a vertical rail in its map colour (`IssueStrip`).
 
 A delay the app noticed itself sits at the station it was seen from.
 
+## List view
+
+The second way to read a tab, asked for on 2026-11-29. The round button beside the title switches every tab at once, and the app remembers the choice (`AppModel.issuesAsList`; Restore defaults goes back to the stops).
+
+- **One card** per tab: every open issue on the tab's lines, once each however many stops or lines it names, the one PATH spoke about most recently first (`IssueBoard.list`).
+- **Each issue** is written as it is at a stop: icon, title, every update newest first. Tapping it opens its sheet.
+- **"Good service"** when the tab has none.
+- **"Other" and "Archived"** sit under it exactly as under the stops. There is no "Whole line" heading: in a list every issue is just an issue.
+- The tabs and their counts do not change.
+
 ## Other
 
 Issues whose wording names no line and no station, listed under every tab so nothing PATH says is hidden.
@@ -51,6 +62,8 @@ Issues whose wording names no line and no station, listed under every tab so not
 ## Archived
 
 One row at the bottom of every tab, with the count. It opens a sheet of ended issues grouped by day, most recent first; tapping one opens its sheet.
+
+The issue's sheet lies over the archive: closing it goes back to the archive, and closing that goes back to the tab. They are two sheets (`archive`, `opened` in `IssuesView`), not one that changes what it shows; when it was one, closing the issue closed everything. `testClosingAnArchivedIssueGoesBackToTheArchive` covers it. (fixed 2026-11-29)
 
 ## An issue's sheet
 
@@ -64,6 +77,6 @@ Tapping an issue, here or on a Trains banner, opens design DA (`IssueDetailView`
 
 ## Open questions
 
-- **A long incident makes a long stop.** Every update is written out at each stop the issue names, so an issue naming two stops is written twice. Collapsing older updates is an idea, not asked for.
+- **A long incident makes a long stop.** Every update is written out at each stop the issue names, so an issue naming two stops is written twice. The owner is fine with the repeat (2026-11-29); the list view shows it once. Collapsing older updates is an idea, not asked for.
 - **Press and hold** on an issue does nothing; muting is in the issue's sheet. Issues never had a press-and-hold menu.
 - **Matching** (`IssueMatcher`): reads station names and line codes out of PATH's text. It does not read direction, and wording it does not know (a new abbreviation, a place that is not a station) matches nothing.

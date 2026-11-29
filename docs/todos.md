@@ -59,15 +59,26 @@ Open work, in one list. No tickets, no board.
 ## Settings and Trains, feedback of 2026-11-27
 
 - [x] Two columns at least in the train list; station list with stars; Settings reworked (Preferences, Lines preferred with drag to reorder, text size follows the phone, Restore defaults keeps what is ticked); issue sheet matched to DA (2026-11-27)
-- [ ] Ask the owner whether "Standard" text size should be exactly the phone's size; today it is one step above (2026-11-27)
+- [x] Ask the owner whether "Standard" text size should be exactly the phone's size; today it is one step above (2026-11-27)
+	- Yes: zero is exactly the phone's size, built (2026-11-29)
 - [ ] Check large accessibility sizes above accessibility1; the app stops there (2026-11-27)
 
 ## Widget tab, feedback of 2026-11-27
 
 - [x] Edits stay with their preset and Custom is gone; Restore preset; "Time format" and "Show" sections with Skip the next train, AM and PM, Compress more and From station; the legend under the preview (2026-11-27)
 - [ ] Owner to confirm three readings: AM and PM once per line, not after every time; "Compress more" as closer letters and no space after commas; hiding the station row leaves the freed height empty (2026-11-27)
+	- AM and PM once per line confirmed. The owner asked what "hiding From station" refers to (it is the Show row that hides the widget's top row); that one and "Compress more" are still open (2026-11-29)
 - [ ] Owner to pick from the suggested Show toggles in [`ideas.md`](ideas.md) (2026-11-27)
+	- "Minutes instead of clock times" picked, for both shapes, and built. The rest were not picked (2026-11-29)
+- [ ] Remind the owner to review the widget presets: the eleven Rectangle ones, and the Round pairings and fonts (2026-11-29)
+- [ ] Explore a one-line (inline) lock screen widget, perhaps forced to one from station and one to station; ideas are on the design page's Review tab (2026-11-29)
+- [ ] See "Minutes instead of clock times" on a real lock screen: iOS may not redraw the rectangle every minute as asked (2026-11-29)
 - [ ] See both widgets on a real lock screen with each new option on (2026-11-27)
+
+## Feedback of 2026-11-29
+
+- [x] Closing an archived issue's sheet closed the archive too; text size zero is the phone's size; the favorite stops box keeps line order; "Minutes instead of clock times" on both widgets; a closed banner returns on news; a list view on the Issues tab (2026-11-29)
+- [ ] `BannerRules.endings` is a guess at PATH's wording for "it is over"; check it against real alerts as they come (2026-11-29)
 
 ## Bugs found, not fixed
 

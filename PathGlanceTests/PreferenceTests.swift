@@ -35,20 +35,21 @@ struct PreferenceTests {
     // MARK: Text size
 
     @Test func theAppFollowsThePhonesTextSize() {
-        #expect(AppModel.textSize(system: .large, offset: 0) == .xLarge)
-        #expect(AppModel.textSize(system: .xxLarge, offset: 0) == .xxxLarge)
-        #expect(AppModel.textSize(system: .large, offset: 2) == .xxxLarge)
-        #expect(AppModel.textSize(system: .large, offset: -1) == .large)
+        // Zero is exactly the phone's size.
+        #expect(AppModel.textSize(system: .large, offset: 0) == .large)
+        #expect(AppModel.textSize(system: .xxLarge, offset: 0) == .xxLarge)
+        #expect(AppModel.textSize(system: .large, offset: 2) == .xxLarge)
+        #expect(AppModel.textSize(system: .large, offset: -1) == .medium)
     }
 
     @Test func textSizeStaysWithinWhatTheLayoutsTake() {
         #expect(AppModel.textSize(system: .accessibility5, offset: 3) == .accessibility1)
         #expect(AppModel.textSize(system: .xSmall, offset: -3) == .small)
-        #expect(AppModel.textSize(system: .large, offset: 3) == .accessibility1)
+        #expect(AppModel.textSize(system: .xxLarge, offset: 3) == .accessibility1)
     }
 
     @Test func textSizeIsNamedByItsOffset() {
-        #expect(AppModel.textSizeName(offset: 0) == "Standard")
+        #expect(AppModel.textSizeName(offset: 0) == "Phone size")
         #expect(AppModel.textSizeName(offset: 2) == "+2")
         #expect(AppModel.textSizeName(offset: -1) == "−1")
     }
@@ -72,14 +73,15 @@ struct PreferenceTests {
     }
 
     @Test func eachKeptThingSparesItsOwnKeys() {
-        #expect(SharedStore.Kept.favoriteStops.keys == ["favoriteStops"])
+        #expect(SharedStore.Kept.favoriteStops.keys == ["favoriteStops", "lineOrder", "hiddenTargets"])
         #expect(SharedStore.Kept.mutedIssues.keys == ["mutedIssueKinds"])
         #expect(SharedStore.Kept.presets.keys.contains("fontStyle") && SharedStore.Kept.presets.keys.contains("roundContent"))
         // Everything a kept thing names is a key "Restore defaults" would otherwise clear.
         for kept in SharedStore.Kept.allCases {
             #expect(kept.keys.isSubset(of: Set(SharedStore.preferenceKeys)))
         }
-        #expect(SharedStore.preferenceKeys.contains("lineOrder"))
+        // Line order and hidden lines go with the favorite stops box, not always reset.
+        #expect(SharedStore.Kept.presets.keys.isDisjoint(with: SharedStore.Kept.favoriteStops.keys))
     }
 
     // MARK: Issue text

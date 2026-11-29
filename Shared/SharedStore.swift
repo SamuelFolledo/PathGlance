@@ -93,8 +93,8 @@ enum SharedStore {
     /// Every setting kept here, for "Restore defaults".
     static let preferenceKeys = ["manualStation", "useRealtime", "mutedIssueKinds", "favoriteStops", "hiddenTargets",
                                  "widgetDensity", "widgetTimeFormat", "showArrivalOnWidget", "widgetMaxTimes", "fontStyle",
-                                 "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader",
-                                 "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundLine", "lineOrder"]
+                                 "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes",
+                                 "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundLine", "lineOrder"]
 
     /// What "Restore defaults" can be told to leave alone.
     enum Kept: String, CaseIterable, Sendable {
@@ -103,11 +103,12 @@ enum SharedStore {
         /// The keys here that hold it.
         var keys: Set<String> {
             switch self {
-            case .favoriteStops: return ["favoriteStops"]
+            // Favorite stops, and with them the lines preferred: their order and which are hidden.
+            case .favoriteStops: return ["favoriteStops", "lineOrder", "hiddenTargets"]
             case .mutedIssues: return ["mutedIssueKinds"]
             case .presets: return ["widgetDensity", "widgetTimeFormat", "showArrivalOnWidget", "widgetMaxTimes", "fontStyle",
-                                   "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader",
-                                   "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundLine"]
+                                   "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes",
+                                   "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundLine"]
             }
         }
     }
@@ -157,7 +158,8 @@ enum SharedStore {
                 skipNext: defaults.bool(forKey: "widgetSkipNext"),
                 showsPeriod: defaults.bool(forKey: "widgetShowsPeriod"),
                 compress: defaults.bool(forKey: "widgetCompress"),
-                showsHeader: defaults.object(forKey: "widgetShowsHeader") as? Bool ?? true
+                showsHeader: defaults.object(forKey: "widgetShowsHeader") as? Bool ?? true,
+                showsMinutes: defaults.bool(forKey: "widgetShowsMinutes")
             )
         }
         set {
@@ -165,6 +167,7 @@ enum SharedStore {
             defaults.set(newValue.showsPeriod, forKey: "widgetShowsPeriod")
             defaults.set(newValue.compress, forKey: "widgetCompress")
             defaults.set(newValue.showsHeader, forKey: "widgetShowsHeader")
+            defaults.set(newValue.showsMinutes, forKey: "widgetShowsMinutes")
             defaults.set(newValue.density.rawValue, forKey: "widgetDensity")
             defaults.set(newValue.timeFormat.rawValue, forKey: "widgetTimeFormat")
             defaults.set(newValue.showArrival, forKey: "showArrivalOnWidget")
@@ -182,14 +185,18 @@ enum SharedStore {
     /// The look the round widget draws with: what was last saved in the app.
     static var roundLook: RoundLook {
         get {
-            RoundLook(content: defaults.string(forKey: "roundContent").flatMap(RoundContent.init(rawValue:)) ?? .minutes,
-                      font: defaults.string(forKey: "roundFont").flatMap(WidgetFontStyle.init(rawValue:)) ?? .standard,
-                      skipNext: defaults.bool(forKey: "roundSkipNext"),
-                      showsPeriod: defaults.bool(forKey: "roundShowsPeriod"))
+            let content = defaults.string(forKey: "roundContent").flatMap(RoundContent.init(rawValue:)) ?? .minutes
+            return RoundLook(content: content,
+                             font: defaults.string(forKey: "roundFont").flatMap(WidgetFontStyle.init(rawValue:)) ?? .standard,
+                             skipNext: defaults.bool(forKey: "roundSkipNext"),
+                             showsPeriod: defaults.bool(forKey: "roundShowsPeriod"),
+                             // A look saved before the option existed: only "Clock time" wrote clock times.
+                             showsMinutes: defaults.object(forKey: "roundShowsMinutes") as? Bool ?? (content != .clock))
         }
         set {
             defaults.set(newValue.skipNext, forKey: "roundSkipNext")
             defaults.set(newValue.showsPeriod, forKey: "roundShowsPeriod")
+            defaults.set(newValue.showsMinutes, forKey: "roundShowsMinutes")
             defaults.set(newValue.content.rawValue, forKey: "roundContent")
             defaults.set(newValue.font.rawValue, forKey: "roundFont")
         }

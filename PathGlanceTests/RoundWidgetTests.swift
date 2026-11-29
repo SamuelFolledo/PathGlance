@@ -276,7 +276,10 @@ struct RoundWidgetTests {
         #expect(look == WidgetLook(font: .serif, style: WidgetStyle(density: .regular, timeFormat: .short, showArrival: true, maxTimes: 4)))
         #expect(look.style.showsHeader && !look.style.skipNext && !look.style.showsPeriod && !look.style.compress)
         let round = try JSONDecoder().decode(RoundLook.self, from: Data(#"{"content":"clock","font":"rounded"}"#.utf8))
-        #expect(round == RoundLook(content: .clock, font: .rounded))
+        // Before "Minutes instead of clock times" existed, only Clock time wrote clock times.
+        #expect(round == RoundLook(content: .clock, font: .rounded, showsMinutes: false))
+        #expect(try JSONDecoder().decode(RoundLook.self, from: Data(#"{"content":"ring"}"#.utf8)).showsMinutes)
+        #expect(!look.style.showsMinutes)
     }
 }
 
@@ -299,12 +302,50 @@ struct RoundOptionTests {
     }
 
     @Test func onlyAClockTimeHasAPeriod() throws {
-        var look = RoundLook(content: .clock)
+        var look = RoundLook(content: .clock, showsMinutes: false)
         look.showsPeriod = true
         #expect(look.hasClock && !RoundLook().hasClock)
         let clock = try #require(RoundFace.make(board: board(look), content: .clock, line: nil, now: now, showsPeriod: true))
         #expect(clock.value == "7:10" && clock.unit == "AM")
         let minutes = try #require(RoundFace.make(board: board(look), content: .minutes, line: nil, now: now, showsPeriod: true))
         #expect(minutes.unit == "min")
+    }
+
+    @Test func minutesOrClockTimesOnEveryRoundPreset() throws {
+        let plain = board(RoundLook())
+        func value(_ content: RoundContent, minutes: Bool) throws -> RoundFace {
+            try #require(RoundFace.make(board: plain, look: RoundLook(content: content, showsMinutes: minutes), line: nil, now: now))
+        }
+        // Minutes and Clock time are one layout: the option says which it writes.
+        #expect(try value(.minutes, minutes: false).value == "7:10")
+        #expect(try value(.clock, minutes: true).value == "9" && value(.clock, minutes: true).unit == "min")
+        #expect(try value(.ring, minutes: false).value == "7:10")
+        #expect(try value(.nextTwo, minutes: false).value == "7:10 :20")
+        #expect(try value(.twoLines, minutes: false).pairs.allSatisfy { $0.value.contains(":") })
+        #expect(RoundPreset.builtIn.filter { !$0.look.showsMinutes }.map(\.id) == ["clock"])
+        // AM and PM only has room under the one large clock time.
+        #expect(RoundLook(content: .minutes, showsMinutes: false).hasClock && !RoundLook(content: .ring, showsMinutes: false).hasClock)
+    }
+
+    @Test func theRectangleCountsMinutes() {
+        var style = WidgetStyle()
+        style.showsMinutes = true
+        style.showArrival = true
+        var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
+        plan.style = style
+        let line = plan.board(at: now).lines(perLine: 3)[0]
+        #expect(line.text == "33rd 9, 19, 29 min", "text is \(line.text)")
+        #expect(line.arrival == nil, "An arrival time has no place beside minutes")
+        // A minute later every count is one less.
+        #expect(plan.board(at: now.addingTimeInterval(60)).lines(perLine: 2)[0].timesText == "8, 18 min")
+    }
+
+    @Test func minutesAreWrittenForReading() {
+        func at(_ minutes: [Double]) -> [Date] { minutes.map { now.addingTimeInterval($0 * 60) } }
+        #expect(CompactTimes.minutes(at([0.5, 4, 14.9]), from: now) == "Now, 4, 14 min")
+        #expect(CompactTimes.minutes(at([4, 14]), from: now, compress: true) == "4,14 min")
+        #expect(CompactTimes.minutes(at([0.2]), from: now) == "Now")
+        // An hour or more away is a clock time, and "min" is not put after one.
+        #expect(CompactTimes.minutes(at([55, 75]), from: now) == "55 min, " + CompactTimes.clock(now.addingTimeInterval(75 * 60)))
     }
 }

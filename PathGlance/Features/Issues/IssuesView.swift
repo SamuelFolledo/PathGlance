@@ -11,18 +11,13 @@ struct IssuesView: View {
     /// The tab that is underlined, and the page showing. They part only mid-swipe.
     @State private var chosen: IssueTab?
     @State private var page: IssueTab?
-    @State private var sheet: Sheet?
+    /// Two sheets, not one that changes: an issue opened from the archive sits on top of
+    /// the archive, and closing it goes back to the list it came from.
+    @State private var archive: ArchiveItem?
+    @State private var opened: Issue?
 
-    private enum Sheet: Identifiable {
-        case issue(Issue)
-        case archive
-
-        var id: String {
-            switch self {
-            case .issue(let issue): return "issue-\(issue.id)"
-            case .archive: return "archive"
-            }
-        }
+    private struct ArchiveItem: Identifiable {
+        let id = "archive"
     }
 
     private var tabs: [IssueTab] { IssueBoard.tabs(order: model.lineOrder) }
@@ -40,7 +35,14 @@ struct IssuesView: View {
     var body: some View {
         let issues = model.boardIssues
         VStack(spacing: 0) {
-            TabTitle(title: "Issues")
+            TabTitle(title: "Issues") {
+                // Shows the view a tap goes to.
+                RoundButton(symbol: model.issuesAsList ? "point.topleft.down.to.point.bottomright.curvepath" : "list.bullet",
+                            label: model.issuesAsList ? "Show issues by stop" : "Show issues as a list", identifier: "issuesViewToggle") {
+                    withAnimation(Theme.Motion.content) { model.issuesAsList.toggle() }
+                }
+                .infoPopover("List or stops", "Switches between each line drawn as its stops and a plain list of its issues, newest first.", "The app remembers which you chose.")
+            }
             UnderlineTabs(tabs: tabs.map { tab($0, issues: issues) }, selection: current) { picked in
                 chosen = picked
                 withAnimation(.snappy) { page = picked }
@@ -54,9 +56,9 @@ struct IssuesView: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 0) {
                     ForEach(tabs) { tab in
-                        IssueLinePage(tab: tab, issues: issues, station: station, muted: model.mutedKinds,
-                                      archivedCount: model.issues.archived.count, resets: model.resetCount[.issues] ?? 0,
-                                      open: { sheet = .issue($0) }, openArchive: { sheet = .archive },
+                        IssueLinePage(tab: tab, issues: issues, station: station, muted: model.mutedKinds, asList: model.issuesAsList,
+                                      archivedCount: model.archivedIssues.count, resets: model.resetCount[.issues] ?? 0,
+                                      open: { opened = $0 }, openArchive: { archive = ArchiveItem() },
                                       refresh: { await model.refreshIssues() })
                             .containerRelativeFrame(.horizontal)
                             .id(tab)
@@ -72,19 +74,16 @@ struct IssuesView: View {
             }
         }
         .background(Color(.systemGroupedBackground))
-        .onChange(of: model.resetCount[.issues]) { sheet = nil }
-        .appSheet(item: $sheet, title: { sheet in
-            switch sheet {
-            case .issue(let issue): return issue.title
-            case .archive: return "Archived"
-            }
-        }) { sheet in
-            switch sheet {
-            case .issue(let issue):
-                IssueDetailView(issue: issue, relevance: IssueMatcher.relevance(of: issue, station: station, target: nil))
-            case .archive:
-                IssueArchiveList(issues: model.issues.archived, muted: model.mutedKinds) { self.sheet = .issue($0) }
-            }
+        .onChange(of: model.resetCount[.issues]) {
+            opened = nil
+            archive = nil
+        }
+        .appSheet(item: $archive, isCovered: opened != nil, title: { _ in "Archived" }) { _ in
+            IssueArchiveList(issues: model.archivedIssues, muted: model.mutedKinds) { opened = $0 }
+        }
+        // Applied last, so it lies over the archive when opened from there.
+        .appSheet(item: $opened, title: \.title) { issue in
+            IssueDetailView(issue: issue, relevance: IssueMatcher.relevance(of: issue, station: station, target: nil))
         }
     }
 }
@@ -95,6 +94,8 @@ private struct IssueLinePage: View {
     let issues: [Issue]
     let station: Station
     let muted: Set<IssueKind>
+    /// A plain list of the tab's issues instead of its lines drawn as stops.
+    let asList: Bool
     let archivedCount: Int
     let resets: Int
     let open: (Issue) -> Void
@@ -109,7 +110,10 @@ private struct IssueLinePage: View {
                     Color.clear
                         .frame(height: 0)
                         .id("top")
-                    ForEach(tab.lines, id: \.self) { code in
+                    if asList {
+                        IssueListCard(issues: IssueBoard.list(tab, issues: issues), muted: muted, open: open)
+                    }
+                    ForEach(asList ? [] : tab.lines, id: \.self) { code in
                         let strip = IssueBoard.strip(code, issues: issues)
                         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
                             // One line needs no name: the tab says it.
@@ -161,6 +165,30 @@ private struct IssueLinePage: View {
                 withAnimation { reader.scrollTo("top", anchor: .top) }
             }
         }
+    }
+}
+
+/// A tab's issues as a plain list, newest first.
+private struct IssueListCard: View {
+    let issues: [Issue]
+    let muted: Set<IssueKind>
+    let open: (Issue) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+            if issues.isEmpty {
+                Label("Good service", systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.green)
+            }
+            ForEach(Array(issues.enumerated()), id: \.element.id) { index, issue in
+                if index > 0 { Divider() }
+                IssueEntry(issue: issue, isMuted: muted.contains(issue.kind), name: "listIssue", open: open)
+            }
+        }
+        .padding(Theme.Spacing.contentSide)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 }
 
@@ -369,6 +397,7 @@ private struct IssueArchiveList: View {
                     VStack(alignment: .leading, spacing: Theme.Spacing.md) {
                         ForEach(entry.issues) { issue in
                             IssueRow(issue: issue, isMuted: muted.contains(issue.kind), open: open)
+                                .accessibilityIdentifier("archivedIssue-\(issue.id)")
                         }
                     }
                 }

@@ -153,6 +153,15 @@ extension Issue {
         ]
     }
 
+    /// A made-up issue that ended two days ago, for the archive.
+    static func archivedSample(now: Date) -> Issue {
+        let start = now.addingTimeInterval(-50 * 3600)
+        return Issue(id: "sample-ended", kind: .delay, title: "Switch Problem",
+                     updates: [IssueUpdate(id: 6, date: start, subject: "PATHAlert: Switch Problem", message: "HOB-33 delayed. Switch problem at Hoboken."),
+                               IssueUpdate(id: 7, date: start.addingTimeInterval(1800), subject: "PATHAlert Final Update: Switch Problem", message: "HOB-33 service has resumed.")],
+                     startedAt: start, endedAt: start.addingTimeInterval(1800))
+    }
+
     /// A made-up notice that names no line and no station, for the Issues tab's "Other" block.
     static func unplacedSample(now: Date) -> Issue {
         Issue(id: "sample-notice", kind: .other, title: "Customer Service",

@@ -39,13 +39,17 @@ struct RoundLook: Hashable, Codable, Sendable {
     var skipNext = false
     /// AM or PM under a clock time.
     var showsPeriod = false
+    /// Minutes until the train instead of when it leaves. Every preset but "Clock time"
+    /// starts with it on; turned off, any of them writes clock times.
+    var showsMinutes = true
 
     enum CodingKeys: String, CodingKey {
-        case content, font, skipNext, showsPeriod
+        case content, font, skipNext, showsPeriod, showsMinutes
     }
 
-    /// Whether `showsPeriod` changes anything: only a clock time has an AM or PM.
-    var hasClock: Bool { content == .clock }
+    /// Whether `showsPeriod` changes anything: only the one large clock time has room
+    /// for an AM or PM under it.
+    var hasClock: Bool { !showsMinutes && (content == .clock || content == .minutes) }
 
     /// What the board is built with for this look.
     var boardStyle: WidgetStyle {
@@ -64,6 +68,8 @@ extension RoundLook {
         font = try values.decodeIfPresent(WidgetFontStyle.self, forKey: .font) ?? font
         skipNext = try values.decodeIfPresent(Bool.self, forKey: .skipNext) ?? skipNext
         showsPeriod = try values.decodeIfPresent(Bool.self, forKey: .showsPeriod) ?? showsPeriod
+        // Saved before the option existed: only "Clock time" wrote clock times.
+        showsMinutes = try values.decodeIfPresent(Bool.self, forKey: .showsMinutes) ?? (content != .clock)
     }
 }
 
@@ -78,7 +84,7 @@ struct RoundPreset: Identifiable, Hashable, Sendable {
         RoundPreset(id: "minutes", name: "Minutes", detail: "Minutes until the next train",
                     look: RoundLook(content: .minutes, font: .standard)),
         RoundPreset(id: "clock", name: "Clock time", detail: "When the next train leaves",
-                    look: RoundLook(content: .clock, font: .standard)),
+                    look: RoundLook(content: .clock, font: .standard, showsMinutes: false)),
         RoundPreset(id: "ring", name: "Countdown ring", detail: "A ring that empties as the train nears",
                     look: RoundLook(content: .ring, font: .standard)),
         RoundPreset(id: "nexttwo", name: "Next two", detail: "This train and the one after",
@@ -128,7 +134,13 @@ struct RoundFace: Hashable, Sendable {
 
     /// The face for `content`, following `line` if the board has it and the board's first
     /// line otherwise. `nil` when the board has no trains.
-    static func make(board: Board, content: RoundContent, line: Station?, now: Date, showsPeriod: Bool = false) -> RoundFace? {
+    static func make(board: Board, look: RoundLook, line: Station?, now: Date) -> RoundFace? {
+        // "Minutes" and "Clock time" are one layout; the option says which it writes.
+        let content: RoundContent = look.content == .clock || look.content == .minutes ? (look.showsMinutes ? .minutes : .clock) : look.content
+        return make(board: board, content: content, line: line, now: now, showsPeriod: look.showsPeriod, showsMinutes: look.showsMinutes)
+    }
+
+    static func make(board: Board, content: RoundContent, line: Station?, now: Date, showsPeriod: Bool = false, showsMinutes: Bool = true) -> RoundFace? {
         let rows = board.rows.filter { !$0.times.isEmpty }
         guard let row = rows.first(where: { $0.target == line }) ?? rows.first, let next = row.times.first else { return nil }
         var face = RoundFace(label: row.label + row.delay.marker)
@@ -141,8 +153,11 @@ struct RoundFace: Hashable, Sendable {
             face.value = CompactTimes.clock(next)
             if showsPeriod { face.unit = PathTime.calendar.component(.hour, from: next) < 12 ? "AM" : "PM" }
         case .ring:
-            face.value = first.value
+            face.value = showsMinutes ? first.value : CompactTimes.clock(next)
             face.fraction = min(1, Double(minutes(until: next, now: now)) / Double(ringMinutes))
+        case .nextTwo where !showsMinutes:
+            // "9:20 :40": the hour once when both trains share it.
+            face.value = CompactTimes.string(Array(row.times.prefix(2)), format: .short)
         case .nextTwo:
             if first.isMinutes, row.times.count > 1, case let second = wait(row.times[1], now: now), second.isMinutes {
                 face.value = "\(first.value), \(second.value)"
@@ -154,7 +169,7 @@ struct RoundFace: Hashable, Sendable {
             // The followed line first, then the board's other line.
             let ordered = [row] + rows.filter { $0.target != row.target }
             face.pairs = ordered.prefix(2).compactMap { row in
-                row.times.first.map { Pair(label: row.label + row.delay.marker, value: wait($0, now: now).value) }
+                row.times.first.map { Pair(label: row.label + row.delay.marker, value: showsMinutes ? wait($0, now: now).value : CompactTimes.clock($0)) }
             }
         }
         return face
@@ -214,7 +229,7 @@ struct RoundWidgetView: View {
             Text(face.label)
                 .font(font(11, WidgetFontStyle.nameWeight))
             Text(face.value)
-                .font(font(face.value.count > 2 ? 18 : 26, .semibold))
+                .font(font(face.value.count > 5 ? 14 : (face.value.count > 2 ? 18 : 26), .semibold))
                 .contentTransition(.numericText())
             if !face.unit.isEmpty {
                 Text(face.unit)

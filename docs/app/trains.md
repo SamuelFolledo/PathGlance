@@ -45,6 +45,7 @@ Under the tabs, above the column names: one strip per thing worth knowing before
 - **One at a time:** each banner is the full width, with no peek of the next. Swipe sideways for the next or back; dots under them say how many there are.
 - **Each banner:** icon, title, PATH's latest words, when they came, and an X.
 - **X:** puts that banner away until tomorrow (`AppModel.dismissBanner`), here and in the stops sheet. Restore defaults brings them back.
+- **News brings it back.** A closed issue's banner returns the same day when PATH posts another update about it, unless that update only says the issue is over ("final update", "resolved", "service has resumed", "on or close to schedule" and the like; "residual delays" still counts as news). The reading is `BannerRules.saysOver`, a list of phrases guessed from how PATH writes; it will need tuning against real alerts. A delay the app measured itself is re-measured every few minutes, which is not news: closed, it stays closed. (2026-11-29)
 - **Tap:** opens the issue's sheet (see [Issues](issues.md)); the holiday note opens a short explanation.
 - The same banners, less the holiday note, sit at the top of a train's stops sheet.
 

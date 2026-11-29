@@ -81,6 +81,6 @@ A fuller onboarding (a swipeable carousel, one page per point, each with a pictu
 
 ## Boxes to tick before confirming
 
-A guide can carry `options`: square check boxes above its buttons, all unticked each time it opens, handed to `onConfirm` when the confirming button is tapped. Restore defaults is the one that has them: "Keep favorite stops", "Keep muted issues", "Keep lock screen presets". (2026-11-27)
+A guide can carry `options`: square check boxes above its buttons, all unticked each time it opens, handed to `onConfirm` when the confirming button is tapped. Restore defaults is the one that has them: "Keep favorite stops and line order", "Keep muted issues", "Keep lock screen presets". (2026-11-27, 2026-11-29)
 
 What Restore defaults always resets, whatever is ticked: the station, the lines preferred and their order, text size, hidden columns (unless favorite stops are kept), folded sections, banners put away today, and every "Don't show this again". What it never touches: the timetable, the issue history and the learned day types.

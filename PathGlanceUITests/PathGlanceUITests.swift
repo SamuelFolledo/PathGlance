@@ -156,7 +156,7 @@ final class PathGlanceUITests: XCTestCase {
 
     func testIssueBannersPageOpenAndDismiss() {
         // Two made-up issues, and nothing put away from an earlier run.
-        launch(extra: ["-sampleBanners", "YES", "-dismissedBanners", "<dict></dict>"])
+        launch(extra: ["-sampleBanners", "YES", "-bannerDismissals", "none"])
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
         let banner = app.buttons["issueBanner"].firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 10), "An issue on this line shows above the trains")
@@ -366,6 +366,15 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["roundShowsPeriod"].waitForExistence(timeout: 5), "A clock time can show AM or PM")
         shot("13-round-clock")
+        // The same option on the round widget: Clock time counting minutes has no AM or PM.
+        let roundMinutes = app.buttons["roundShowsMinutes"]
+        revealBelowPreview(roundMinutes, preview: "roundPreview")
+        XCTAssertFalse(roundMinutes.isSelected, "Clock time starts with clock times")
+        roundMinutes.tap()
+        XCTAssertTrue(roundMinutes.isSelected)
+        XCTAssertTrue(app.buttons["roundShowsPeriod"].waitForNonExistence(timeout: 5))
+        shot("13b-round-clock-as-minutes")
+        roundMinutes.tap()
         let roundSerif = app.buttons["roundFont-serif"]
         revealBelowPreview(roundSerif, preview: "roundPreview")
         roundSerif.tap()
@@ -435,6 +444,14 @@ final class PathGlanceUITests: XCTestCase {
             XCTAssertTrue(box.isSelected)
         }
         shot("18-show-options-on")
+        // Counting minutes sets aside the options that are about clock times.
+        let minutes = app.buttons["showsMinutes"]
+        revealBelowPreview(minutes)
+        XCTAssertFalse(minutes.isSelected)
+        minutes.tap()
+        XCTAssertTrue(minutes.isSelected)
+        XCTAssertFalse(app.buttons["showsPeriod"].isEnabled, "Minutes have no AM or PM")
+        shot("19-show-minutes")
         XCTAssertTrue(app.buttons["saveLook"].exists)
         app.buttons["cancelLook"].tap()
         XCTAssertTrue(app.buttons["saveLook"].waitForNonExistence(timeout: 5))
@@ -659,7 +676,7 @@ final class PathGlanceUITests: XCTestCase {
 
     func testIssuesAreLaidOutByLineAndStop() {
         // Three made-up issues: one on JSQ-33 at two stops, one on NWK-WTC, one that names nothing.
-        launch(tab: "issues", extra: ["-sampleBanners", "YES"])
+        launch(tab: "issues", extra: ["-sampleBanners", "YES", "-issuesAsList", "NO"])
         let tabs = app.otherElements["issueTabs"]
         XCTAssertTrue(tabs.waitForExistence(timeout: 20))
         XCTAssertEqual(tabs.buttons.count, 3, "A tab per line, the two Hoboken lines together")
@@ -706,8 +723,64 @@ final class PathGlanceUITests: XCTestCase {
         shot("36-issues-large")
     }
 
-    func testMutingAnIssueKindAsksFirst() {
+    func testClosingAnArchivedIssueGoesBackToTheArchive() {
         launch(tab: "issues", extra: ["-sampleBanners", "YES"])
+        let row = app.descendants(matching: .any)["archivedRow"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        reveal(row)
+        row.tap()
+        let ended = app.buttons["archivedIssue-sample-ended"]
+        XCTAssertTrue(ended.waitForExistence(timeout: 5))
+        for _ in 0..<6 where !ended.isHittable { app.swipeUp() }
+        shot("37-archive")
+        ended.tap()
+        XCTAssertTrue(app.buttons["muteRow"].waitForExistence(timeout: 5))
+        shot("38-archived-issue")
+        // The X on top closes only the issue: the archive is still there under it.
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["muteRow"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(ended.waitForExistence(timeout: 3), "Closing the issue goes back to the archive")
+        XCTAssertTrue(ended.isHittable)
+        shot("39-back-to-archive")
+        // Each X is still its own size and closes its own sheet; then the tab works as before.
+        XCTAssertLessThan(app.buttons["Close"].firstMatch.frame.width, 80)
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(ended.waitForNonExistence(timeout: 3))
+        XCTAssertLessThan(app.buttons["issuesViewToggle"].frame.width, 80)
+        XCTAssertTrue(row.isHittable)
+    }
+
+    func testIssuesSwitchToAListAndBack() {
+        launch(tab: "issues", extra: ["-sampleBanners", "YES", "-issuesAsList", "NO"])
+        let toggle = app.buttons["issuesViewToggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["stopIssue-sample-signal"].firstMatch.waitForExistence(timeout: 5))
+        toggle.tap()
+        // The same issue once, not at each of its stops.
+        let listed = app.buttons.matching(identifier: "listIssue-sample-signal")
+        XCTAssertTrue(listed.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(listed.count, 1)
+        XCTAssertFalse(app.buttons["stopIssue-sample-signal"].exists)
+        shot("40-issues-list")
+        listed.firstMatch.tap()
+        XCTAssertTrue(app.buttons["muteRow"].waitForExistence(timeout: 5))
+        app.buttons["Close"].firstMatch.tap()
+        _ = app.buttons["muteRow"].waitForNonExistence(timeout: 3)
+        // Other and the archive are still under the list.
+        let other = app.buttons["otherIssue-sample-notice"]
+        reveal(other)
+        XCTAssertTrue(other.exists)
+        for _ in 0..<3 { app.swipeDown() }
+        // It is remembered across a launch, then put back.
+        app.terminate()
+        launch(tab: "issues", extra: ["-sampleBanners", "YES"])
+        XCTAssertTrue(listed.firstMatch.waitForExistence(timeout: 20))
+        toggle.tap()
+        XCTAssertTrue(app.buttons["stopIssue-sample-signal"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    func testMutingAnIssueKindAsksFirst() {
+        launch(tab: "issues", extra: ["-sampleBanners", "YES", "-issuesAsList", "NO"])
         let issue = app.buttons["stopIssue-sample-signal"].firstMatch
         XCTAssertTrue(issue.waitForExistence(timeout: 20))
         shot("15-issues")

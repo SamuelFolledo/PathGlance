@@ -144,6 +144,15 @@ enum IssueBoard {
         }
     }
 
+    /// A tab's issues as one plain list: everything on its lines once, the issue PATH
+    /// spoke about most recently first.
+    static func list(_ tab: IssueTab, issues: [Issue]) -> [Issue] {
+        var seen = Set<String>()
+        return tab.lines.flatMap { strip($0, issues: issues).issues }
+            .filter { seen.insert($0.id).inserted }
+            .sorted { ($0.updates.last?.date ?? $0.startedAt) > ($1.updates.last?.date ?? $1.startedAt) }
+    }
+
     /// How many issues a tab counts under its name: those on its lines whose kind is not
     /// muted. Unplaced ("other") issues are not any one line's.
     static func count(_ tab: IssueTab, issues: [Issue], muted: Set<IssueKind>) -> Int {

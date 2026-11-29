@@ -333,11 +333,19 @@ struct WidgetView: View {
                          "The most train times a line shows.",
                          "Fewer show when fewer fit.",
                          "A station with one line fills both rows with as many as fit, whatever this is set to.")
+            CheckRow(isOn: model.widgetStyle.showsMinutes) {
+                model.widgetStyle.showsMinutes.toggle()
+            } label: {
+                Text("Minutes instead of clock times")
+            }
+            .infoPopover("Minutes instead of clock times", "Each line counts the minutes until its trains: 4, 14, 24 min.", "A train an hour or more away is still written as a time.", "Time format, arrival time and AM and PM do not apply while this is on.")
+            .accessibilityIdentifier("showsMinutes")
             CheckRow(isOn: model.widgetStyle.showArrival) {
                 model.widgetStyle.showArrival.toggle()
             } label: {
                 Text("Arrival time of the next train")
             }
+            .disabled(model.widgetStyle.showsMinutes)
             .infoPopover("Arrival time", "Adds when the first train on each line reaches its destination.", "Shown as 7:16→7:35.")
             .accessibilityIdentifier("showArrival")
             CheckRow(isOn: model.widgetStyle.skipNext) {
@@ -352,6 +360,7 @@ struct WidgetView: View {
             } label: {
                 Text("AM and PM")
             }
+            .disabled(model.widgetStyle.showsMinutes)
             .infoPopover("AM and PM", "Adds AM or PM after each line's first time.", "It shows again where the times cross noon or midnight.")
             .accessibilityIdentifier("showsPeriod")
             CheckRow(isOn: model.widgetStyle.compress) {
@@ -380,9 +389,10 @@ struct WidgetView: View {
     private var showSummary: String {
         let style = model.widgetStyle
         var parts = [style.maxTimes >= Board.mostPerLine ? "All that fit" : "Up to \(style.maxTimes)"]
-        if style.showArrival { parts.append("arrival") }
+        if style.showsMinutes { parts.append("minutes") }
+        if style.showArrival, !style.showsMinutes { parts.append("arrival") }
         if style.skipNext { parts.append("skip next") }
-        if style.showsPeriod { parts.append("AM/PM") }
+        if style.showsPeriod, !style.showsMinutes { parts.append("AM/PM") }
         if style.compress { parts.append("compressed") }
         if !style.showsHeader { parts.append("no station") }
         return parts.joined(separator: ", ")
@@ -466,6 +476,13 @@ struct WidgetView: View {
             }
         }
         FoldCard(id: "round-show", title: "Show", value: roundShowSummary) {
+            CheckRow(isOn: model.roundLook.showsMinutes) {
+                model.roundLook.showsMinutes.toggle()
+            } label: {
+                Text("Minutes instead of clock times")
+            }
+            .infoPopover("Minutes instead of clock times", "On: the minutes until the train. Off: when it leaves.", "Every preset but Clock time starts with it on.")
+            .accessibilityIdentifier("roundShowsMinutes")
             CheckRow(isOn: model.roundLook.skipNext) {
                 model.roundLook.skipNext.toggle()
             } label: {
@@ -488,10 +505,10 @@ struct WidgetView: View {
     }
 
     private var roundShowSummary: String {
-        var parts: [String] = []
+        var parts: [String] = [model.roundLook.showsMinutes ? "Minutes" : "Clock times"]
         if model.roundLook.skipNext { parts.append("Skip next") }
         if model.roundLook.hasClock, model.roundLook.showsPeriod { parts.append("AM/PM") }
-        return parts.isEmpty ? "Next train" : parts.joined(separator: ", ")
+        return parts.joined(separator: ", ")
     }
 }
 

@@ -59,7 +59,11 @@ struct BoardProvider: TimelineProvider {
             let entry = BoardEntry(date: now, board: nil, fetchedAt: now, message: BoardProvider.noTimetable, fontStyle: fontStyle, style: style)
             return ([entry], now.addingTimeInterval(30 * 60))
         }
-        let entries = plan.refreshDates(from: now).map { date in
+        // Counting minutes, the widget redraws every minute, as the round one does.
+        let dates = style.showsMinutes
+            ? Array(Set(plan.refreshDates(from: now) + RoundFace.minuteDates(from: now, until: reloadDate(from: now).addingTimeInterval(10 * 60)))).sorted()
+            : plan.refreshDates(from: now)
+        let entries = dates.map { date in
             BoardEntry(date: date, board: plan.board(at: date), fetchedAt: now, fontStyle: fontStyle, style: style)
         }
         return (entries, reloadDate(from: now))
@@ -228,7 +232,7 @@ struct RoundView: View {
     let entry: RoundEntry
 
     var body: some View {
-        let face = entry.board.flatMap { RoundFace.make(board: $0, content: entry.look.content, line: entry.line, now: entry.date, showsPeriod: entry.look.showsPeriod) }
+        let face = entry.board.flatMap { RoundFace.make(board: $0, look: entry.look, line: entry.line, now: entry.date) }
         ZStack {
             AccessoryWidgetBackground()
             RoundWidgetView(face: face, look: entry.look)

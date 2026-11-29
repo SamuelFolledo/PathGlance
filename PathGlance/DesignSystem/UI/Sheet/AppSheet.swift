@@ -23,21 +23,27 @@ extension View {
     ///
     /// `subtitle` says under the title what the sheet is for. `accessory` puts a control
     /// beside the X.
+    ///
+    /// A sheet that another sheet opens over says so with `isCovered` while that one is
+    /// up: it stops being modal, so the one on top is the only modal and VoiceOver stays
+    /// in it.
     func appSheet<Item: Identifiable, Content: View>(
         item: Binding<Item?>,
         style: AppSheetStyle = .sheet,
+        isCovered: Bool = false,
         title: @escaping (Item) -> String,
         subtitle: @escaping (Item) -> String? = { _ in nil },
         accessory: @escaping (Item) -> AnyView? = { _ in nil },
         @ViewBuilder content: @escaping (Item) -> Content
     ) -> some View {
-        modifier(AppSheetModifier(item: item, style: style, title: title, subtitle: subtitle, accessory: accessory, sheetContent: content))
+        modifier(AppSheetModifier(item: item, style: style, isCovered: isCovered, title: title, subtitle: subtitle, accessory: accessory, sheetContent: content))
     }
 }
 
 private struct AppSheetModifier<Item: Identifiable, SheetContent: View>: ViewModifier {
     @Binding var item: Item?
     let style: AppSheetStyle
+    let isCovered: Bool
     let title: (Item) -> String
     let subtitle: (Item) -> String?
     let accessory: (Item) -> AnyView?
@@ -48,7 +54,11 @@ private struct AppSheetModifier<Item: Identifiable, SheetContent: View>: ViewMod
             // A popup leaves what is under it alone: its card is modal, which is enough for
             // VoiceOver. Hiding the screen here as well, on top of a sheet that has already
             // hidden its own, left controls under both with the whole screen as their frame.
-            .accessibilityHidden(item != nil && style == .sheet)
+            // Nor does a sheet that another lies over: the one on top hides the screen, and
+            // hiding it twice is what breaks the frames. The covered card itself is never
+            // hidden (switching that on and off stretches its X's frame across the header);
+            // it only stops being modal, so VoiceOver stays in the sheet on top.
+            .accessibilityHidden(item != nil && style == .sheet && !isCovered)
             .overlay {
                 ZStack {
                     if let item {
@@ -58,7 +68,7 @@ private struct AppSheetModifier<Item: Identifiable, SheetContent: View>: ViewMod
                             .onTapGesture { close() }
                             .accessibilityHidden(true)
                             .transition(.opacity)
-                        AppSheetCard(style: style, title: title(item), subtitle: subtitle(item), accessory: accessory(item), close: close) {
+                        AppSheetCard(style: style, isCovered: isCovered, title: title(item), subtitle: subtitle(item), accessory: accessory(item), close: close) {
                             sheetContent(item)
                         }
                         // One card per kind of sheet, so content that changes inside it
@@ -79,6 +89,8 @@ private struct AppSheetModifier<Item: Identifiable, SheetContent: View>: ViewMod
 
 private struct AppSheetCard<Content: View>: View {
     let style: AppSheetStyle
+    /// Another sheet lies over this one.
+    var isCovered = false
     let title: String
     let subtitle: String?
     let accessory: AnyView?
@@ -102,7 +114,7 @@ private struct AppSheetCard<Content: View>: View {
         // A container of its own, so its traits and escape action do not get mixed up
         // with those of a control inside it.
         .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isModal)
+        .accessibilityAddTraits(isCovered ? [] : .isModal)
         .accessibilityAction(.escape) { close() }
     }
 

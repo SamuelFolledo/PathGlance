@@ -4,6 +4,18 @@ A dated log, newest first: one line per decision and a link to the doc that owns
 
 Add a line here in the same change that rewrites the owning doc. A choice made from a drawing that is not built yet is marked **drawing only**.
 
+## 2026-11-29
+
+- Closing a sheet closes only that sheet. An archived issue's sheet now lies over the archive, and its X goes back to the list. Fixed. → [Issues](app/issues.md#archived), [UI](shared/ui.md)
+- Text size zero is exactly the phone's text size; the one-step boost is gone and zero reads "Phone size". Built. → [Widget](app/widget.md#settings-sheet)
+- Restore defaults: the favorite stops box also keeps the lines preferred, their order and which are hidden. Still three boxes; it reads "Keep favorite stops and line order". Built. → [Welcome note and guides](app/welcome-and-guides.md)
+- "Minutes instead of clock times" is a Show option on both widgets, kept with the preset. Rectangle: "33rd 4, 14, 24 min", redrawn every minute. Round: on for every preset but Clock time; off, any of them writes clock times. Built. → [Widget](app/widget.md#look-settings)
+- A closed banner comes back the same day when PATH posts something new about that issue, unless the new update only says it is over (`BannerRules`). Built. → [Trains](app/trains.md#banners)
+- The Issues tab has a second view: a plain list of the tab's issues, newest first. A round button beside the title switches between it and the stops; the choice is remembered. Built. → [Issues](app/issues.md#list-view)
+- Confirmed by the owner: AM and PM once per line, not after every time. → [Widget](app/widget.md#look-settings)
+- Confirmed by the owner: the quieter green or yellow of a tab's wait when the tab is not selected is fine as it is. → [Trains](app/trains.md)
+- Confirmed by the owner: an issue that names two stops is written out in full at both. → [Issues](app/issues.md)
+
 ## 2026-11-27
 
 - Issues tab is IG's line tabs with IH-b's content: a tab per line (the two Hoboken lines share one), the line as its stops, every update written out at the stop, tap for the sheet. Unplaced issues go under "Other" on every tab; ended ones are one "Archived" row. Built. → [Issues](app/issues.md)

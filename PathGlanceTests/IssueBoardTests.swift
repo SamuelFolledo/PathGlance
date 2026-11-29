@@ -72,6 +72,22 @@ struct IssueBoardTests {
                 == [.newarkWorldTrade, .hoboken, .journalSquare33])
     }
 
+    @Test func aTabAsAListHasEachIssueOnceNewestFirst() {
+        func at(_ id: String, _ message: String, _ time: String, lines: [String] = [], kind: IssueKind = .delay) -> PathGlance.Issue {
+            PathGlance.Issue(id: id, kind: kind, title: id,
+                             updates: [IssueUpdate(id: 1, date: Fixture.date(time), subject: id, message: message)],
+                             startedAt: Fixture.date("2026-11-21 08:00"), affectedLines: lines)
+        }
+        let early = at("early", "HOB-33 delayed. Signal problem at Hoboken and 9th Street.", "2026-11-21 09:00", lines: ["HOB-33"])
+        let late = at("late", "HOB-WTC delayed.", "2026-11-21 10:00", lines: ["HOB-WTC"])
+        let lift = at("lift", "Hoboken elevator is out of service.", "2026-11-21 09:30", kind: .elevator)
+        let elsewhere = at("elsewhere", "NWK-WTC delayed.", "2026-11-21 11:00", lines: ["NWK-WTC"])
+        let notice = at("notice", "Fare gates are being replaced.", "2026-11-21 12:00", kind: .other)
+        // The elevator is on both Hoboken lines and the signal problem at two stops: once each.
+        #expect(IssueBoard.list(.hoboken, issues: [early, late, lift, elsewhere, notice]).map(\.id) == ["late", "lift", "early"])
+        #expect(IssueBoard.list(.journalSquare33, issues: [elsewhere, notice]).isEmpty)
+    }
+
     @Test func aDelayTheAppNoticedSitsAtItsStation() {
         let seen = PathGlance.Issue(id: "live-journalSquare-thirtyThirdStreet-1", kind: .delay, title: "J Sq to 33rd running late",
                                     updates: [], startedAt: Fixture.date("2026-11-21 16:12"), detected: true)

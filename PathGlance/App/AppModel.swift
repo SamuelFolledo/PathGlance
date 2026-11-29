@@ -22,25 +22,22 @@ final class AppModel: ObservableObject {
 
     /// The text sizes the layouts are made for, smallest first.
     static let textSizes: [DynamicTypeSize] = [.small, .medium, .large, .xLarge, .xxLarge, .xxxLarge, .accessibility1]
-    /// The app draws one step above the phone's text size: that is the look it was
-    /// designed at. The slider in Settings adds to or takes from that.
-    nonisolated static let baseTextSizeBoost = 1
     nonisolated static let textSizeOffsets = -3...3
 
-    /// The size the app draws at: the phone's own size, moved by the app's boost and the
-    /// user's offset, kept within the sizes the layouts are made for.
+    /// The size the app draws at: the phone's own size, moved by the user's offset
+    /// (zero is exactly the phone's size), kept within the sizes the layouts are made for.
     nonisolated static func textSize(system: DynamicTypeSize, offset: Int) -> DynamicTypeSize {
         let all = DynamicTypeSize.allCases
         let sizes: [DynamicTypeSize] = [.small, .medium, .large, .xLarge, .xxLarge, .xxxLarge, .accessibility1]
         let lowest = all.firstIndex(of: sizes[0]) ?? 0
         let highest = all.firstIndex(of: sizes[sizes.count - 1]) ?? all.count - 1
         let start = min(max(all.firstIndex(of: system) ?? lowest, lowest), highest)
-        return all[min(max(start + baseTextSizeBoost + offset, lowest), highest)]
+        return all[min(max(start + offset, lowest), highest)]
     }
 
-    /// "Standard", "+1", "−2": the offset as the Settings sheet names it.
+    /// "Phone size", "+1", "−2": the offset as the Settings sheet names it.
     nonisolated static func textSizeName(offset: Int) -> String {
-        offset == 0 ? "Standard" : (offset > 0 ? "+\(offset)" : "−\(-offset)")
+        offset == 0 ? "Phone size" : (offset > 0 ? "+\(offset)" : "−\(-offset)")
     }
 
     @Published private(set) var schedule: ScheduleData?
@@ -268,16 +265,27 @@ final class AppModel: ObservableObject {
         showsPeriod ? CompactTimes.clockWithPeriod(date) : CompactTimes.clock(date)
     }
 
-    /// Banners put away with their X, by id, with the day (`yyyymmdd`) it was done.
-    /// They stay away for the rest of that day.
-    @Published private(set) var dismissedBanners: [String: Int] {
-        didSet { UserDefaults.standard.set(dismissedBanners.mapValues { $0 as NSNumber }, forKey: "dismissedBanners") }
+    /// Banners put away with their X, by id. They stay away for the rest of that day,
+    /// unless PATH posts something new about the issue (`BannerRules`).
+    @Published private(set) var dismissedBanners: [String: BannerDismissal] {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(dismissedBanners), forKey: "bannerDismissals") }
+    }
+
+    /// The Issues tab lists each line's issues plainly instead of drawing them on its stops.
+    @Published var issuesAsList: Bool {
+        didSet { UserDefaults.standard.set(issuesAsList, forKey: "issuesAsList") }
     }
 
     /// Made-up issues for screenshots and UI tests ("-sampleBanners YES"). Never saved.
     private(set) var sampleIssues: [Issue] = []
     /// One more made-up issue that names no line or station, for the Issues tab only.
     private(set) var sampleUnplaced: [Issue] = []
+
+    /// A made-up ended issue, so the archive has something in it for UI tests.
+    private(set) var sampleArchived: [Issue] = []
+
+    /// Ended issues, most recently ended first, with the made-up one when asked for.
+    var archivedIssues: [Issue] { issues.archived + sampleArchived }
 
     /// Open issues as the Issues tab lays them out, with the made-up ones when asked for.
     var boardIssues: [Issue] { issues.active + sampleIssues + sampleUnplaced }
@@ -339,10 +347,13 @@ final class AppModel: ObservableObject {
         }
         foldedSections = folded
         let today = PathTime.ymd(of: Date())
-        dismissedBanners = ((UserDefaults.standard.dictionary(forKey: "dismissedBanners") as? [String: Int]) ?? [:]).filter { $0.value == today }
+        let stored = UserDefaults.standard.data(forKey: "bannerDismissals").flatMap { try? JSONDecoder().decode([String: BannerDismissal].self, from: $0) }
+        dismissedBanners = (stored ?? [:]).filter { $0.value.day == today }
+        issuesAsList = UserDefaults.standard.bool(forKey: "issuesAsList")
         if UserDefaults.standard.bool(forKey: "sampleBanners") {
             sampleIssues = Issue.samples(now: Date())
             sampleUnplaced = [Issue.unplacedSample(now: Date())]
+            sampleArchived = [Issue.archivedSample(now: Date())]
         }
         favoriteStops = SharedStore.favoriteStops
         hiddenTargets = SharedStore.hiddenTargets
@@ -412,14 +423,18 @@ final class AppModel: ObservableObject {
         return (matched + samples).sorted { $0.relevance == .station && $1.relevance != .station }
     }
 
-    func isBannerDismissed(_ id: String, now: Date) -> Bool {
-        dismissedBanners[id] == PathTime.ymd(of: now)
+    /// Whether a banner closed today is still away. `issue` is the issue it stands for,
+    /// if any: news about it brings the banner back.
+    func isBannerDismissed(_ id: String, issue: Issue? = nil, now: Date) -> Bool {
+        BannerRules.isHidden(dismissedBanners[id], issue: issue, today: PathTime.ymd(of: now))
     }
 
-    /// Puts a banner away until tomorrow.
+    /// Puts a banner away until tomorrow, or until PATH says something new about it.
     func dismissBanner(_ id: String, now: Date) {
         let today = PathTime.ymd(of: now)
-        dismissedBanners = dismissedBanners.filter { $0.value == today }.merging([id: today]) { _, new in new }
+        let issue = (issues.active + sampleIssues).first { $0.id == id }
+        dismissedBanners = dismissedBanners.filter { $0.value.day == today }
+            .merging([id: BannerDismissal(day: today, update: issue?.updates.last?.id)]) { _, new in new }
     }
 
     func setMuted(_ kind: IssueKind, _ muted: Bool) {
@@ -456,7 +471,7 @@ final class AppModel: ObservableObject {
     func restoreDefaults(keeping kept: Set<SharedStore.Kept> = []) {
         SharedStore.restoreDefaults(keeping: kept)
         Guide.showAllAgain()
-        var keys = ["textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "askedForAlways", "widgetLegendHidden"]
+        var keys = ["textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden"]
         if !kept.contains(.presets) { keys += ["widgetPresetID", "widgetPresetEdits", "roundPresetID", "roundPresetEdits"] }
         if !kept.contains(.favoriteStops) { keys.append("hiddenColumns") }
         for key in keys {
@@ -480,6 +495,7 @@ final class AppModel: ObservableObject {
         showsPeriod = true
         foldedSections = AppModel.defaultFoldedSections
         dismissedBanners = [:]
+        issuesAsList = false
         favoriteStops = SharedStore.favoriteStops
         hiddenTargets = SharedStore.hiddenTargets
         lineOrder = SharedStore.lineOrder

@@ -107,7 +107,7 @@ struct SettingsSheet: View {
                              "The app follows your phone's text size (Settings, Display & Brightness, Text Size).",
                              "This makes the app's text larger or smaller than that, in steps.",
                              "The lock screen widgets have their own Size option.")
-                DetailRow(title: "Back to standard", detail: model.textSizeOffset == 0 ? "The app follows your phone's text size." : "Now \(AppModel.textSizeName(offset: model.textSizeOffset)) from your phone's text size.",
+                DetailRow(title: "Back to phone size", detail: model.textSizeOffset == 0 ? "The app is at your phone's text size." : "Now \(AppModel.textSizeName(offset: model.textSizeOffset)) from your phone's text size.",
                           symbol: model.textSizeOffset == 0 ? nil : "arrow.uturn.backward") {
                     model.textSizeOffset = 0
                 }
@@ -192,7 +192,7 @@ struct SettingsSheet: View {
             .padding(Theme.Spacing.contentSide)
             .card()
             .accessibilityIdentifier("restoreDefaults")
-            .infoPopover("Restore defaults", "Puts every setting back the way a fresh install has it.", "You can keep favorite stops, muted issues or the lock screen presets.", "Keeps the timetable, issue history and holiday learning.")
+            .infoPopover("Restore defaults", "Puts every setting back the way a fresh install has it.", "You can keep favorite stops and line order, muted issues or the lock screen presets.", "Keeps the timetable, issue history and holiday learning.")
         }
         .onAppear {
             timetables = TimetableArchive.entries()
@@ -216,7 +216,7 @@ struct SettingsSheet: View {
             isDestructive: true,
             canBeSilenced: false,
             options: [
-                Guide.Option(id: SharedStore.Kept.favoriteStops.rawValue, title: "Keep favorite stops"),
+                Guide.Option(id: SharedStore.Kept.favoriteStops.rawValue, title: "Keep favorite stops and line order"),
                 Guide.Option(id: SharedStore.Kept.mutedIssues.rawValue, title: "Keep muted issues"),
                 Guide.Option(id: SharedStore.Kept.presets.rawValue, title: "Keep lock screen presets"),
             ],
