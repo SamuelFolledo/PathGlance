@@ -69,7 +69,7 @@ struct BoardProvider: TimelineProvider {
         return (entries, reloadDate(from: now))
     }
 
-    static let noTimetable = "Open PathGlance to download the timetable"
+    static let noTimetable = "Open PathGlance to download the schedule"
 
     /// Reload regularly to pick up a new station and fresh predictions.
     /// The app also reloads the widgets whenever the station changes.
@@ -77,60 +77,21 @@ struct BoardProvider: TimelineProvider {
         now.addingTimeInterval(SharedStore.useRealtime ? 20 * 60 : 60 * 60)
     }
 
-    /// The trains from the current station with live times and issues applied: what both
-    /// widgets draw from. `nil` until the app has downloaded a timetable.
+    /// The trains from the current station with live times and issues applied: what every
+    /// widget draws from. `nil` until the app has downloaded a schedule.
     static func plan(now: Date, style: WidgetStyle) async -> BoardPlan? {
-        guard var schedule = SharedStore.loadSchedule(now: now) else { return nil }
-
-        let station = await currentStation()
-        let useRealtime = SharedStore.useRealtime
-        async let alertFetch = PathAlertFeed.fetch()
-        let arrivals = useRealtime ? await RealtimeFeed.fetch() : []
-        let alerts = await alertFetch
-
-        // Learn which timetable today is running before the board is built from it.
-        if !arrivals.isEmpty {
-            var dayTypes = DayTypeLog.load()
-            dayTypes.record(arrivals: arrivals, schedule: schedule, now: now)
-            dayTypes.save()
-            schedule.dayOverrides = dayTypes.overrides(around: now)
-        }
-
-        let targets = BoardRules.widgetTargets(from: station, hidden: SharedStore.hiddenTargets, order: SharedStore.lineOrder,
-                                               schedule: schedule, count: style.lineCount)
-        var plan = BoardPlan(station: station, targets: targets, schedule: schedule, now: now)
-        plan.style = style
-        plan.apply(realtime: arrivals, now: now)
-
-        var issues = IssueLog.load()
-        if let alerts {
-            issues.merge(alerts: alerts, now: now)
-        }
-        if useRealtime, !arrivals.isEmpty {
-            let late = plan.groups
-                .filter { $0.delay == .major }
-                .map { (origin: station, target: $0.target, minutes: $0.delayMinutes) }
-            issues.noteDetectedDelays(late, at: station, now: now)
-        }
-        issues.save()
-        plan.apply(issues: issues.active, muted: SharedStore.mutedKinds)
-        return plan
+        await WidgetPlanner.plan(now: now, style: style, station: await currentStation())
     }
 
     /// Manual choice first, then whichever is newer: the widget's own location fix
     /// or the station the app last saved.
     @MainActor
     private static func currentStation() -> Station {
-        if let manual = SharedStore.manualStation {
-            return manual
-        }
         let manager = CLLocationManager()
-        if manager.isAuthorizedForWidgetUpdates,
-           let location = manager.location,
-           location.timestamp > (SharedStore.autoStationDate ?? .distantPast) {
-            return Station.nearest(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
-        }
-        return SharedStore.autoStation ?? .journalSquare
+        let location = manager.isAuthorizedForWidgetUpdates ? manager.location : nil
+        return WidgetPlanner.station(
+            manual: SharedStore.manualStation, saved: SharedStore.autoStation, savedAt: SharedStore.autoStationDate,
+            fix: location.map { WidgetPlanner.Fix(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude, timestamp: $0.timestamp) })
     }
 }
 

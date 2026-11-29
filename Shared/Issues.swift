@@ -24,7 +24,7 @@ enum IssueKind: String, Codable, CaseIterable, Sendable {
         case .suspension: return "Suspensions"
         case .plannedWork: return "Planned work"
         case .elevator: return "Elevator and escalator notices"
-        case .other: return "Other notices"
+        case .other: return "Notices"
         }
     }
 
@@ -158,12 +158,14 @@ enum PathAlertFeed {
 
     /// `nil` on any failure, so a network error is never mistaken for "all clear".
     static func fetch(timeout: TimeInterval = 6) async -> [PathAlert]? {
-        var request = URLRequest(url: url)
-        request.timeoutInterval = timeout
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
+        guard let (data, response) = try? await Net.fetch(Net.request(url, timeout: timeout)),
               (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-        return try? JSONDecoder().decode([PathAlert].self, from: data)
+        return alerts(in: data)
+    }
+
+    /// The alerts in one answer from the feed, or `nil` when it cannot be read.
+    static func alerts(in data: Data) -> [PathAlert]? {
+        try? JSONDecoder().decode([PathAlert].self, from: data)
     }
 }
 
@@ -233,7 +235,7 @@ struct IssueLog: Codable, Sendable {
                 id: Int(now.timeIntervalSince1970),
                 date: now,
                 subject: "Running late",
-                message: "Live arrivals from \(delay.origin.name) to \(delay.target.name) are about \(delay.minutes) min behind the timetable."
+                message: "Live arrivals from \(delay.origin.name) to \(delay.target.name) are about \(delay.minutes) min behind the schedule."
             )
             if let index = issues.firstIndex(where: { $0.isActive && $0.detected && $0.id.hasPrefix(key) }) {
                 issues[index].updates.append(update)

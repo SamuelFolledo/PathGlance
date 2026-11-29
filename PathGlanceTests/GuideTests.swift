@@ -32,7 +32,7 @@ extension StoredState {
         #expect(!guide.isDestructive)
         #expect(guide.points.contains { $0.contains("not made, endorsed or supported by PATH") })
         #expect(guide.points.contains { $0.contains("live") })
-        #expect(guide.points.contains { $0.contains("timetable") })
+        #expect(guide.points.contains { $0.contains("schedule") })
     }
 
     @Test func onlyTheWelcomeNoteIsNumbered() {

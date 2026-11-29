@@ -32,6 +32,11 @@ enum SharedStore {
         try? data.write(to: url, options: .atomic)
     }
 
+    static func remove(_ name: String) {
+        guard let url = fileURL(name) else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+
     // MARK: Schedule
 
     /// The stored timetable, with the day-type overrides learned so far applied.

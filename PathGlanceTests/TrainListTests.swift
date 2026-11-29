@@ -170,7 +170,7 @@ struct TrainListTests {
         log.days["20251127"] = DayObservation(ymd: 20251127, samples: 200, errorSum: [900, 700, 150])
         let built = list(.journalSquare, .thirtyThirdStreet, dayTypes: log)
         let thanksgiving = built.days.first { $0.id == 20261126 }
-        #expect(thanksgiving?.note == "Thanksgiving: using 2025's timetable (Sunday) until live data is in")
+        #expect(thanksgiving?.note == "Thanksgiving: using 2025's schedule (Sunday) until live trains are seen")
         // Sunday service: every 30 minutes through the day.
         let morning = trains(thanksgiving!).map(\.train.time).filter { $0 >= Fixture.date("2026-11-26 07:00") }.prefix(3)
         #expect(Array(morning) == ["2026-11-26 07:07", "2026-11-26 07:37", "2026-11-26 08:07"].map(Fixture.date))

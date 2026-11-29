@@ -17,7 +17,7 @@
 - **Points:**
   1. "This is an independent app. It is not made, endorsed or supported by PATH or the Port Authority (yet)."
   2. "The next train or two on each line are live from PATH's own feed. They have a green dot, or a yellow one when running late."
-  3. "Every other time is PATH's published timetable. PATH can change it, and trains can run early or late."
+  3. "Every other time is PATH's published schedule. PATH can change it, and trains can run early or late."
   4. "Your location is only used to pick the nearest station, and it stays on your phone."
   5. "Add the lock screen widget from the Widget tab, and press and hold almost anything for more."
 - **Numbered:** the points are drawn as a numbered list, 1 to 5 (`Guide.isNumbered`); other guides stay plain paragraphs. (decided 2026-11-25)
@@ -34,7 +34,7 @@ A fuller onboarding (a swipeable carousel, one page per point, each with a pictu
 | `change-station` | `StationMenu` (Trains title, station button) | "Start from \<station\>?" | Cancel · Change | yes |
 | `hide-line` | Settings > Lines preferred (`LinesPreferredRows`) | "Hide trains to \<station\>?" | Cancel · Hide | yes |
 | `clear-favorites` | Station list > Clear favorite stops (`AppModel.clearFavorites`) | "Clear all favorite stops?" | Cancel · Clear (destructive) | yes |
-| `mute-issues` | "Mute alerts like this" in an issue's sheet | "Mute \<kind, plural\>?" | Cancel · Mute | yes |
+| `mute-issues` | "Mute issues like this" in an issue's sheet, or ticking a kind under Settings > Muted issues | "Mute \<kind, plural\>?" | Cancel · Mute | yes |
 | `unmute-elevator` | The same row, unmuting elevator notices | "Unmute elevator and escalator notices?" | Cancel · Unmute | yes |
 | `restore-defaults` | Settings > Restore defaults | "Restore defaults?" | Cancel · Restore (destructive) | no |
 | `hide-widget-header` | Widget tab > Show > unticking "From station" (`WidgetView.hideHeaderGuide`) | "Hide the station row?" | Cancel · Hide | yes |
@@ -65,9 +65,9 @@ A fuller onboarding (a swipeable carousel, one page per point, each with a pictu
 - "Each will count on the Issues badge and put the alert mark on the lock screen widget."
 
 **`restore-defaults`**
-- Every setting goes back to how a fresh install has it (the full sentence is in `WidgetView.swift`).
+- Every setting goes back to how a fresh install has it (the full sentence is in `SettingsSheet.restoreGuide`).
 - "Explanations you ticked "Don't show this again" on will show again."
-- "The timetable, the issue history and what the app has learned about holidays are kept."
+- "The schedule, the issue history and what the app has learned about holidays are kept."
 
 **`hide-widget-header`** (2026-11-27)
 - "The widget will show only its train lines, with nothing above them."
@@ -81,6 +81,6 @@ A fuller onboarding (a swipeable carousel, one page per point, each with a pictu
 
 ## Boxes to tick before confirming
 
-A guide can carry `options`: square check boxes above its buttons, all unticked each time it opens, handed to `onConfirm` when the confirming button is tapped. Restore defaults is the one that has them: "Keep favorite stops and line order", "Keep muted issues", "Keep lock screen presets". (2026-11-27, 2026-11-29)
+A guide can carry `options`: square check boxes above its buttons, all unticked each time it opens, handed to `onConfirm` when the confirming button is tapped. Restore defaults is the one that has them: "Keep favorite stops, line order and hidden lines", "Keep muted issues", "Keep lock screen presets". (2026-11-27, 2026-11-29)
 
-What Restore defaults always resets, whatever is ticked: the station, the lines preferred and their order, text size, hidden columns (unless favorite stops are kept), folded sections, banners put away today, and every "Don't show this again". What it never touches: the timetable, the issue history and the learned day types.
+What Restore defaults always resets, whatever is ticked: the station, text size, hidden columns (unless favorite stops are kept), folded sections, banners put away today, and every "Don't show this again". What it never touches: the schedule, the issue history and the learned day types.

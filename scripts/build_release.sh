@@ -423,7 +423,7 @@ keys = ["version", "build", "date", "short_notes", "detailed_notes"]
 json.dump(dict(zip(keys, sys.argv[2:])), open(sys.argv[1], "w"))
 ' "$ITEM_FILE" "$VERSION" "$BUILD_NUMBER" "$(date -u "+%Y-%m-%d")" "$SHORT_NOTES_MD" "$DETAILED_NOTES_MD"
 tool upsert "$RELEASES" "$ITEM_FILE"
-tool site-version "$LANDING/index.html" "$VERSION"
+tool site-version "$LANDING/index.html" "$VERSION ($BUILD_NUMBER)"
 deploy_site
 
 # Commit the project + site so the tag points at exactly what shipped.

@@ -247,7 +247,7 @@ enum WidgetDensity: String, CaseIterable, Identifiable, Codable, Sendable {
         switch self {
         case .compact: return "Compact"
         case .regular: return "Regular"
-        case .large: return "Extra large"
+        case .large: return "Large"
         }
     }
     var detail: String {

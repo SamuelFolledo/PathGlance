@@ -215,14 +215,14 @@ struct TimetablePageTests {
 
     @Test func aMissingPageIsNamed() throws {
         let noWeekend = try page(editingPages: { $0.removeValue(forKey: "/path/en/schedules-maps/weekend-schedules") })
-        #expect(failure(noWeekend) == "PATH's timetable page has changed (missing /schedules-maps/weekend-schedules).")
+        #expect(failure(noWeekend) == "PATH's schedule page has changed (missing /schedules-maps/weekend-schedules).")
         let noWeekday = try page(editingPages: { $0.removeValue(forKey: "/path/en/schedules-maps/weekday-schedules") })
         #expect(failure(noWeekday)?.contains("missing /schedules-maps/weekday-schedules") == true)
     }
 
     @Test func aWeekendListThatIsNeitherSaturdayNorSundayIsRejected() {
         let renamed = String(decoding: Fixture.pageModel(), as: UTF8.self).replacingOccurrences(of: "Sunday Schedule:", with: "Holiday Schedule:")
-        #expect(failure(Data(renamed.utf8)) == "PATH's timetable page has changed (unknown day \"Holiday Schedule:\").")
+        #expect(failure(Data(renamed.utf8)) == "PATH's schedule page has changed (unknown day \"Holiday Schedule:\").")
     }
 
     @Test func aDayWithHardlyAnyTrainsIsRejected() throws {
@@ -237,7 +237,7 @@ struct TimetablePageTests {
             weekend[":items"] = items
             pages["/path/en/schedules-maps/weekend-schedules"] = weekend
         })
-        #expect(failure(noSunday) == "PATH's timetable page has changed (only 0 trains for day type sunday).")
+        #expect(failure(noSunday) == "PATH's schedule page has changed (only 0 trains for day type sunday).")
     }
 
     @Test func aRowThatLostACellIsRejected() throws {
@@ -249,7 +249,7 @@ struct TimetablePageTests {
         })
         #expect(done)
         let message = try #require(failure(broken))
-        #expect(message.hasPrefix("PATH's timetable page has changed (row with "))
+        #expect(message.hasPrefix("PATH's schedule page has changed (row with "))
     }
 
     @Test func aTimeThatCannotBeReadIsRejectedAndNamed() throws {
@@ -259,7 +259,7 @@ struct TimetablePageTests {
             done = true
             return html.replacingCharacters(in: cell, with: "<td>soon</td>")
         })
-        #expect(failure(broken) == "PATH's timetable page has changed (unreadable time \"soon\").")
+        #expect(failure(broken) == "PATH's schedule page has changed (unreadable time \"soon\").")
     }
 
     @Test func aDashInACellIsASkippedStopNotAnError() throws {
@@ -276,9 +276,9 @@ struct TimetablePageTests {
     }
 
     @Test func downloadErrorsSayWhatHappened() {
-        #expect(WebTimetableError.download(503).errorDescription == "Timetable download failed (HTTP 503).")
-        #expect(WebTimetableError.unexpectedFormat("no pages").errorDescription == "PATH's timetable page has changed (no pages).")
-        #expect(failure(Data("[1, 2]".utf8)) == "PATH's timetable page has changed (no pages).")
+        #expect(WebTimetableError.download(503).errorDescription == "Schedule download failed (HTTP 503).")
+        #expect(WebTimetableError.unexpectedFormat("no pages").errorDescription == "PATH's schedule page has changed (no pages).")
+        #expect(failure(Data("[1, 2]".utf8)) == "PATH's schedule page has changed (no pages).")
     }
 }
 
@@ -310,7 +310,7 @@ struct AlertEntryTests {
     }
 
     @Test func kindsAreNamedInThePluralForSettings() {
-        #expect(IssueKind.allCases.map(\.pluralTitle) == ["Delays", "Suspensions", "Planned work", "Elevator and escalator notices", "Other notices"])
+        #expect(IssueKind.allCases.map(\.pluralTitle) == ["Delays", "Suspensions", "Planned work", "Elevator and escalator notices", "Notices"])
         #expect(Set(IssueKind.allCases.map(\.symbolName)).count == IssueKind.allCases.count)
     }
 

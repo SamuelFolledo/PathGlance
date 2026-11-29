@@ -158,7 +158,7 @@ struct WidgetPreviewCard: View {
                 }
             }
         } else {
-            Text("Download the timetable to see the widget")
+            Text("Download the schedule to see the widgets")
                 .font(.system(size: 12))
         }
     }

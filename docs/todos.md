@@ -94,7 +94,12 @@ Open work, in one list. No tickets, no board.
 
 ## Tests
 
-- [ ] `testDateJumpAndBackToNow` is flaky; find out why (2026-11-23)
+- [ ] `testDateJumpAndBackToNow` has been flaky; it was rewritten on 2026-11-30 to pick a day and check the day bar. Watch whether it still fails (2026-11-23)
+- [ ] Waiting for the owner (asked 2026-11-29): the donation rows in Settings, the data source, asking for location on first launch, what a suspended line shows
+- [ ] Deploy the landing page: its copy was corrected on 2026-11-30 (schedule, three widgets, the Settings path, privacy additions) and is not live yet
+- [ ] The system calendar does not report a tap on the day it already shows; "Stay on <day>" stands in. A calendar of our own would close on that tap (2026-11-30)
+- [ ] `testLegendAndShowOptions` depends on the Rectangle preset an earlier test left saved; it should go back to Default itself before it starts, as `testWidgetLookIsEditedThenSaved` does (2026-11-30)
+- [ ] UI tests still need PATH's live site and the wall clock; a stub feed and clock through launch arguments would make them repeatable (2026-11-30)
 - [ ] `testTrainOpensItsStopsAndStepsToTheNext` fails now and then on a row that is off screen ("No matches found" / "Failed to determine hittability"); it passes when run alone (2026-11-23)
 
 ## Last, after the session

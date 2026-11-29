@@ -21,7 +21,7 @@ struct SettingsSheet: View {
                 }
                 .popover(isPresented: $showsStations) { StationMenu(isShowing: $showsStations) }
                 .accessibilityIdentifier("settingsFrom")
-                .infoPopover("From", "The station the widgets and the Trains tab start from.", "Nearest follows your location.", "The star beside a station makes it a favorite stop.")
+                .infoPopover("From", "The station the widgets and the Trains tab start from.", "With location allowed, it follows the nearest station unless you pick one.", "The star beside a station makes it a favorite stop.")
                 Divider()
                 DetailRow(title: "Location access", detail: locationDetail, symbol: canAskForLocation ? "chevron.right" : nil) {
                     askForLocation()
@@ -57,7 +57,7 @@ struct SettingsSheet: View {
                             .accessibilityIdentifier("scheduleVersion")
                     }
                 }
-                Button {
+                HoldSafeButton {
                     Task {
                         await model.downloadSchedule()
                         timetables = TimetableArchive.entries()
@@ -71,24 +71,26 @@ struct SettingsSheet: View {
                     .padding(.vertical, Theme.Spacing.row)
                     .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
+                .foregroundStyle(.tint)
                 .disabled(model.isImporting)
                 .accessibilityIdentifier("updateSchedule")
-                .infoPopover("Schedule", "Read from the timetables on PATH's website.", "Checked about once a day, in the background and when you open the app.", "If a check fails, the last good timetable stays in use.")
+                .infoPopover("Schedule", "Read from the schedules on PATH's website.", "Checked about once a day, in the background and when you open the app.", "If a check fails, the last good schedule stays in use.")
                 if let error = model.errorMessage {
                     Text(error)
                         .font(.footnote)
                         .foregroundStyle(.red)
                 }
-                // One timetable is the one named above. Only a history is worth listing.
+                // One schedule is the one named above. Only a history is worth listing.
                 if timetables.count > 1 {
-                    Text("Every timetable downloaded")
+                    Text("Earlier schedules")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .padding(.top, Theme.Spacing.md)
                         .padding(.bottom, Theme.Spacing.xs)
                         .accessibilityAddTraits(.isHeader)
                     TimetableArchiveView()
-                        .infoPopover("Every timetable downloaded", "Each distinct timetable the app has read from PATH, and the days it was in use.")
+                        .infoPopover("Earlier schedules", "Each different schedule the app has read from PATH, and the days it was in use.", "Downloading the same schedule again does not add to the list.")
                 }
             }
 
@@ -107,7 +109,7 @@ struct SettingsSheet: View {
                              "The app follows your phone's text size (Settings, Display & Brightness, Text Size).",
                              "This makes the app's text larger or smaller than that, in steps.",
                              "The lock screen widgets have their own Size option.")
-                DetailRow(title: "Back to phone size", detail: model.textSizeOffset == 0 ? "The app is at your phone's text size." : "Now \(AppModel.textSizeName(offset: model.textSizeOffset)) from your phone's text size.",
+                DetailRow(title: "Back to phone size", detail: AppModel.textSizeDetail(offset: model.textSizeOffset),
                           symbol: model.textSizeOffset == 0 ? nil : "arrow.uturn.backward") {
                     model.textSizeOffset = 0
                 }
@@ -145,7 +147,7 @@ struct SettingsSheet: View {
                     if let url = reportURL { openURL(url) }
                 }
                 .accessibilityIdentifier("reportProblem")
-                .infoPopover("Report a problem", "Opens an email with your station, timetable and location access filled in.", "For one wrong train time, press and hold that train on the Trains tab instead.")
+                .infoPopover("Report a problem", "Opens an email with your station, schedule and location access filled in.", "For one wrong train time, press and hold that train on the Trains tab instead.")
                 ShareLink(item: AppInfo.website) {
                     LinkRowLabel(title: "Share the app", symbol: "square.and.arrow.up.fill", color: .teal, opensOutside: false)
                 }
@@ -159,12 +161,12 @@ struct SettingsSheet: View {
                     openURL(AppInfo.privacyPolicy)
                 }
                 .accessibilityIdentifier("privacyPolicy")
-                .infoPopover("Privacy", "Your location stays on this phone.", "No account, no ads, no tracking.", "The app only reads timetables, live times and alerts from PATH's website.")
+                .infoPopover("Privacy", "Your location stays on this phone.", "No account, no ads, no tracking.", "The app only reads schedules, live times and issues from PATH's website.")
                 LinkRow(title: "Welcome note", symbol: "hand.wave.fill", color: Theme.Colors.brand) {
                     model.showWelcome()
                 }
                 .accessibilityIdentifier("welcomeNote")
-                .infoPopover("Welcome note", "What is live, what is the timetable, and who makes the app.", "The note shown when you first opened the app.")
+                .infoPopover("Welcome note", "What is live, what is the schedule, and who makes the app.", "The note shown when you first opened the app.")
                 LinkRow(title: "Widget legend", symbol: "list.bullet.rectangle.fill", color: .gray) {
                     model.showLegend()
                 }
@@ -184,17 +186,24 @@ struct SettingsSheet: View {
                 .infoPopover("Version", "The version, then the build number in brackets.", "Mention it when you report a problem.")
             }
 
-            Button("Restore defaults", role: .destructive) {
+            HoldSafeButton {
                 // Always asks: it cannot be undone.
                 model.ask(SettingsSheet.restoreGuide { model.restoreDefaults(keeping: $0) })
+            } label: {
+                Text("Restore defaults")
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity)
+                    .contentShape(.rect)
             }
+            .buttonStyle(.plain)
             .frame(maxWidth: .infinity)
             .padding(Theme.Spacing.contentSide)
             .card()
             .accessibilityIdentifier("restoreDefaults")
-            .infoPopover("Restore defaults", "Puts every setting back the way a fresh install has it.", "You can keep favorite stops and line order, muted issues or the lock screen presets.", "Keeps the timetable, issue history and holiday learning.")
+            .infoPopover("Restore defaults", "Puts every setting back the way a fresh install has it.", "You can keep favorite stops and lines, muted issues or the lock screen presets.", "Always keeps the schedule, the issue history and what the app has learned about holidays.")
         }
         .onAppear {
+            TimetableArchive.removeDuplicates()
             timetables = TimetableArchive.entries()
             hasDayTypes = !DayTypeLog.load().observations.isEmpty
         }
@@ -207,16 +216,16 @@ struct SettingsSheet: View {
             id: "restore-defaults",
             title: "Restore defaults?",
             points: [
-                "Every setting goes back to how a fresh install has it: station, both widgets' looks, favorite stops, the lines you prefer and their order, muted issues and text size.",
+                "Every setting goes back to how a fresh install has it: station, all three widgets' looks, favorite stops, the lines you prefer and their order, muted issues and text size.",
                 "Tick a box to keep that part as it is now.",
                 "Explanations you ticked \"Don't show this again\" on will show again.",
-                "The timetable, the issue history and what the app has learned about holidays are always kept.",
+                "The schedule, the issue history and what the app has learned about holidays are always kept.",
             ],
             confirm: "Restore",
             isDestructive: true,
             canBeSilenced: false,
             options: [
-                Guide.Option(id: SharedStore.Kept.favoriteStops.rawValue, title: "Keep favorite stops and line order"),
+                Guide.Option(id: SharedStore.Kept.favoriteStops.rawValue, title: "Keep favorite stops, line order and hidden lines"),
                 Guide.Option(id: SharedStore.Kept.mutedIssues.rawValue, title: "Keep muted issues"),
                 Guide.Option(id: SharedStore.Kept.presets.rawValue, title: "Keep lock screen presets"),
             ],
@@ -231,7 +240,7 @@ struct SettingsSheet: View {
     private var stationDetail: String {
         let nearest = location.station?.name
         if model.manualStation == nil {
-            return nearest.map { "Nearest station. Detected: \($0)" } ?? "Nearest station. None detected yet."
+            return nearest.map { "Follows your location. Nearest now: \($0)" } ?? "The default station. Allow location to follow the nearest."
         }
         return nearest.map { "Chosen by you. Nearest: \($0)" } ?? "Chosen by you."
     }
@@ -297,7 +306,7 @@ struct SettingsSheet: View {
             details: [
                 "Station: \(model.station(nearest: location.station).name)\(model.manualStation == nil ? " (nearest)" : "")",
                 "Location access: \(authorizationText)",
-                "Timetable: \(model.schedule?.feedVersion ?? "none")",
+                "Schedule: \(model.schedule?.feedVersion ?? "none")",
             ]
         )
     }

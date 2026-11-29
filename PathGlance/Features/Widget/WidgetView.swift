@@ -34,7 +34,7 @@ struct WidgetView: View {
     private var titleRow: some View {
         TabTitle(title: "Widget") {
             RoundButton(symbol: "line.3.horizontal", label: "Settings", identifier: "settingsButton") { showsSettings = SettingsItem() }
-                .infoPopover("Settings", "Your station, location and muted issues, the lines you prefer, the timetable, text size and restoring defaults.")
+                .infoPopover("Settings", "Your station, location and muted issues, the lines you prefer, the schedule, text size and restoring defaults.")
         }
     }
 
@@ -80,18 +80,18 @@ struct WidgetView: View {
                     Button {
                         model.revertLook()
                     } label: {
-                        Image(systemName: "arrow.uturn.backward")
+                        Label("Cancel", systemImage: "arrow.uturn.backward")
                             .font(.headline)
-                            .frame(width: 40, height: 40)
+                            .padding(.horizontal, Theme.Spacing.sm)
+                            .frame(height: 40)
                     }
                     .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
                     .accessibilityLabel("Cancel changes")
                     .accessibilityIdentifier("cancelLook")
                     Button {
                         model.saveLook()
                     } label: {
-                        Label("Save to widget", systemImage: "checkmark")
+                        Label("Save", systemImage: "checkmark")
                             .font(.headline)
                             .padding(.horizontal, Theme.Spacing.md)
                             .frame(height: 40)
@@ -172,7 +172,7 @@ struct WidgetView: View {
         case .rectangle:
             return [
                 item("updated", "arrow.clockwise", "From J Sq: 9:04 PM",
-                     "Where the trains leave from and when the widget last read the times. Tap that row on the lock screen to refresh."),
+                     "Where the trains leave from and when the widget last read the times. With the phone unlocked, a tap on that row refreshes it."),
                 delay,
                 item("alert", "exclamationmark.triangle.fill", "Warning triangle",
                      "PATH has an open issue that names none of the lines shown. The Issues tab has it."),
@@ -439,7 +439,7 @@ struct WidgetView: View {
                 }
                 .dependent()
                 .infoPopover("Show a third line of trains", tips: ["Adds one more line your station has trains to, in the room the station row leaves.",
-                                                                   "Offered with the station hidden and a size smaller than Extra large.", "A station with two lines stays at two."],
+                                                                   "Offered with the station hidden and a size smaller than Large.", "A station with two lines stays at two."],
                              effect: effect { style, isOn in style.thirdLine = isOn })
                 .accessibilityIdentifier("thirdLine")
             }
@@ -458,7 +458,7 @@ struct WidgetView: View {
             points: [
                 "The widget will show only its train lines, with nothing above them.",
                 "This suits you if you always ride from the same station, or only care about certain lines.",
-                "The time it last updated, the refresh tap and the alert mark are on that row, so they go too.",
+                "The time it last updated, the refresh tap and the issue mark are on that row, so they go too.",
                 "Tick Show the station again to bring the row back.",
             ],
             confirm: "Hide",
@@ -739,7 +739,7 @@ struct WidgetView: View {
         return count == 1 ? "Show up to 1 train" : "Show up to \(count) trains"
     }
 
-    /// Which line's trains a one-line widget follows.
+    /// Which line's trains a one-line widget (Round or Inline) follows.
     private func towardCard(prefix: String, noun: String, line: Station?, set: @escaping (Station?) -> Void) -> some View {
         FoldCard(id: "\(prefix)-line", title: "Trains toward", value: line?.name ?? "Lines preferred") {
             RadioRow(isSelected: line == nil) {

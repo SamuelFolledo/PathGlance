@@ -87,6 +87,13 @@ enum IssueMatcher {
         return nil
     }
 
+    /// The same for someone at `station` who is not looking at one line: the station's
+    /// own issues first, then any line from it to one of `targets`.
+    static func relevance(of issue: Issue, station: Station, targets: [Station]) -> IssueRelevance? {
+        if relevance(of: issue, station: station, target: nil) == .station { return .station }
+        return targets.contains { relevance(of: issue, station: station, target: $0) == .line } ? .line : nil
+    }
+
     private static func containsWord(_ word: String, in text: String) -> Bool {
         var start = text.startIndex
         while let range = text.range(of: word, range: start..<text.endIndex) {

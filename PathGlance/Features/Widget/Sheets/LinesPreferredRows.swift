@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// A row per line: a handle to drag it up or down, and a check to show or hide it. The
+/// A row per line: a check to show or hide it, and a handle at its end to drag it up or down. The
 /// order leads the destination tabs, the rectangle widget's rows and the round widget's
 /// first line; turning one off removes it from all three. One list, kept in `AppModel`.
 struct LinesPreferredRows: View {
@@ -37,15 +37,6 @@ struct LinesPreferredRows: View {
         let index = order.firstIndex(of: station) ?? 0
         let isDragging = dragging == station
         return HStack(spacing: 2) {
-            Image(systemName: "line.3.horizontal")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .frame(width: 40, height: 44)
-                .contentShape(.rect)
-                .gesture(drag(station))
-                .accessibilityLabel("Reorder trains to \(station.name)")
-                .accessibilityHint("Drag up or down")
-                .accessibilityIdentifier("lineHandle-\(station.rawValue)")
             // In a stack of its own, so the hairline under the row lies flat.
             VStack(spacing: 0) {
                 CheckRow(isOn: !model.hiddenTargets.contains(station)) {
@@ -55,6 +46,16 @@ struct LinesPreferredRows: View {
                 }
                 .accessibilityIdentifier("line-\(station.rawValue)")
             }
+            // The handle is at the end of the row, where a list's reorder handle sits.
+            Image(systemName: "line.3.horizontal")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 40, height: 44)
+                .contentShape(.rect)
+                .gesture(drag(station))
+                .accessibilityLabel("Reorder trains to \(station.name)")
+                .accessibilityHint("Drag up or down")
+                .accessibilityIdentifier("lineHandle-\(station.rawValue)")
         }
         .background(isDragging ? AnyShapeStyle(Color(.tertiarySystemFill)) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 10))
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowHeight = max($0, 1) }
@@ -64,7 +65,7 @@ struct LinesPreferredRows: View {
         .zIndex(isDragging ? 1 : 0)
         .infoPopover("Trains to \(station.name)",
                      "Drag the handle to put the line you care about first. The first line leads the tabs and the widgets.",
-                     "Off: these trains leave the widgets and the destination tabs.",
+                     "Off: these trains leave the widgets and the tabs on Trains.",
                      "A station whose only line is turned off still shows it.")
         .accessibilityAction(named: "Move up") { move(station, by: -1) }
         .accessibilityAction(named: "Move down") { move(station, by: 1) }
@@ -118,8 +119,8 @@ struct LinesPreferredRows: View {
                 id: "hide-line",
                 title: "Hide trains to \(station.name)?",
                 points: [
-                    "They leave the lock screen widgets and the destination tabs.",
-                    "A station left with one line gives it both widget rows, with more times.",
+                    "They leave the lock screen widgets and the tabs on Trains.",
+                    "A station left with one line gives it the whole rectangle widget, with more times.",
                     "A station whose only line this is still shows it.",
                 ],
                 confirm: "Hide"

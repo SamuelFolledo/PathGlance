@@ -8,13 +8,13 @@ One meaning per word, in the app, in code and in these docs.
 | Destination, line | Where a train from your station ends up; one destination tab and one widget row each. | `BoardRules`, `target` |
 | Favorite stop | A stop on the way that gets its own column in the train list. | `favoriteStops` |
 | Column | One stop's times in the train list: your station, favorite stops, the destination. | `TrainColumn` |
-| Live | A time from PATH's feed rather than the timetable. Only the next train or two per line. | `isLive`, `RealtimeFeed` |
-| Timetable | PATH's published weekday, Saturday or Sunday schedule. | `ScheduleData`, `TimetableArchive` |
-| Day type | Which of the three timetables a day runs on, including what was learned for holidays. | `DayTypeLog` |
-| Issue | One PATH alert, open or ended. | `Issue`, `IssueLog` |
+| Live | A time from PATH's feed rather than the schedule. Only the next train or two per line. | `isLive`, `RealtimeFeed` |
+| Schedule | PATH's published weekday, Saturday and Sunday train times. The one word for it: the app, the site and these docs never say "timetable" (decided 2026-11-29; the word survives in code names). | `ScheduleData`, `TimetableArchive`, `WebTimetableImporter` |
+| Day type | Which of the three schedules a day runs on, including what was learned for holidays. | `DayTypeLog` |
+| Issue | Something PATH has announced about its service, open or ended. The one word for it where a rider reads; "alert" is only PATH's feed and its code. | `Issue`, `IssueLog`, `PathAlert` |
 | Kind | What an issue is about: delay, suspension, planned work, elevator or escalator, notice. | `IssueKind` |
-| Muted | A kind that is listed but not counted on the badge or shown on the widget. | `mutedKinds` |
-| Look | Everything about how the widget appears: font plus style. What Save writes. | `WidgetLook` |
+| Muted | A kind that is listed but not counted on the badge, shown as a banner on Trains or shown on the widgets. | `mutedKinds` |
+| Look | Everything about how a widget appears. What Save writes, for all three widgets at once. | `WidgetLook`, `RoundLook`, `InlineLook` |
 | Preset | A named look to start from. | `WidgetPreset` |
 | Guide | A popup that explains before an action, with "Don't show this again". | `Guide` |
 | Welcome note | The guide shown when the app opens. | `Guide.welcome` |

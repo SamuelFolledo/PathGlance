@@ -172,7 +172,7 @@ struct DayTypeTests {
         #expect(day?.matched == .sunday)
         let resolution = log.resolution(forYMD: 20261126)
         #expect(resolution?.type == .sunday)
-        #expect(resolution?.note == "Thanksgiving: live trains match the Sunday timetable")
+        #expect(resolution?.note == "Thanksgiving: live trains match the Sunday schedule")
         #expect(log.overrides(around: Fixture.date("2026-11-26 12:00")) == [20261126: DayType.sunday.rawValue])
     }
 
@@ -193,7 +193,7 @@ struct DayTypeTests {
         log.record(arrivals: Array(arrivals(following: .sunday, at: time).prefix(5)), schedule: Fixture.schedule, now: time)
         #expect(log.days["20261126"]?.matched == nil)
         // A holiday with nothing to go on is flagged, on the calendar's timetable.
-        #expect(log.resolution(forYMD: 20261126)?.note == "Thanksgiving: holiday timetable not known yet, showing Weekday")
+        #expect(log.resolution(forYMD: 20261126)?.note == "Thanksgiving: holiday schedule not known yet, showing Weekday")
     }
 
     @Test func overnightArrivalsAreNotCounted() {
@@ -208,7 +208,7 @@ struct DayTypeTests {
         log.days["20251127"] = DayObservation(ymd: 20251127, samples: 200, errorSum: [900, 700, 150])
         let resolution = log.resolution(forYMD: 20261126)
         #expect(resolution?.type == .sunday)
-        #expect(resolution?.note == "Thanksgiving: using 2025's timetable (Sunday) until live data is in")
+        #expect(resolution?.note == "Thanksgiving: using 2025's schedule (Sunday) until live trains are seen")
         #expect(log.overrides(around: Fixture.date("2026-11-25 20:00"))[20261126] == DayType.sunday.rawValue)
         // The day before is an ordinary Wednesday.
         #expect(log.resolution(forYMD: 20261125) == nil)

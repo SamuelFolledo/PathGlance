@@ -59,7 +59,7 @@ struct IssueMatchTests {
     }
 
     @Test func aDelayTheAppNoticedCarriesItsOwnPlace() {
-        var late = issue("J Sq to 33rd running late", "Live arrivals are about 8 min behind the timetable.")
+        var late = issue("J Sq to 33rd running late", "Live arrivals are about 8 min behind the schedule.")
         late.id = "live-journalSquare-thirtyThirdStreet-1795300000"
         late.detected = true
         #expect(IssueMatcher.relevance(of: late, station: .journalSquare, target: .thirtyThirdStreet) == .line)

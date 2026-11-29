@@ -203,7 +203,7 @@ extension StoredState {
             TimetableArchive.record(changed)
             let both = TimetableArchive.entries().filter { !known.contains($0.id) }
             #expect(both.count == 2 && both.first?.lastSeen == third)
-            #expect(both.first?.label == "Timetable", "A page with no effective date still gets a name")
+            #expect(both.first?.label == "Schedule", "A page with no effective date still gets a name")
             #expect(both.first?.departureCount == entry.departureCount - 1)
 
             // Each can be opened again.

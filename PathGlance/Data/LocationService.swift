@@ -3,7 +3,23 @@ import Combine
 import CoreLocation
 import WidgetKit
 
-/// Works out the nearest PATH station and shares it with the widget.
+/// What the app asks of Core Location. `CLLocationManager` is the real one; a test puts
+/// a stand-in here, so asking for permission or a fix never reaches the phone.
+protocol LocationManaging: AnyObject {
+    var delegate: CLLocationManagerDelegate? { get set }
+    var desiredAccuracy: CLLocationAccuracy { get set }
+    var authorizationStatus: CLAuthorizationStatus { get }
+    var monitoredRegions: Set<CLRegion> { get }
+    func requestWhenInUseAuthorization()
+    func requestAlwaysAuthorization()
+    func requestLocation()
+    func startMonitoringSignificantLocationChanges()
+    func startMonitoring(for region: CLRegion)
+}
+
+extension CLLocationManager: LocationManaging {}
+
+/// Works out the nearest PATH station and shares it with the widgets.
 ///
 /// With "Always" permission, iOS relaunches the app in the background when the phone
 /// enters a station's region, so the lock screen follows you without opening the app.
@@ -13,9 +29,17 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     @Published private(set) var station: Station? = SharedStore.autoStation
     @Published private(set) var authorization: CLAuthorizationStatus = .notDetermined
 
-    private let manager = CLLocationManager()
+    private let manager: LocationManaging
+    /// Whether the phone can watch for arrival at a station. Always true in a test.
+    private let canMonitor: Bool
 
-    private override init() {
+    private override convenience init() {
+        self.init(manager: CLLocationManager(), canMonitor: CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self))
+    }
+
+    init(manager: LocationManaging, canMonitor: Bool = true) {
+        self.manager = manager
+        self.canMonitor = canMonitor
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
@@ -55,7 +79,7 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     }
 
     private func monitorStations() {
-        guard CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) else { return }
+        guard canMonitor else { return }
         let existing = Set(manager.monitoredRegions.map(\.identifier))
         for station in Station.allCases where !existing.contains(station.rawValue) {
             let region = CLCircularRegion(
@@ -81,7 +105,7 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     // MARK: CLLocationManagerDelegate
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        authorization = manager.authorizationStatus
+        authorization = self.manager.authorizationStatus
         start()
     }
 

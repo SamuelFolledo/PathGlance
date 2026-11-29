@@ -23,6 +23,28 @@ Feedback on TestFlight build 2. All built, none of it on a real lock screen yet.
 - A preview shows a change as it happens: what goes turns red, the new look arrives with what it added in green, then the colors settle. Skipped with Reduce Motion. → [Widget](app/widget.md#how-a-change-is-shown-in-the-preview)
 - The Widget legend shows every mark at once in one grey banner; no pages. → [Widget](app/widget.md#legend)
 
+### Settings, schedules and wording (same feedback, second pass)
+
+- One word, **schedule**: the app, the widgets, the site and the docs no longer say "timetable". Likewise **issues**, not "alerts", wherever a rider reads. → [Glossary](glossary.md)
+- A schedule is listed once in Settings. PATH's page was read in no fixed order, so the same schedule was filed again at every download; trains are now put in one order first, and the duplicates already on a phone are folded together. The list is headed "Earlier schedules". → [Widget](app/widget.md#settings-sheet)
+- Debug builds only: a stored schedule opens to show what it holds, line by line. → [Widget](app/widget.md#settings-sheet)
+- A learned day opens to show how the schedule it ran differs from its usual one. → [Widget](app/widget.md#settings-sheet)
+- The drag handle is at the end of a row, not the start. → [UI](shared/ui.md)
+- The Save bar reads **Save** and **Cancel** (was "Save to widget" and an unlabelled arrow): one Save sends all three widgets. → [Widget](app/widget.md)
+- Trains toward waits for Save like every other change on the tab. → [Widget](app/widget.md#look-settings)
+- Muting a kind from Settings asks first, with the same guide as an issue's sheet. → [Guides](app/welcome-and-guides.md)
+- "Favorite stops" in a train's menu opens the station list, where the stars are. The older sheet of check rows is removed. → [Trains](app/trains.md)
+- The welcome note no longer says "(yet)" after "not made, endorsed or supported by PATH or the Port Authority". → [Guides](app/welcome-and-guides.md)
+- Restore defaults: the first box reads "Keep favorite stops, line order and hidden lines", which is what it always kept. → [Guides](app/welcome-and-guides.md)
+- Sizes are Compact, Regular and Large ("Extra large" until now). The Rectangle preset "Large", which uses Regular, is **Easy read**; "Timetable" is **Print**. Their ids are unchanged, so saved looks are untouched. → [Widget](app/widget.md#rectangle-presets)
+- The calendar has "Stay on <day>" beside "Back to now": the system calendar does not report a tap on the day it already shows. The floating button on Trains also reads "Back to now". → [Trains](app/trains.md)
+- The route divider in the train list reads "From here: to 33rd via Hob", not the bare route name. → [Trains](app/trains.md)
+- An issue opened from the Issues tab can be tagged "Your line", not only "Your station". → [Issues](app/issues.md)
+- The landing page shows the build with the version ("1.0 (2)"), set by the release script, and Settings reads both from the app itself. → [Releases](process/releases.md)
+- The site says what the app does today: location is asked for from the station list, there are three widgets, and Inline sits above the clock. The privacy page says the widgets read location and what "Always" adds, and names Apple's opt-in statistics. → [Releases](process/releases.md)
+- Everything that reaches PATH's website goes through one function (`Net.fetch`), and Core Location through one protocol (`LocationManaging`), so tests stand in for both. What the widgets draw from moved into `Shared/` (`WidgetPlanner`). → [Data](shared/data.md), [Running the tests](process/ui-tests.md)
+- Not decided here, waiting for the owner: the donation rows, the data source, asking for location on first launch, and what a suspended line shows.
+
 ## 2026-11-29
 
 - AM and PM with an arrival time: when the train leaves and arrives on different sides of noon or midnight, each time gets its own ("11:50 AM→12:13 PM"). Before, the arrival carried the departure's period. Found by the coverage pass before build 2; fixed. → [Widget](app/widget.md)

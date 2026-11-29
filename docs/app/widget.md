@@ -1,12 +1,12 @@
 # Widget and Settings
 
-> **Where:** third tab; Settings is the sheet behind its menu button · **Code:** `WidgetView`, `SettingsSheet` (`PathGlance/Features/Widget/WidgetView.swift`), `LinesShownRows`, `FavoriteStopsView` (`Sheets/OptionViews.swift`), `WidgetPreviewCard`, `RoundPreviewCard`, `PreviewFeed` · widgets: `PathGlanceWidget/PathGlanceWidget.swift` · data: `WidgetLook`, `WidgetPreset` (`Shared/WidgetSupport.swift`), `WidgetShape`, `RoundLook`, `RoundPreset`, `RoundFace` (`Shared/RoundWidget.swift`), `WidgetStyle` (`Shared/Board.swift`), `PresetBook` (`PathGlance/Data/PresetBook.swift`)
+> **Where:** third tab; Settings is the sheet behind its menu button · **Code:** `WidgetView` (`PathGlance/Features/Widget/WidgetView.swift`), `SettingsSheet` (`SettingsSheet.swift`), `LinesPreferredRows` (`Sheets/LinesPreferredRows.swift`), `MutedKindRows` (`Sheets/OptionViews.swift`), `TimetableArchiveView`, `DayTypeLogView` (`ArchiveViews.swift`), `WidgetPreviewCard`, `RoundPreviewCard`, `PreviewFeed` · widgets: `PathGlanceWidget/PathGlanceWidget.swift` · data: `WidgetLook`, `WidgetPreset` (`Shared/WidgetSupport.swift`), `WidgetShape`, `RoundLook`, `RoundPreset`, `RoundFace` (`Shared/RoundWidget.swift`), `WidgetStyle` (`Shared/Board.swift`), `PresetBook` (`PathGlance/Data/PresetBook.swift`)
 
 ## Summary
 
 - There are three lock screen widgets: **Rectangle**, which takes two slots, **Round**, which takes one, and **Inline**, above the clock (added 2026-11-29). iOS offers nothing wider than the rectangle. (decided 2026-11-26)
 - The tab shows each as it will look, and everything that changes it. Underline tabs under the title pick the shape.
-- Edits show in the preview at once but only reach the real widgets on **Save**; **Cancel** sits beside it. One Save sends both shapes.
+- Edits show in the preview at once but only reach the real widgets on **Save**; **Cancel** sits beside it, a labelled button (an unlabelled arrow until 2026-11-30). One Save sends all three shapes.
 - A preset is a ready-made look. Changing anything changes the preset in hand, and Save keeps the change with that preset. There is no separate custom look. (2026-11-27)
 - Everything that is not about the widgets' look is in the Settings sheet.
 
@@ -40,7 +40,7 @@ The preview is a carousel of the shape's presets (`Carousel`, see [UI](../shared
 | Large (`large`) | Bigger text, fewer trains | Rounded | Regular | Shortened | no | 3 |
 | Next train (`arrivals`) | The next train and when it arrives | Standard | Regular | Full | yes | 2 |
 | Departure board (`board`) | Monospaced, columns line up | Monospaced | Compact | Shortened | no | as many as fit |
-| Timetable (`timetable`) | Serif, like a printed timetable | Serif | Compact | Full | no | as many as fit |
+| Schedule (`timetable`) | Serif, like a printed schedule | Serif | Compact | Full | no | as many as fit |
 | Soft (`soft`) | Rounded text, full times | Rounded | Compact | Full | no | as many as fit |
 | Commuter (`commuter`) | When the next train arrives, then as many as fit | Condensed | Compact | Full | yes | as many as fit |
 | Next two (`nexttwo`) | Big and rounded, only the next two trains | Rounded | Regular | Full | no | 2 |
@@ -90,7 +90,7 @@ Rules for every shape (2026-11-30):
 Rectangle:
 
 - **Font:** Standard, Rounded, Monospaced, Condensed, Serif (`WidgetFontStyle`). Sets the typeface of the whole widget.
-- **Size:** Compact ("Smaller text, more trains"), Regular ("Larger text, fewer trains") or Extra large ("The largest text, fewest trains", added 2026-11-29). The text is never shrunk to fit: larger text simply shows fewer trains.
+- **Size:** Compact ("Smaller text, more trains"), Regular ("Larger text, fewer trains") or Large ("The largest text, fewest trains", added 2026-11-29 as "Extra large", renamed 2026-11-30). The text is never shrunk to fit: larger text simply shows fewer trains.
 - **Times**, above, with all three clock options and both minute options.
 - **Show:**
 	- **Show up to N trains** (the stepper, 1 to 8, "Show as many trains as fit" at the top), counted on each line.
@@ -102,8 +102,8 @@ Rectangle:
 
 Round:
 
-- **Font** and **Size**, each two radio rows (`sourceRows`): **Use the same as Rectangle** (it says what that is now) or **Choose your own**, with the choices under it. Following the Rectangle, the widget takes the font or size of the Rectangle's saved look when it draws (`RoundLook.resolved(rectangle:)`). Every preset starts on its own font at Regular, so nothing changed for a look saved before this. Size is new on Round: Compact, Regular or Extra large scale the text (`RoundLook.textScale`), and text that would run over the circle is still shrunk. (2026-11-30)
-- **Trains toward** ("Line" until 2026-11-30): **Follow Lines preferred** (the first line your station has, in the order set in Settings) or one end of a line by name. At a station those trains do not leave from, it follows Lines preferred. It is not part of the look: it takes effect at once, without Save, and does not count as an edit to a preset.
+- **Font** and **Size**, each two radio rows (`sourceRows`): **Use the same as Rectangle** (it says what that is now) or **Choose your own**, with the choices under it. Following the Rectangle, the widget takes the font or size of the Rectangle's saved look when it draws (`RoundLook.resolved(rectangle:)`). Every preset starts on its own font at Regular, so nothing changed for a look saved before this. Size is new on Round: Compact, Regular or Large scale the text (`RoundLook.textScale`), and text that would run over the circle is still shrunk. (2026-11-30)
+- **Trains toward** ("Line" until 2026-11-30): **Follow Lines preferred** (the first line your station has, in the order set in Settings) or one end of a line by name. At a station those trains do not leave from, it follows Lines preferred. It is not part of the look and does not count as an edit to a preset, but like the look it waits for Save and is undone by Cancel (`AppModel.savedRoundLine`, `savedInlineLine`; it took effect at once until 2026-11-30).
 - **Times.** Under clock times: **Show AM and PM** on every face but Two lines; it sits under the time when that row is free and small beside it otherwise (`RoundLook.canShowPeriod`; until 2026-11-30 only one large time with the station hidden had it). Under minutes: **Show units**, on for every preset including Big number, on every face that counts minutes (`hasUnit`); Two lines writes "33rd 4m" whatever the style, since there is room for one letter only. **Show ride time to the last stop** is listed for a single wait with the station hidden, where there is a row for it ("23m ride"). Arrival is always clock times, so its Times section holds only AM and PM.
 	- "min" is never dropped to make room: with the station shown the line sits under the number and the unit moves beside it, small (`RoundFace.suffix`), and the text shrinks to fit. "JSQ, 5, 33rd" with no unit was the owner's complaint.
 	- From an hour on a wait reads "1h 5m" in the circle whatever the unit style, since "1 hr 5 min" does not fit; with units off, "65".
@@ -154,9 +154,9 @@ Three entries in the widget gallery, in one bundle (`PathGlanceWidgets`):
 - **"Next PATH trains"** (`PathBoard`): `accessoryRectangular` (lock screen) and `systemMedium`. One timeline entry per departure, so times drop off on their own. The refresh button reloads it; iOS ignores widget buttons while the phone is locked. Each line links to that line's list in the app (`AppLink`).
 - **"Next PATH train"** (`PathRound`): `accessoryCircular`. It counts minutes, so its timeline has an entry for every whole minute until the next reload (20 minutes with live times), plus ten minutes of slack. Tapping it opens its line's list in the app. It is a second widget and not a third family of the first, so each keeps its own timeline.
 
-- **"PATH trains in one line"** (`PathInline`): `accessoryInline`. An entry per departure, or per minute when it counts minutes. Tapping it opens its line's list in the app.
+- **"PATH trains inline"** (`PathInline`): `accessoryInline`. An entry per departure, or per minute when it counts minutes. Tapping it opens its line's list in the app.
 
-All three read the same station, live times and issues (`BoardProvider.plan`).
+All three read the same station, live times and issues (`WidgetPlanner.plan` in `Shared/`, moved out of the widget target on 2026-11-30 so it is tested; the widget only adds its own location fix).
 
 ## Settings sheet
 
@@ -165,25 +165,26 @@ Opened by the menu button (`SettingsSheet`). Groups, top to bottom:
 - **Preferences** (was "Station"):
 	- **From \<station\>**, with where it comes from and what the phone last found nearest on the line under it. Opens the station list.
 	- **Location access**, with its state under it. A tap asks for the next step up: While Using, then Always. iOS asks each of those once, so after that, and when access is off, the tap opens the Settings app. With Always it reads "Always allowed" and does nothing.
-	- **Muted issues**, with the muted kinds under it. A tap opens the checks in place. (moved from the Widget tab 2026-11-27)
-- **Lines preferred** (was "Lines shown" on the Widget tab): a row per line with a drag handle, then a round check (`LinesPreferredRows`). Starts folded. Dragging sets the order of the Trains tabs, the rectangle widget's rows and the round widget's first line; the check hides a line from all three and raises `hide-line`. It is one list in `AppModel` (`lineOrder`, `hiddenTargets`), stored in the App Group so the widgets read the same one. The order never adds a line to a widget: it only arranges the lines the station's rules give it. The standard order leaves every station exactly as it was. (2026-11-27)
-- **Schedule:** "Last updated" and "Schedule" (the timetable's name), and "Update schedule now". When more than one timetable has been downloaded, they are listed below with the days each was in use; one alone is just the one already named. (2026-11-27)
+	- **Muted issues**, with the muted kinds under it. A tap opens the checks in place. (moved from the Widget tab 2026-11-27) Ticking one asks first with the same guide as an issue's own sheet (`AppModel.toggleMute`; it muted without asking until 2026-11-30).
+- **Lines preferred** (was "Lines shown" on the Widget tab): a row per line with a round check, then a drag handle at the end of the row (`LinesPreferredRows`; the handle led the row until 2026-11-30). Starts folded. Dragging sets the order of the Trains tabs, the rectangle widget's rows and the round widget's first line; the check hides a line from all three and raises `hide-line`. It is one list in `AppModel` (`lineOrder`, `hiddenTargets`), stored in the App Group so the widgets read the same one. The order never adds a line to a widget: it only arranges the lines the station's rules give it. The standard order leaves every station exactly as it was. (2026-11-27)
+- **Schedule:** "Last updated" and "Schedule" (the schedule's name), and "Update schedule now". When more than one different schedule has been downloaded, they are listed below as **Earlier schedules** with the days each was in use; one alone is just the one already named. (2026-11-27)
+	- One schedule is listed once. Builds 1 and 2 could file the same schedule again at every download, because PATH's page was read in no fixed order and the fingerprint followed that order. The trains are now put in one order before they are saved or fingerprinted (`Departure.inScheduleOrder`, `TimetableArchive.fingerprint`), and entries that hold the same trains are folded into one when Settings opens (`TimetableArchive.removeDuplicates`). (2026-11-30)
+	- In a debug build a row opens in place to show what the schedule holds: per day type, each line's first and last train, how many run and the most in one hour (`ScheduleContentView`, `ScheduleSummary`).
 - **Text size:** the app follows the phone's text size. Zero, "Phone size", is exactly that size; the slider moves it up to three steps either way from there, and "Back to phone size" returns to it (`AppModel.textSize(system:offset:)`). It stops at the smallest and largest sizes the layouts are made for. The widgets have their own Size. (2026-11-27; zero was one step above the phone's size until 2026-11-29, so the app now draws one step smaller than the screens that were approved)
-- **Learned day types:** which timetable PATH really ran on each day, worked out by the widget from live arrivals. Hidden until there is at least one day in it. (2026-11-27)
+- **Learned day types:** which schedule PATH really ran on each day, worked out by the widget from live arrivals. Hidden until there is at least one day in it. (2026-11-27) A day opens in place to show how far the live trains were from each schedule and, when it ran another schedule than the calendar gives it, how that one differs line by line: trains, first and last, most in an hour (`DayTypeText`, `ScheduleSummary.difference`). (2026-11-30)
 - **Support the app:** Buy Me a Coffee, PayPal, Venmo, Cash App. Each opens outside the app; nothing is locked behind a tip. (decided 2026-11-23)
 - **About:** Email the developer, Report a problem, Share, Help, Privacy policy, Welcome note, Widget legend, then one block of text with the version, the developer and the not-affiliated disclaimer (`AppInfo`).
-- **Restore defaults:** always asks (`restore-defaults` guide, cannot be silenced), with three boxes for what to keep: favorite stops and line order (the stops, the order of Lines preferred and which lines are hidden), muted issues, lock screen presets. All start unticked each time. (2026-11-27; line order joined the first box 2026-11-29)
+- **Restore defaults:** always asks (`restore-defaults` guide, cannot be silenced), with three boxes for what to keep: "Keep favorite stops, line order and hidden lines", muted issues, lock screen presets. All start unticked each time. (2026-11-27; line order joined the first box 2026-11-29)
 
 The sheet has no subtitle under its title, and no row that is only text: what a row is set to sits on a second line under its title (`DetailRow`). (2026-11-27)
 
 ## Open questions
 
 - **Round presets' fonts and pairings** with the rectangle presets, as drawn on the design page's Review tab.
-- **Round with From station on has no "min"** under the number; the owner was asked on the design page whether a bare "4" is clear enough.
 - **Arrival with From station on** writes "JSQ→33rd" on top, where the design page drew only "JSQ": the circle would otherwise not say which line it is.
 - **Inline on a real lock screen:** how many characters fit, whether iOS keeps a short date in front, and how the symbol sits have not been seen on a phone.
 - **Minutes on a real lock screen:** iOS decides how often a widget is really redrawn; the rectangle counting minutes has only been seen in the app's preview.
 - **"Compress more"** is read as closer letters and no space after commas.
 - **More toggles suggested, not built:** see [`ideas.md`](../ideas.md).
 - **The twelve rectangle presets**, the six round and the five inline ones still wait for approval.
-- **Not seen on a real lock screen:** the round and inline widgets, three lines and Extra large have only been drawn in the app's preview.
+- **Not seen on a real lock screen:** the round and inline widgets, three lines and the Large size have only been drawn in the app's preview.

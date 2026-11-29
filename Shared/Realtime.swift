@@ -13,10 +13,7 @@ enum RealtimeFeed {
 
     /// Returns an empty list on any failure so callers fall back to the schedule.
     static func fetch(timeout: TimeInterval = 6) async -> [RealtimeArrival] {
-        var request = URLRequest(url: url)
-        request.timeoutInterval = timeout
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        guard let (data, _) = try? await URLSession.shared.data(for: request) else {
+        guard let (data, _) = try? await Net.fetch(Net.request(url, timeout: timeout)) else {
             return []
         }
         return arrivals(in: data, now: Date())

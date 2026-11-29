@@ -44,6 +44,19 @@ final class PathGlanceUITests: XCTestCase {
         for _ in 0..<8 where !element.isHittable { app.swipeUp() }
     }
 
+    /// The same inside Settings, dragging by the sheet's left margin: a swipe from the
+    /// middle of the screen can start on the Text size slider and move that instead, and
+    /// the last rows come to rest behind the tab bar, where they still count as hittable.
+    private func revealInSettings(_ element: XCUIElement) {
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75))
+        let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45))
+        let floor = app.buttons["tab-trains"].frame.minY - 8
+        for _ in 0..<16 where !element.exists || element.frame.maxY > floor { low.press(forDuration: 0.05, thenDragTo: high) }
+        XCTAssertTrue(element.exists, "\(element) is not in Settings")
+        for _ in 0..<16 where element.frame.minY < app.staticTexts["Settings"].firstMatch.frame.maxY + 8 { high.press(forDuration: 0.05, thenDragTo: low) }
+        _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.6)
+    }
+
     /// On the Widget tab the options scroll under the pinned preview and the tab bar, and a
     /// row behind either still counts as hittable. Drag until it is in the clear between them.
     private func revealBelowPreview(_ element: XCUIElement, preview name: String = "lockScreenPreview") {
@@ -59,6 +72,9 @@ final class PathGlanceUITests: XCTestCase {
             let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 60, dy: middle))
             let distance = max(-220, min(220, middle - frame.midY))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
+            // Look again only once the list has stopped: a frame read while it coasts is
+            // already out of date, and the row can end up under the preview after all.
+            _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.5)
         }
     }
 
@@ -131,7 +147,8 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["station-newport"].exists, "Starring a stop leaves the list open")
         XCTAssertTrue(app.buttons["menuClearFavorites"].waitForExistence(timeout: 3), "With a favorite, the list offers to clear them")
         shot("02-station-stars")
-        // Picking the station already in use closes the list and changes nothing else.
+        // Picking a station closes the list. (It also pins that station: the test below it in
+        // this file, testStationButtonChangesTheStation, is the one about changing it.)
         let current = app.buttons["station-journalSquare"]
         for _ in 0..<4 where !current.isHittable { app.swipeDown() }
         current.tap()
@@ -164,6 +181,15 @@ final class PathGlanceUITests: XCTestCase {
 
         hidden.tap()
         XCTAssertTrue(column.waitForExistence(timeout: 5), "Tapping it brings the column back")
+
+        // Unstarring takes the column away again, and leaves later runs as they began.
+        origin.tap()
+        XCTAssertTrue(star.waitForExistence(timeout: 5))
+        reveal(star)
+        star.tap()
+        XCTAssertFalse(star.waitForSelected(timeout: 2), "The star empties")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).tap()
+        XCTAssertTrue(column.waitForNonExistence(timeout: 5), "No favorite, no column")
     }
 
     func testIssueBannersPageOpenAndDismiss() {
@@ -246,10 +272,43 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
         let dayBar = app.buttons["dayBar"].firstMatch
         XCTAssertTrue(dayBar.waitForExistence(timeout: 10))
+        XCTAssertTrue(dayBar.label.hasPrefix("Today"), "label is \(dayBar.label)")
         dayBar.tap()
-        XCTAssertTrue(app.buttons["Back to now"].waitForExistence(timeout: 5))
+        let calendarNow = app.buttons["calendarBackToNow"]
+        XCTAssertTrue(calendarNow.waitForExistence(timeout: 5))
         shot("06-date-popup")
-        app.buttons["Close"].tap()
+
+        // Staying on the day already showing closes the calendar and changes nothing.
+        app.buttons["stayOnDay"].tap()
+        XCTAssertTrue(calendarNow.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(dayBar.label.hasPrefix("Today"))
+
+        // Another day of this month: tomorrow, or yesterday on the month's last day.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        let today = Date()
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
+        let sameMonth = calendar.component(.month, from: tomorrow) == calendar.component(.month, from: today)
+        let other = sameMonth ? tomorrow : calendar.date(byAdding: .day, value: -1, to: today)!
+        let spoken = DateFormatter()
+        spoken.calendar = calendar
+        spoken.timeZone = calendar.timeZone
+        spoken.locale = Locale(identifier: "en_US")
+        spoken.dateFormat = "EEEE, MMMM d"
+        dayBar.tap()
+        XCTAssertTrue(calendarNow.waitForExistence(timeout: 5))
+        let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", spoken.string(from: other))).firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 5), "The calendar has a cell for \(spoken.string(from: other))")
+        cell.tap()
+        XCTAssertTrue(calendarNow.waitForNonExistence(timeout: 5), "Picking a day closes the calendar")
+        XCTAssertTrue(dayBar.waitForLabel(prefix: sameMonth ? "Tomorrow" : "Yesterday", timeout: 8), "label is \(dayBar.label)")
+        shot("06b-another-day")
+
+        // The calendar's own way back.
+        dayBar.tap()
+        XCTAssertTrue(calendarNow.waitForExistence(timeout: 5))
+        calendarNow.tap()
+        XCTAssertTrue(dayBar.waitForLabel(prefix: "Today", timeout: 8), "label is \(dayBar.label)")
 
         // Scroll a long way down; the way back appears.
         for _ in 0..<6 { app.swipeUp(velocity: .fast) }
@@ -257,6 +316,42 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(back.waitForExistence(timeout: 5), "Scrolling hours ahead should offer a way back to now")
         back.tap()
         XCTAssertTrue(back.waitForNonExistence(timeout: 8))
+        XCTAssertTrue(dayBar.waitForLabel(prefix: "Today", timeout: 8))
+    }
+
+    /// "Favorite stops" in a train's menu opens the station list, where the stars are.
+    func testTrainMenuOpensTheStationListForFavorites() {
+        launch()
+        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        let trains = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Departs'"))
+        XCTAssertTrue(trains.firstMatch.waitForExistence(timeout: 10))
+        let onScreen = trains.allElementsBoundByIndex.filter { $0.frame.minY > 300 && $0.frame.maxY < 700 }.filter(\.isHittable)
+        XCTAssertFalse(onScreen.isEmpty)
+        onScreen[0].press(forDuration: 1.0)
+        let item = app.buttons["Favorite stops"]
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "The menu offers the favorite stops")
+        XCTAssertTrue(app.buttons["Report a wrong time"].exists)
+        shot("05b-train-menu")
+        item.tap()
+        XCTAssertTrue(app.buttons["star-newport"].waitForExistence(timeout: 5), "The station list opens, with a star on each stop")
+        XCTAssertFalse(app.buttons["favorite-newport"].exists, "The old list of checks is gone")
+        shot("05c-stars-from-menu")
+    }
+
+    /// Tapping the tab already showing closes what lies over it.
+    func testTappingTheTrainsTabAgainClosesItsSheet() {
+        launch()
+        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        let trains = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Departs'"))
+        XCTAssertTrue(trains.firstMatch.waitForExistence(timeout: 10))
+        let onScreen = trains.allElementsBoundByIndex.filter { $0.frame.minY > 300 && $0.frame.maxY < 700 }.filter(\.isHittable)
+        XCTAssertFalse(onScreen.isEmpty)
+        onScreen[0].tap()
+        let later = app.buttons["laterTrain"]
+        XCTAssertTrue(later.waitForExistence(timeout: 5))
+        app.buttons["tab-trains"].tap()
+        XCTAssertTrue(later.waitForNonExistence(timeout: 5), "The stops sheet closes")
+        XCTAssertTrue(app.buttons["dayBar"].firstMatch.label.hasPrefix("Today"))
     }
 
     func testStationButtonBringsTheTrainsTabForward() {
@@ -289,8 +384,14 @@ final class PathGlanceUITests: XCTestCase {
     func testLandscapeKeepsTheList() {
         launch()
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        let trains = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Departs'"))
+        XCTAssertTrue(trains.firstMatch.waitForExistence(timeout: 10))
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertEqual(picker.buttons.count, 3, "Every tab is still there")
+        XCTAssertTrue(trains.firstMatch.waitForExistence(timeout: 5), "And so are the trains")
+        XCTAssertTrue(trains.allElementsBoundByIndex.contains(where: \.isHittable), "A train can be tapped in landscape")
+        XCTAssertTrue(app.buttons["stationButton"].firstMatch.isHittable)
         shot("08-landscape")
         XCUIDevice.shared.orientation = .portrait
     }
@@ -334,6 +435,8 @@ final class PathGlanceUITests: XCTestCase {
 
         // A swipe on the carousel moves one preset on, and Save sends it to the widget.
         carousel.swipeLeft()
+        // A swipe that lands while the carousel is still settling from Cancel is lost.
+        if !preset("packed").waitForSelected(timeout: 3), preset("default").isSelected { carousel.swipeLeft() }
         expectSelected(preset("packed"))
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         save.tap()
@@ -461,6 +564,8 @@ final class PathGlanceUITests: XCTestCase {
                 let card = preset(prefix + id)
                 XCTAssertTrue(card.waitForExistence(timeout: 5), "No card for \(id)")
                 if !card.isSelected { card.tap() }
+                // A tap that lands while the carousel is still settling is lost: once more.
+                if !card.waitForSelected(timeout: 3) { card.tap() }
                 expectSelected(card)
             }
         }
@@ -501,7 +606,11 @@ final class PathGlanceUITests: XCTestCase {
         picker.buttons["Inline widget"].tap()
         XCTAssertTrue(preset("inline-clock").waitForExistence(timeout: 5))
         shot("49-inline-tab")
-        XCTAssertFalse(app.buttons["font-serif"].isHittable)
+        // The Rectangle's page still exists off to the side; none of its font rows is on this one.
+        let screen = app.windows.firstMatch.frame
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'font-' OR identifier BEGINSWITH 'roundFont-'")).allElementsBoundByIndex
+            .contains { $0.exists && screen.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }, "No font can be chosen for Inline")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'inlineFont'")).firstMatch.exists)
         XCTAssertTrue(app.staticTexts["inlineFontNote"].exists, "iOS sets the Inline widget's font, and the tab says so")
         XCTAssertTrue(app.descendants(matching: .any)["inlineMaxTrains"].firstMatch.exists && app.buttons["inlineLine-first"].exists)
         for (number, id) in [(50, "arrival"), (51, "minutes"), (52, "packed"), (53, "three")] {
@@ -532,6 +641,38 @@ final class PathGlanceUITests: XCTestCase {
         cancel.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
         expectSelected(preset("inline-clock"))
+    }
+
+    /// Which line the circle follows is an edit like any other: it waits for Save, and
+    /// Cancel puts it back.
+    func testTrainsTowardWaitsForSave() {
+        launch(tab: "widget")
+        let picker = app.descendants(matching: .any)["shapePicker"].firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        picker.buttons["Round widget"].tap()
+        let save = app.buttons["saveLook"]
+        let cancel = app.buttons["cancelLook"]
+        XCTAssertTrue(app.descendants(matching: .any)["roundPreview"].firstMatch.waitForExistence(timeout: 10))
+        if save.waitForExistence(timeout: 1) { cancel.tap() }
+        let follow = app.buttons["roundLine-first"]
+        let wtc = app.buttons["roundLine-worldTradeCenter"]
+        if !follow.exists {
+            let fold = app.buttons["fold-round-line"]
+            revealBelowPreview(fold, preview: "roundPreview")
+            fold.tap()
+        }
+        XCTAssertTrue(follow.waitForExistence(timeout: 5))
+        revealBelowPreview(wtc, preview: "roundPreview")
+        let wasFollowing = follow.isSelected
+        let other = wasFollowing ? wtc : follow
+        other.tap()
+        XCTAssertTrue(other.isSelected)
+        XCTAssertTrue(save.waitForExistence(timeout: 5), "Choosing a line offers Save, like any other change")
+        XCTAssertEqual(cancel.label, "Cancel changes")
+        shot("14b-trains-toward-unsaved")
+        cancel.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(follow.isSelected, wasFollowing, "Cancel puts the line back")
     }
 
     /// The legend closes for good and comes back from Settings; hiding the station row
@@ -670,7 +811,8 @@ final class PathGlanceUITests: XCTestCase {
     }
 
     func testSettingsSheetDragsUpAndDownAndRestoresDefaults() {
-        launch(tab: "widget")
+        // Every section open but Lines preferred, as on a fresh install, whatever an earlier run folded.
+        launch(tab: "widget", extra: ["-foldedSections", "(settings-lines)"])
         let menu = app.buttons["settingsButton"]
         XCTAssertTrue(menu.waitForExistence(timeout: 30))
         menu.tap()
@@ -683,11 +825,45 @@ final class PathGlanceUITests: XCTestCase {
         app.swipeUp()
         XCTAssertLessThan(station.frame.minY, top - 100, "Dragging the content up should expand the sheet")
 
+        // Something to restore, and something to keep: a larger text size and muted delays.
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75))
+        func scrollUp() { edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45))) }
+        func scrollDown() { app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45)).press(forDuration: 0.05, thenDragTo: edge) }
+        let tabBarTop = app.buttons["tab-trains"].frame.minY
+        func bring(_ element: XCUIElement) {
+            for _ in 0..<14 where !element.exists || element.frame.maxY > tabBarTop - 8 { scrollUp() }
+            XCTAssertTrue(element.exists, "\(element) is not in Settings")
+            for _ in 0..<14 where element.frame.minY < app.staticTexts["Settings"].firstMatch.frame.maxY + 8 { scrollDown() }
+            // A tap while the list is still coasting only stops it.
+            _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.6)
+        }
+        let muted = app.buttons["mutedIssues"]
+        bring(muted)
+        let muteDelays = app.buttons["mute-delay"]
+        if !muteDelays.exists { muted.tap() }
+        XCTAssertTrue(muteDelays.waitForExistence(timeout: 5), "Muted issues opens its kinds under it")
+        bring(muteDelays)
+        if !muteDelays.isSelected {
+            muteDelays.tap()
+            // Muting asks first here too, as it does on an issue's own sheet.
+            XCTAssertTrue(app.buttons["guideConfirm"].waitForExistence(timeout: 5), "Muting from Settings is explained first")
+            shot("12b-mute-from-settings")
+            app.buttons["guideConfirm"].tap()
+            XCTAssertTrue(app.buttons["guideConfirm"].waitForNonExistence(timeout: 5))
+        }
+        XCTAssertTrue(muteDelays.isSelected)
+        let slider = app.sliders["textSizeSlider"]
+        bring(slider)
+        slider.adjust(toNormalizedSliderPosition: 1)
+        let phoneSize = app.buttons["restoreTextSize"]
+        bring(phoneSize)
+        XCTAssertTrue(phoneSize.isEnabled, "Away from the phone's size, there is a way back")
+        XCTAssertTrue(phoneSize.label.contains("larger than your phone's text size"), "label is \(phoneSize.label)")
+
         let restore = app.buttons["restoreDefaults"]
-        reveal(restore)
-        // The last row can come to rest behind the tab bar, where it still counts as hittable.
-        for _ in 0..<3 where restore.frame.maxY > app.buttons["tab-trains"].frame.minY - 8 { app.swipeUp() }
+        bring(restore)
         restore.tap()
+        if !app.buttons["guideConfirm"].waitForExistence(timeout: 3) { restore.tap() }
         XCTAssertTrue(app.buttons["guideConfirm"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["guideDontShowAgain"].exists, "A destructive action always asks")
         // Three things can be kept, and none is ticked to begin with.
@@ -696,10 +872,25 @@ final class PathGlanceUITests: XCTestCase {
             XCTAssertTrue(box.exists, "\(kept) can be kept")
             XCTAssertFalse(box.isSelected, "\(kept) starts unticked")
         }
+        XCTAssertEqual(app.buttons["guideOption-favoriteStops"].label, "Keep favorite stops, line order and hidden lines")
+        app.buttons["guideOption-mutedIssues"].tap()
+        XCTAssertTrue(app.buttons["guideOption-mutedIssues"].isSelected)
         shot("13-restore-guide")
         app.buttons["guideConfirm"].tap()
 
         XCTAssertTrue(app.buttons["guideConfirm"].waitForNonExistence(timeout: 5))
+        // The text size went back; the muted kind was kept.
+        bring(phoneSize)
+        XCTAssertFalse(phoneSize.isEnabled, "Restored: the app is at the phone's text size again")
+        XCTAssertTrue(phoneSize.label.contains("at your phone's text size"), "label is \(phoneSize.label)")
+        bring(muted)
+        if !muteDelays.exists { muted.tap() }
+        XCTAssertTrue(muteDelays.waitForExistence(timeout: 5))
+        XCTAssertTrue(muteDelays.isSelected, "Kept: delays are still muted")
+        // Unmuting a delay asks nothing, and leaves later runs as they began.
+        bring(muteDelays)
+        muteDelays.tap()
+        XCTAssertFalse(muteDelays.isSelected)
 
         // Small pulls on the content scroll it back to its top without lowering the sheet.
         // (`isHittable` is true for a row scrolled out under the title, so go by where it is.)
@@ -728,24 +919,39 @@ final class PathGlanceUITests: XCTestCase {
     }
 
     func testSettingsShowAboutAndSupport() {
-        launch(tab: "widget")
+        launch(tab: "widget", extra: ["-foldedSections", "(settings-lines)", "-textSizeOffset", "<integer>0</integer>"])
         let menu = app.buttons["settingsButton"]
         XCTAssertTrue(menu.waitForExistence(timeout: 30))
         menu.tap()
         XCTAssertTrue(app.buttons["fold-settings-preferences"].waitForExistence(timeout: 5))
 
+        // Pressing and holding a plain button explains it and does not also press it.
+        let update = app.buttons["updateSchedule"]
+        for _ in 0..<10 where !update.exists || update.frame.maxY > app.buttons["tab-trains"].frame.minY - 8 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)))
+        }
+        XCTAssertTrue(update.exists)
+        update.press(forDuration: 1.0)
+        let tip = app.staticTexts["If a check fails, the last good schedule stays in use."]
+        XCTAssertTrue(tip.waitForExistence(timeout: 5), "Holding the row explains it")
+        XCTAssertTrue(update.isEnabled, "and no download was started by the hold")
+        shot("17a-update-explained")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        XCTAssertTrue(tip.waitForNonExistence(timeout: 5))
+
         let coffee = app.buttons["donate-coffee"]
-        reveal(coffee)
+        revealInSettings(coffee)
         XCTAssertTrue(app.buttons["donate-cashapp"].exists)
         shot("17-support")
 
         let privacy = app.buttons["privacyPolicy"]
-        reveal(privacy)
+        revealInSettings(privacy)
         XCTAssertTrue(app.buttons["emailDeveloper"].exists)
         XCTAssertTrue(app.buttons["reportProblem"].exists)
         XCTAssertTrue(app.buttons["shareApp"].exists)
         let version = app.descendants(matching: .any)["appVersion"].firstMatch
-        reveal(version)
+        revealInSettings(version)
         // "1.0 (1)": the version, then the build in brackets.
         let text = [version.label, version.value as? String ?? ""].joined(separator: " ")
         XCTAssertNotNil(text.range(of: #"\d+\.\d+(\.\d+)? \(\d+\)"#, options: .regularExpression), "Got: \(text)")
@@ -763,6 +969,12 @@ final class PathGlanceUITests: XCTestCase {
         // One button spans the popup: far wider than its title needs.
         XCTAssertGreaterThan(gotIt.frame.width, app.windows.firstMatch.frame.width * 0.6)
         shot("19-welcome")
+        // Not silenced: it is there again at the next launch.
+        gotIt.tap()
+        XCTAssertTrue(gotIt.waitForNonExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(gotIt.waitForExistence(timeout: 30), "The note shows every time until it is silenced")
         app.buttons["guideDontShowAgain"].tap()
         gotIt.tap()
         XCTAssertTrue(gotIt.waitForNonExistence(timeout: 5))
@@ -778,7 +990,7 @@ final class PathGlanceUITests: XCTestCase {
         app.buttons["settingsButton"].tap()
         let note = app.buttons["welcomeNote"]
         XCTAssertTrue(note.waitForExistence(timeout: 5))
-        reveal(note)
+        revealInSettings(note)
         note.tap()
         XCTAssertTrue(gotIt.waitForExistence(timeout: 5))
         gotIt.tap()
@@ -821,6 +1033,10 @@ final class PathGlanceUITests: XCTestCase {
         if wtc.frame.minY > first.frame.minY { wtc.press(forDuration: 0.1, thenDragTo: first) }
         // Let the row settle before looking.
         _ = app.buttons["no-such-button"].waitForExistence(timeout: 1)
+        if wtc.frame.minY > first.frame.minY {
+            wtc.press(forDuration: 0.3, thenDragTo: first)
+            _ = app.buttons["no-such-button"].waitForExistence(timeout: 1)
+        }
         shot("26-lines-reordered")
         XCTAssertLessThan(wtc.frame.minY, first.frame.minY, "The dragged line is now first")
 
@@ -839,16 +1055,46 @@ final class PathGlanceUITests: XCTestCase {
         openLines(expectFolded: false)
         XCTAssertLessThan(wtc.frame.minY, first.frame.minY, "The order is remembered")
         first.press(forDuration: 0.1, thenDragTo: wtc)
+        // Let the row settle before looking; a drag begun too soon after the scroll is lost.
+        _ = app.buttons["no-such-button"].waitForExistence(timeout: 1)
+        if first.frame.minY > wtc.frame.minY {
+            first.press(forDuration: 0.3, thenDragTo: wtc)
+            _ = app.buttons["no-such-button"].waitForExistence(timeout: 1)
+        }
         XCTAssertLessThan(first.frame.minY, wtc.frame.minY, "33rd Street leads again")
 
         // Hiding a line is explained first.
         let newark = app.buttons["line-newark"].firstMatch
+        revealInSettings(newark)
         if !newark.isSelected { newark.tap() }
         newark.tap()
         XCTAssertTrue(app.buttons["guideDontShowAgain"].waitForExistence(timeout: 5), "Hiding a line is explained before it happens")
         shot("14-hide-line-guide")
         app.buttons["guideCancel"].tap()
         XCTAssertTrue(newark.isSelected, "Cancel leaves the line showing")
+
+        // Confirmed, the line's tab leaves Trains; shown again, it comes back.
+        newark.tap()
+        XCTAssertTrue(app.buttons["guideConfirm"].waitForExistence(timeout: 5))
+        app.buttons["guideConfirm"].tap()
+        XCTAssertTrue(app.buttons["guideConfirm"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(newark.isSelected, "The line is hidden")
+        app.buttons["Close"].firstMatch.tap()
+        app.buttons["tab-trains"].tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        XCTAssertEqual(picker.buttons.count, 2, "Journal Square is left with two tabs")
+        XCTAssertFalse(picker.buttons.allElementsBoundByIndex.contains { $0.label.contains("Newark") }, "Newark's tab is gone")
+        shot("14b-line-hidden")
+        app.buttons["tab-widget"].tap()
+        openLines(expectFolded: false)
+        XCTAssertFalse(newark.isSelected, "Hidden lines are remembered")
+        revealInSettings(newark)
+        newark.tap()
+        XCTAssertTrue(newark.isSelected, "Showing a line again asks nothing")
+        app.buttons["Close"].firstMatch.tap()
+        app.buttons["tab-trains"].tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        XCTAssertEqual(picker.buttons.count, 3, "Newark's tab is back")
     }
 
     // MARK: Issues

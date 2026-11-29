@@ -10,6 +10,7 @@ struct StationMenu: View {
 
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var location: LocationService
+    @Environment(\.openURL) private var openURL
 
     private var hasLocation: Bool {
         location.authorization == .authorizedAlways || location.authorization == .authorizedWhenInUse
@@ -31,8 +32,8 @@ struct StationMenu: View {
             id: "change-station",
             title: "Start from \(name)?",
             points: [
-                "The Trains tab and the lock screen widget will both show trains from \(name).",
-                station == nil ? "The station follows your location from now on." : "It stays on this station until you choose another or go back to Nearest.",
+                "The Trains tab and the lock screen widgets will show trains from \(name).",
+                station == nil ? "The station follows your location from now on." : (hasLocation ? "It stays on this station until you choose another, or pick the one under \"Nearest to you\"." : "It stays on this station until you choose another."),
             ],
             confirm: "Change"
         ) { model.chooseStation(station) })
@@ -55,6 +56,15 @@ struct StationMenu: View {
                     isShowing = false
                     location.requestPermission()
                 }
+                Divider().padding(.vertical, Theme.Spacing.xs)
+            } else if location.authorization == .denied {
+                // iOS asks once. After a no, the only way back is the Settings app.
+                PopoverSectionTitle(title: "Nearest to you")
+                PopoverActionRow(title: "Turn on location in Settings", symbol: "arrow.up.right") {
+                    isShowing = false
+                    if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) }
+                }
+                .accessibilityIdentifier("station-openSettings")
                 Divider().padding(.vertical, Theme.Spacing.xs)
             }
             PopoverSectionTitle(title: hasLocation ? "Always from" : "From")

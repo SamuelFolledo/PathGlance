@@ -49,6 +49,11 @@ struct Departure: Codable, Sendable {
         try container.encode(service)
         try container.encode(downstream)
     }
+
+    /// By time, then by day type and routing: one order however the list was put together.
+    static func inScheduleOrder(_ a: Departure, _ b: Departure) -> Bool {
+        (a.minute, a.service, a.downstream) < (b.minute, b.service, b.downstream)
+    }
 }
 
 /// A GTFS service (calendar.txt plus calendar_dates.txt). Dates are `yyyymmdd` integers.

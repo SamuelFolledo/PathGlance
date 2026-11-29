@@ -12,15 +12,15 @@ WTC 7:08 :14 :20 :26 :32
 
 ## How it works
 
-- **Schedule**: the app reads the weekday, Saturday and Sunday timetables behind PATH's
+- **Schedule**: the app reads the weekday, Saturday and Sunday schedules behind PATH's
   Schedules and Maps web pages (`WebTimetableImporter`) and reduces them to a compact
   `schedule.json` in the App Group container. It re-checks about once a day, in the
   background and on launch. This is not a documented API: if the page changes shape the
-  import fails and the last good schedule stays in use. Every distinct timetable is kept
+  import fails and the last good schedule stays in use. Every distinct schedule is kept
   (`TimetableArchive`).
-- **Holidays**: PATH does not publish holiday timetables on those pages. `DayTypeLog`
-  scores each day's live arrivals against the three timetables and switches to the one
-  that clearly fits. Before a holiday has live data, the timetable that ran on the same
+- **Holidays**: PATH does not publish holiday schedules on those pages. `DayTypeLog`
+  scores each day's live arrivals against the three schedules and switches to the one
+  that clearly fits. Before a holiday has live data, the schedule that ran on the same
   holiday in an earlier year is used and flagged in the app.
 - **Station**: nearest of the 13 stations. The widget reads its own location when allowed,
   and the app updates it in the background through station geofences ("Always" permission).
@@ -32,7 +32,7 @@ WTC 7:08 :14 :20 :26 :32
 - **Real-time**: on each reload the first time or two per line is replaced with the
   Port Authority's live prediction. Later times are scheduled.
 - **Delays**: `?` after a line label means its next live train is 5 to 9 minutes behind
-  the timetable, `!` means 10 or more, or that an open PATH alert names the line as
+  the schedule, `!` means 10 or more, or that an open PATH alert names the line as
   delayed or suspended. On a line running every few minutes a long delay can look like
   the next train on time, so the alert is the more reliable signal there.
 - **Issues**: PATH's alert feed is read on each widget reload and when the app opens
@@ -65,7 +65,7 @@ Hoboken at night), its times fill both lines. Edit `BoardRules` in `Shared/Board
   per favorite stop, a week back to two weeks ahead), Issues (current and archived) and
   Widget (the lock screen preview, presets and look, with Settings behind its menu button).
   - `App/` the entry point, the tab bar, the model, app facts and links
-  - `Data/` the timetable import and archive, train lists, location
+  - `Data/` the schedule import and archive, train lists, location
   - `DesignSystem/Tokens/` the one set of measurements and the brand colour (`Theme`)
   - `DesignSystem/UI/` what screens are built from: `Sheet/` (the in-tab sheet), `Popover/`
     (menus and the station list), `Alert/` (guides and their full-width buttons), `Rows/`
@@ -74,7 +74,7 @@ Hoboken at night), its times fill both lines. Edit `BoardRules` in `Shared/Board
 - `PathGlanceWidget/` widget extension
 - `Shared/` compiled into both: stations, schedule queries, board rules, real-time feed,
   alerts and the issue log, day-type learning, widget fonts and links
-- `PathGlanceTests/` unit tests. They run the real importer on a made-up timetable
+- `PathGlanceTests/` unit tests. They run the real importer on a made-up schedule
   (`Fixture.swift`), so they need no network.
 - `PathGlanceUITests/` UI tests that drive the app against PATH's live data.
 - `Config/` entitlements and Info.plists

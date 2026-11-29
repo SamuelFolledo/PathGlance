@@ -39,6 +39,17 @@ Every build has two sets of notes, both confirmed or edited in the script: **det
 
 It is styled to match samuelfolledo.com, the way the LT Pickleball Helper landing page is (restyled 2026-11-29): the site's fonts copied into `landing/fonts/`, the site's colour tokens, the site's header linking back, and the light and dark switch that shares the site's `theme` key. PATH blue (`--app`) is the app's own colour on buttons and marks. The upload is an `rsync` of the whole folder, so the fonts go with it. Three hooks in `index.html` must keep their ids: `testflight`, `testflight-note`, `app-version`.
 
+**Where the version shows, and what sets it.** One release sets all of them, so they cannot drift:
+
+| Place | Shows | Set by |
+|---|---|---|
+| The project (app, widget and both test targets) | `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` | `release_tool.py project-set`, every occurrence |
+| Settings > About, and every report email | "1.0 (3)" | `AppInfo.versionText`, read from the app's own bundle at run time |
+| The landing page, `#app-version` | "1.0 (3)": the build too, since during a beta only the build changes (version alone until 2026-11-30) | `release_tool.py site-version` |
+| `landing/releases.json` | version, build, date and notes | `release_tool.py upsert` |
+
+A hotfix keeps the marketing version (answer `c` at the version prompt); the build number always rises, which is what Apple requires of every upload.
+
 The screenshots are from 2026-11-22 and show the old tabs; see [todos](../todos.md).
 
 ## Who changes what on the site

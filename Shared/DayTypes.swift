@@ -122,11 +122,11 @@ struct DayResolution: Sendable {
         let label = holiday?.name ?? "Today"
         switch source {
         case .observed:
-            return "\(label): live trains match the \(type.name) timetable"
+            return "\(label): live trains match the \(type.name) schedule"
         case .earlierYear(let year):
-            return "\(label): using \(year)'s timetable (\(type.name)) until live data is in"
+            return "\(label): using \(year)'s schedule (\(type.name)) until live trains are seen"
         case .unknownHoliday:
-            return "\(label): holiday timetable not known yet, showing \(type.name)"
+            return "\(label): holiday schedule not known yet, showing \(type.name)"
         }
     }
 }

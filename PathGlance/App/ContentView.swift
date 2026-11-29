@@ -115,6 +115,8 @@ struct AppTabBar: View {
         .accessibilityLabel("From \(station.name). Change station")
         .accessibilityAddTraits(showsStations ? .isSelected : [])
         .accessibilityIdentifier("stationButton")
+        // "Favorite stops" in a train's menu: the stars are in this list.
+        .onChange(of: model.favoritesRequests) { showsStations = true }
     }
 
     private func button(_ item: Item) -> some View {

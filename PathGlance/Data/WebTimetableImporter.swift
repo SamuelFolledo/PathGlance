@@ -6,8 +6,8 @@ enum WebTimetableError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .download(let status): return "Timetable download failed (HTTP \(status))."
-        case .unexpectedFormat(let detail): return "PATH's timetable page has changed (\(detail))."
+        case .download(let status): return "Schedule download failed (HTTP \(status))."
+        case .unexpectedFormat(let detail): return "PATH's schedule page has changed (\(detail))."
         }
     }
 }
@@ -22,9 +22,7 @@ enum WebTimetableImporter {
     static let pageURL = URL(string: "https://www.panynj.gov/content/path/en/schedules-maps.model.json")!
 
     static func download() async throws -> ScheduleData {
-        var request = URLRequest(url: pageURL)
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await Net.fetch(Net.request(pageURL))
         if let http = response as? HTTPURLResponse, http.statusCode != 200 {
             throw WebTimetableError.download(http.statusCode)
         }
@@ -94,8 +92,10 @@ enum WebTimetableImporter {
         for station in Station.allCases where (departures[station.rawValue] ?? []).isEmpty {
             throw WebTimetableError.unexpectedFormat("no trains from \(station.name)")
         }
+        // A full order, not only by minute: the page is read in no fixed order, and two
+        // downloads of the same schedule must come out the same.
         for key in departures.keys {
-            departures[key]?.sort { $0.minute < $1.minute }
+            departures[key]?.sort(by: Departure.inScheduleOrder)
         }
 
         var pageText: [String] = []

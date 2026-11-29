@@ -175,40 +175,4 @@ enum Station: String, CaseIterable, Codable, Identifiable, Sendable {
         }
         return best
     }
-
-    /// Lowercased fragments that identify this station in a GTFS `stop_name`.
-    private var gtfsKeywords: [String] {
-        switch self {
-        case .newark: return ["newark"]
-        case .harrison: return ["harrison"]
-        case .journalSquare: return ["journal"]
-        case .groveStreet: return ["grove"]
-        case .exchangePlace: return ["exchange"]
-        case .worldTradeCenter: return ["world trade", "wtc"]
-        case .newport: return ["newport"]
-        case .hoboken: return ["hoboken"]
-        case .christopherStreet: return ["christopher"]
-        case .ninthStreet: return ["9th", "ninth"]
-        case .fourteenthStreet: return ["14th", "fourteenth"]
-        case .twentyThirdStreet: return ["23rd", "twenty-third", "twenty third"]
-        case .thirtyThirdStreet: return ["33rd", "thirty-third", "thirty third"]
-        }
-    }
-
-    /// The station whose keyword appears earliest in the name, so "World Trade Center
-    /// (Newark bound)" resolves to World Trade Center.
-    static func matching(gtfsStopName name: String) -> Station? {
-        let lowered = name.lowercased()
-        var best: Station?
-        var bestIndex = lowered.endIndex
-        for station in Station.allCases {
-            for keyword in station.gtfsKeywords {
-                if let range = lowered.range(of: keyword), range.lowerBound < bestIndex {
-                    best = station
-                    bestIndex = range.lowerBound
-                }
-            }
-        }
-        return best
-    }
 }

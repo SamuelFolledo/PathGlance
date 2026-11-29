@@ -25,6 +25,11 @@ enum PathFormat {
         date.formatted(style().weekday(.abbreviated).month(.abbreviated).day())
     }
 
+    /// "Nov 21": short enough for a button.
+    static func monthDay(_ date: Date) -> String {
+        date.formatted(style().month(.abbreviated).day())
+    }
+
     /// "Today", "Tomorrow", "Yesterday", or "Sat, Nov 21".
     static func relativeDay(_ date: Date, now: Date) -> String {
         let calendar = PathTime.calendar
@@ -185,7 +190,7 @@ extension AppModel {
                 title: "Unmute elevator and escalator notices?",
                 points: [
                     "PATH posts these often, and several are usually open at once.",
-                    "Each will count on the Issues badge and put the alert mark on the lock screen widget.",
+                    "Each will count on the Issues badge, show as a banner on Trains and put the issue mark on the lock screen widgets.",
                 ],
                 confirm: "Unmute"
             ) { self.setMuted(kind, false) })
@@ -196,8 +201,8 @@ extension AppModel {
             title: "Mute \(kind.pluralTitle.lowercased())?",
             points: [
                 "Issues of this kind will still be listed in the Issues tab.",
-                "They will no longer count on the Issues badge.",
-                "They will no longer show on the lock screen widget." + (kind == .delay ? " That includes the ? and ! delay marks." : ""),
+                "They will no longer count on the Issues badge or show as banners on Trains.",
+                "They will no longer show on the lock screen widgets." + (kind == .delay ? " That includes the ? and ! delay marks." : ""),
                 "Unmute here or in Settings, under Muted issues.",
             ],
             confirm: "Mute"
@@ -252,7 +257,7 @@ struct IssueDetailView: View {
                 }
             }
             .accessibilityIdentifier("issueUpdates")
-            WideButton(title: isMuted ? "Unmute \(issue.kind.pluralTitle.lowercased())" : "Mute alerts like this",
+            WideButton(title: isMuted ? "Unmute \(issue.kind.pluralTitle.lowercased())" : "Mute issues like this",
                        symbol: isMuted ? "bell.fill" : "bell.slash.fill", identifier: "muteRow") {
                 model.toggleMute(issue.kind)
             }

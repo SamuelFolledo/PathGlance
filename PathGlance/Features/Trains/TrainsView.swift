@@ -22,7 +22,6 @@ struct TrainsView: View {
     @State private var nextTrains: [Station: TrainTime] = [:]
 
     private enum Sheet: Identifiable {
-        case favorites
         /// One train's stops, with the day's other trains to step through.
         case stops(TrainTime, target: Station, trains: [TrainTime])
         /// An issue opened from a banner, with why it was shown.
@@ -33,7 +32,6 @@ struct TrainsView: View {
         /// One id per kind: stepping to the next train changes the sheet's content in place.
         var id: String {
             switch self {
-            case .favorites: return "favorites"
             case .stops: return "stops"
             case .issue: return "issue"
             case .note: return "note"
@@ -92,7 +90,7 @@ struct TrainsView: View {
                 Button {
                     backToNow()
                 } label: {
-                    Label("Now", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90")
+                    Label("Back to now", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90")
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 6)
                         .frame(height: 36)
@@ -106,10 +104,8 @@ struct TrainsView: View {
             }
         }
         .animation(.snappy, value: isAway)
-        .appSheet(item: $sheet, title: sheetTitle, subtitle: sheetSubtitle, accessory: sheetAccessory) { sheet in
+        .appSheet(item: $sheet, title: sheetTitle, subtitle: sheetSubtitle) { sheet in
             switch sheet {
-            case .favorites:
-                FavoriteStopsView()
             case .stops(let train, let target, let trains):
                 if let schedule = model.schedule {
                     StopsView(schedule: schedule, origin: origin, target: target, train: train, trains: trains, now: now,
@@ -125,7 +121,7 @@ struct TrainsView: View {
                 VStack(alignment: .leading, spacing: Theme.Spacing.md) {
                     Text(item.subtitle.isEmpty ? item.title : "\(item.title): \(item.subtitle)")
                         .font(.body.weight(.semibold))
-                    Text("PATH runs a different timetable on some holidays and does not always publish which. The app works it out from the live trains on the day and remembers it for next year.")
+                    Text("PATH runs a different schedule on some holidays and does not always publish which. The app works it out from the live trains on the day and remembers it for next year.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -133,7 +129,7 @@ struct TrainsView: View {
             }
         }
         .appSheet(item: $datePicker, style: .popup, title: { _ in "Go to date" }) { _ in
-            DateJumpView(now: now, viewing: model.listAnchor) { date in
+            DateJumpView(now: now, viewing: model.listAnchor, onStay: { datePicker = nil }) { date in
                 datePicker = nil
                 now = Date()
                 model.jump(to: date)
@@ -158,8 +154,9 @@ struct TrainsView: View {
             datePicker = nil
         }
         .onChange(of: model.favoritesRequests) {
+            // The station list opens from the bar beneath: nothing may lie over it.
             datePicker = nil
-            sheet = .favorites
+            sheet = nil
         }
     }
 
@@ -167,15 +164,10 @@ struct TrainsView: View {
     /// between the arrows, since that is what changes from train to train.
     private func sheetTitle(_ sheet: Sheet) -> String {
         switch sheet {
-        case .favorites: return "Favorite stops"
         case .stops(let train, let target, _): return "\(PathFormat.relativeDay(train.time, now: now)) · \(origin.shortName) to \(target.shortName)"
         case .issue(let issue, _): return issue.title
-        case .note: return "Holiday timetable"
+        case .note: return "Holiday schedule"
         }
-    }
-
-    private func sheetAccessory(_ sheet: Sheet) -> AnyView? {
-        nil
     }
 
     // MARK: Banners
@@ -214,7 +206,6 @@ struct TrainsView: View {
 
     private func sheetSubtitle(_ sheet: Sheet) -> String? {
         switch sheet {
-        case .favorites: return "Each checked stop gets a column of arrival times in the train list."
         case .stops, .note: return nil
         case .issue: return nil
         }
@@ -387,9 +378,9 @@ struct TrainsView: View {
     private var emptyState: some View {
         VStack(spacing: 12) {
             if model.isImporting {
-                ProgressView("Downloading the timetable")
+                ProgressView("Downloading the schedule")
             } else {
-                Text("No timetable yet.")
+                Text("No schedule yet.")
                     .foregroundStyle(.secondary)
             }
             if let error = model.errorMessage {
@@ -398,7 +389,7 @@ struct TrainsView: View {
                     .foregroundStyle(.red)
                     .multilineTextAlignment(.center)
             }
-            Button("Download timetable") {
+            Button("Download schedule") {
                 Task { await model.downloadSchedule() }
             }
             .buttonStyle(.glassProminent)
@@ -613,12 +604,14 @@ private struct StopsPage: View {
 /// viewed, which is highlighted; today keeps its own mark.
 struct DateJumpView: View {
     let now: Date
+    let onStay: () -> Void
     let onPick: (Date) -> Void
 
     @State private var date: Date
 
-    init(now: Date, viewing: Date, onPick: @escaping (Date) -> Void) {
+    init(now: Date, viewing: Date, onStay: @escaping () -> Void = {}, onPick: @escaping (Date) -> Void) {
         self.now = now
+        self.onStay = onStay
         self.onPick = onPick
         _date = State(initialValue: viewing)
     }
@@ -643,8 +636,15 @@ struct DateJumpView: View {
                     let isToday = PathTime.ymd(of: picked) == PathTime.ymd(of: now)
                     onPick(isToday ? Date() : PathTime.calendar.startOfDay(for: picked))
                 }
-            WideButton(title: "Back to now", symbol: "clock.arrow.circlepath") {
-                onPick(Date())
+            HStack(spacing: 12) {
+                // The calendar does not report a tap on the day it already shows, so
+                // staying on that day has a button of its own.
+                WideButton(title: "Stay on \(PathFormat.monthDay(date))", identifier: "stayOnDay") {
+                    onStay()
+                }
+                WideButton(title: "Back to now", symbol: "clock.arrow.circlepath", isProminent: true, identifier: "calendarBackToNow") {
+                    onPick(Date())
+                }
             }
         }
     }

@@ -54,11 +54,11 @@ extension Guide {
             id: welcomeID,
             title: "Welcome to \(AppInfo.name)",
             points: [
-                "This is an independent app. It is not made, endorsed or supported by PATH or the Port Authority (yet).",
+                "This is an independent app. It is not made, endorsed or supported by PATH or the Port Authority.",
                 "The next train or two on each line are live from PATH's own feed. They have a green dot, or a yellow one when running late.",
-                "Every other time is PATH's published timetable. PATH can change it, and trains can run early or late.",
+                "Every other time is PATH's published schedule. PATH can change it, and trains can run early or late.",
                 "Your location is only used to pick the nearest station, and it stays on your phone.",
-                "Add the lock screen widget from the Widget tab, and press and hold almost anything for more.",
+                "Add a lock screen widget from the Widget tab, and press and hold almost anything for more.",
             ],
             confirm: "Got it",
             cancel: nil,
@@ -86,7 +86,8 @@ struct WideButton: View {
 
     var body: some View {
         if isProminent {
-            button.buttonStyle(.glassProminent)
+            // A destructive confirm is red, not the app's blue: it says what it will do.
+            button.buttonStyle(.glassProminent).tint(role == .destructive ? .red : nil)
         } else {
             button.buttonStyle(.glass)
         }

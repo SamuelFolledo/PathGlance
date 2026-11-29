@@ -83,7 +83,8 @@ struct IssuesView: View {
         }
         // Applied last, so it lies over the archive when opened from there.
         .appSheet(item: $opened, title: \.title) { issue in
-            IssueDetailView(issue: issue, relevance: IssueMatcher.relevance(of: issue, station: station, target: nil))
+            // "Your line" too: any line from the station that the user has not hidden.
+            IssueDetailView(issue: issue, relevance: IssueMatcher.relevance(of: issue, station: station, targets: model.lineOrder.filter { !model.hiddenTargets.contains($0) }))
         }
     }
 }

@@ -40,6 +40,13 @@ final class AppModel: ObservableObject {
         offset == 0 ? "Phone size" : (offset > 0 ? "+\(offset)" : "−\(-offset)")
     }
 
+    /// Under "Back to phone size": where the app's text stands against the phone's.
+    nonisolated static func textSizeDetail(offset: Int) -> String {
+        guard offset != 0 else { return "The app is at your phone's text size." }
+        let steps = abs(offset) == 1 ? "One step" : "\(abs(offset)) steps"
+        return "\(steps) \(offset > 0 ? "larger" : "smaller") than your phone's text size."
+    }
+
     @Published private(set) var schedule: ScheduleData?
     @Published private(set) var issues = IssueLog()
     @Published private(set) var isImporting = false
@@ -64,7 +71,7 @@ final class AppModel: ObservableObject {
     @Published var listAnchor = Date()
     /// Goes up when the lists should move to `listAnchor` (a jump to a date, back to now).
     @Published private(set) var jumpCount = 0
-    /// Goes up when the favorite stops sheet should open on the Trains tab.
+    /// Goes up when the station list, where stops are starred, should open.
     @Published private(set) var favoritesRequests = 0
 
     // MARK: Preferences
@@ -129,12 +136,12 @@ final class AppModel: ObservableObject {
         didSet { AppModel.store(roundPresets, id: "roundPresetID", edits: "roundPresetEdits") }
     }
 
-    /// The line the round widget follows. `nil` is the first line shown.
-    @Published var roundLine: Station? {
-        didSet { SharedStore.roundLine = roundLine; reloadWidgets() }
-    }
+    /// The line the round widget follows, as it is being edited. `nil` is the first
+    /// line shown. Like the look, it reaches the widget on Save.
+    @Published var roundLine: Station?
+    @Published private(set) var savedRoundLine: Station?
 
-    /// And for the one-line widget.
+    /// And for the inline widget.
     @Published var inlineLook: InlineLook
     @Published private(set) var savedInlineLook: InlineLook
     @Published private(set) var inlinePresetID: String
@@ -142,14 +149,14 @@ final class AppModel: ObservableObject {
         didSet { AppModel.store(inlinePresets, id: "inlinePresetID", edits: "inlinePresetEdits") }
     }
 
-    /// The line the one-line widget follows. `nil` is the first line shown.
-    @Published var inlineLine: Station? {
-        didSet { SharedStore.inlineLine = inlineLine; reloadWidgets() }
-    }
+    /// The line the inline widget follows, as it is being edited. `nil` is the first line shown.
+    @Published var inlineLine: Station?
+    @Published private(set) var savedInlineLine: Station?
 
     var hasUnsavedLook: Bool {
         look != savedLook || roundLook != savedRoundLook || inlineLook != savedInlineLook
             || presetID != presets.selected || roundPresetID != roundPresets.selected || inlinePresetID != inlinePresets.selected
+            || roundLine != savedRoundLine || inlineLine != savedInlineLine
     }
 
     /// The preset in hand for `shape`.
@@ -252,6 +259,8 @@ final class AppModel: ObservableObject {
         roundLook = savedRoundLook
         inlinePresetID = inlinePresets.selected
         inlineLook = savedInlineLook
+        roundLine = savedRoundLine
+        inlineLine = savedInlineLine
     }
 
     /// Sends the edited looks to the widgets, and keeps each with its preset.
@@ -265,10 +274,14 @@ final class AppModel: ObservableObject {
         SharedStore.widgetLook = look
         SharedStore.roundLook = roundLook
         SharedStore.inlineLook = inlineLook
+        savedRoundLine = roundLine
+        savedInlineLine = inlineLine
+        SharedStore.roundLine = roundLine
+        SharedStore.inlineLine = inlineLine
         reloadWidgets()
     }
 
-    /// Reads both shapes' presets, taking over what an older build left: its look that
+    /// Reads every shape's presets, taking over what an older build left: its look that
     /// matches no preset, and its one custom look, become edits on the first preset.
     private static func loadPresets() -> (rectangle: PresetBook<WidgetLook>, round: PresetBook<RoundLook>, inline: PresetBook<InlineLook>) {
         let defaults = UserDefaults.standard
@@ -289,9 +302,11 @@ final class AppModel: ObservableObject {
         // A removed preset left the widget on its look: send the preset it fell back to.
         let rectangleLook = rectangle.look(rectangle.selected, builtIn: builtInLook(rectangle.selected))
         let roundLook = round.look(round.selected, builtIn: builtInRoundLook(round.selected))
-        if rectangleLook != SharedStore.widgetLook || roundLook != SharedStore.roundLook {
+        let inlineLook = inline.look(inline.selected, builtIn: builtInInlineLook(inline.selected))
+        if rectangleLook != SharedStore.widgetLook || roundLook != SharedStore.roundLook || inlineLook != SharedStore.inlineLook {
             SharedStore.widgetLook = rectangleLook
             SharedStore.roundLook = roundLook
+            SharedStore.inlineLook = inlineLook
             WidgetCenter.shared.reloadAllTimelines()
         }
         return (rectangle, round, inline)
@@ -394,8 +409,10 @@ final class AppModel: ObservableObject {
         inlinePresets = books.inline
         inlinePresetID = books.inline.selected
         inlineLine = SharedStore.inlineLine
+        savedInlineLine = SharedStore.inlineLine
         legendHidden = UserDefaults.standard.bool(forKey: "widgetLegendHidden")
         roundLine = SharedStore.roundLine
+        savedRoundLine = SharedStore.roundLine
         hiddenColumns = Set((UserDefaults.standard.stringArray(forKey: "hiddenColumns") ?? []).compactMap(Station.init(rawValue:)))
         showsPeriod = UserDefaults.standard.object(forKey: "showsPeriod") as? Bool ?? true
         var folded = UserDefaults.standard.stringArray(forKey: "foldedSections").map(Set.init) ?? AppModel.defaultFoldedSections
@@ -459,7 +476,7 @@ final class AppModel: ObservableObject {
         jump(to: Date())
     }
 
-    /// Opens the favorite stops sheet, from wherever the station menu was used.
+    /// Opens the station list on the Trains tab, where each stop has its star.
     func editFavorites() {
         tab = .trains
         favoritesRequests += 1
@@ -543,9 +560,11 @@ final class AppModel: ObservableObject {
         roundLook = SharedStore.roundLook
         savedRoundLook = SharedStore.roundLook
         roundLine = SharedStore.roundLine
+        savedRoundLine = SharedStore.roundLine
         inlineLook = SharedStore.inlineLook
         savedInlineLook = SharedStore.inlineLook
         inlineLine = SharedStore.inlineLine
+        savedInlineLine = SharedStore.inlineLine
         if !kept.contains(.presets) {
             presets = PresetBook(selected: WidgetPreset.builtIn[0].id)
             roundPresets = PresetBook(selected: RoundPreset.builtIn[0].id)
@@ -626,7 +645,7 @@ final class AppModel: ObservableObject {
         AppModel.scheduleBackgroundRefresh()
     }
 
-    /// Reads the timetable from PATH's website. On failure the schedule already on the
+    /// Reads the schedule from PATH's website. On failure the schedule already on the
     /// phone stays in use.
     func downloadSchedule() async {
         guard !isImporting else { return }

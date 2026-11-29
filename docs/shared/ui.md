@@ -8,6 +8,8 @@
 - Explanations go in a press-and-hold popover, not in a footer under the row.
 - A row is tappable across its whole width; a chevron always points right.
 - A lone check box in a guide or beside a section title is square; checks and radios in a list of choices are round.
+- A drag handle sits at the end of its row, as a list's reorder handle does; the check or radio leads. (2026-11-30)
+- A button that explains itself on a hold is a `HoldSafeButton`, never a plain `Button`: a plain one takes the lift that ends the hold as a tap and does its action too. (2026-11-30)
 - Radios and ticks never share a section. A row that only applies while another is chosen sits directly under it, set in, and slides in and out with it; it is not greyed out. Where a label would be unclear it starts with a verb ("Show the station"). (2026-11-30)
 - Buttons at the bottom of a popup fill its width.
 - The app's blue is PATH's logo blue, set once.

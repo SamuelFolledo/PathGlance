@@ -159,11 +159,11 @@ struct TrainListPage: View {
     private func reportURL(_ train: TrainTime) -> URL? {
         let when = "\(PathFormat.dayWithYear(train.time)) \(CompactTimes.clockWithPeriod(train.time))"
         return AppInfo.email(
-            subject: "\(AppInfo.name): schedule issue, \(origin.name) to \(target.name)",
+            subject: "\(AppInfo.name): wrong time, \(origin.name) to \(target.name)",
             body: "What was wrong:\n",
             details: [
                 "Train: \(when) from \(origin.name) to \(target.name)\(train.isLive ? " (live time)" : "")",
-                "Timetable: \(model.schedule?.feedVersion ?? "unknown")",
+                "Schedule: \(model.schedule?.feedVersion ?? "unknown")",
             ]
         )
     }
@@ -363,7 +363,8 @@ private struct TrainRows: View, Equatable {
             rowHigh(alignment: .center) {
                 HStack(spacing: Theme.Spacing.sm) {
                     Rectangle().fill(.tint).frame(height: 1)
-                    Text(name)
+                    // Says what the line means: from this train on, the route is another.
+                    Text("From here: to \(name)")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(.tint)
                         .fixedSize()
@@ -372,7 +373,7 @@ private struct TrainRows: View, Equatable {
                 .padding(.horizontal, Theme.Spacing.contentSide)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("From here, trains run \(name)")
+            .accessibilityLabel("From here, trains run to \(name)")
         case .train(let train, let allCells):
             let cells = Array((hidesTarget ? Array(allCells.dropLast()) : allCells).dropFirst(skipped))
             let delay = TimeInterval(train.isLate ? train.delayMinutes * 60 : 0)
@@ -481,7 +482,7 @@ private struct TrainRows: View, Equatable {
             Button {
                 onMenu(.report(train))
             } label: {
-                Label("Report a schedule issue", systemImage: "envelope")
+                Label("Report a wrong time", systemImage: "envelope")
             }
         }
     }

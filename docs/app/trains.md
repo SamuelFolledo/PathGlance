@@ -26,7 +26,7 @@ Centered, at every text size, on two lines if it needs them. Tap it for the stat
 
 "Today · Wed, Nov 25" with a right chevron, in the brand colour on every day. It names the day at the top of the list and changes as the list scrolls. Tap for the calendar. It is never hidden. (decided 2026-11-25)
 
-- **Calendar:** a month calendar in a small centered card (`AppSheet` style `.popup`). It opens on the day being viewed, which is highlighted; today keeps its own mark. "Back to now" is a full-width button. (decided 2026-11-23)
+- **Calendar:** a month calendar in a small centered card (`AppSheet` style `.popup`). It opens on the day being viewed, which is highlighted; today keeps its own mark. "Stay on \<day\>" beside it closes the calendar without moving, since the system calendar does not report a tap on the day it already shows (2026-11-30). "Back to now" is a full-width button. (decided 2026-11-23)
 - **Range:** a week back to two weeks ahead. (decided 2026-11-23)
 
 ### Destination tabs
@@ -41,7 +41,7 @@ One tab per destination the station has trains to (`BoardRules` in `Shared/Board
 
 Under the tabs, above the column names: one strip per thing worth knowing before you read the times (`IssueBannerStack` in `DesignSystem/UI/Banner`, design IN). (decided 2026-11-26)
 
-- **What shows:** open issues whose kind is not muted and whose text names this station or a line from it to the destination on screen (`IssueMatcher` in `Data/IssueMatch.swift`), the station's own first; then the holiday-timetable note for the day on screen. An issue whose text names neither stays on the Issues tab only.
+- **What shows:** open issues whose kind is not muted and whose text names this station or a line from it to the destination on screen (`IssueMatcher` in `Data/IssueMatch.swift`), the station's own first; then the holiday-schedule note for the day on screen. An issue whose text names neither stays on the Issues tab only.
 - **One at a time:** each banner is the full width, with no peek of the next. Swipe sideways for the next or back; dots under them say how many there are.
 - **Each banner:** icon, title, PATH's latest words, when they came, and an X.
 - **X:** puts that banner away until tomorrow (`AppModel.dismissBanner`), here and in the stops sheet. Restore defaults brings them back.
@@ -63,9 +63,9 @@ Plain text above the list card, no pill and no panel (`TrainListPage`). When scr
 One row per train (`TrainRows`), one section per day; the line where a day ends is in the brand colour for today.
 
 - **First column** is heavier than the arrival columns; the last column sits against the right edge.
-- **Live:** the next train or two per line come from PATH's feed and carry a dot. The dot sits in the row's left margin, level with the middle of the row, so every time lines up with the rows that have none. (dot moved left 2026-11-26) When a train is late, the timetable time is struck through and the live time sits under it in yellow (`TrainTimeText`). See [data](../shared/data.md).
+- **Live:** the next train or two per line come from PATH's feed and carry a dot. The dot sits in the row's left margin, level with the middle of the row, so every time lines up with the rows that have none. (dot moved left 2026-11-26) When a train is late, the schedule time is struck through and the live time sits under it in yellow (`TrainTimeText`). See [data](../shared/data.md).
 - **Tap:** opens the train's stops in a sheet. The arrows, or a sideways swipe, step to the train before or after.
-- **Press and hold** (`TrainRowAction`): show every stop; hide a column; remove a favorite stop; show hidden columns; show or hide AM/PM; edit favorite stops; report this train's time by email.
+- **Press and hold** (`TrainRowAction`): show every stop; hide a column; remove a favorite stop; show hidden columns; show or hide AM/PM; "Favorite stops", which opens the station list where each stop has its star (it opened a sheet of check rows until 2026-11-30); "Report a wrong time", an email about this train.
 - **Back to now:** once scrolled well away from the present, a way back is offered.
 
 ## Row heights
