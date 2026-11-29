@@ -1,6 +1,13 @@
 [
   {
     "version": "1.0",
+    "build": "2",
+    "date": "2026-11-29",
+    "short_notes": "- Add a lock screen widget (Rectangle, Round or Inline, the line above the clock) and check the times fit and stay current.\n- In the Widget tab, switch between Clock times and Minutes left and try the options under each.\n- Compare the Trains tab with the station boards, and the Issues tab with PATH's own alerts.",
+    "detailed_notes": "- First beta of PathGlance.\n- Trains tab: the next PATH trains from your nearest station, by line, with live times where PATH provides them.\n- Issues tab: PATH alerts by line and stop, or as a plain list.\n- Lock screen widgets in three shapes: Rectangle, Round and Inline, each with presets you can edit.\n- Widget options now appear under \"Clock times\" or \"Minutes left\" instead of being greyed out.\n- The one-line widget is now called Inline.\n- Fixed AM and PM on an arrival time that crosses noon or midnight."
+  },
+  {
+    "version": "1.0",
     "build": "1",
     "date": "2026-11-29",
     "short_notes": "- Add a lock screen widget (Rectangle, Round or the line above the clock) and check the times fit and stay current.\n- Compare the Trains tab with the station boards.\n- Check the Issues tab against PATH's own alerts.",
