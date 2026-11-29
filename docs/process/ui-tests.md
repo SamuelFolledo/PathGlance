@@ -41,6 +41,7 @@ Set `TEST_RUNNER_SHOT_DIR=/some/folder` to keep a screenshot of each UI test ste
 	- a tap or a frame was read while the list was still coasting (the scroll helpers now wait for it to stop);
 	- a carousel tap or swipe landed while it was settling (retried once);
 	- **`testLegendAndShowOptions` assumes the Rectangle widget is on its Default preset.** In the fifth run it found "Packed", left saved when `testWidgetLookIsEditedThenSaved` failed in the fourth. It should put the preset back itself; see [todos](../todos.md).
+- A sixth run of the same code, started with nothing changed once the preset was back on Default, passed 24 of 24.
 - **A full run takes about half an hour** (24 tests).
 - **`testDateJumpAndBackToNow`** has failed and passed on the same code in the past. Since 2026-11-30 it picks a day in the calendar and checks the day bar, so it also depends on the calendar cell's spoken label ("Monday, November 30").
 - **Rows behind pinned bars** count as hittable to XCTest. Scroll the row clear first (`revealBelowPreview`, `reveal`) and filter by frame before asking `isHittable`.
