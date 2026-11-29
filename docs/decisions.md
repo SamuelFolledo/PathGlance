@@ -6,12 +6,21 @@ Add a line here in the same change that rewrites the owning doc. A choice made f
 
 ## 2026-11-29
 
+- Round: a single wait reads "4 min", also with From station on ("JSQ", "4 min", "33rd"). A Show option, "“min” after the wait", turns it off. Built. → [Widget](app/widget.md#look-settings)
+- A face never mixes a wait with a clock time. Round "Wait and time" is removed (a look saved on it reads as Minutes), and Round Arrival always writes clock times. The one exception kept: a train an hour or more away reads as a clock time among minutes. Built. → [Widget](app/widget.md#round-presets)
+- Rectangle "Roomy" is removed; anyone on it is back on Default. The Extra large size it brought stays as a size. Built. → [Widget](app/widget.md#rectangle-presets)
+- The One line widget never shows a train symbol. Only the warning symbol leads the line, and only for an issue. Built. → [Widget](app/widget.md#look-settings)
+- Big number shrinks to the circle's width, with or without "min" and From station. Built. → [Widget](app/widget.md#round-presets)
+- The preset row pairings across Rectangle, Round and One line are confirmed by the owner.
+- The site folder is `pathglance`, no dash: `samuelfolledo.com/apps/pathglance/` and `/projects/pathglance/`. → [Releases](process/releases.md#the-site)
+- In-page links on the landing page stop below the sticky header (`scroll-padding-top`), the fix the site and the LT Pickleball Helper page have. → [Releases](process/releases.md#the-site)
+- Options that only appear when another is on (AM and PM, compact times only with clock times) are being drawn first: **not built**; today they are greyed out.
 - "From station" is a toggle on all three lock screen shapes, on by default, kept with the preset. Off, the room is used: Rectangle sets two lines further apart or takes a third line; Round moves the line on top and frees the bottom; One line fits another train. Built. → [Widget](app/widget.md#look-settings)
 - A third lock screen widget, One line (`accessoryInline`), with a third tab on the Widget tab: one From, one To (the end of the chosen line), five presets, no font or size. Built. → [Widget](app/widget.md#look-settings)
-- The Round "Countdown ring" preset is removed; a look saved on it reads as Minutes. Three Round presets added: Arrival, Big number, Wait and time. Built. → [Widget](app/widget.md#round-presets)
-- Two Rectangle presets added, both with From station off: Three lines and Roomy. With them, a third size, Extra large, and a "third line of trains" option. Built. → [Widget](app/widget.md#rectangle-presets)
+- The Round "Countdown ring" preset is removed; a look saved on it reads as Minutes. Three Round presets added: Arrival, Big number, Wait and time (Wait and time removed again the same day). Built. → [Widget](app/widget.md#round-presets)
+- Two Rectangle presets added, both with From station off: Three lines and Roomy (Roomy removed again the same day). With them, a third size, Extra large, and a "third line of trains" option. Built. → [Widget](app/widget.md#rectangle-presets)
 - Any station as "To" on the One line widget is an idea, low priority: it needs a rule for when that stop is shown. → [Ideas](ideas.md)
-- **Proposed, waiting for the owner's confirmation:** who changes what on samuelfolledo.com. This repo owns `/apps/path-glance/` (`landing/`, uploaded by `build_release.sh`); the site repo owns everything else, including the project card at `/projects/path-glance/`. This repo never edits the site repo: `scripts/site_handoff.sh` prints the command for it. → [Releases](process/releases.md#who-changes-what-on-the-site)
+- Who changes what on samuelfolledo.com, confirmed by the owner. This repo owns `/apps/pathglance/` (`landing/`, uploaded by `build_release.sh`); the site repo owns everything else, including the project card at `/projects/pathglance/`. This repo never edits the site repo: `scripts/site_handoff.sh` prints the command for it. → [Releases](process/releases.md#who-changes-what-on-the-site)
 - The landing page is restyled to the site's theme, as the LT Pickleball Helper page was: same fonts and tokens, the site's header, the shared light and dark switch, a link back to the project page. PATH blue stays as the app's own colour on buttons and marks; the header keeps the site's accent. Not deployed. → [Releases](process/releases.md#the-site)
 - Closing a sheet closes only that sheet. An archived issue's sheet now lies over the archive, and its X goes back to the list. Fixed. → [Issues](app/issues.md#archived), [UI](shared/ui.md)
 - Text size zero is exactly the phone's text size; the one-step boost is gone and zero reads "Phone size". Built. → [Widget](app/widget.md#settings-sheet)

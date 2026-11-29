@@ -516,8 +516,18 @@ struct WidgetView: View {
             } label: {
                 Text("Minutes instead of clock times")
             }
-            .infoPopover("Minutes instead of clock times", "On: the minutes until the train. Off: when it leaves.", "Every preset but Clock time starts with it on.")
+            .infoPopover("Minutes instead of clock times", "On: the minutes until the train. Off: when it leaves.",
+                         "Arrival always writes clock times: a wait is never mixed with a clock time.")
+            .disabled(!model.roundLook.canShowMinutes)
             .accessibilityIdentifier("roundShowsMinutes")
+            CheckRow(isOn: model.roundLook.showsUnit) {
+                model.roundLook.showsUnit.toggle()
+            } label: {
+                Text("“min” after the wait")
+            }
+            .infoPopover("“min” after the wait", "On: “4 min”. Off: the number alone, a little larger.", "Only for a wait in minutes.")
+            .disabled(!model.roundLook.hasUnit)
+            .accessibilityIdentifier("roundShowsUnit")
             CheckRow(isOn: model.roundLook.skipNext) {
                 model.roundLook.skipNext.toggle()
             } label: {
@@ -550,7 +560,7 @@ struct WidgetView: View {
     }
 
     private var roundShowSummary: String {
-        var parts: [String] = [model.roundLook.showsMinutes ? "Minutes" : "Clock times"]
+        var parts: [String] = [model.roundLook.countsMinutes ? "Minutes" : "Clock times"]
         if model.roundLook.skipNext { parts.append("Skip next") }
         if model.roundLook.canShowFrom, model.roundLook.showsFrom { parts.append("From") }
         if model.roundLook.hasClock, model.roundLook.showsPeriod { parts.append("AM/PM") }

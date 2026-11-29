@@ -426,16 +426,14 @@ final class PathGlanceUITests: XCTestCase {
         }
         XCTAssertTrue(preset("default").waitForExistence(timeout: 10))
 
-        // Rectangle: Three lines and Roomy are the last two cards.
+        // Rectangle: Three lines is the last card.
         turn(through: ["packed", "large", "arrivals", "board", "timetable", "soft", "commuter", "nexttwo", "terminal", "headline", "threelines"])
         shot("41-rectangle-three-lines")
         let third = app.buttons["thirdLine"]
         revealBelowPreview(third)
         XCTAssertTrue(third.isSelected && third.isEnabled)
         XCTAssertFalse(app.buttons["showsHeader"].isSelected, "Three lines has no station row")
-        turn(through: ["roomy"])
-        shot("42-rectangle-roomy")
-        XCTAssertFalse(app.buttons["thirdLine"].isEnabled, "Extra large text leaves no room for a third line")
+        XCTAssertFalse(preset("roomy").exists, "Roomy is gone")
         cancel.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
 
@@ -444,10 +442,18 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(preset("round-minutes").waitForExistence(timeout: 5))
         XCTAssertFalse(preset("round-ring").exists, "The countdown ring is gone")
         shot("43a-round-minutes-with-station")
-        for (number, id) in [(43, "clock"), (44, "nexttwo"), (45, "twolines"), (46, "arrival"), (47, "bignumber"), (48, "waitandtime")] {
+        for (number, id) in [(43, "clock"), (44, "nexttwo"), (45, "twolines"), (46, "arrival"), (47, "bignumber")] {
             turn(through: [id], prefix: "round-")
             shot("\(number)-round-\(id)")
         }
+        XCTAssertFalse(preset("round-waitandtime").exists, "Wait and time is gone")
+        // Big number: "min" can be turned on, and the number still stays inside the circle.
+        let unit = app.buttons["roundShowsUnit"]
+        revealBelowPreview(unit)
+        XCTAssertFalse(unit.isSelected, "Big number starts without min")
+        unit.tap()
+        XCTAssertTrue(unit.isSelected)
+        shot("48-round-bignumber-min")
         cancel.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
 

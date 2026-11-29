@@ -35,7 +35,7 @@ Every build has two sets of notes, both confirmed or edited in the script: **det
 
 ## The site
 
-`landing/` (`index.html`, `privacy.html`, `support.html`, `style.css`, `fonts/`, `screenshots/`) is uploaded to `samuelfolledo.com/apps/path-glance/`. `landing/releases.json` is the record of every build, newest first; `release_tool.py` reads and writes it and the version and TestFlight link in `index.html`. The in-app links (`AppInfo.website`, privacy, support) point at the same address.
+`landing/` (`index.html`, `privacy.html`, `support.html`, `style.css`, `fonts/`, `screenshots/`) is uploaded to `samuelfolledo.com/apps/pathglance/`. `landing/releases.json` is the record of every build, newest first; `release_tool.py` reads and writes it and the version and TestFlight link in `index.html`. The in-app links (`AppInfo.website`, privacy, support) point at the same address.
 
 It is styled to match samuelfolledo.com, the way the LT Pickleball Helper landing page is (restyled 2026-11-29): the site's fonts copied into `landing/fonts/`, the site's colour tokens, the site's header linking back, and the light and dark switch that shares the site's `theme` key. PATH blue (`--app`) is the app's own colour on buttons and marks. The upload is an `rsync` of the whole folder, so the fonts go with it. Three hooks in `index.html` must keep their ids: `testflight`, `testflight-note`, `app-version`.
 
@@ -43,12 +43,12 @@ The screenshots are from 2026-11-22 and show the old tabs; see [todos](../todos.
 
 ## Who changes what on the site
 
-**Proposed 2026-11-29, waiting for the owner's confirmation.**
+Confirmed by the owner 2026-11-29.
 
 | Part of samuelfolledo.com | Owner | Changed by | How |
 |---|---|---|---|
-| `/apps/path-glance/` (landing page, privacy, support) | this repo | Samuel, or Claude in this repo | edit `landing/`, then `build_release.sh` option `s` (asked for each time) |
-| `/projects/path-glance/` (project card and page), and the rest of the site | the site repo | Samuel, or Claude in the site repo | `npm run add:project`, the site's `docs/guides/release-project.md` |
+| `/apps/pathglance/` (landing page, privacy, support) | this repo | Samuel, or Claude in this repo | edit `landing/`, then `build_release.sh` option `s` (asked for each time) |
+| `/projects/pathglance/` (project card and page), and the rest of the site | the site repo | Samuel, or Claude in the site repo | `npm run add:project`, the site's `docs/guides/release-project.md` |
 
 - **Neither side writes in the other's part.** The site's deploy excludes `/apps/`, so it cannot overwrite the landing page; this repo never edits the site repo.
 - **This repo deploys the landing page** on each TestFlight build (the version), when the public link changes (`l`), and when the landing copy or screenshots change (`s`).

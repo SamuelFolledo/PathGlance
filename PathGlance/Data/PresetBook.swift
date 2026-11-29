@@ -26,13 +26,19 @@ struct PresetBook<Look: Hashable & Codable>: Hashable {
     /// - `storedID` and `storedEdits` are what this build wrote last time, if it has run.
     /// - `custom` is the one custom look older builds kept, if any.
     ///
-    /// An older build's look that matches no preset becomes edits on `fallback`. Its
+    /// `storedID` naming a preset that was since removed selects `fallback`, and what the
+    /// widget shows is not kept. An older build's look that matches no preset becomes edits on `fallback`. Its
     /// spare custom look does too, unless `fallback` is the preset in use: a preset
     /// cannot be both as built and edited, and what the widget shows is kept.
     static func resolve(saved: Look, storedID: String?, storedEdits: [String: Look], custom: Look?,
                         builtIn: [(id: String, look: Look)], fallback: String) -> PresetBook {
         func original(_ id: String) -> Look? { builtIn.first { $0.id == id }?.look }
 
+        // A preset this build no longer has: back to the first preset as built. The caller
+        // sends that look to the widget, since `saved` is the removed preset's.
+        if let storedID, original(storedID) == nil {
+            return PresetBook(selected: fallback, edits: storedEdits.filter { original($0.key) != nil && original($0.key) != $0.value })
+        }
         if let storedID, let own = original(storedID) {
             var book = PresetBook(selected: storedID, edits: storedEdits.filter { original($0.key) != nil && original($0.key) != $0.value })
             book.save(saved, for: storedID, builtIn: own)

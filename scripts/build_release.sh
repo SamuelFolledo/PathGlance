@@ -44,7 +44,7 @@ if [[ "${1:-}" == "--dry-run" ]]; then DRY_RUN=true; fi
 APP_NAME="PathGlance"
 SCHEME="PathGlance"
 TEAM_ID="9NY68F4K3P"
-SITE_SLUG="path-glance"
+SITE_SLUG="pathglance"
 
 # Account details stay out of the repo: scripts/release.local.env (gitignored) sets
 # ASC_KEY_ID, DREAMHOST_USER and DREAMHOST_HOST. See scripts/release.env.example.

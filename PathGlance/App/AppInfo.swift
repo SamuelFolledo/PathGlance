@@ -8,7 +8,7 @@ enum AppInfo {
     static let developerEmail = "samuelfolledo@gmail.com"
 
     /// The landing site. `scripts/build_release.sh` uploads `landing/` here.
-    static let website = URL(string: "https://samuelfolledo.com/apps/path-glance/")!
+    static let website = URL(string: "https://samuelfolledo.com/apps/pathglance/")!
     static let privacyPolicy = website.appending(path: "privacy.html")
     static let support = website.appending(path: "support.html")
 

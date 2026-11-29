@@ -68,14 +68,13 @@ struct InlinePreset: Identifiable, Hashable, Sendable {
 
 /// What the one line says, worked out apart from drawing it.
 struct InlineFace: Hashable, Sendable {
-    /// The SF Symbol before the text: a warning triangle for an issue, a train when the
-    /// "From" station is hidden, nothing when the line starts with the station.
+    /// The SF Symbol before the text: the warning triangle the other widgets use, and only
+    /// for an issue. Otherwise the line starts with its text.
     var symbol: String?
     /// The same line with fewer and fewer trains, the fullest first. The widget draws the
     /// first that fits, so a train is dropped before any text is cut off.
     var candidates: [String]
 
-    static let trainSymbol = "tram.fill"
     static let issueSymbol = "exclamationmark.triangle.fill"
 
     /// The face following `line` if the board has it, and the board's first line
@@ -102,7 +101,7 @@ struct InlineFace: Hashable, Sendable {
             }
             return "\(lead) \(text)" + (marked ? " · delays" : "")
         }
-        return InlineFace(symbol: marked ? issueSymbol : (look.showsFrom ? nil : trainSymbol), candidates: candidates)
+        return InlineFace(symbol: marked ? issueSymbol : nil, candidates: candidates)
     }
 
     /// For VoiceOver: the fullest line, with the arrows said as words.

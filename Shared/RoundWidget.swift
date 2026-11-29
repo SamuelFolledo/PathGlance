@@ -30,12 +30,10 @@ enum RoundContent: String, CaseIterable, Identifiable, Codable, Sendable {
     case arrival
     /// The wait as large as it goes, the line under it.
     case bigNumber
-    /// The wait and the clock time together.
-    case waitAndTime
 
     var id: String { rawValue }
 
-    /// Reads what an older build saved: its countdown ring is now "Minutes".
+    /// Reads what an older build saved: its countdown ring and its "Wait and time" are now "Minutes".
     init(from decoder: Decoder) throws {
         self = RoundContent(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .minutes
     }
@@ -54,15 +52,17 @@ struct RoundLook: Hashable, Codable, Sendable {
     var showsMinutes = true
     /// The station the trains leave from, small above the number. Two lines has no room for it.
     var showsFrom = true
+    /// "min" after a single wait: "4 min". Off, the number stands alone.
+    var showsUnit = true
 
     enum CodingKeys: String, CodingKey {
-        case content, font, skipNext, showsPeriod, showsMinutes, showsFrom
+        case content, font, skipNext, showsPeriod, showsMinutes, showsFrom, showsUnit
     }
 
     /// What `showsFrom` is for a look saved before the option existed.
     static func fromDefault(_ content: RoundContent) -> Bool {
         switch content {
-        case .twoLines, .bigNumber, .waitAndTime: return false
+        case .twoLines, .bigNumber: return false
         case .minutes, .clock, .nextTwo, .arrival: return true
         }
     }
@@ -72,7 +72,17 @@ struct RoundLook: Hashable, Codable, Sendable {
 
     /// Whether `showsPeriod` changes anything: only the one large clock time has room
     /// for an AM or PM under it, and only while the "From" station is not taking the room.
-    var hasClock: Bool { !showsMinutes && !showsFrom && (content == .clock || content == .minutes) }
+    var hasClock: Bool { !countsMinutes && !showsFrom && (content == .clock || content == .minutes) }
+
+    /// Whether the look can count minutes. "Arrival" ends in a clock time, and a face never
+    /// mixes a wait with a clock time, so it always writes when the train leaves.
+    var canShowMinutes: Bool { content != .arrival }
+
+    /// Whether the face counts minutes.
+    var countsMinutes: Bool { showsMinutes && canShowMinutes }
+
+    /// Whether `showsUnit` changes anything: only a wait in minutes has a "min".
+    var hasUnit: Bool { countsMinutes && content != .twoLines }
 
     /// What the board is built with for this look.
     var boardStyle: WidgetStyle {
@@ -95,6 +105,8 @@ extension RoundLook {
         // Saved before the option existed: only "Clock time" wrote clock times.
         showsMinutes = try values.decodeIfPresent(Bool.self, forKey: .showsMinutes) ?? (content != .clock)
         showsFrom = try values.decodeIfPresent(Bool.self, forKey: .showsFrom) ?? RoundLook.fromDefault(content)
+        // Saved before the option existed: "Big number" had no "min".
+        showsUnit = try values.decodeIfPresent(Bool.self, forKey: .showsUnit) ?? (content != .bigNumber)
     }
 }
 
@@ -117,9 +129,7 @@ struct RoundPreset: Identifiable, Hashable, Sendable {
         RoundPreset(id: "arrival", name: "Arrival", detail: "When the next train leaves and arrives",
                     look: RoundLook(content: .arrival, font: .standard, showsMinutes: false)),
         RoundPreset(id: "bignumber", name: "Big number", detail: "The wait as large as it goes",
-                    look: RoundLook(content: .bigNumber, font: .standard, showsFrom: false)),
-        RoundPreset(id: "waitandtime", name: "Wait and time", detail: "The wait and the clock time together",
-                    look: RoundLook(content: .waitAndTime, font: .standard, showsFrom: false)),
+                    look: RoundLook(content: .bigNumber, font: .standard, showsFrom: false, showsUnit: false)),
     ]
 
     static func matching(_ look: RoundLook) -> RoundPreset? {
@@ -141,6 +151,8 @@ struct RoundFace: Hashable, Sendable {
     var value = ""
     /// "min" under minutes, "PM" under a clock time set to show it; empty otherwise.
     var unit = ""
+    /// "min" drawn smaller on the same line as the number, when nothing under it is free.
+    var suffix = ""
     var pairs: [Pair] = []
     /// The station the trains leave from ("JSQ"), when the look shows it; empty otherwise.
     var from = ""
@@ -167,11 +179,11 @@ struct RoundFace: Hashable, Sendable {
         // "Minutes" and "Clock time" are one layout; the option says which it writes.
         let content: RoundContent = look.content == .clock || look.content == .minutes ? (look.showsMinutes ? .minutes : .clock) : look.content
         return make(board: board, content: content, line: line, now: now, showsPeriod: look.hasClock && look.showsPeriod,
-                    showsMinutes: look.showsMinutes, showsFrom: look.showsFrom && look.canShowFrom)
+                    showsMinutes: look.countsMinutes, showsFrom: look.showsFrom && look.canShowFrom, showsUnit: look.showsUnit)
     }
 
     static func make(board: Board, content: RoundContent, line: Station?, now: Date, showsPeriod: Bool = false, showsMinutes: Bool = true,
-                     showsFrom: Bool = false) -> RoundFace? {
+                     showsFrom: Bool = false, showsUnit: Bool = true) -> RoundFace? {
         let rows = board.rows.filter { !$0.times.isEmpty }
         guard let row = rows.first(where: { $0.target == line }) ?? rows.first, let next = row.times.first else { return nil }
         var face = RoundFace(label: row.label + row.delay.marker)
@@ -180,19 +192,17 @@ struct RoundFace: Hashable, Sendable {
         switch content {
         case .minutes:
             face.value = first.value
-            face.unit = first.isMinutes ? "min" : ""
+            face.unit = first.isMinutes && showsUnit ? "min" : ""
         case .clock:
             face.value = CompactTimes.clock(next)
             if showsPeriod { face.unit = PathTime.calendar.component(.hour, from: next) < 12 ? "AM" : "PM" }
         case .bigNumber:
             face.value = showsMinutes ? first.value : CompactTimes.clock(next)
+            if showsMinutes, first.isMinutes, showsUnit { face.suffix = "min" }
         case .arrival:
-            face.value = showsMinutes ? first.value + (first.isMinutes ? " min" : "") : CompactTimes.clock(next)
+            // Two clock times: a wait is never mixed with a clock time.
+            face.value = CompactTimes.clock(next)
             if let arrival = row.arrival { face.unit = "→" + CompactTimes.clock(arrival) }
-        case .waitAndTime:
-            // Always both: the wait large, the clock time under it.
-            face.value = first.value + (first.isMinutes ? " min" : "")
-            face.unit = first.value == CompactTimes.clock(next) ? "" : CompactTimes.clock(next)
         case .nextTwo where !showsMinutes:
             // "9:20 :40": the hour once when both trains share it.
             face.value = CompactTimes.string(Array(row.times.prefix(2)), format: .short)
@@ -202,7 +212,7 @@ struct RoundFace: Hashable, Sendable {
             } else {
                 face.value = first.value
             }
-            face.unit = first.isMinutes ? "min" : ""
+            face.unit = first.isMinutes && showsUnit ? "min" : ""
         case .twoLines:
             // The followed line first, then the board's other line.
             let ordered = [row] + rows.filter { $0.target != row.target }
@@ -215,12 +225,14 @@ struct RoundFace: Hashable, Sendable {
         if face.from.isEmpty {
             face.top = content == .bigNumber ? "" : face.label
             face.bottom = content == .bigNumber ? face.label : face.unit
-        } else if content == .arrival || content == .waitAndTime {
+        } else if content == .arrival {
             face.top = "\(face.from)→\(face.label)"
             face.bottom = face.unit
         } else {
             face.top = face.from
             face.bottom = face.label
+            // The line took the place of "min": a single wait keeps it beside the number.
+            if content == .minutes, !face.unit.isEmpty { face.suffix = face.unit }
         }
         return face
     }
@@ -239,7 +251,8 @@ struct RoundFace: Hashable, Sendable {
     /// For VoiceOver: "33rd, 4 min", or "From JSQ, 33rd, 4 min".
     var spokenText: String {
         if !pairs.isEmpty { return pairs.map { "\($0.label) \($0.value)" }.joined(separator: ", ") }
-        return ((from.isEmpty ? [] : ["From \(from)"]) + [label, [value, unit].filter { !$0.isEmpty }.joined(separator: " ")]).joined(separator: ", ")
+        let said = [value, suffix.isEmpty ? unit : suffix].filter { !$0.isEmpty }.joined(separator: " ")
+        return ((from.isEmpty ? [] : ["From \(from)"]) + [label, said]).joined(separator: ", ")
     }
 }
 
@@ -258,7 +271,7 @@ struct RoundWidgetView: View {
             if let face {
                 switch look.content {
                 case .twoLines: twoLines(face)
-                case .minutes, .clock, .nextTwo, .arrival, .bigNumber, .waitAndTime: stacked(face)
+                case .minutes, .clock, .nextTwo, .arrival, .bigNumber: stacked(face)
                 }
             } else {
                 Text("No trains")
@@ -276,8 +289,9 @@ struct RoundWidgetView: View {
     /// The large text's size: as big as its length allows, and bigger still when
     /// nothing sits above it.
     private func valueSize(_ face: RoundFace) -> CGFloat {
-        let count = face.value.count
-        if face.top.isEmpty { return count > 5 ? 16 : (count > 2 ? 24 : 38) }
+        // "min" beside the number takes about two digits' room.
+        let count = face.value.count + (face.suffix.isEmpty ? 0 : 2)
+        if face.top.isEmpty { return count > 5 ? 16 : (count > 3 ? 20 : (count > 2 ? 24 : (count > 1 ? 32 : 38))) }
         return count > 5 ? 14 : (count > 2 ? 18 : 26)
     }
 
@@ -287,9 +301,14 @@ struct RoundWidgetView: View {
                 Text(face.top)
                     .font(font(face.top.count > 5 ? 9 : 11, WidgetFontStyle.nameWeight))
             }
-            Text(face.value)
-                .font(font(valueSize(face), .semibold))
+            (Text(face.value).font(font(valueSize(face), .semibold))
+                + Text(face.suffix.isEmpty ? "" : " \(face.suffix)").font(font(10, .medium)))
                 .contentTransition(.numericText())
+                // The circle is narrower at the top and bottom than its frame: the large
+                // text shrinks to the width it really has instead of running over the edge.
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+                .padding(.horizontal, face.top.isEmpty || face.bottom.isEmpty ? 3 : 0)
             if !face.bottom.isEmpty {
                 // The line's name is heavy wherever it sits; "min" and times are not.
                 Text(face.bottom)

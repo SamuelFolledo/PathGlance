@@ -199,8 +199,6 @@ struct WidgetPreset: Identifiable, Hashable, Sendable {
                      look: WidgetLook(font: .serif, style: WidgetStyle(density: .regular, timeFormat: .short, maxTimes: 3))),
         WidgetPreset(id: "threelines", name: "Three lines", detail: "No station row, a third line of trains",
                      look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, timeFormat: .short, showsHeader: false, thirdLine: true))),
-        WidgetPreset(id: "roomy", name: "Roomy", detail: "No station row, two large lines with air between",
-                     look: WidgetLook(font: .rounded, style: WidgetStyle(density: .large, timeFormat: .full, maxTimes: 2, showsHeader: false))),
     ]
 
     static func matching(_ look: WidgetLook) -> WidgetPreset? {

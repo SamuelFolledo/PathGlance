@@ -286,6 +286,14 @@ final class AppModel: ObservableObject {
             saved: SharedStore.inlineLook, storedID: defaults.string(forKey: "inlinePresetID"), storedEdits: storedEdits("inlinePresetEdits"),
             custom: nil, builtIn: InlinePreset.builtIn.map { (id: $0.id, look: $0.look) }, fallback: InlinePreset.builtIn[0].id)
         store(inline, id: "inlinePresetID", edits: "inlinePresetEdits")
+        // A removed preset left the widget on its look: send the preset it fell back to.
+        let rectangleLook = rectangle.look(rectangle.selected, builtIn: builtInLook(rectangle.selected))
+        let roundLook = round.look(round.selected, builtIn: builtInRoundLook(round.selected))
+        if rectangleLook != SharedStore.widgetLook || roundLook != SharedStore.roundLook {
+            SharedStore.widgetLook = rectangleLook
+            SharedStore.roundLook = roundLook
+            WidgetCenter.shared.reloadAllTimelines()
+        }
         return (rectangle, round, inline)
     }
 
@@ -372,11 +380,11 @@ final class AppModel: ObservableObject {
         // The older absolute step ("textSizeStep") is dropped: the app now follows the phone.
         let offset = UserDefaults.standard.object(forKey: "textSizeOffset") as? Int ?? 0
         textSizeOffset = min(max(offset, AppModel.textSizeOffsets.lowerBound), AppModel.textSizeOffsets.upperBound)
+        let books = AppModel.loadPresets()
         look = SharedStore.widgetLook
         savedLook = SharedStore.widgetLook
         roundLook = SharedStore.roundLook
         savedRoundLook = SharedStore.roundLook
-        let books = AppModel.loadPresets()
         presets = books.rectangle
         presetID = books.rectangle.selected
         roundPresets = books.round

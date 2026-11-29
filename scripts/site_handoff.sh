@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Prints the command that adds or updates PathGlance's project card on samuelfolledo.com.
 #
-# This repo owns the landing page at samuelfolledo.com/apps/path-glance/ (the landing/
+# This repo owns the landing page at samuelfolledo.com/apps/pathglance/ (the landing/
 # folder, uploaded by build_release.sh). The site repo owns everything else, including the
-# card and page at /projects/path-glance/. This script never touches the site repo: it
+# card and page at /projects/pathglance/. This script never touches the site repo: it
 # prints the command for whoever works there (Samuel, or the Claude session in that repo)
 # to run from the site repo's root. See docs/process/releases.md.
 #
@@ -35,19 +35,19 @@ all="$(IFS=,; echo "${paths[*]}")"
 card="$(IFS=,; echo "${paths[*]:0:3}")"
 
 cat <<EOF
-# Run from the root of the samuelfolledo.com repo, on a branch (git switch -c project/path-glance).
+# Run from the root of the samuelfolledo.com repo, on a branch (git switch -c project/pathglance).
 # --force replaces the card if it is already there; it also resets the page's body to a
 # skeleton, so on an update keep the written copy (git diff) or edit the front matter by hand.
-npm run add:project -- --slug path-glance --title "PathGlance" \\
+npm run add:project -- --slug pathglance --title "PathGlance" \\
   --tagline "Next PATH trains on your iPhone lock screen" \\
   --category ios-app --status $STATUS --repo SamuelFolledo/PathGlance \\
   --github https://github.com/SamuelFolledo/PathGlance \\
-  --website https://samuelfolledo.com/apps/path-glance/ \\$( [[ -n "$TESTFLIGHT" ]] && printf '\n  --testflight %s \\' "$TESTFLIGHT" )
+  --website https://samuelfolledo.com/apps/pathglance/ \\$( [[ -n "$TESTFLIGHT" ]] && printf '\n  --testflight %s \\' "$TESTFLIGHT" )
   --icon "$ICON" \\
   --screenshots "$all" \\
   --card-from "$card" \\
   --tags Swift,SwiftUI,WidgetKit --force
 
-# Then: replace the TODOs in src/content/projects/path-glance.md (copy comes from this repo's
+# Then: replace the TODOs in src/content/projects/pathglance.md (copy comes from this repo's
 # README.md and landing/index.html; invent nothing), npm run verify, and deploy the site.
 EOF
