@@ -49,8 +49,8 @@ Open work, in one list. No tickets, no board.
 
 ## Release
 
-- [ ] First TestFlight build with `./scripts/build_release.sh` (`--dry-run` first); the archive, upload and site deploy have never been run (2026-11-23)
-	- [ ] App Store Connect Issuer ID in `~/.appstoreconnect/issuer_id` (2026-11-23)
+- [x] First TestFlight build with `./scripts/build_release.sh`: 1.0 (1) uploaded, landing page live at `/apps/pathglance/` (2026-11-29)
+	- [x] App Store Connect Issuer ID in `~/.appstoreconnect/issuer_id` (2026-11-29)
 	- [ ] App record, App Privacy "Data Not Collected", privacy URL (2026-11-23)
 	- [ ] Internal testers, then the external group, beta review and the public link (`l` in the script) (2026-11-23)
 	- [ ] Set TestFlight's "What to Test" through the API once the first upload works (2026-11-23)
@@ -70,10 +70,11 @@ Open work, in one list. No tickets, no board.
 	- AM and PM once per line confirmed. The owner asked what "hiding From station" refers to (it is the Show row that hides the widget's top row); that one and "Compress more" are still open (2026-11-29)
 - [ ] Owner to pick from the suggested Show toggles in [`ideas.md`](ideas.md) (2026-11-27)
 	- "Minutes instead of clock times" picked, for both shapes, and built. The rest were not picked (2026-11-29)
-- [ ] Remind the owner to review the widget presets: the twelve Rectangle, six Round and five One line ones, and their pairings and fonts (2026-11-29)
+- [ ] Remind the owner to review the widget presets: the twelve Rectangle, six Round and five Inline ones, and their pairings and fonts (2026-11-29)
 - [x] One-line (inline) lock screen widget: one From, one To, five presets (2026-11-29)
-- [ ] See all three widgets on a real lock screen: what fits on One line, Round with the station on top, Rectangle with three lines (2026-11-29)
-- [ ] Retake the landing page's screenshots: they are from 2026-11-22 and show the old tabs (2026-11-29)
+- [ ] See all three widgets on a real lock screen: what fits on Inline, Round with the station on top, Rectangle with three lines (2026-11-29)
+- [x] Dependent options appear under "Clock times" or "Minutes left" instead of being greyed out; "One line" is named Inline (2026-11-29)
+- [ ] Retake the landing page's screenshots: they are from 2026-11-22 and show the old tabs; the page is live with them (2026-11-29)
 - [ ] Owner to confirm the site workflow in `docs/process/releases.md`, then hand `scripts/site_handoff.sh`'s command to the site repo (2026-11-29)
 - [ ] See "Minutes instead of clock times" on a real lock screen: iOS may not redraw the rectangle every minute as asked (2026-11-29)
 - [ ] See both widgets on a real lock screen with each new option on (2026-11-27)

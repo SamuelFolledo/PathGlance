@@ -60,6 +60,7 @@ A `Guide` explains before an action that matters. Every one is listed in [Welcom
 All in `UI/Rows/Rows.swift`.
 
 - `RadioRow`, `CheckRow`: a mark, a label, a hairline under it.
+- **An option that depends on another is not greyed out: it is only listed while it applies**, directly under the row it depends on, set in, and it slides in and out (`dependent()` in `WidgetView`). It keeps its value while hidden. The Widget tab's "Clock times" and "Minutes left" rows work this way. (2026-11-29)
 - `DetailRow`: a row that does something, with what it is set to on a second line under its title. A fact that would be a row of its own with nothing to tap goes there instead. (2026-11-27)
 - `PopoverRadioRow` can carry a `PopoverAccessory`: a small button at its end that does its own thing without picking the row or closing the popover. The station list's stars are these. (2026-11-27)
 - `Shake`: a short side-to-side shake for "that cannot be done", used with the error haptic. (2026-11-27)

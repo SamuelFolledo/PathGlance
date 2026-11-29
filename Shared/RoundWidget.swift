@@ -11,7 +11,7 @@ enum WidgetShape: String, CaseIterable, Identifiable, Codable, Sendable {
         switch self {
         case .rectangle: return "Rectangle"
         case .round: return "Round"
-        case .inline: return "One line"
+        case .inline: return "Inline"
         }
     }
 }

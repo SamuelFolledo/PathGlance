@@ -4,7 +4,7 @@
 
 ## Summary
 
-- There are three lock screen widgets: **Rectangle**, which takes two slots, **Round**, which takes one, and **One line**, above the clock (added 2026-11-29). iOS offers nothing wider than the rectangle. (decided 2026-11-26)
+- There are three lock screen widgets: **Rectangle**, which takes two slots, **Round**, which takes one, and **Inline**, above the clock (added 2026-11-29). iOS offers nothing wider than the rectangle. (decided 2026-11-26)
 - The tab shows each as it will look, and everything that changes it. Underline tabs under the title pick the shape.
 - Edits show in the preview at once but only reach the real widgets on **Save**; **Cancel** sits beside it. One Save sends both shapes.
 - A preset is a ready-made look. Changing anything changes the preset in hand, and Save keeps the change with that preset. There is no separate custom look. (2026-11-27)
@@ -16,7 +16,7 @@
 
 ## Shape tabs
 
-"Rectangle", "Round" and "One line" as `UnderlineTabs`, the same tabs as the lines on Trains. The three shapes are pages side by side: tap a tab, or swipe anywhere under the carousel, and the page slides across. A swipe on the carousel moves the carousel instead. (decided 2026-11-26)
+"Rectangle", "Round" and "Inline" as `UnderlineTabs`, the same tabs as the lines on Trains. The three shapes are pages side by side: tap a tab, or swipe anywhere under the carousel, and the page slides across. A swipe on the carousel moves the carousel instead. (decided 2026-11-26)
 
 ## Preview and presets
 
@@ -71,36 +71,36 @@ Rectangle:
 
 - **Font:** Standard, Rounded, Monospaced, Condensed, Serif (`WidgetFontStyle`). Sets the typeface of the whole widget.
 - **Size:** Compact ("Smaller text, more trains"), Regular ("Larger text, fewer trains") or Extra large ("The largest text, fewest trains", added 2026-11-29). The text is never shrunk to fit: larger text simply shows fewer trains.
-- **Time format** (was "Times"): Full ("10:16, 10:35, 10:55") or Shortened ("10:16 :35 :55"). Only the two radio rows. (2026-11-27)
-- **Show:** what the lines carry, each its own row. (2026-11-27)
+- **Show:** what the lines carry, each its own row. (2026-11-27; reworked 2026-11-29)
 	- A stepper for the most trains per line.
-	- **Minutes instead of clock times:** each line counts the minutes until its trains, "33rd 4, 14, 24 min" (`CompactTimes.minutes`). Under a minute is "Now"; a train an hour or more away is still a clock time. Arrival time and AM and PM are greyed out while it is on, and Time format changes nothing. The widget then asks to be redrawn every minute, as the round one does. Off by default. (2026-11-29)
-	- **Arrival time of the next train**, shown as 7:16→7:35.
+	- **Clock times or Minutes left:** two radio rows, one choice (`WidgetStyle.showsMinutes`). The options that only make sense for the chosen one show directly under it, set in, and slide away when the other is chosen (`timesChoice`, `dependent()` in `WidgetView`). A hidden option keeps what it was set to. This replaced the "Minutes instead of clock times" tick and the greyed-out rows. (2026-11-29)
+		- Under **Clock times:** **AM and PM**; **Compact times** ("9:20 :40 :50" for "9:20, 9:40, 9:50"; `WidgetTimeFormat`, which had its own "Time format" section until 2026-11-29); **Arrival time**, shown as 7:16→7:35.
+		- Under **Minutes left:** nothing on the rectangle. Each line counts the minutes until its trains, "33rd 4, 14, 24 min" (`CompactTimes.minutes`). Under a minute is "Now"; a train an hour or more away is still a clock time. The widget then asks to be redrawn every minute, as the round one does.
 	- **Skip the next train:** each line starts from its second train, for a walk too long to catch the next one. A line down to its last train still shows it. Off by default.
-	- **AM and PM:** after each line's first time, and again where the times cross noon or midnight ("11:50 AM, 12:05 PM, 12:20"). With an arrival it follows the arrival ("7:16→7:35 AM"). Off by default.
+	- **AM and PM** (under Clock times): after each line's first time, and again where the times cross noon or midnight ("11:50 AM, 12:05 PM, 12:20"). With an arrival it follows the arrival ("7:16→7:35 AM"). Off by default.
 	- **Compress more:** the letters sit closer and the space after each comma goes, which often fits one more train. Off by default.
 	- **From station:** the top row ("From J Sq: 9:04 PM"). On by default. Turning it off raises the `hide-widget-header` guide first, because the last-updated time, the refresh tap and the alert mark are on that row and go with it. Off, two lines stand further apart (`lineSpacing`), and there is room for a third. (2026-11-29)
-	- **A third line of trains:** one more line your station has trains to, after the usual two (`WidgetStyle.thirdLine`, `BoardRules.widgetTargets(…count:)`): Newark at Journal Square. Greyed out unless From station is off and the size is smaller than Extra large. A station with no third line stays at two. (2026-11-29)
+	- **A third line of trains:** one more line your station has trains to, after the usual two (`WidgetStyle.thirdLine`, `BoardRules.widgetTargets(…count:)`): Newark at Journal Square. It is only listed, set in under From station, while From station is off and the size is smaller than Extra large; it is not greyed out. A station with no third line stays at two. (2026-11-29)
 - **Restore preset**, described above.
 
 Round:
 
 - **Font:** the same five.
 - **Line:** "First line shown", or one destination for the circle to follow. At a station that line does not leave from, it follows the first line shown. It is not part of the look: it takes effect at once, without Save, and does not count as an edit to a preset.
-- **Show:** "Minutes instead of clock times", "“min” after the wait", "Skip the next train", "From station", and "AM and PM", which only shows while the circle draws one large clock time with From station off. (2026-11-27, 2026-11-29)
+- **Show:** the same two radio rows, "Clock times" and "Minutes left", then "Skip the next train" and "From station". Under Clock times: "AM and PM", only while the circle draws one large clock time with From station off. Under Minutes left: "Show “min”", only for a single wait. Arrival is always clock times, so it shows neither radio row. (2026-11-27, 2026-11-29)
 	- **From station** (`RoundLook.showsFrom`, on by default): the station's short code ("JSQ") small above the number, and the line moves under the number; "min" then sits beside the number. Off, the line is on top and "min" under. Arrival already has a time at the bottom, so there the two share the top: "JSQ→33rd". Two lines has no room and no such row. Big number and Wait and time start with it off.
-	- **Minutes instead of clock times** is on for every preset but Clock time (`RoundLook.showsMinutes`). Minutes and Clock time are one layout, so each becomes the other when it is flipped, and reads "Edited". Off on the others: Big number holds the clock time, Next two reads "9:20 :40", Two lines gives each line its clock time. A look saved before the option existed reads as it did. (2026-11-29)
-	- **“min” after the wait** (`RoundLook.showsUnit`, on except on Big number): a single wait reads "4 min". With From station on, "min" sits small beside the number (`RoundFace.suffix`), because the line is under it; with it off, "min" is under the number. Greyed out when the face is not counting minutes or is Two lines. Next two with From station on has no room for it. (2026-11-29)
-	- **Never a wait and a clock time together.** Arrival ends in a clock time, so "Minutes instead of clock times" is greyed out there (`RoundLook.canShowMinutes`). "Wait and time" was removed for the same reason. The one exception: a train an hour or more away is written as a clock time.
+	- **Minutes left** is chosen on every preset but Clock time (`RoundLook.showsMinutes`). Minutes and Clock time are one layout, so each becomes the other when it is flipped, and reads "Edited". Off on the others: Big number holds the clock time, Next two reads "9:20 :40", Two lines gives each line its clock time. A look saved before the option existed reads as it did. (2026-11-29)
+	- **Show “min”** (`RoundLook.showsUnit`, on except on Big number): a single wait reads "4 min". With From station on, "min" sits small beside the number (`RoundFace.suffix`), because the line is under it; with it off, "min" is under the number. Not listed when the face is not counting minutes or is Two lines. Next two with From station on has no room for it. (2026-11-29)
+	- **Never a wait and a clock time together.** Arrival ends in a clock time, so the choice is not offered there (`RoundLook.canShowMinutes`). "Wait and time" was removed for the same reason. The one exception: a train an hour or more away is written as a clock time.
 	- **The large text always fits the circle:** its size steps down with its length and it then shrinks to the width it has (`minimumScaleFactor`).
 - **Restore preset.**
 
-One line (`InlineLook`, `InlinePreset`, `InlineFace`; 2026-11-29):
+Inline, called "One line" until 2026-11-29 (`InlineLook`, `InlinePreset`, `InlineFace`; 2026-11-29):
 
 - iOS draws the line in its own font and colour, so there is no Font or Size.
 - **Line:** as on Round, and its own setting (`inlineLine`): "First line shown" or one destination. To is always the end of that line.
-- **Show:** a stepper for the most trains (1 to 4); **From station** ("JSQ → 33rd", on by default; off, the line starts with the line's name and there is room for one more train; no train symbol is ever drawn); **Minutes instead of clock times** ("in 4, 24 min"); **Skip the next train**; **Issue mark** (on by default: a warning triangle replaces the symbol and " · delays" ends the line when the line has a long delay or a PATH issue; off, the usual ! follows the name).
-- **Presets:** Clock times ("JSQ → 33rd 9:20, 9:40"), Arrival ("JSQ → 33rd 9:20 → 9:42"), Minutes ("JSQ → 33rd in 4, 24 min"), Packed (From off, shortened: "33rd 9:20 :40 :50 10:00"), Three trains (From off: "33rd 9:20, 9:40, 9:50"). Arrival and the time format belong to the preset and have no row of their own.
+- **Show:** a stepper for the most trains (1 to 4); **From station** ("JSQ → 33rd", on by default; off, the line starts with the line's name and there is room for one more train; no train symbol is ever drawn); **Clock times or Minutes left** ("in 4, 24 min"), with **Compact times** and **Arrival time** under Clock times (2026-11-29); **Skip the next train**; **Issue mark** (on by default: a warning triangle replaces the symbol and " · delays" ends the line when the line has a long delay or a PATH issue; off, the usual ! follows the name).
+- **Presets:** Clock times ("JSQ → 33rd 9:20, 9:40"), Arrival ("JSQ → 33rd 9:20 → 9:42"), Minutes ("JSQ → 33rd in 4, 24 min"), Packed (From off, shortened: "33rd 9:20 :40 :50 10:00"), Three trains (From off: "33rd 9:20, 9:40, 9:50").
 - **Trains are dropped before text is cut:** the view offers the line with fewer and fewer trains (`InlineFace.candidates`) and iOS draws the first that fits (`ViewThatFits`).
 - **The preview is close, not exact:** it draws the line at 17 pt in 250 pt of width above a stand-in clock. The real width and font are iOS's.
 - **Restore preset.**
@@ -113,7 +113,7 @@ A grey strip under the carousel, above the settings, saying what each mark in th
 
 - **Rectangle:** the top row and its time; ? and ! after a line; the warning triangle; the arrival arrow; bold names.
 - **Round:** Now, minutes and clock times; ? and !; the station above the number; bold names.
-- **One line:** "JSQ → 33rd"; the warning and "delays"; why fewer trains may show than were set.
+- **Inline:** "JSQ → 33rd"; the warning and "delays"; why fewer trains may show than were set.
 - **The X closes the whole legend for good**, on both shapes. "Widget legend" under About in Settings brings it back and returns to the Widget tab; so does Restore defaults.
 
 ## The widgets themselves
@@ -150,9 +150,9 @@ The sheet has no subtitle under its title, and no row that is only text: what a 
 - **Round presets' fonts and pairings** with the rectangle presets, as drawn on the design page's Review tab.
 - **Round with From station on has no "min"** under the number; the owner was asked on the design page whether a bare "4" is clear enough.
 - **Arrival with From station on** writes "JSQ→33rd" on top, where the design page drew only "JSQ": the circle would otherwise not say which line it is.
-- **One line on a real lock screen:** how many characters fit, whether iOS keeps a short date in front, and how the symbol sits have not been seen on a phone.
+- **Inline on a real lock screen:** how many characters fit, whether iOS keeps a short date in front, and how the symbol sits have not been seen on a phone.
 - **Minutes on a real lock screen:** iOS decides how often a widget is really redrawn; the rectangle counting minutes has only been seen in the app's preview.
 - **"Compress more"** is read as closer letters and no space after commas.
 - **More toggles suggested, not built:** see [`ideas.md`](../ideas.md).
-- **The twelve rectangle presets**, the six round and the five one-line ones still wait for approval.
-- **Not seen on a real lock screen:** the round and one-line widgets, three lines and Extra large have only been drawn in the app's preview.
+- **The twelve rectangle presets**, the six round and the five inline ones still wait for approval.
+- **Not seen on a real lock screen:** the round and inline widgets, three lines and Extra large have only been drawn in the app's preview.

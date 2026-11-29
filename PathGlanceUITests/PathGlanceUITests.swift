@@ -374,14 +374,19 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["roundShowsPeriod"].waitForExistence(timeout: 5), "A clock time can show AM or PM")
         shot("13a-round-clock-no-station")
         // The same option on the round widget: Clock time counting minutes has no AM or PM.
-        let roundMinutes = app.buttons["roundShowsMinutes"]
+        let roundMinutes = app.buttons["roundTimesMinutes"]
+        let roundClock = app.buttons["roundTimesClock"]
         revealBelowPreview(roundMinutes, preview: "roundPreview")
         XCTAssertFalse(roundMinutes.isSelected, "Clock time starts with clock times")
+        XCTAssertTrue(roundClock.isSelected)
+        XCTAssertFalse(app.buttons["roundShowsUnit"].exists, "“min” belongs to minutes")
         roundMinutes.tap()
         XCTAssertTrue(roundMinutes.isSelected)
         XCTAssertTrue(app.buttons["roundShowsPeriod"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["roundShowsUnit"].waitForExistence(timeout: 5), "Minutes left brings its own option")
         shot("13b-round-clock-as-minutes")
-        roundMinutes.tap()
+        roundClock.tap()
+        XCTAssertTrue(app.buttons["roundShowsPeriod"].waitForExistence(timeout: 5))
         let roundSerif = app.buttons["roundFont-serif"]
         revealBelowPreview(roundSerif, preview: "roundPreview")
         roundSerif.tap()
@@ -404,9 +409,9 @@ final class PathGlanceUITests: XCTestCase {
         backToDefault()
     }
 
-    /// The One line tab has its own presets and options; the rectangle and the circle have
+    /// The Inline tab has its own presets and options; the rectangle and the circle have
     /// presets that use the room the station leaves.
-    func testOneLineTabAndPresetsWithoutTheStation() {
+    func testInlineTabAndPresetsWithoutTheStation() {
         launch(tab: "widget")
         let picker = app.descendants(matching: .any)["shapePicker"].firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
@@ -457,14 +462,14 @@ final class PathGlanceUITests: XCTestCase {
         cancel.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
 
-        // One line: five presets, no font, and an edit that stays with its preset.
-        picker.buttons["One line widget"].tap()
+        // Inline: five presets, no font, and an edit that stays with its preset.
+        picker.buttons["Inline widget"].tap()
         XCTAssertTrue(preset("inline-clock").waitForExistence(timeout: 5))
-        shot("49-one-line-tab")
+        shot("49-inline-tab")
         XCTAssertFalse(app.buttons["font-serif"].isHittable)
         for (number, id) in [(50, "arrival"), (51, "minutes"), (52, "packed"), (53, "three")] {
             turn(through: [id], prefix: "inline-")
-            shot("\(number)-one-line-\(id)")
+            shot("\(number)-inline-\(id)")
         }
         let from = app.buttons["inlineShowsFrom"]
         revealBelowPreview(from, preview: "inlinePreview")
@@ -472,7 +477,14 @@ final class PathGlanceUITests: XCTestCase {
         from.tap()
         XCTAssertTrue(from.isSelected)
         XCTAssertTrue(preset("inline-three").label.contains("edited"))
-        shot("54-one-line-edited")
+        // Clock times carries Compact times and Arrival time; Minutes left has neither.
+        let inlineMinutes = app.buttons["inlineTimesMinutes"]
+        revealBelowPreview(inlineMinutes, preview: "inlinePreview")
+        XCTAssertTrue(app.buttons["inlineCompactTimes"].exists && app.buttons["inlineShowArrival"].exists)
+        inlineMinutes.tap()
+        XCTAssertTrue(app.buttons["inlineCompactTimes"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["inlineShowArrival"].exists)
+        shot("54-inline-edited")
         let restore = app.buttons["restoreInlinePreset"]
         revealBelowPreview(restore, preview: "inlinePreview")
         XCTAssertTrue(restore.isEnabled)
@@ -522,7 +534,7 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(refresh.waitForNonExistence(timeout: 5), "The row is gone from the preview")
 
         // The rest are plain ticks.
-        for option in ["skipNext", "showsPeriod", "compress"] {
+        for option in ["skipNext", "showsPeriod", "compactTimes", "compress"] {
             let box = app.buttons[option]
             revealBelowPreview(box)
             XCTAssertFalse(box.isSelected, "\(option) starts off")
@@ -531,13 +543,23 @@ final class PathGlanceUITests: XCTestCase {
         }
         shot("18-show-options-on")
         // Counting minutes sets aside the options that are about clock times.
-        let minutes = app.buttons["showsMinutes"]
+        // The station row is hidden here, so the third line is on offer under it.
+        XCTAssertTrue(app.buttons["thirdLine"].exists, "A third line is offered once the station row is off")
+        // Minutes left takes the clock-time options away with it.
+        let minutes = app.buttons["timesMinutes"]
         revealBelowPreview(minutes)
         XCTAssertFalse(minutes.isSelected)
+        XCTAssertTrue(app.buttons["timesClock"].isSelected)
+        XCTAssertTrue(app.buttons["showArrival"].exists)
         minutes.tap()
         XCTAssertTrue(minutes.isSelected)
-        XCTAssertFalse(app.buttons["showsPeriod"].isEnabled, "Minutes have no AM or PM")
+        for gone in ["showsPeriod", "compactTimes", "showArrival"] {
+            XCTAssertTrue(app.buttons[gone].waitForNonExistence(timeout: 5), "\(gone) belongs to clock times")
+        }
         shot("19-show-minutes")
+        app.buttons["timesClock"].tap()
+        XCTAssertTrue(app.buttons["showsPeriod"].waitForExistence(timeout: 5), "Clock times brings its options back")
+        XCTAssertTrue(app.buttons["showsPeriod"].isSelected, "and they kept what they were set to")
         XCTAssertTrue(app.buttons["saveLook"].exists)
         app.buttons["cancelLook"].tap()
         XCTAssertTrue(app.buttons["saveLook"].waitForNonExistence(timeout: 5))

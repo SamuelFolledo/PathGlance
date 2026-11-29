@@ -334,8 +334,8 @@ struct PathGlanceInlineWidget: Widget {
         StaticConfiguration(kind: SharedStore.inlineWidgetKind, provider: InlineProvider()) { entry in
             InlineView(entry: entry)
         }
-        .configurationDisplayName("PATH trains in one line")
-        .description("One line's next trains, above the clock.")
+        .configurationDisplayName("PATH trains inline")
+        .description("The next trains of one PATH line, in the line of text above the clock.")
         .supportedFamilies([.accessoryInline])
     }
 }

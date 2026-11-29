@@ -245,7 +245,7 @@ struct WidgetView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("inlinePreview")
-            .infoPopover("One line preview",
+            .infoPopover("Inline preview",
                          "This is the line above the lock screen clock. iOS sets it in its own font, so the real one may fit a train more or less.",
                          "It follows one line, chosen under Line.",
                          "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.")
@@ -329,23 +329,6 @@ struct WidgetView: View {
                 .accessibilityIdentifier("size-\(density.rawValue)")
             }
         }
-        FoldCard(id: "widget-times", title: "Time format", value: model.widgetStyle.timeFormat.name) {
-            ForEach(WidgetTimeFormat.allCases) { format in
-                RadioRow(isSelected: model.widgetStyle.timeFormat == format) {
-                    model.widgetStyle.timeFormat = format
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(format.name)
-                        Text(format.example)
-                            .font(.footnote.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .infoPopover(format.name,
-                             format == .full ? "Every time is written out." : "The hour is dropped when it repeats, which fits more trains on each line.")
-                .accessibilityIdentifier("times-\(format.rawValue)")
-            }
-        }
         FoldCard(id: "widget-show", title: "Show", value: showSummary) {
             Stepper(value: $model.widgetStyle.maxTimes, in: 1...Board.mostPerLine) {
                 Text(model.widgetStyle.maxTimes >= Board.mostPerLine ? "As many trains as fit" : "Up to \(model.widgetStyle.maxTimes) trains per line")
@@ -357,21 +340,31 @@ struct WidgetView: View {
                          "The most train times a line shows.",
                          "Fewer show when fewer fit.",
                          "A station with one line fills both rows with as many as fit, whatever this is set to.")
-            CheckRow(isOn: model.widgetStyle.showsMinutes) {
-                model.widgetStyle.showsMinutes.toggle()
-            } label: {
-                Text("Minutes instead of clock times")
+            timesChoice(prefix: "", countsMinutes: model.widgetStyle.showsMinutes,
+                        clockTip: ["Each line lists when its trains leave: 9:20, 9:40.", "AM and PM, Compact times and Arrival time belong to clock times, so they show under this."],
+                        minutesTip: ["Each line counts the minutes until its trains: 4, 14, 24 min.", "A train an hour or more away is still written as a time."]) { minutes in
+                model.widgetStyle.showsMinutes = minutes
+            } clock: {
+                CheckRow(isOn: model.widgetStyle.showsPeriod) {
+                    model.widgetStyle.showsPeriod.toggle()
+                } label: {
+                    Text("AM and PM")
+                }
+                .infoPopover("AM and PM", "Adds AM or PM after each line's first time.", "It shows again where the times cross noon or midnight.")
+                .accessibilityIdentifier("showsPeriod")
+                compactRow(isOn: model.widgetStyle.timeFormat == .short, id: "compactTimes") {
+                    model.widgetStyle.timeFormat = model.widgetStyle.timeFormat == .short ? .full : .short
+                }
+                CheckRow(isOn: model.widgetStyle.showArrival) {
+                    model.widgetStyle.showArrival.toggle()
+                } label: {
+                    Text("Arrival time")
+                }
+                .infoPopover("Arrival time", "Adds when the first train on each line reaches its destination.", "Shown as 7:16→7:35.")
+                .accessibilityIdentifier("showArrival")
+            } minutes: {
+                EmptyView()
             }
-            .infoPopover("Minutes instead of clock times", "Each line counts the minutes until its trains: 4, 14, 24 min.", "A train an hour or more away is still written as a time.", "Time format, arrival time and AM and PM do not apply while this is on.")
-            .accessibilityIdentifier("showsMinutes")
-            CheckRow(isOn: model.widgetStyle.showArrival) {
-                model.widgetStyle.showArrival.toggle()
-            } label: {
-                Text("Arrival time of the next train")
-            }
-            .disabled(model.widgetStyle.showsMinutes)
-            .infoPopover("Arrival time", "Adds when the first train on each line reaches its destination.", "Shown as 7:16→7:35.")
-            .accessibilityIdentifier("showArrival")
             CheckRow(isOn: model.widgetStyle.skipNext) {
                 model.widgetStyle.skipNext.toggle()
             } label: {
@@ -379,14 +372,6 @@ struct WidgetView: View {
             }
             .infoPopover("Skip the next train", "Each line starts from its second train.", "For when the walk to the station is too long to catch the next one.", "The last train of the night still shows.")
             .accessibilityIdentifier("skipNext")
-            CheckRow(isOn: model.widgetStyle.showsPeriod) {
-                model.widgetStyle.showsPeriod.toggle()
-            } label: {
-                Text("AM and PM")
-            }
-            .disabled(model.widgetStyle.showsMinutes)
-            .infoPopover("AM and PM", "Adds AM or PM after each line's first time.", "It shows again where the times cross noon or midnight.")
-            .accessibilityIdentifier("showsPeriod")
             CheckRow(isOn: model.widgetStyle.compress) {
                 model.widgetStyle.compress.toggle()
             } label: {
@@ -396,25 +381,28 @@ struct WidgetView: View {
             .accessibilityIdentifier("compress")
             CheckRow(isOn: model.widgetStyle.showsHeader) {
                 if model.widgetStyle.showsHeader {
-                    model.ask(WidgetView.hideHeaderGuide { model.widgetStyle.showsHeader = false })
+                    model.ask(WidgetView.hideHeaderGuide { withAnimation(Theme.Motion.sheet) { model.widgetStyle.showsHeader = false } })
                 } else {
-                    model.widgetStyle.showsHeader = true
+                    withAnimation(Theme.Motion.sheet) { model.widgetStyle.showsHeader = true }
                 }
             } label: {
                 Text("From station")
             }
             .infoPopover("From station", "The top row: the station the trains leave from and when the widget last updated.", "Tapping that row on the lock screen refreshes the widget.",
-                         "Off, the lines stand further apart, and there is room for a third line.")
+                         "Off, the lines stand further apart, and a third line of trains is offered under this row.")
             .accessibilityIdentifier("showsHeader")
-            CheckRow(isOn: model.widgetStyle.thirdLine) {
-                model.widgetStyle.thirdLine.toggle()
-            } label: {
-                Text("A third line of trains")
+            // Only the room the station row leaves can hold a third line.
+            if !model.widgetStyle.showsHeader, model.widgetStyle.density != .large {
+                CheckRow(isOn: model.widgetStyle.thirdLine) {
+                    model.widgetStyle.thirdLine.toggle()
+                } label: {
+                    Text("A third line of trains")
+                }
+                .dependent()
+                .infoPopover("A third line of trains", "Adds one more line your station has trains to, in the room From station leaves.",
+                             "Offered with From station off and a size smaller than Extra large.", "A station with two lines stays at two.")
+                .accessibilityIdentifier("thirdLine")
             }
-            .disabled(model.widgetStyle.showsHeader || model.widgetStyle.density == .large)
-            .infoPopover("A third line of trains", "Adds one more line your station has trains to, in the room From station leaves.",
-                         "Needs From station off and a size smaller than Extra large.", "A station with two lines stays at two.")
-            .accessibilityIdentifier("thirdLine")
         }
         restoreButton(.rectangle)
     }
@@ -423,10 +411,11 @@ struct WidgetView: View {
     private var showSummary: String {
         let style = model.widgetStyle
         var parts = [style.maxTimes >= Board.mostPerLine ? "All that fit" : "Up to \(style.maxTimes)"]
-        if style.showsMinutes { parts.append("minutes") }
+        parts.append(style.showsMinutes ? "minutes" : "clock times")
         if style.showArrival, !style.showsMinutes { parts.append("arrival") }
         if style.skipNext { parts.append("skip next") }
         if style.showsPeriod, !style.showsMinutes { parts.append("AM/PM") }
+        if style.timeFormat == .short, !style.showsMinutes { parts.append("compact") }
         if style.compress { parts.append("compressed") }
         if !style.showsHeader { parts.append("no station") }
         if style.lineCount == 3 { parts.append("3 lines") }
@@ -511,23 +500,35 @@ struct WidgetView: View {
             }
         }
         FoldCard(id: "round-show", title: "Show", value: roundShowSummary) {
-            CheckRow(isOn: model.roundLook.showsMinutes) {
-                model.roundLook.showsMinutes.toggle()
-            } label: {
-                Text("Minutes instead of clock times")
+            // Arrival is always clock times, so it has no choice to offer.
+            if model.roundLook.canShowMinutes {
+                timesChoice(prefix: "round", countsMinutes: model.roundLook.showsMinutes,
+                            clockTip: ["When the train leaves.", "AM and PM shows under this when the face has room for it: From station off, on Minutes or Clock time."],
+                            minutesTip: ["The minutes until the train.", "A wait is never mixed with a clock time."]) { minutes in
+                    model.roundLook.showsMinutes = minutes
+                } clock: {
+                    // Only a lone clock time has room for AM or PM.
+                    if model.roundLook.hasClock {
+                        CheckRow(isOn: model.roundLook.showsPeriod) {
+                            model.roundLook.showsPeriod.toggle()
+                        } label: {
+                            Text("AM and PM")
+                        }
+                        .infoPopover("AM and PM", "Adds AM or PM under the time.")
+                        .accessibilityIdentifier("roundShowsPeriod")
+                    }
+                } minutes: {
+                    if model.roundLook.hasUnit {
+                        CheckRow(isOn: model.roundLook.showsUnit) {
+                            model.roundLook.showsUnit.toggle()
+                        } label: {
+                            Text("Show “min”")
+                        }
+                        .infoPopover("Show “min”", "On: “4 min”. Off: the number alone, a little larger.")
+                        .accessibilityIdentifier("roundShowsUnit")
+                    }
+                }
             }
-            .infoPopover("Minutes instead of clock times", "On: the minutes until the train. Off: when it leaves.",
-                         "Arrival always writes clock times: a wait is never mixed with a clock time.")
-            .disabled(!model.roundLook.canShowMinutes)
-            .accessibilityIdentifier("roundShowsMinutes")
-            CheckRow(isOn: model.roundLook.showsUnit) {
-                model.roundLook.showsUnit.toggle()
-            } label: {
-                Text("“min” after the wait")
-            }
-            .infoPopover("“min” after the wait", "On: “4 min”. Off: the number alone, a little larger.", "Only for a wait in minutes.")
-            .disabled(!model.roundLook.hasUnit)
-            .accessibilityIdentifier("roundShowsUnit")
             CheckRow(isOn: model.roundLook.skipNext) {
                 model.roundLook.skipNext.toggle()
             } label: {
@@ -537,23 +538,13 @@ struct WidgetView: View {
             .accessibilityIdentifier("roundSkipNext")
             if model.roundLook.canShowFrom {
                 CheckRow(isOn: model.roundLook.showsFrom) {
-                    model.roundLook.showsFrom.toggle()
+                    withAnimation(Theme.Motion.sheet) { model.roundLook.showsFrom.toggle() }
                 } label: {
                     Text("From station")
                 }
                 .infoPopover("From station", "The station the trains leave from, small above the number. The line moves under it.",
                              "Off, the line is on top and the number has more room.")
                 .accessibilityIdentifier("roundShowsFrom")
-            }
-            // Only a clock time has an AM or PM to show.
-            if model.roundLook.hasClock {
-                CheckRow(isOn: model.roundLook.showsPeriod) {
-                    model.roundLook.showsPeriod.toggle()
-                } label: {
-                    Text("AM and PM")
-                }
-                .infoPopover("AM and PM", "Adds AM or PM under the time.")
-                .accessibilityIdentifier("roundShowsPeriod")
             }
         }
         restoreButton(.round)
@@ -567,7 +558,7 @@ struct WidgetView: View {
         return parts.joined(separator: ", ")
     }
 
-    // MARK: One line
+    // MARK: Inline
 
     @ViewBuilder
     private var inlineOptions: some View {
@@ -609,13 +600,24 @@ struct WidgetView: View {
             }
             .infoPopover("From station", "Starts the line with the station the trains leave from: JSQ → 33rd.", "Off, there is room for one more train.")
             .accessibilityIdentifier("inlineShowsFrom")
-            CheckRow(isOn: model.inlineLook.showsMinutes) {
-                model.inlineLook.showsMinutes.toggle()
-            } label: {
-                Text("Minutes instead of clock times")
+            timesChoice(prefix: "inline", countsMinutes: model.inlineLook.showsMinutes,
+                        clockTip: ["The line lists when its trains leave: 9:20, 9:40.", "Compact times and Arrival time belong to clock times, so they show under this."],
+                        minutesTip: ["Counts the minutes until the trains: in 4, 24 min.", "A train an hour or more away is still written as a time."]) { minutes in
+                model.inlineLook.showsMinutes = minutes
+            } clock: {
+                compactRow(isOn: model.inlineLook.timeFormat == .short, id: "inlineCompactTimes") {
+                    model.inlineLook.timeFormat = model.inlineLook.timeFormat == .short ? .full : .short
+                }
+                CheckRow(isOn: model.inlineLook.showArrival) {
+                    model.inlineLook.showArrival.toggle()
+                } label: {
+                    Text("Arrival time")
+                }
+                .infoPopover("Arrival time", "Adds when the next train reaches the end of its line: 9:20 → 9:42.")
+                .accessibilityIdentifier("inlineShowArrival")
+            } minutes: {
+                EmptyView()
             }
-            .infoPopover("Minutes instead of clock times", "Counts the minutes until the trains: in 4, 24 min.", "A train an hour or more away is still written as a time.")
-            .accessibilityIdentifier("inlineShowsMinutes")
             CheckRow(isOn: model.inlineLook.skipNext) {
                 model.inlineLook.skipNext.toggle()
             } label: {
@@ -639,10 +641,62 @@ struct WidgetView: View {
         let look = model.inlineLook
         var parts = [look.maxTrains == 1 ? "1 train" : "Up to \(look.maxTrains)"]
         if look.showsFrom { parts.append("From") }
-        if look.showsMinutes { parts.append("minutes") }
+        parts.append(look.showsMinutes ? "minutes" : "clock times")
         if look.skipNext { parts.append("skip next") }
         if look.showsIssueMark { parts.append("issue mark") }
         return parts.joined(separator: ", ")
     }
+
+    // MARK: Clock times or minutes
+
+    /// The one choice the other time options hang from: clock times or minutes left. The
+    /// options that only make sense for the chosen one show directly under it, set in.
+    @ViewBuilder
+    private func timesChoice<Clock: View, Minutes: View>(prefix: String, countsMinutes: Bool, clockTip: [String], minutesTip: [String],
+                                                         set: @escaping (Bool) -> Void,
+                                                         @ViewBuilder clock: () -> Clock, @ViewBuilder minutes: () -> Minutes) -> some View {
+        RadioRow(isSelected: !countsMinutes) {
+            withAnimation(Theme.Motion.sheet) { set(false) }
+        } label: {
+            Text("Clock times")
+        }
+        .infoPopover("Clock times", clockTip[0], clockTip[1])
+        .accessibilityIdentifier(prefix.isEmpty ? "timesClock" : "\(prefix)TimesClock")
+        if !countsMinutes {
+            clock().dependent()
+        }
+        RadioRow(isSelected: countsMinutes) {
+            withAnimation(Theme.Motion.sheet) { set(true) }
+        } label: {
+            Text("Minutes left")
+        }
+        .infoPopover("Minutes left", minutesTip[0], minutesTip[1])
+        .accessibilityIdentifier(prefix.isEmpty ? "timesMinutes" : "\(prefix)TimesMinutes")
+        if countsMinutes {
+            minutes().dependent()
+        }
+    }
+
+    /// "9:20 :40 :50" for "9:20, 9:40, 9:50".
+    private func compactRow(isOn: Bool, id: String, toggle: @escaping () -> Void) -> some View {
+        CheckRow(isOn: isOn, action: toggle) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Compact times")
+                Text("9:20 :40 :50")
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .infoPopover("Compact times", "The hour is dropped when it repeats, which fits more trains on a line.", "Off, every time is written out: 9:20, 9:40, 9:50.")
+        .accessibilityIdentifier(id)
+    }
 }
 
+private extension View {
+    /// A row that only exists because the row above it is chosen: set in under it, and
+    /// slid in and out as that choice changes.
+    func dependent() -> some View {
+        padding(.leading, 34)
+            .transition(.opacity.combined(with: .move(edge: .top)))
+    }
+}
