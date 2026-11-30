@@ -31,6 +31,8 @@ It asks first:
 | `l` | Put the TestFlight public link on the site's button, then upload the site |
 | `x` | Cancel |
 
+Before a `t` run does anything it checks that the branch is `main` and nothing is uncommitted, and stops if not: the archive is made from the working tree, and only the project file and `landing/` are committed afterwards, so anything else uncommitted would ship without being in the tag. (A dry run only notes it.) After the notes are confirmed it runs the unit tests on a simulator (`RELEASE_TEST_DESTINATION`, default "iPhone 17 Pro") and stops if one fails; `RELEASE_SKIP_TESTS=1` skips them. Once the upload has succeeded the project keeps the new build number even if the site upload or the push then fails, because Apple already has that build. (added 2026-11-30; checked with a dry run and by cancelling a real run at the version prompt, never by a full release)
+
 Every build has two sets of notes, both confirmed or edited in the script: **detailed** (the full list) and **short** (1 to 4 plain bullets, used for TestFlight's "What to Test" and the website). `RELEASE_NOTES_FILE` and `SHORT_NOTES_FILE` supply them without prompts.
 
 ## The site

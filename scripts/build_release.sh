@@ -224,6 +224,40 @@ while true; do
 done
 echo ""
 
+# ── Preflight: only what is committed on main ships ──────────────────────────
+# The archive is made from the working tree, and afterwards only the project file and
+# landing/ are committed. So anything uncommitted would ship without being in the tag.
+cd "$REPO_ROOT"
+RELEASE_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+if [[ "$RELEASE_BRANCH" != "main" ]]; then
+    if $DRY_RUN; then echo "Note: on '$RELEASE_BRANCH', not main. A real release would stop here."
+    else echo "  ✗ On '$RELEASE_BRANCH'. Releases are cut from main."; exit 1; fi
+fi
+if [[ -n "$(git status --porcelain)" ]]; then
+    if $DRY_RUN; then echo "Note: uncommitted changes. A real release would stop here."
+    else
+        echo "  ✗ Uncommitted changes. Commit or stash them first, so the tag is exactly what ships:"
+        git status --short
+        exit 1
+    fi
+fi
+
+# run_unit_tests -- the unit tests must pass before anything is archived.
+# RELEASE_TEST_DESTINATION picks the simulator; RELEASE_SKIP_TESTS=1 skips (say why in the notes).
+run_unit_tests() {
+    if [[ "${RELEASE_SKIP_TESTS:-}" == "1" ]]; then
+        echo "Unit tests skipped (RELEASE_SKIP_TESTS=1)."; return
+    fi
+    local destination="${RELEASE_TEST_DESTINATION:-platform=iOS Simulator,name=iPhone 17 Pro}"
+    echo "=== Unit tests ($destination) ==="
+    xcodebuild test -project "$PROJECT" -scheme "$SCHEME" -destination "$destination" \
+        -only-testing:"${APP_NAME}Tests" > "$WORK_DIR/test.log" 2>&1 </dev/null \
+        || { grep -E "error:|failed|✘" "$WORK_DIR/test.log" | tail -40; cp "$WORK_DIR/test.log" "$HOME/Desktop/${APP_NAME}-test.log"
+             echo "Unit tests failed — nothing archived. Full log on the Desktop."; exit 1; }
+    echo "Unit tests passed."
+    echo ""
+}
+
 # Uploading needs the API key; a dry run only needs signing.
 ASC_ISSUER_ID="${ASC_ISSUER_ID:-}"
 if [[ -z "$ASC_ISSUER_ID" && -f "$ASC_ISSUER_FILE" ]]; then
@@ -354,6 +388,8 @@ else
 fi
 confirm_notes "Short release notes (TestFlight \"What to Test\")" SHORT_NOTES_MD "${SHORT_NOTES_FILE:-}"
 
+run_unit_tests
+
 # ── Apply the version (revert trap is now armed) ──────────────────────────────
 
 echo "  Updating the project ($CURRENT_VERSION build $OLD_BUILD → $VERSION build $BUILD_NUMBER)..."
@@ -411,6 +447,9 @@ if $DRY_RUN; then
     exit 0   # the trap puts the project's version back
 fi
 echo "Uploaded v$VERSION build $BUILD_NUMBER. Apple processes it for 5–30 minutes."
+# The build is with Apple under this number now. Whatever fails from here on (the site,
+# the push), the project must keep it, so the revert is disarmed at once.
+PROJECT_MODIFIED=false
 
 # ── Step 3: Record the build, update the site ─────────────────────────────────
 
@@ -439,9 +478,6 @@ else
     push_if_remote "$TAG"
     echo "Tagged $TAG."
 fi
-
-# Success — disarm the revert
-PROJECT_MODIFIED=false
 
 printf '%s' "$SHORT_NOTES_MD" | pbcopy || true
 echo ""

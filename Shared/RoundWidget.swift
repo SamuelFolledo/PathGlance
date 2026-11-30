@@ -228,6 +228,9 @@ struct RoundFace: Hashable, Sendable {
     var top = ""
     var bottom = ""
 
+    /// Written before a wait that is the schedule's alone although live times were wanted.
+    static let estimateMark = "~"
+
     /// Whole minutes until `time`. Zero once it is under a minute away.
     static func minutes(until time: Date, now: Date) -> Int {
         max(0, Int(time.timeIntervalSince(now) / 60))
@@ -263,6 +266,8 @@ struct RoundFace: Hashable, Sendable {
         if look.showsFrom, look.canShowFrom { face.from = board.station.lineLabel }
         let format = look.waitFormat
         let showsPeriod = look.canShowPeriod && look.showsPeriod
+        // "~4": a wait worked out from the schedule alone, when live times were wanted.
+        let estimate = board.isEstimate ? RoundFace.estimateMark : ""
 
         switch look.content {
         case .twoLines:
@@ -271,7 +276,7 @@ struct RoundFace: Hashable, Sendable {
             face.pairs = ordered.prefix(2).compactMap { row in
                 row.times.first.map { time in
                     let waited = wait(time, now: now, format: format)
-                    let value = look.countsMinutes ? waited.value + (waited.isMinutes ? format.minuteSuffix : "") : CompactTimes.clock(time)
+                    let value = look.countsMinutes ? (waited.isMinutes ? estimate : "") + waited.value + (waited.isMinutes ? format.minuteSuffix : "") : CompactTimes.clock(time)
                     return Pair(label: row.label + row.delay.marker, value: value)
                 }
             }
@@ -289,9 +294,9 @@ struct RoundFace: Hashable, Sendable {
             let trains = Array(row.times.prefix(look.trainCount))
             if look.countsMinutes {
                 let first = wait(next, now: now, format: format)
-                face.value = first.value
+                face.value = (first.isMinutes ? estimate : "") + first.value
                 if first.isMinutes, trains.count > 1, case let second = wait(trains[1], now: now, format: format), second.isMinutes {
-                    face.value = "\(first.value), \(second.value)"
+                    face.value = "\(estimate)\(first.value), \(second.value)"
                 }
                 if first.isMinutes { face.unit = format.minuteSuffix.trimmingCharacters(in: .whitespaces) }
             } else {
@@ -385,6 +390,8 @@ struct RoundWidgetView: View {
     let look: RoundLook
     /// Only the app's preview colors anything.
     var tint = RoundTint()
+    /// What to say when there is nothing to show.
+    var emptyText = "No trains"
 
     private func font(_ size: CGFloat, _ weight: Font.Weight = .medium) -> Font {
         look.font.font(size: size * look.textScale, weight: weight)
@@ -398,7 +405,7 @@ struct RoundWidgetView: View {
                 case .minutes, .clock, .nextTwo, .arrival, .bigNumber: stacked(face)
                 }
             } else {
-                Text("No trains")
+                Text(emptyText)
                     .font(font(11))
                     .multilineTextAlignment(.center)
             }

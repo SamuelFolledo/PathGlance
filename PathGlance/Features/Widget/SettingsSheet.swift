@@ -48,7 +48,7 @@ struct SettingsSheet: View {
 
             FoldCard(id: "settings-schedule", title: "Schedule", value: model.schedule?.feedVersion ?? "None") {
                 if let schedule = model.schedule {
-                    LabeledContent("Last updated", value: schedule.importedAt.formatted(date: .abbreviated, time: .shortened))
+                    LabeledContent("Last updated", value: AppModel.stampText(schedule.importedAt))
                         .padding(.vertical, Theme.Spacing.row)
                         .accessibilityIdentifier("scheduleUpdated")
                     if let version = schedule.feedVersion {
@@ -239,6 +239,11 @@ struct SettingsSheet: View {
     /// Where the station comes from, and what the phone last found nearest.
     private var stationDetail: String {
         let nearest = location.station?.name
+        // Too far from PATH for "nearest" to mean anything.
+        if location.isFarFromPath {
+            let shown = model.station(nearest: location.station).name
+            return model.manualStation == nil ? "You are far from PATH. Showing \(shown)." : "Chosen by you. You are far from PATH."
+        }
         if model.manualStation == nil {
             return nearest.map { "Follows your location. Nearest now: \($0)" } ?? "The default station. Allow location to follow the nearest."
         }

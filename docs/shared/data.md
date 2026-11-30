@@ -18,7 +18,7 @@ The app reads the weekday, Saturday and Sunday schedules behind PATH's Schedules
 
 ## Live times
 
-`RealtimeFeed` (`Shared/Realtime.swift`) reads the Port Authority feed behind PATH's schedules page. It covers only the next train or two per direction. `Board.apply(realtime:)` swaps those in for the earliest scheduled times and marks them live. In the app a live train has a green dot, or a yellow one when it is late; in the widget `?` after a line label means the next live train is 5 to 9 minutes behind the schedule and `!` means 10 or more, or that an open alert names the line as delayed or suspended.
+`RealtimeFeed` (`Shared/Realtime.swift`) reads the Port Authority feed behind PATH's schedules page. It covers only the next train or two per direction. `BoardPlan.apply(realtime:)` puts each live train in place of the one scheduled train it is and marks it live (see [Trains](../app/trains.md#train-rows)). The app and the three widgets share one look at the two feeds, `SharedFeed` (`Shared/SharedFeed.swift`), kept in the App Group for a short while so they do not each ask PATH (see [Widget](../app/widget.md#one-look-at-path-shared)). Failures are written to the system log (`Log`, `Shared/Log.swift`) and nowhere else. (2026-11-30) In the app a live train has a green dot, or a yellow one when it is late; in the widget `?` after a line label means the next live train is 5 to 9 minutes behind the schedule and `!` means 10 or more, or that an open alert names the line as delayed or suspended.
 
 The welcome note therefore says "the next train or two", not "the next two". (decided 2026-11-23)
 
@@ -32,7 +32,7 @@ Nearest of the 13 stations (`Station`). The widget reads its own location when a
 
 ## Issues
 
-PATH's alert feed is read on each widget reload and when the app opens (`IssueLog`, `Shared/Issues.swift`). Open issues show in the app; ended ones move to Archived with their start and end times. Any open alert whose kind is not muted puts a warning mark in the widget header; elevator notices start muted.
+PATH's alert feed is read with each shared look and when the app opens (`IssueLog`, `Shared/Issues.swift`); changes to the log go through `IssueLog.update`, which holds the file while it reads, changes and writes. Open issues show in the app; ended ones move to Archived with their start and end times. Any open alert whose kind is not muted puts a warning mark in the widget header; elevator notices start muted.
 
 ## Privacy
 

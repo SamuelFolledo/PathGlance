@@ -66,7 +66,8 @@ enum WidgetFontStyle: String, CaseIterable, Identifiable, Codable, Sendable {
 /// the words an option just changed.
 struct BoardWidgetView<Header: View, TapArea: View>: View {
     let board: Board
-    let fetchedAt: Date
+    /// When live times were last read. `nil` says the times are the schedule's.
+    let fetchedAt: Date?
     let fontStyle: WidgetFontStyle
     let style: WidgetStyle
     var decorate: ((_ line: Int, _ perLine: Int, _ text: String) -> AttributedString)?
@@ -97,7 +98,7 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
         HStack(spacing: 4) {
             Text("From ")
                 + Text(board.station.shortName).font(fontStyle.headerNameFont(style.density))
-                + Text(": \(CompactTimes.clockWithPeriod(fetchedAt))")
+                + Text(": \(fetchedAt.map(CompactTimes.clockWithPeriod) ?? BoardHeader.scheduleOnly)")
             Image(systemName: "arrow.clockwise")
             if board.hasAlert {
                 Image(systemName: "exclamationmark.triangle.fill")
@@ -237,4 +238,9 @@ enum AppLink {
               let target = items.first(where: { $0.name == "to" })?.value.flatMap(Station.init(rawValue:)) else { return nil }
         return (origin, target)
     }
+}
+
+enum BoardHeader {
+    /// Where the header's time goes when live times could not be read.
+    static let scheduleOnly = "schedule"
 }

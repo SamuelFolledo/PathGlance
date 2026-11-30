@@ -85,8 +85,12 @@ struct Board: Hashable, Sendable {
     var rows: [BoardRow]
     /// How many times a line shows when nothing measures what fits.
     var perLine = 5
-    /// An open PATH alert that is not tied to one of the lines shown.
+    /// An open PATH alert that is not tied to one of the lines shown, or a holiday whose
+    /// schedule the app is not yet sure of.
     var hasAlert = false
+    /// The times are the schedule's alone although live ones were wanted: PATH's live
+    /// feed did not answer, or this was drawn long after it last did.
+    var isEstimate = false
 
     /// The lines at the usual number of times each.
     var lines: [BoardLine] { lines(perLine: perLine) }
@@ -448,6 +452,12 @@ struct BoardPlan: Sendable {
     var groups: [Group]
     var hasAlert = false
     var style = WidgetStyle()
+    /// When PATH's live feed last answered, if it has lately.
+    var liveAt: Date?
+    /// Live times were wanted and none could be had.
+    var liveMissing = false
+    /// Today is a holiday whose schedule is a guess.
+    var dayIsUnsure = false
     private let schedule: ScheduleData
 
     /// `targets` defaults to the station's board rules.
@@ -465,10 +475,26 @@ struct BoardPlan: Sendable {
         }
     }
 
-    /// Replaces the earliest scheduled times with live predictions where the feed has them.
+    /// A prediction further out than this is not believed: the feed only knows the next
+    /// train or two, so anything beyond is a fault in it.
+    static let furthestPrediction: TimeInterval = 90 * 60
+    /// A live train stands in for a scheduled one at most this far before it.
+    static let latestMatch: TimeInterval = 10 * 60
+    /// Trains rarely run more than this early.
+    static let earliestMatch: TimeInterval = 3 * 60
+
+    /// Puts live predictions in place of the scheduled trains they are.
+    ///
+    /// Each live train takes the place of one scheduled train: the latest one it could be
+    /// (up to ten minutes before it, three after). Scheduled trains before the first
+    /// live one go too, since the feed says nothing leaves sooner. Every other scheduled
+    /// train stays, so a second service to the same stop is not hidden by the first.
     mutating func apply(realtime arrivals: [RealtimeArrival], now: Date) {
         let targets = groups.map(\.target)
-        let here = arrivals.filter { $0.station == station && $0.arrival > now.addingTimeInterval(-30) }
+        let here = arrivals.filter {
+            $0.station == station && $0.arrival > now.addingTimeInterval(-30)
+                && $0.arrival <= now.addingTimeInterval(BoardPlan.furthestPrediction)
+        }
         for index in groups.indices {
             let target = groups[index].target
             let live: [TrainTime] = here
@@ -494,7 +520,12 @@ struct BoardPlan: Sendable {
                     return TrainTime(time: arrival.arrival, downstream: downstream, isLive: true, scheduled: scheduled)
                 }
                 .sorted { $0.time < $1.time }
-            guard let firstLive = live.first, let lastLive = live.last else { continue }
+                // Two signs can predict the same second; one row is enough.
+                .reduce(into: [TrainTime]()) { kept, train in
+                    if let last = kept.last, abs(train.time.timeIntervalSince(last.time)) < 1 { return }
+                    kept.append(train)
+                }
+            guard let firstLive = live.first else { continue }
 
             // The next live train is the latest scheduled one it could be: trains rarely
             // run more than three minutes early. On a frequent line a long delay looks
@@ -508,9 +539,15 @@ struct BoardPlan: Sendable {
                 }
             }
 
-            // Scheduled trains close to the last live prediction are the same trains.
-            let cutoff = lastLive.time.addingTimeInterval(4 * 60)
-            groups[index].trains = live + groups[index].trains.filter { $0.time > cutoff }
+            // Nothing leaves before the first live train, bar one that is running early.
+            var scheduled = groups[index].trains.filter { $0.time > firstLive.time.addingTimeInterval(-1) }
+            for train in live {
+                let window = train.time.addingTimeInterval(-BoardPlan.latestMatch)...train.time.addingTimeInterval(BoardPlan.earliestMatch)
+                if let match = scheduled.lastIndex(where: { window.contains($0.time) }) {
+                    scheduled.remove(at: match)
+                }
+            }
+            groups[index].trains = (live + scheduled).sorted { $0.time < $1.time }
         }
     }
 
@@ -534,14 +571,29 @@ struct BoardPlan: Sendable {
         }
     }
 
-    func board(at date: Date) -> Board {
+    /// The board at `date`. `stale` is for a moment so long after the plan was made that a
+    /// count of minutes can no longer be trusted: the trains are written as clock times,
+    /// which stay true however late they are read.
+    func board(at date: Date, stale: Bool = false, estimate: Bool = false) -> Board {
+        var board = freshBoard(at: date)
+        board.hasAlert = board.hasAlert || dayIsUnsure
+        board.isEstimate = liveMissing || estimate || stale
+        if stale {
+            for index in board.rows.indices { board.rows[index].minutesFrom = nil }
+        }
+        return board
+    }
+
+    private func freshBoard(at date: Date) -> Board {
         let visibleFrom = date.addingTimeInterval(-BoardPlan.grace)
         let upcoming = groups
             .map { group -> Group in
                 var copy = group
                 let trains = group.trains.filter { $0.time > visibleFrom }
-                // The last train of the night still shows: nothing follows it to skip to.
-                copy.trains = style.skipNext && trains.count > 1 ? Array(trains.dropFirst()) : trains
+                // "Skip the next train" means the next one still to leave, not one that has
+                // just gone. The last train of the night still shows: nothing follows it.
+                let ahead = trains.filter { $0.time >= date }
+                copy.trains = style.skipNext && ahead.count > 1 ? Array(ahead.dropFirst()) : trains
                 return copy
             }
             .filter { !$0.trains.isEmpty }
@@ -592,7 +644,7 @@ struct BoardPlan: Sendable {
     }
 
     /// Moments at which the board changes: now, then one minute after each departure.
-    func refreshDates(from now: Date, horizon: TimeInterval = 2 * 60 * 60, maxCount: Int = 40) -> [Date] {
+    func refreshDates(from now: Date, horizon: TimeInterval = 2 * 60 * 60, maxCount: Int = 200) -> [Date] {
         var moments = Set<Date>()
         for group in groups {
             for train in group.trains {

@@ -7,17 +7,23 @@ final class PreviewFeed: ObservableObject {
     @Published private(set) var arrivals: [RealtimeArrival] = []
     @Published private(set) var now = Date()
     @Published private(set) var isRefreshing = false
+    /// What has been learned about which schedule the days around now run.
+    private var overrides: [Int: Int] = [:]
 
     func refresh() async {
         isRefreshing = true
         now = Date()
-        arrivals = await RealtimeFeed.fetch()
+        let moment = now
+        let look = await SharedFeed.look(now: moment, maxAge: SharedFeed.appAge, usesRealtime: SharedStore.useRealtime)
+        arrivals = look.arrivals
+        overrides = await Task.detached { DayTypeLog.load().overrides(around: moment) }.value
         isRefreshing = false
     }
 
     /// The board the widgets would draw right now from `station`.
     func board(model: AppModel, station: Station, style: WidgetStyle) -> Board? {
-        guard let schedule = model.schedule else { return nil }
+        guard var schedule = model.schedule else { return nil }
+        if !overrides.isEmpty { schedule.dayOverrides = overrides }
         let targets = BoardRules.widgetTargets(from: station, hidden: model.hiddenTargets, order: model.lineOrder,
                                                schedule: schedule, count: style.lineCount)
         var plan = BoardPlan(station: station, targets: targets, schedule: schedule, now: now)

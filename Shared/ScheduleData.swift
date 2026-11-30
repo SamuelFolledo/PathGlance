@@ -18,6 +18,34 @@ enum PathTime {
     static func date(fromYMD ymd: Int) -> Date? {
         calendar.date(from: DateComponents(year: ymd / 10_000, month: ymd / 100 % 100, day: ymd % 100))
     }
+
+    /// Where a schedule's wall-clock minutes are counted from on one calendar day.
+    ///
+    /// A printed time such as "8:00 AM" is a time on the clock, not a number of minutes
+    /// since midnight: on the two days a year the clocks change, midnight plus eight
+    /// hours is 9:00 or 7:00. Times before 2 AM count from midnight; later ones count
+    /// from noon less twelve hours, which is where the clock change is taken up.
+    struct DayAnchor: Sendable {
+        var midnight: Date
+        var noonLess12: Date
+
+        init(day: Date) {
+            midnight = PathTime.calendar.startOfDay(for: day)
+            let noon = PathTime.calendar.date(bySettingHour: 12, minute: 0, second: 0, of: midnight) ?? midnight.addingTimeInterval(12 * 3600)
+            noonLess12 = noon.addingTimeInterval(-12 * 3600)
+        }
+
+        /// The moment the clock reads `minute` minutes past midnight (under 1440).
+        func time(atMinute minute: Int) -> Date {
+            (minute < 120 ? midnight : noonLess12).addingTimeInterval(TimeInterval(minute * 60))
+        }
+    }
+
+    /// Minutes past midnight on the New York clock, as a schedule prints them.
+    static func clockMinute(of date: Date) -> Int {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    }
 }
 
 /// One scheduled departure from a station. Encoded as `[minute, service, downstream]`
@@ -242,8 +270,12 @@ struct ScheduleData: Codable, Sendable {
             }
             if active.isEmpty { continue }
 
+            // A trip after midnight belongs to the next calendar day's clock.
+            let anchor = PathTime.DayAnchor(day: day)
+            let nextAnchor = calendar.date(byAdding: .day, value: 1, to: day).map(PathTime.DayAnchor.init(day:)) ?? anchor
             for departure in list where departure.downstream & target.bit != 0 && active.contains(departure.service) {
-                let when = day.addingTimeInterval(TimeInterval(departure.minute * 60))
+                let when = departure.minute < 1440 ? anchor.time(atMinute: departure.minute)
+                    : nextAnchor.time(atMinute: departure.minute - 1440)
                 if when > date { results.append(TrainTime(time: when, downstream: departure.downstream)) }
             }
         }

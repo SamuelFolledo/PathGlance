@@ -84,14 +84,57 @@ struct DayObservation: Codable, Hashable, Sendable {
     /// Summed gap in minutes between each live arrival and the nearest scheduled train,
     /// per `DayType`. The gap is capped so one stray prediction cannot swing the result.
     var errorSum: [Double] = [0, 0, 0]
+    /// How many separate looks at the live feed the samples came from, and when the
+    /// first and last were. `nil` in a day recorded by an older build.
+    var looks: Int?
+    var firstLook: Date?
+    var lastLook: Date?
+    /// The trains already counted today, so one seen in several looks counts once.
+    /// Only kept for the day being recorded.
+    var seen: [String]?
+
+    init(ymd: Int, samples: Int = 0, errorSum: [Double] = [0, 0, 0]) {
+        self.ymd = ymd
+        self.samples = samples
+        self.errorSum = errorSum
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case ymd, samples, errorSum, looks, firstLook, lastLook, seen
+    }
+
+    /// A day whose numbers are not in the shape this build expects starts again from
+    /// nothing, so a damaged or older file can never stop the app or a widget.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        ymd = try container.decode(Int.self, forKey: .ymd)
+        let sums = (try? container.decode([Double].self, forKey: .errorSum)) ?? []
+        let count = (try? container.decode(Int.self, forKey: .samples)) ?? 0
+        if sums.count == DayType.allCases.count, sums.allSatisfy(\.isFinite), count >= 0 {
+            errorSum = sums
+            samples = count
+        }
+        looks = try? container.decodeIfPresent(Int.self, forKey: .looks)
+        firstLook = try? container.decodeIfPresent(Date.self, forKey: .firstLook)
+        lastLook = try? container.decodeIfPresent(Date.self, forKey: .lastLook)
+        seen = try? container.decodeIfPresent([String].self, forKey: .seen)
+    }
 
     func meanError(_ type: DayType) -> Double {
-        samples == 0 ? 0 : errorSum[type.rawValue] / Double(samples)
+        guard samples > 0, errorSum.indices.contains(type.rawValue) else { return 0 }
+        return errorSum[type.rawValue] / Double(samples)
+    }
+
+    /// Whether the samples are spread over enough looks and enough time to trust. A day
+    /// recorded before looks were counted is taken as it was.
+    var isSpreadOut: Bool {
+        guard let looks, let firstLook, let lastLook else { return true }
+        return looks >= DayTypeLog.minimumLooks && lastLook.timeIntervalSince(firstLook) >= DayTypeLog.minimumSpan
     }
 
     /// The timetable PATH evidently ran, once there is enough evidence to say.
     var matched: DayType? {
-        guard samples >= DayTypeLog.minimumSamples else { return nil }
+        guard samples >= DayTypeLog.minimumSamples, isSpreadOut else { return nil }
         let normal = DayType.normal(forYMD: ymd)
         guard let best = DayType.allCases.min(by: { meanError($0) < meanError($1) }) else { return nil }
         // Only leave the calendar's answer when another timetable fits clearly better.
@@ -135,10 +178,34 @@ struct DayResolution: Sendable {
 struct DayTypeLog: Codable, Sendable {
     static let fileName = "daytypes.json"
     static let minimumSamples = 40
+    /// One look at the feed covers every station, so forty samples can come from a single
+    /// disrupted moment. A day is only decided from several looks spread over time.
+    static let minimumLooks = 3
+    static let minimumSpan: TimeInterval = 30 * 60
+    /// Looks closer together than this are the same look, as far as spread goes.
+    static let lookSpacing: TimeInterval = 5 * 60
     private static let gapCap = 10.0
 
     /// Keyed by `yyyymmdd`.
     var days: [String: DayObservation] = [:]
+
+    init(days: [String: DayObservation] = [:]) {
+        self.days = days
+    }
+
+    /// A day that cannot be read is left out; the others still load.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let stored = (try? container.decode([String: LossyDay].self, forKey: .days)) ?? [:]
+        days = stored.compactMapValues(\.value)
+    }
+
+    private enum CodingKeys: String, CodingKey { case days }
+
+    private struct LossyDay: Decodable {
+        let value: DayObservation?
+        init(from decoder: Decoder) throws { value = try? DayObservation(from: decoder) }
+    }
 
     static func load() -> DayTypeLog {
         SharedStore.read(DayTypeLog.self, from: fileName) ?? DayTypeLog()
@@ -146,6 +213,20 @@ struct DayTypeLog: Codable, Sendable {
 
     func save() {
         SharedStore.write(self, to: DayTypeLog.fileName)
+    }
+
+    /// Reads the log, scores `arrivals` into it and writes it back as one step, so the
+    /// app and a widget doing this at once do not undo each other.
+    @discardableResult
+    static func learn(arrivals: [RealtimeArrival], schedule: ScheduleData, now: Date) -> DayTypeLog {
+        var result = DayTypeLog()
+        SharedStore.coordinate(fileName) {
+            var log = load()
+            log.record(arrivals: arrivals, schedule: schedule, now: now)
+            log.save()
+            result = log
+        }
+        return result
     }
 
     var observations: [DayObservation] {
@@ -157,10 +238,13 @@ struct DayTypeLog: Codable, Sendable {
         guard schedule.services.count == DayType.allCases.count else { return }
         let ymd = PathTime.ymd(of: now)
         var day = days[String(ymd)] ?? DayObservation(ymd: ymd)
-        let midnight = PathTime.calendar.startOfDay(for: now)
+        var seen = Set(day.seen ?? [])
+        var counted = false
 
         for arrival in arrivals {
-            let minute = Int(arrival.arrival.timeIntervalSince(midnight) / 60)
+            // Only today's trains: the clock minute of one after midnight would read as early morning.
+            guard PathTime.ymd(of: arrival.arrival) == ymd else { continue }
+            let minute = PathTime.clockMinute(of: arrival.arrival)
             // Overnight the three timetables are nearly the same and trains from the
             // previous service day are still running, so those hours say little.
             guard minute >= 5 * 60, minute < 24 * 60 else { continue }
@@ -170,6 +254,9 @@ struct DayTypeLog: Codable, Sendable {
                 targets |= target.bit
             }
             guard targets != 0, let list = schedule.departures[arrival.station.rawValue] else { continue }
+            // The same train shows in look after look, its time drifting a little: once is enough.
+            guard seen.insert("\(arrival.station.rawValue)|\(arrival.headSign)|\(minute / 10)").inserted else { continue }
+            counted = true
 
             var gaps = Array(repeating: DayTypeLog.gapCap, count: DayType.allCases.count)
             for departure in list where departure.downstream & targets != 0 && gaps.indices.contains(departure.service) {
@@ -178,11 +265,22 @@ struct DayTypeLog: Codable, Sendable {
             day.samples += 1
             for index in gaps.indices { day.errorSum[index] += gaps[index] }
         }
+        if counted {
+            if let last = day.lastLook, now.timeIntervalSince(last) < DayTypeLog.lookSpacing, day.looks != nil {
+                // Still the same look.
+            } else {
+                day.looks = (day.looks ?? 0) + 1
+                day.firstLook = day.firstLook ?? now
+                day.lastLook = now
+            }
+        }
+        day.seen = seen.sorted()
         days[String(ymd)] = day
 
-        // Two years is enough to carry every holiday forward.
+        // Two years is enough to carry every holiday forward. Only today needs its list of trains.
         let oldest = (ymd / 10_000 - 2) * 10_000
         days = days.filter { $0.value.ymd >= oldest }
+        for key in days.keys where key != String(ymd) { days[key]?.seen = nil }
     }
 
     /// `nil` when the date simply runs the calendar's timetable.
@@ -198,7 +296,11 @@ struct DayTypeLog: Codable, Sendable {
         guard let holiday else { return nil }
         for yearsBack in 1...2 {
             let year = ymd / 10_000 - yearsBack
-            if let earlier = days[String(holiday.ymd(in: year))]?.matched {
+            let then = holiday.ymd(in: year)
+            // A year the holiday ran its ordinary schedule says nothing about this year's,
+            // and a weekday answer never belongs on a Saturday or Sunday.
+            if let earlier = days[String(then)]?.matched, earlier != DayType.normal(forYMD: then),
+               !(earlier == .weekday && normal != .weekday) {
                 return DayResolution(type: earlier, source: .earlierYear(year), holiday: holiday)
             }
         }

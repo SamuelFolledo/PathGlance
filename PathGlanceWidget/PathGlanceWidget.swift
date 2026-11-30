@@ -6,8 +6,9 @@ import AppIntents
 struct BoardEntry: TimelineEntry {
     let date: Date
     let board: Board?
-    /// When this timeline was built, shown in the header.
-    let fetchedAt: Date
+    /// When PATH's live feed last answered, shown in the header. `nil` when it has not
+    /// lately: the header then says the times are the schedule's.
+    let fetchedAt: Date?
     var message: String?
     var fontStyle: WidgetFontStyle = .standard
     var style = WidgetStyle()
@@ -56,25 +57,25 @@ struct BoardProvider: TimelineProvider {
         let fontStyle = SharedStore.fontStyle
         let style = SharedStore.widgetStyle
         guard let plan = await plan(now: now, style: style) else {
-            let entry = BoardEntry(date: now, board: nil, fetchedAt: now, message: BoardProvider.noTimetable, fontStyle: fontStyle, style: style)
+            let entry = BoardEntry(date: now, board: nil, fetchedAt: now, message: WidgetTimeline.noSchedule, fontStyle: fontStyle, style: style)
             return ([entry], now.addingTimeInterval(30 * 60))
         }
+        // With live times off the header says when the widget was drawn, as before.
+        let shownAt = SharedStore.useRealtime ? plan.liveAt : now
         // Counting minutes, the widget redraws every minute, as the round one does.
-        let dates = style.showsMinutes
-            ? Array(Set(plan.refreshDates(from: now) + RoundFace.minuteDates(from: now, until: reloadDate(from: now).addingTimeInterval(10 * 60)))).sorted()
-            : plan.refreshDates(from: now)
-        let entries = dates.map { date in
-            BoardEntry(date: date, board: plan.board(at: date), fetchedAt: now, fontStyle: fontStyle, style: style)
+        let entries = WidgetTimeline.moments(plan: plan, now: now, everyMinute: style.showsMinutes).map { moment in
+            moment.isLast
+                ? BoardEntry(date: moment.date, board: nil, fetchedAt: shownAt, message: WidgetTimeline.openApp, fontStyle: fontStyle, style: style)
+                : BoardEntry(date: moment.date, board: plan.board(at: moment.date, stale: moment.isStale, estimate: moment.isEstimate),
+                             fetchedAt: moment.isStale ? nil : shownAt, fontStyle: fontStyle, style: style)
         }
         return (entries, reloadDate(from: now))
     }
 
-    static let noTimetable = "Open PathGlance to download the schedule"
-
     /// Reload regularly to pick up a new station and fresh predictions.
     /// The app also reloads the widgets whenever the station changes.
     static func reloadDate(from now: Date) -> Date {
-        now.addingTimeInterval(SharedStore.useRealtime ? 20 * 60 : 60 * 60)
+        WidgetTimeline.reloadDate(from: now, usesRealtime: SharedStore.useRealtime)
     }
 
     /// The trains from the current station with live times and issues applied: what every
@@ -91,7 +92,8 @@ struct BoardProvider: TimelineProvider {
         let location = manager.isAuthorizedForWidgetUpdates ? manager.location : nil
         return WidgetPlanner.station(
             manual: SharedStore.manualStation, saved: SharedStore.autoStation, savedAt: SharedStore.autoStationDate,
-            fix: location.map { WidgetPlanner.Fix(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude, timestamp: $0.timestamp) })
+            fix: location.map { WidgetPlanner.Fix(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude,
+                                                  timestamp: $0.timestamp, accuracy: $0.horizontalAccuracy) })
     }
 }
 
@@ -106,7 +108,7 @@ struct BoardView: View {
                     // read again. Inactive while the phone is locked; works once it is unlocked.
                     Button(intent: RefreshBoardIntent()) { headerRow }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Trains from \(board.station.name), updated \(CompactTimes.clockWithPeriod(entry.fetchedAt)). Refresh.")
+                        .accessibilityLabel("Trains from \(board.station.name), \(entry.fetchedAt.map { "updated " + CompactTimes.clockWithPeriod($0) } ?? "from the schedule"). Refresh.")
                 } tapArea: { line in
                     // Each line opens its own list of trains in the app.
                     if let target = line.target {
@@ -134,7 +136,7 @@ struct PathGlanceWidget: Widget {
         }
         .configurationDisplayName("Next PATH trains")
         .description("Upcoming departures from the nearest PATH station.")
-        .supportedFamilies([.accessoryRectangular, .systemMedium])
+        .supportedFamilies([.accessoryRectangular])
     }
 }
 
@@ -145,6 +147,8 @@ struct RoundEntry: TimelineEntry {
     let board: Board?
     var look = RoundLook()
     var line: Station?
+    /// What the circle says when there is no board.
+    var message: String?
 
     static var sample: RoundEntry {
         RoundEntry(date: BoardEntry.sample.date, board: BoardEntry.sample.board)
@@ -182,12 +186,19 @@ struct RoundProvider: TimelineProvider {
         let look = SharedStore.roundLook.resolved(rectangle: SharedStore.widgetLook)
         let line = SharedStore.roundLine
         guard let plan = await BoardProvider.plan(now: now, style: look.boardStyle) else {
-            return ([RoundEntry(date: now, board: nil, look: look, line: line)], now.addingTimeInterval(30 * 60))
+            // Before the app has ever been opened there is no schedule: say what to do.
+            return ([RoundEntry(date: now, board: nil, look: look, line: line, message: WidgetTimeline.openAppShort)], now.addingTimeInterval(30 * 60))
         }
-        let reload = BoardProvider.reloadDate(from: now)
-        return (RoundFace.minuteDates(from: now, until: reload.addingTimeInterval(10 * 60)).map { date in
-            RoundEntry(date: date, board: plan.board(at: date), look: look, line: line)
-        }, reload)
+        // Past the horizon a count would be a guess: the circle writes the clock time.
+        var clockLook = look
+        clockLook.showsMinutes = false
+        let entries = WidgetTimeline.moments(plan: plan, now: now, everyMinute: look.countsMinutes).map { moment in
+            moment.isLast
+                ? RoundEntry(date: moment.date, board: nil, look: look, line: line, message: WidgetTimeline.openAppShort)
+                : RoundEntry(date: moment.date, board: plan.board(at: moment.date, stale: moment.isStale, estimate: moment.isEstimate),
+                             look: moment.isStale ? clockLook : look, line: line)
+        }
+        return (entries, BoardProvider.reloadDate(from: now))
     }
 }
 
@@ -198,7 +209,7 @@ struct RoundView: View {
         let face = entry.board.flatMap { RoundFace.make(board: $0, look: entry.look, line: entry.line, now: entry.date) }
         ZStack {
             AccessoryWidgetBackground()
-            RoundWidgetView(face: face, look: entry.look)
+            RoundWidgetView(face: face, look: entry.look, emptyText: entry.message ?? "No trains")
         }
         .widgetURL(link)
         .containerBackground(.clear, for: .widget)
@@ -230,6 +241,8 @@ struct InlineEntry: TimelineEntry {
     let board: Board?
     var look = InlineLook()
     var line: Station?
+    /// What the line says when there is no board.
+    var message: String?
 
     static var sample: InlineEntry {
         InlineEntry(date: BoardEntry.sample.date, board: BoardEntry.sample.board)
@@ -266,11 +279,17 @@ struct InlineProvider: TimelineProvider {
         let look = SharedStore.inlineLook
         let line = SharedStore.inlineLine
         guard let plan = await BoardProvider.plan(now: now, style: look.boardStyle) else {
-            return ([InlineEntry(date: now, board: nil, look: look, line: line)], now.addingTimeInterval(30 * 60))
+            return ([InlineEntry(date: now, board: nil, look: look, line: line, message: WidgetTimeline.openAppInline)], now.addingTimeInterval(30 * 60))
         }
-        let reload = BoardProvider.reloadDate(from: now)
-        let dates = look.showsMinutes ? RoundFace.minuteDates(from: now, until: reload.addingTimeInterval(10 * 60)) : plan.refreshDates(from: now)
-        return (dates.map { InlineEntry(date: $0, board: plan.board(at: $0), look: look, line: line) }, reload)
+        var clockLook = look
+        clockLook.showsMinutes = false
+        let entries = WidgetTimeline.moments(plan: plan, now: now, everyMinute: look.showsMinutes).map { moment in
+            moment.isLast
+                ? InlineEntry(date: moment.date, board: nil, look: look, line: line, message: WidgetTimeline.openAppInline)
+                : InlineEntry(date: moment.date, board: plan.board(at: moment.date, stale: moment.isStale, estimate: moment.isEstimate),
+                              look: moment.isStale ? clockLook : look, line: line)
+        }
+        return (entries, BoardProvider.reloadDate(from: now))
     }
 }
 
@@ -278,7 +297,8 @@ struct InlineView: View {
     let entry: InlineEntry
 
     var body: some View {
-        InlineWidgetView(face: entry.board.flatMap { InlineFace.make(board: $0, look: entry.look, line: entry.line, now: entry.date) })
+        InlineWidgetView(face: entry.board.flatMap { InlineFace.make(board: $0, look: entry.look, line: entry.line, now: entry.date) },
+                         emptyText: entry.message ?? InlineFace.noTrains)
             .widgetURL(link)
             .containerBackground(.clear, for: .widget)
     }

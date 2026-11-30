@@ -28,6 +28,11 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
 
     @Published private(set) var station: Station? = SharedStore.autoStation
     @Published private(set) var authorization: CLAuthorizationStatus = .notDetermined
+    /// The last good fix was nowhere near PATH, so no station was taken from it.
+    @Published private(set) var isFarFromPath = false
+
+    /// A fix older than this says where the phone was, not where it is.
+    static let oldestFix: TimeInterval = 5 * 60
 
     private let manager: LocationManaging
     /// Whether the phone can watch for arrival at a station. Always true in a test.
@@ -111,11 +116,22 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let location = locations.last else { return }
-        update(to: Station.nearest(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude))
+        // A fix that is old, or too rough to tell one station from the next, changes
+        // nothing: the last station found stays.
+        guard Date().timeIntervalSince(location.timestamp) <= LocationService.oldestFix,
+              location.horizontalAccuracy >= 0, location.horizontalAccuracy <= Station.roughestFix else { return }
+        let here = location.coordinate
+        if let station = Station.near(latitude: here.latitude, longitude: here.longitude, accuracy: location.horizontalAccuracy) {
+            isFarFromPath = false
+            update(to: station)
+        } else {
+            isFarFromPath = true
+        }
     }
 
     func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
         if let station = Station(rawValue: region.identifier) {
+            isFarFromPath = false
             update(to: station)
         }
     }

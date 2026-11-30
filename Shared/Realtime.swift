@@ -1,6 +1,7 @@
 import Foundation
+import os
 
-struct RealtimeArrival: Sendable {
+struct RealtimeArrival: Codable, Sendable {
     let station: Station
     let headSign: String
     let arrival: Date
@@ -11,19 +12,47 @@ struct RealtimeArrival: Sendable {
 enum RealtimeFeed {
     static let url = URL(string: "https://www.panynj.gov/bin/portauthority/ridepath.json")!
 
+    /// A prediction older than this is dropped: the train it counted down to has gone.
+    static let oldestMessage: TimeInterval = 3 * 60
+
     /// Returns an empty list on any failure so callers fall back to the schedule.
     static func fetch(timeout: TimeInterval = 6) async -> [RealtimeArrival] {
+        await fetchResult(timeout: timeout) ?? []
+    }
+
+    /// `nil` when the feed could not be reached or read, so a failure can be told from
+    /// a quiet hour with no trains listed.
+    static func fetchResult(timeout: TimeInterval = 6) async -> [RealtimeArrival]? {
         guard let (data, _) = try? await Net.fetch(Net.request(url, timeout: timeout)) else {
-            return []
+            Log.feed.error("Live feed: no answer")
+            return nil
         }
-        return arrivals(in: data, now: Date())
+        guard let found = parse(data, now: Date()) else {
+            Log.feed.error("Live feed: answer could not be read")
+            return nil
+        }
+        return found
     }
 
     /// The arrivals in one answer from the feed. An answer that cannot be read gives none.
     /// A station the app does not know, and a train with no sign or no time, are left out.
     static func arrivals(in data: Data, now: Date) -> [RealtimeArrival] {
+        parse(data, now: now) ?? []
+    }
+
+    /// When a message was written, from its "lastUpdated" stamp ("2026-11-24T07:00:00.000-05:00").
+    static func stamp(_ text: String?) -> Date? {
+        guard let text else { return nil }
+        // Fractions of a second come in any length; none of them matter here.
+        let whole = text.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)
+        return ISO8601DateFormatter().date(from: whole)
+    }
+
+    /// `nil` when the answer is not the feed. Each message counts down from the moment it
+    /// was written, when it says so; one written more than a few minutes ago is left out.
+    static func parse(_ data: Data, now: Date) -> [RealtimeArrival]? {
         guard let payload = try? JSONDecoder().decode(Payload.self, from: data) else {
-            return []
+            return nil
         }
         var arrivals: [RealtimeArrival] = []
         for result in payload.results {
@@ -35,10 +64,16 @@ enum RealtimeFeed {
                     guard let headSign = message.headSign, let seconds = message.secondsToArrival?.value else {
                         continue
                     }
+                    // A stamp from the future is a clock disagreement, not information.
+                    var written = now
+                    if let stamped = stamp(message.lastUpdated), stamped <= now.addingTimeInterval(60) {
+                        guard now.timeIntervalSince(stamped) <= oldestMessage else { continue }
+                        written = min(stamped, now)
+                    }
                     arrivals.append(RealtimeArrival(
                         station: station,
                         headSign: headSign,
-                        arrival: now.addingTimeInterval(TimeInterval(max(seconds, 0)))
+                        arrival: written.addingTimeInterval(TimeInterval(max(seconds, 0)))
                     ))
                 }
             }
@@ -123,6 +158,7 @@ enum RealtimeFeed {
     private struct Message: Decodable {
         let headSign: String?
         let secondsToArrival: FlexibleInt?
+        let lastUpdated: String?
     }
 
     /// The feed sends numbers as strings ("68"). Accept either form.

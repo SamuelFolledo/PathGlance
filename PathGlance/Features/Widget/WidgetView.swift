@@ -172,7 +172,9 @@ struct WidgetView: View {
         case .rectangle:
             return [
                 item("updated", "arrow.clockwise", "From J Sq: 9:04 PM",
-                     "Where the trains leave from and when the widget last read the times. With the phone unlocked, a tap on that row refreshes it."),
+                     "Where the trains leave from and when the widget last read PATH's live times. With the phone unlocked, a tap on that row refreshes it."),
+                item("schedule", "wifi.slash", "From J Sq: schedule",
+                     "PATH's live times could not be read lately, so the times are the schedule's alone."),
                 delay,
                 item("alert", "exclamationmark.triangle.fill", "Warning triangle",
                      "PATH has an open issue that names none of the lines shown. The Issues tab has it."),
@@ -186,6 +188,8 @@ struct WidgetView: View {
                 delay,
                 item("from", "arrow.up", "JSQ above the number",
                      "The station the trains leave from. The line they run to is under the number."),
+                item("estimate", "wifi.slash", "~4",
+                     "PATH's live times could not be read lately, so the wait is worked out from the schedule alone."),
                 bold,
             ]
         case .inline:
@@ -193,6 +197,8 @@ struct WidgetView: View {
                 item("from", "arrow.right", "JSQ → 33rd", "From Journal Square, trains to 33rd Street: the station you are at, then the end of the line."),
                 item("issue", "exclamationmark.triangle.fill", "Warning and “delays”",
                      "The line has a long delay, or PATH has posted an issue about it. The Issues tab has it."),
+                item("estimate", "wifi.slash", "in ~4 min",
+                     "PATH's live times could not be read lately, so the wait is worked out from the schedule alone."),
                 item("fit", "scissors", "Fewer trains than you set", "The lock screen gives this line little room. A train is dropped before any text is cut off."),
             ]
         }

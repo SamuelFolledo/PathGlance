@@ -95,6 +95,7 @@ struct InlineFace: Hashable, Sendable {
     var candidates: [String]
 
     static let issueSymbol = "exclamationmark.triangle.fill"
+    static let noTrains = "No PATH trains"
 
     /// The face following `line` if the board has it, and the board's first line
     /// otherwise. `nil` when the board has no trains.
@@ -112,7 +113,8 @@ struct InlineFace: Hashable, Sendable {
             if look.showsMinutes {
                 let minutes = CompactTimes.minutes(times, from: now, format: look.waitFormat)
                 // "in 4, 24 min", but "Now, 10 min" stands alone.
-                let waits = minutes.first?.isNumber == true ? "in \(minutes)" : minutes
+                // "in ~4, 24 min": the schedule's waits alone, when live times were wanted.
+                let waits = minutes.first?.isNumber == true ? "in \(board.isEstimate ? RoundFace.estimateMark : "")\(minutes)" : minutes
                 text = row.ride.map { waits + " · " + CompactTimes.ride($0, format: look.waitFormat) } ?? waits
             } else {
                 text = CompactTimes.string(times, arrivalOfFirst: look.showArrival ? row.arrival : nil, format: look.timeFormat,
@@ -134,6 +136,8 @@ struct InlineWidgetView: View {
     let face: InlineFace?
     /// Lets the app's preview color the words a change added or is about to take away.
     var decorate: ((String) -> AttributedString)?
+    /// What to say when there is nothing to show.
+    var emptyText = InlineFace.noTrains
 
     var body: some View {
         if let face {
@@ -145,7 +149,7 @@ struct InlineWidgetView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(face.spokenText)
         } else {
-            Text("No PATH trains")
+            Text(emptyText)
         }
     }
 

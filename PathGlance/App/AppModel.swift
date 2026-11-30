@@ -1,4 +1,5 @@
 import SwiftUI
+import os
 import Combine
 import WidgetKit
 import BackgroundTasks
@@ -387,7 +388,16 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// The keys of the app's own that hold which preset is chosen and how it was edited.
+    nonisolated static let presetKeys = ["widgetPresetID", "widgetPresetEdits", "roundPresetID", "roundPresetEdits", "inlinePresetID", "inlinePresetEdits"]
+
     init() {
+        // "-resetWidgetLooks YES": a UI test starts from the built-in looks, whatever an
+        // earlier run that failed left saved.
+        if UserDefaults.standard.bool(forKey: "resetWidgetLooks") {
+            SharedStore.Kept.presets.keys.forEach(SharedStore.defaults.removeObject(forKey:))
+            AppModel.presetKeys.forEach(UserDefaults.standard.removeObject(forKey:))
+        }
         schedule = SharedStore.loadSchedule()
         issues = IssueLog.load()
         manualStation = SharedStore.manualStation
@@ -548,7 +558,7 @@ final class AppModel: ObservableObject {
         SharedStore.restoreDefaults(keeping: kept)
         Guide.showAllAgain()
         var keys = ["textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden"]
-        if !kept.contains(.presets) { keys += ["widgetPresetID", "widgetPresetEdits", "roundPresetID", "roundPresetEdits", "inlinePresetID", "inlinePresetEdits"] }
+        if !kept.contains(.presets) { keys += AppModel.presetKeys }
         if !kept.contains(.favoriteStops) { keys.append("hiddenColumns") }
         for key in keys {
             UserDefaults.standard.removeObject(forKey: key)
@@ -632,17 +642,52 @@ final class AppModel: ObservableObject {
     /// Called whenever the app comes to the foreground.
     func becameActive() {
         LocationService.shared.refresh()
-        // The widget may have learned today's timetable or logged issues since last time.
-        schedule = SharedStore.loadSchedule()
-        issues = IssueLog.load()
-        // PATH changes timetables without notice, and the page is a small download.
-        // A file from an older build has no ride times, so it is replaced too.
-        let stale = schedule.map { Date().timeIntervalSince($0.importedAt) > 24 * 60 * 60 || $0.travel == nil } ?? true
-        if stale {
-            Task { await downloadSchedule() }
+        Task {
+            // The widget may have learned today's schedule or logged issues since last
+            // time. Reading and decoding the files is kept off the main thread.
+            let stored = await Task.detached(priority: .userInitiated) { (SharedStore.loadSchedule(), IssueLog.load()) }.value
+            schedule = stored.0
+            issues = stored.1
+            if AppModel.needsDownload(schedule, now: Date()) {
+                await downloadSchedule()
+            }
         }
         Task { await refreshIssues() }
         AppModel.scheduleBackgroundRefresh()
+    }
+
+    /// PATH changes schedules without notice, and the page is a small download: once a
+    /// day. A file from an older build has no ride times, so it is replaced too. A file
+    /// dated in the future (the clock was wrong when it was saved) counts as old.
+    nonisolated static func needsDownload(_ schedule: ScheduleData?, now: Date, after age: TimeInterval = 24 * 60 * 60) -> Bool {
+        guard let schedule else { return true }
+        return abs(now.timeIntervalSince(schedule.importedAt)) > age || schedule.travel == nil
+    }
+
+    /// What the Trains tab says when the schedule on the phone may be out of date: the
+    /// last download failed, or there has been none for days. `nil` when all is well.
+    func scheduleWarning(now: Date) -> String? {
+        guard let schedule else { return nil }
+        let age = abs(now.timeIntervalSince(schedule.importedAt))
+        if age > AppModel.oldSchedule {
+            return "Last checked \(AppModel.dayText(schedule.importedAt)). PATH may have changed it since."
+        }
+        if errorMessage != nil {
+            return "The latest check failed. Showing the schedule from \(AppModel.dayText(schedule.importedAt))."
+        }
+        return nil
+    }
+
+    nonisolated static let oldSchedule: TimeInterval = 3 * 24 * 60 * 60
+
+    /// "Nov 26", in New York time.
+    nonisolated static func dayText(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(timeZone: PathTime.calendar.timeZone).month(.abbreviated).day())
+    }
+
+    /// "Nov 26, 2026 at 9:04 PM", in New York time whatever zone the phone is in.
+    nonisolated static func stampText(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: PathTime.calendar.timeZone))
     }
 
     /// Reads the schedule from PATH's website. On failure the schedule already on the
@@ -653,22 +698,26 @@ final class AppModel: ObservableObject {
         defer { isImporting = false }
         do {
             let fresh = try await WebTimetableImporter.download()
-            try SharedStore.save(fresh)
-            TimetableArchive.record(fresh)
-            schedule = SharedStore.loadSchedule()
+            // Saving, filing and reading back are file work: off the main thread.
+            schedule = try await Task.detached(priority: .userInitiated) {
+                try SharedStore.save(fresh)
+                TimetableArchive.record(fresh)
+                return SharedStore.loadSchedule()
+            }.value
             errorMessage = nil
             reloadWidgets()
         } catch {
+            Log.schedule.error("Schedule download failed: \(error.localizedDescription, privacy: .public)")
             errorMessage = error.localizedDescription
         }
     }
 
     func refreshIssues() async {
         guard let alerts = await PathAlertFeed.fetch() else { return }
-        var log = IssueLog.load()
-        let before = log.active.map(\.id)
-        log.merge(alerts: alerts, now: Date())
-        log.save()
+        let before = issues.active.map(\.id)
+        let log = await Task.detached(priority: .userInitiated) {
+            IssueLog.update { $0.merge(alerts: alerts, now: Date()) }
+        }.value
         issues = log
         if log.active.map(\.id) != before {
             reloadWidgets()
@@ -691,13 +740,16 @@ final class AppModel: ObservableObject {
     /// Runs when iOS wakes the app in the background.
     nonisolated static func backgroundRefresh() async {
         scheduleBackgroundRefresh()
-        if let fresh = try? await WebTimetableImporter.download(), (try? SharedStore.save(fresh)) != nil {
-            TimetableArchive.record(fresh)
+        // iOS gives about half a minute. Issues first: they are small and change by the
+        // hour. The schedule page only when the one on the phone is getting old, and
+        // neither is allowed to wait long on a slow answer.
+        if let alerts = await PathAlertFeed.fetch(timeout: 12) {
+            IssueLog.update { $0.merge(alerts: alerts, now: Date()) }
         }
-        if let alerts = await PathAlertFeed.fetch() {
-            var log = IssueLog.load()
-            log.merge(alerts: alerts, now: Date())
-            log.save()
+        if needsDownload(SharedStore.loadSchedule(), now: Date(), after: 20 * 60 * 60) {
+            if let fresh = try? await WebTimetableImporter.download(timeout: 15), (try? SharedStore.save(fresh)) != nil {
+                TimetableArchive.record(fresh)
+            }
         }
         WidgetCenter.shared.reloadAllTimelines()
     }

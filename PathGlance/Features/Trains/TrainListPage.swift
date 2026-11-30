@@ -103,8 +103,19 @@ struct TrainListPage: View {
             let built = await model.trainLists.list(schedule: schedule, origin: origin, target: target, favorites: model.columnStops,
                                                     arrivals: arrivals, issues: model.issues.active, dayTypes: dayTypes, now: now)
             guard !Task.isCancelled else { return }
+            // Live times arriving change which rows there are. A list resting at the
+            // present stays at the present, and one whose top row has gone takes the row
+            // that stands where it was; otherwise the next train could end up above the
+            // top of the list and the header would say it had been scrolled past.
+            let restedAtNow = list.map { $0.rowID(for: now) == topID } ?? false
             list = built
-            if isFirst { move(to: model.listAnchor, in: built) }
+            if isFirst {
+                move(to: model.listAnchor, in: built)
+            } else if restedAtNow {
+                if built.rowID(for: now) != topID { move(to: now, in: built) }
+            } else if let top = topID, !built.hasRow(top) {
+                move(to: Date(timeIntervalSince1970: top), in: built)
+            }
         }
         .onChange(of: model.listAnchor) { _, anchor in
             if !isSelected { move(to: anchor, in: list) }

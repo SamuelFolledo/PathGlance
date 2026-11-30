@@ -27,6 +27,7 @@ Add `-only-testing:PathGlanceTests` for the unit tests alone. Unit tests that ch
 | `-issuesAsList YES` or `NO` | Starts the Issues tab as a plain list, or as stops |
 | `-textSizeOffset "<integer>3</integer>"` | Starts with the app's text that many steps from the phone's size |
 | `-widgetLegendHidden NO` | Starts with the legend showing on the Widget tab |
+| `-resetWidgetLooks YES` | Starts every widget shape on its built-in first preset, unedited, whatever an earlier run saved. `testLegendAndShowOptions` passes it |
 | `-foldedSections "(settings-lines)"` | Starts with exactly those sections folded |
 
 ## Screenshots
@@ -46,3 +47,21 @@ Set `TEST_RUNNER_SHOT_DIR=/some/folder` to keep a screenshot of each UI test ste
 - **`testDateJumpAndBackToNow`** has failed and passed on the same code in the past. Since 2026-11-30 it picks a day in the calendar and checks the day bar, so it also depends on the calendar cell's spoken label ("Monday, November 30").
 - **Rows behind pinned bars** count as hittable to XCTest. Scroll the row clear first (`revealBelowPreview`, `reveal`) and filter by frame before asking `isHittable`.
 - **Leftover state** from an earlier run (a custom preset, folded sections) can move rows. Tests that depend on position reveal the row first.
+
+## When a unit run crashes
+
+The unit tests run inside the app in the simulator and change its stored preferences; `StoredState.fresh` puts back what it found when a test ends. If the test process crashes in the middle, nothing is put back: `skipWelcome` stays on and the UI tests that follow see an app with no welcome note. This happened on 2026-11-30, from two threads adding to `FakeNet`'s list of requests at once (it is behind a lock now). If UI tests fail in ways that look like leftover state right after a crashed unit run, delete the app from the simulator or remove `skipWelcome` from its preferences.
+
+## State after the correctness pass (2026-11-30)
+
+Unit tests: 344 of 344. UI tests: no clean full run on the final code. Three full runs were made while fixing:
+
+| Run | UI result | What failed | Cause |
+|---|---|---|---|
+| 1 | 22 of 24 | `testHeaderGivesWayToTheDateWhenScrolled`, `testSettingsShowAboutAndSupport` | Header: the app (see below). Settings: not known |
+| 2 | 20 of 24 | the two above, `testFavoriteStopAddsAColumn`, `testWelcomeShowsUntilSilenced` | Header and favorite stop: the app. Welcome: the tests (a crashed unit run left `skipWelcome` on). Settings: not known |
+| 3 (final code) | 22 of 24 | `testSettingsShowAboutAndSupport`, `testLinesPreferredReordersTheTabsAndExplainsHiding` | Not known |
+
+- **The app, fixed:** the station title could be missing at launch because live times replaced the row the list rested on (`TrainListPage`; see [Trains](../app/trains.md#title-from-journal-square)). Both title tests passed in run 3.
+- **The tests, fixed:** `FakeNet` was written to from two threads and crashed the unit run, which left `skipWelcome` on in the simulator.
+- **Not known:** `testSettingsShowAboutAndSupport` failed in all three full runs at `revealInSettings` ("donate-coffee" not found after sixteen drags) and passed when run with one other test. `testLinesPreferredReordersTheTabsAndExplainsHiding` failed the same way in run 3 and passed in a run of three tests, taking 445 seconds, far longer than usual. Both scroll the Settings sheet by its margin. Whether the sheet scrolls differently now, the app is slower with a real PATH issue open (there was one all evening), or the helper is fragile was not worked out; the pass was stopped here. Nothing in this pass changed the Settings rows.

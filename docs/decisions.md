@@ -23,6 +23,31 @@ Feedback on TestFlight build 2. All built, none of it on a real lock screen yet.
 - A preview shows a change as it happens: what goes turns red, the new look arrives with what it added in green, then the colors settle. Skipped with Reduce Motion. → [Widget](app/widget.md#how-a-change-is-shown-in-the-preview)
 - The Widget legend shows every mark at once in one grey banner; no pages. → [Widget](app/widget.md#legend)
 
+### Faults found by reading the code (third pass)
+
+Two reviews of the code (a lead engineer's and a tester's who tries to break things) listed faults. These are the ones that were bugs and not choices. All fixed with a test each; none seen on a real lock screen.
+
+- A scheduled time is a time on the clock, not minutes after midnight, so the two days a year the clocks change are right. → [Trains](app/trains.md#train-rows)
+- A live train takes the place of one scheduled train, the one it is, and no longer wipes every scheduled train up to four minutes after the last live one. A prediction more than 90 minutes out is not believed. → [Trains](app/trains.md#train-rows)
+- A live message counts down from when PATH wrote it, and one written more than three minutes ago is left out. → [Trains](app/trains.md#train-rows)
+- The three widgets and the app share one look at PATH's feeds (`SharedFeed`), kept for two minutes; only the one that made it writes the logs. Widgets ask for a reload every 30 minutes, not 20. → [Widget](app/widget.md#the-widgets-themselves)
+- A timeline stays true when read late: an entry a minute for two hours, then two more hours of clock times, then "Open PathGlance to refresh". A count is never left frozen. → [Widget](app/widget.md#the-widgets-themselves)
+- When PATH's live times cannot be read, the Rectangle's top row says "schedule" where the time was, and Round and Inline write "~" before a wait. **The "~" and the word are my choice of mark; the owner has not seen them.** → [Widget](app/widget.md#the-widgets-themselves)
+- "Skip the next train" skips the next one still to leave, not one that has just gone. → [Widget](app/widget.md#look-settings)
+- A delay the app measured itself ends when nothing has measured it for 40 minutes, is only closed by a look at its own line, and keeps its first and latest reading, not every one. → [Issues](app/issues.md#where-an-issue-goes-issueboard)
+- The issue log and the day-type log are changed under a file lock, so the app and a widget do not undo each other. The archive keeps 90 days, not 400. → [Issues](app/issues.md#archived)
+- Issue kinds are read by whole words, and trains stopped or late come before a passing mention of an elevator; a heading still decides planned work and elevator notices. A line said to be fine again is not marked. → [Issues](app/issues.md#where-an-issue-goes-issueboard)
+- One alert the app cannot read no longer loses the whole feed, and a damaged day-type file can no longer stop the app or a widget. → [Issues](app/issues.md#where-an-issue-goes-issueboard)
+- A location fix has to be good enough to name a station: recent, within 1 km of accuracy, and within 30 km of PATH. Otherwise the last station stays. → [Trains](app/trains.md#title-from-journal-square)
+- A day's schedule is only changed from live trains seen in at least three looks over half an hour, each train counted once. The app learns it too, not only a widget. Last year's holiday is carried forward only if it ran something unusual, and never a weekday schedule onto a weekend. → [Trains](app/trains.md#banners)
+- A holiday whose schedule is a guess shows the warning triangle on the Rectangle widget. → [Widget](app/widget.md#legend)
+- Round and Inline say "Open app" and "Open PathGlance" before the app has a schedule, not "No trains". → [Widget](app/widget.md#the-widgets-themselves)
+- The Trains tab says so when the schedule is over three days old or the last check failed. The background check reads issues first and leaves a schedule under 20 hours old alone. → [Trains](app/trains.md#banners)
+- The schedule page is refused when a line is missing in one direction, or a train appears to take over three hours. → [Trains](app/trains.md#train-rows)
+- The release script stops on uncommitted changes or a branch other than main, runs the unit tests before archiving, and keeps the build number once Apple has the build. → [Releases](process/releases.md#running-it)
+- A train list resting at the present stays there when live times change its rows. Before, the next train could land above the top of the list, and the station title would give way to the date as if the list had been scrolled. → [Trains](app/trains.md#title-from-journal-square)
+- The home screen (medium) size is no longer offered: it was never designed. → [Widget](app/widget.md#the-widgets-themselves)
+
 ### Settings, schedules and wording (same feedback, second pass)
 
 - One word, **schedule**: the app, the widgets, the site and the docs no longer say "timetable". Likewise **issues**, not "alerts", wherever a rider reads. → [Glossary](glossary.md)

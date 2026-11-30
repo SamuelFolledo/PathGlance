@@ -12,7 +12,11 @@ final class FakeNet {
     }
 
     var routes: [String: Answer]
-    private(set) var asked: [String] = []
+    /// The two feeds are asked at the same moment from different threads, so the list of
+    /// what was asked is kept behind a lock.
+    private let lock = NSLock()
+    private var log: [String] = []
+    var asked: [String] { lock.withLock { log } }
 
     init(_ routes: [String: Answer] = [:]) { self.routes = routes }
 
@@ -20,7 +24,7 @@ final class FakeNet {
     func run<Result>(_ body: () async throws -> Result) async rethrows -> Result {
         Net.fetch = { [self] request in
             let address = request.url?.absoluteString ?? ""
-            asked.append(address)
+            lock.withLock { log.append(address) }
             guard let answer = routes.first(where: { address.contains($0.key) })?.value, let url = request.url else {
                 throw URLError(.notConnectedToInternet)
             }
@@ -35,11 +39,12 @@ final class FakeNet {
     static let alertFeed = "portauthority/alerts"
 
     /// The live feed's shape, as PATH sends it: seconds as text, one message per train.
-    static func live(_ trains: [(code: String, sign: String, seconds: Int)]) -> Data {
+    static func live(_ trains: [(code: String, sign: String, seconds: Int)], written: Date = Date()) -> Data {
+        let stamp = ISO8601DateFormatter.string(from: written, timeZone: PathTime.calendar.timeZone, formatOptions: [.withInternetDateTime, .withFractionalSeconds])
         let results = Dictionary(grouping: trains, by: \.code).map { code, list -> [String: Any] in
             ["consideredStation": code, "destinations": [["label": "ToNY", "messages": list.map {
                 ["target": "X", "secondsToArrival": String($0.seconds), "arrivalTimeMessage": "\($0.seconds / 60) min",
-                 "lineColor": "FF9900", "headSign": $0.sign, "lastUpdated": "2026-11-24T07:00:00.000-05:00"]
+                 "lineColor": "FF9900", "headSign": $0.sign, "lastUpdated": stamp]
             }]]]
         }
         return try! JSONSerialization.data(withJSONObject: ["results": results])
@@ -74,7 +79,7 @@ final class FakeLocationManager: LocationManaging {
 extension StoredState {
     /// Runs `body`, then puts the App Group's files back as they were found.
     static func keepingFiles<Result>(_ body: () async throws -> Result) async throws -> Result {
-        let names = ["schedule.json", "issues.json", "daytypes.json", "timetables/index.json"]
+        let names = ["schedule.json", "issues.json", "daytypes.json", "timetables/index.json", IssueLog.activeFileName, SharedFeed.fileName]
         let urls = names.compactMap(SharedStore.fileURL)
         let saved = urls.map { try? Data(contentsOf: $0) }
         let folder = SharedStore.fileURL("timetables")
@@ -99,7 +104,9 @@ extension StoredState {
 
     private func wipeLogs() {
         SharedStore.remove("issues.json")
+        SharedStore.remove(IssueLog.activeFileName)
         SharedStore.remove("daytypes.json")
+        SharedFeed.reset()
     }
 
     // MARK: The feeds
@@ -295,8 +302,10 @@ extension StoredState {
                 let line = try #require(plan.groups.first { $0.target == .thirtyThirdStreet })
                 #expect(line.trains.first?.isLive == true)
                 #expect(line.delay == .major && line.delayMinutes >= 10)
-                let noticed = IssueLog.load().active
+                let noticed = IssueLog.load(now: saturday).active
                 #expect(noticed.count == 1 && noticed.first?.detected == true)
+                // Nobody measures it again: forty minutes on it is over, without a widget saying so.
+                #expect(IssueLog.load(now: saturday.addingTimeInterval(41 * 60)).active.isEmpty)
                 #expect(DayTypeLog.load().days[String(PathTime.ymd(of: saturday))]?.samples == arrivals.count)
 
                 // With live times switched off the delay is not measured at all.
@@ -321,7 +330,12 @@ extension StoredState {
                 #expect(plan.station == .journalSquare && !plan.groups.isEmpty)
                 #expect(net.asked.count == 2)
 
+                // A second widget a moment later reads the first one's look: PATH is not asked again.
+                #expect(await net.run { await WidgetPlanner.plan(now: Date(), style: WidgetStyle(), station: .journalSquare) } != nil)
+                #expect(net.asked.count == 2)
+
                 // Live times switched off: only issues are fetched.
+                SharedFeed.reset()
                 SharedStore.useRealtime = false
                 let quiet = FakeNet([FakeNet.alertFeed: .init(body: Data("[]".utf8))])
                 #expect(await quiet.run { await WidgetPlanner.plan(now: Date(), style: WidgetStyle(), station: .journalSquare) } != nil)

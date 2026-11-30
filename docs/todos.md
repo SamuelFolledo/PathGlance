@@ -84,6 +84,18 @@ Open work, in one list. No tickets, no board.
 - [x] Closing an archived issue's sheet closed the archive too; text size zero is the phone's size; the favorite stops box keeps line order; "Minutes instead of clock times" on both widgets; a closed banner returns on news; a list view on the Issues tab (2026-11-29)
 - [ ] `BannerRules.endings` is a guess at PATH's wording for "it is over"; check it against real alerts as they come (2026-11-29)
 
+## From the code reviews of 2026-11-30
+
+- [ ] Owner to see and approve the schedule-only marks: "From J Sq: schedule" on the Rectangle, "~4" on Round, "in ~4 min" on Inline (2026-11-30)
+- [ ] Question for the owner: on a holiday the app has never seen run, it shows the calendar's schedule (a weekday one on a Friday Christmas) with a warning. PATH has often run a weekend schedule on major holidays. Should an unknown major holiday default to Saturday or Sunday instead? Needs PATH's past holiday notices to answer (2026-11-30)
+- [ ] See on a real lock screen: a timeline read late (clock times after two hours, "Open PathGlance to refresh" after four), "~" in the circle at each font, and whether iOS grants a rebuild every 30 minutes (2026-11-30)
+- [ ] The order issue kinds are read in (heading, then suspended, delayed, elevator, planned) is a judgement; check it against real PATH alerts, with `BannerRules`' phrases (2026-11-30)
+- [ ] A suspended line still lists its scheduled trains with only a "!"; what it should show is the owner's call (2026-11-30)
+- [ ] Not done from the reviews: Swift 6 strict concurrency (`LocationService` is not `@MainActor`), Dynamic Type above accessibility1, a stub feed and clock for the UI tests, CI, a remote "live times paused" switch, a User-Agent on requests (2026-11-30)
+- [ ] `issues.json` is still read whole by the one widget that makes each look; splitting the archive into its own file would spare it (2026-11-30)
+
+- [ ] `testSettingsShowAboutAndSupport` and `testLinesPreferredReordersTheTabsAndExplainsHiding` fail in a full UI run (a Settings row is not found after scrolling) and pass in a small one; cause not found, see `docs/process/ui-tests.md` (2026-11-30)
+
 ## Bugs found, not fixed
 
 - [x] Settings does not open again once a guide has been shown from inside it and closed (seen with Restore defaults > Cancel and with the hide-line guide, in UI tests; the same happens on the commit before these changes). Relaunching clears it. Not yet tried by hand (2026-11-27)
@@ -98,7 +110,7 @@ Open work, in one list. No tickets, no board.
 - [ ] Waiting for the owner (asked 2026-11-29): the donation rows in Settings, the data source, asking for location on first launch, what a suspended line shows
 - [ ] Deploy the landing page: its copy was corrected on 2026-11-30 (schedule, three widgets, the Settings path, privacy additions) and is not live yet
 - [ ] The system calendar does not report a tap on the day it already shows; "Stay on <day>" stands in. A calendar of our own would close on that tap (2026-11-30)
-- [ ] `testLegendAndShowOptions` depends on the Rectangle preset an earlier test left saved; it should go back to Default itself before it starts, as `testWidgetLookIsEditedThenSaved` does (2026-11-30)
+- [x] `testLegendAndShowOptions` depended on the Rectangle preset an earlier test left saved; it now launches with `-resetWidgetLooks YES` (2026-11-30)
 - [ ] UI tests still need PATH's live site and the wall clock; a stub feed and clock through launch arguments would make them repeatable (2026-11-30)
 - [ ] `testTrainOpensItsStopsAndStepsToTheNext` fails now and then on a row that is off screen ("No matches found" / "Failed to determine hittability"); it passes when run alone (2026-11-23)
 

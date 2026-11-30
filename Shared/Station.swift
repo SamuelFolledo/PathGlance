@@ -163,6 +163,20 @@ enum Station: String, CaseIterable, Codable, Identifiable, Sendable {
         return (dLat * dLat + dLon * dLon).squareRoot()
     }
 
+    /// A fix rougher than this cannot tell one station from the next: in Manhattan they
+    /// are about 400 m apart.
+    static let roughestFix = 1_000.0
+    /// Further than this from every station, the phone is not near PATH at all.
+    static let furthestAway = 30_000.0
+
+    /// The nearest station, if the fix is good enough to name one: its accuracy known
+    /// and within `roughestFix`, and the place within `furthestAway` of a station.
+    static func near(latitude: Double, longitude: Double, accuracy: Double) -> Station? {
+        guard accuracy >= 0, accuracy <= roughestFix else { return nil }
+        let station = nearest(latitude: latitude, longitude: longitude)
+        return station.distance(toLatitude: latitude, longitude: longitude) <= furthestAway ? station : nil
+    }
+
     static func nearest(latitude: Double, longitude: Double) -> Station {
         var best = Station.journalSquare
         var bestDistance = Double.greatestFiniteMagnitude

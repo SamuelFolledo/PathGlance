@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// State shared between the app and the widget through the App Group container.
 enum SharedStore {
@@ -8,9 +9,17 @@ enum SharedStore {
     static let roundWidgetKind = "PathRound"
     static let inlineWidgetKind = "PathInline"
 
-    static var defaults: UserDefaults {
-        UserDefaults(suiteName: appGroup) ?? .standard
-    }
+    /// The App Group's defaults, opened once. Without the App Group the app and the
+    /// widgets would each keep their own settings and never agree, so that is a build
+    /// fault: it stops a debug build and is logged in a release one.
+    static let defaults: UserDefaults = {
+        guard let shared = UserDefaults(suiteName: appGroup) else {
+            Log.store.fault("App Group defaults unavailable; settings will not reach the widgets")
+            assertionFailure("App Group \(appGroup) is not available")
+            return .standard
+        }
+        return shared
+    }()
 
     // MARK: Files
 
@@ -22,14 +31,42 @@ enum SharedStore {
 
     static func read<Value: Decodable>(_ type: Value.Type, from name: String) -> Value? {
         guard let url = fileURL(name), let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(type, from: data)
+        do {
+            return try JSONDecoder().decode(type, from: data)
+        } catch {
+            Log.store.error("Could not read \(name, privacy: .public): \(String(describing: error), privacy: .public)")
+            return nil
+        }
     }
 
     /// Best effort: the logs written this way can be rebuilt, so a failed write is dropped.
     static func write<Value: Encodable>(_ value: Value, to name: String) {
         guard let url = fileURL(name), let data = try? JSONEncoder().encode(value) else { return }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: url, options: .atomic)
+        do {
+            try data.write(to: url, options: .atomic)
+        } catch {
+            Log.store.error("Could not write \(name, privacy: .public): \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// Runs `body` while holding the file named `name` for writing, across the app and
+    /// the widgets. A read, a change and a write done inside it cannot interleave with
+    /// another process doing the same, so neither loses the other's change. If the file
+    /// cannot be coordinated the work still runs.
+    static func coordinate(_ name: String, _ body: () -> Void) {
+        guard let url = fileURL(name) else { return body() }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        var failure: NSError?
+        var ran = false
+        NSFileCoordinator().coordinate(writingItemAt: url, options: [], error: &failure) { _ in
+            ran = true
+            body()
+        }
+        if !ran {
+            Log.store.error("Could not coordinate \(name, privacy: .public)")
+            body()
+        }
     }
 
     static func remove(_ name: String) {

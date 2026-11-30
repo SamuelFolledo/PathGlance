@@ -236,6 +236,11 @@ struct TrainList: Sendable {
         return days.last?.rows.last?.id
     }
 
+    /// Whether the list still has the row with this id.
+    func hasRow(_ id: Double) -> Bool {
+        days.contains { day in day.rows.contains { $0.id == id } }
+    }
+
     /// The day a row id falls on.
     func day(containing id: Double?) -> Day? {
         guard let id else { return days.first }

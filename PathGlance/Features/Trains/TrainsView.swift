@@ -189,6 +189,11 @@ struct TrainsView: View {
                                        title: parts.first ?? note, subtitle: parts.count > 1 ? parts[1].prefix(1).uppercased() + parts[1].dropFirst() : "", time: "")
             if !model.isBannerDismissed(item.id, now: now) { items.append(item) }
         }
+        if let warning = model.scheduleWarning(now: now) {
+            let item = IssueBannerItem(id: "schedule-old-\(PathTime.ymd(of: now))", symbol: "clock.badge.exclamationmark", color: .orange,
+                                       title: "Schedule may be out of date", subtitle: warning, time: "")
+            if !model.isBannerDismissed(item.id, now: now) { items.append(item) }
+        }
         return items
     }
 
@@ -213,10 +218,19 @@ struct TrainsView: View {
 
     private func reload() async {
         now = Date()
-        dayTypes = DayTypeLog.load()
-        if model.useRealtime {
-            arrivals = await RealtimeFeed.fetch()
-        }
+        let schedule = model.schedule
+        let usesRealtime = model.useRealtime
+        // One look shared with the widgets. Whoever made it writes down which schedule
+        // today's trains match, so the app learns a holiday without a widget installed.
+        let look = usesRealtime ? await SharedFeed.look(now: now, maxAge: SharedFeed.appAge, usesRealtime: true) : nil
+        let moment = now
+        dayTypes = await Task.detached(priority: .userInitiated) {
+            if let look, look.isFresh, !look.arrivals.isEmpty, let schedule {
+                return DayTypeLog.learn(arrivals: look.arrivals, schedule: schedule, now: moment)
+            }
+            return DayTypeLog.load()
+        }.value
+        if let look { arrivals = look.arrivals }
     }
 
     private func backToNow() {
@@ -226,10 +240,12 @@ struct TrainsView: View {
 
     /// The next train to each destination, live where the feed has it.
     private func updateWaits() {
-        guard let schedule = model.schedule else {
+        guard var schedule = model.schedule else {
             nextTrains = [:]
             return
         }
+        // What has been learned about today since the app came to the front.
+        schedule.dayOverrides = dayTypes.overrides(around: now)
         var plan = BoardPlan(station: origin, targets: destinations(schedule), schedule: schedule, now: now, limit: 1)
         if model.useRealtime { plan.apply(realtime: arrivals, now: now) }
         var next: [Station: TrainTime] = [:]

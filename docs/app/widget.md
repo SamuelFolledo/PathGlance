@@ -151,12 +151,33 @@ A grey banner under the carousel, above the settings, saying what each mark in t
 
 Three entries in the widget gallery, in one bundle (`PathGlanceWidgets`):
 
-- **"Next PATH trains"** (`PathBoard`): `accessoryRectangular` (lock screen) and `systemMedium`. One timeline entry per departure, so times drop off on their own. The refresh button reloads it; iOS ignores widget buttons while the phone is locked. Each line links to that line's list in the app (`AppLink`).
-- **"Next PATH train"** (`PathRound`): `accessoryCircular`. It counts minutes, so its timeline has an entry for every whole minute until the next reload (20 minutes with live times), plus ten minutes of slack. Tapping it opens its line's list in the app. It is a second widget and not a third family of the first, so each keeps its own timeline.
+- **"Next PATH trains"** (`PathBoard`): `accessoryRectangular` (lock screen). The home screen's medium size was offered until 2026-11-30 and never designed, so it is gone. One timeline entry per departure, so times drop off on their own. The refresh button reloads it; iOS ignores widget buttons while the phone is locked. Each line links to that line's list in the app (`AppLink`).
+- **"Next PATH train"** (`PathRound`): `accessoryCircular`. It counts minutes, so its timeline has an entry for every whole minute (see "Read late" below). Tapping it opens its line's list in the app. It is a second widget and not a third family of the first, so each keeps its own timeline.
 
 - **"PATH trains inline"** (`PathInline`): `accessoryInline`. An entry per departure, or per minute when it counts minutes. Tapping it opens its line's list in the app.
 
 All three read the same station, live times and issues (`WidgetPlanner.plan` in `Shared/`, moved out of the widget target on 2026-11-30 so it is tested; the widget only adds its own location fix).
+
+### One look at PATH, shared
+
+iOS rebuilds the three widgets at the same moment. They share one look at PATH's two feeds (`SharedFeed.look`): the first asks, the others wait for its answer, and the answer is kept in the App Group (`feed.json`) for two minutes so a widget rebuilt a moment later, or the app, reads it too. A failed look is kept as well, so it is not retried at once. Only the widget that made the look writes what it taught (which schedule today runs, the issue log); the others read. The app's Trains tab and Widget tab use the same look, at most 20 seconds old.
+
+Each widget asks to be rebuilt every 30 minutes with live times on, every hour without. Apple grants each widget roughly 40 to 70 rebuilds a day, and the 20 minutes asked for before 2026-11-30 was 72. (`WidgetTimeline.reloadDate`)
+
+### Read late
+
+iOS often rebuilds a widget late, so a timeline has to stay true long after it was made (`WidgetTimeline.moments`):
+
+- **The first two hours** have an entry for every change: every train's leaving, and every whole minute for a widget counting minutes. Before 2026-11-30 a minute timeline stopped after 30 minutes and its last count stayed on the lock screen.
+- **The next two hours** are marked stale: every shape writes clock times, which do not go wrong by being read late, and the Rectangle's top row says "schedule".
+- **The last entry** says "Open PathGlance to refresh" ("Open PathGlance" above the clock, "Open app" in the circle).
+- A count drawn more than 45 minutes after the timeline was made carries the schedule-only mark, since a rebuild was due and has not come.
+
+### When live times cannot be read
+
+The Rectangle's top row shows when PATH's live feed last answered, not when the widget was drawn. If it has not answered in 30 minutes the row says "From J Sq: schedule". Round and Inline have no such row, so a wait worked out from the schedule alone has "~" before it: "~4", "in ~4, 24 min". Clock times get no mark; they are what the schedule says. With live times switched off nothing is marked. (`Board.isEstimate`, `SharedFeed.Look.liveMissing`; built 2026-11-30. **The mark and the word are a first choice, not yet seen by the owner or on a lock screen.**)
+
+Before the app has ever downloaded a schedule, the Rectangle says "Open PathGlance to download the schedule", the line above the clock "Open PathGlance" and the circle "Open app".
 
 ## Settings sheet
 

@@ -12,20 +12,9 @@ struct BannerDismissal: Codable, Equatable, Sendable {
 
 /// When a closed banner stays closed.
 enum BannerRules {
-    /// Wording PATH uses to say an incident is finished.
-    static let endings = [
-        "final update", "resolved", "has resumed", "have resumed", "service resumed", "resumed normal", "resuming normal",
-        "normal service", "operating normally", "on or close to schedule", "back in service", "has been cleared",
-        "have been cleared", "all clear", "has ended", "is over",
-    ]
-    /// Wording that means trains are still affected, whatever else the update says.
-    static let stillAffected = ["residual", "expect delays", "still delayed", "remains suspended", "remain suspended"]
-
     /// Whether an update only tells the reader the issue is over.
     static func saysOver(_ text: String) -> Bool {
-        let lowered = text.lowercased()
-        guard !stillAffected.contains(where: lowered.contains) else { return false }
-        return endings.contains(where: lowered.contains)
+        IssueWording.saysOver(text)
     }
 
     static func saysOver(_ update: IssueUpdate) -> Bool {

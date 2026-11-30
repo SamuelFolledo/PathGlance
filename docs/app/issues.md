@@ -43,7 +43,11 @@ The line's stops on a vertical rail in its map colour (`IssueStrip`).
 | A station and no line (an elevator) | At that stop on every line that calls there |
 | Neither | Under "Other" on every tab |
 
-A delay the app noticed itself sits at the station it was seen from.
+A delay the app noticed itself sits at the station it was seen from. It is one issue with its first reading and its latest, not one line per reading. It ends when a look at that same line finds it on time, or when nothing has measured it for 40 minutes (the widget that saw it may have moved station or been removed). Before 2026-11-30 only the widget at that station could end it, so it could stay open for good. (`IssueLog.noteDetectedDelays`, `expireDetected`)
+
+**What kind an issue is** (`IssueLog.kind`, reworked 2026-11-30). Words are matched whole, so "unplanned" is not "planned". A heading (PATH's template or subject) that says planned work, or elevator or escalator, decides it. Otherwise trains suspended come first, then delayed, then an elevator or escalator, then planned work. Before, any mention of an elevator anywhere made the whole thread an elevator notice, which is muted by default, so a suspension that told riders which escalator to use could vanish from the badge and the widgets. **This order is a judgement about PATH's wording, not something checked against many real alerts.** A line is marked delayed only by a sentence that says so and does not also say it is over ("JSQ-33 delays have cleared").
+
+**Reading the feed.** An alert the app cannot read is skipped and the rest still count; before, one bad entry lost them all. The log is changed under a file lock (`IssueLog.update`), so the app and a widget writing at the same moment do not undo each other, and a small second file holds only the open issues for a widget that is just drawing.
 
 ## List view
 
@@ -61,7 +65,7 @@ Issues whose wording names no line and no station, listed under every tab so not
 
 ## Archived
 
-One row at the bottom of every tab, with the count. It opens a sheet of ended issues grouped by day, most recent first; tapping one opens its sheet.
+One row at the bottom of every tab, with the count. It opens a sheet of ended issues grouped by day, most recent first; tapping one opens its sheet. An ended issue is kept for 90 days (400 until 2026-11-30: the file is read whole by the app and by a widget, and a year of PATH's alerts is a lot to read on a lock screen's allowance).
 
 The issue's sheet lies over the archive: closing it goes back to the archive, and closing that goes back to the tab. They are two sheets (`archive`, `opened` in `IssuesView`), not one that changes what it shows; when it was one, closing the issue closed everything. `testClosingAnArchivedIssueGoesBackToTheArchive` covers it. (fixed 2026-11-29)
 

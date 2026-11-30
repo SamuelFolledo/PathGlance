@@ -678,8 +678,9 @@ final class PathGlanceUITests: XCTestCase {
     /// The legend closes for good and comes back from Settings; hiding the station row
     /// is explained first; the Show options change the preview.
     func testLegendAndShowOptions() {
-        // The legend showing and no guide silenced, whatever an earlier run left.
-        launch(tab: "widget", extra: ["-widgetLegendHidden", "NO", "-silencedGuides", "()"])
+        // The legend showing, no guide silenced and the built-in Default look, whatever an
+        // earlier run left: this test reads the station row, which some presets hide.
+        launch(tab: "widget", extra: ["-widgetLegendHidden", "NO", "-silencedGuides", "()", "-resetWidgetLooks", "YES"])
         let legend = app.descendants(matching: .any)["widgetLegend"].firstMatch
         XCTAssertTrue(legend.waitForExistence(timeout: 30), "The legend sits under the preview")
         // Every mark at once, in the one banner.

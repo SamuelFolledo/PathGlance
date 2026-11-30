@@ -21,8 +21,8 @@ enum WebTimetableError: LocalizedError {
 enum WebTimetableImporter {
     static let pageURL = URL(string: "https://www.panynj.gov/content/path/en/schedules-maps.model.json")!
 
-    static func download() async throws -> ScheduleData {
-        let (data, response) = try await Net.fetch(Net.request(pageURL))
+    static func download(timeout: TimeInterval? = nil) async throws -> ScheduleData {
+        let (data, response) = try await Net.fetch(Net.request(pageURL, timeout: timeout))
         if let http = response as? HTTPURLResponse, http.statusCode != 200 {
             throw WebTimetableError.download(http.statusCode)
         }
@@ -30,6 +30,18 @@ enum WebTimetableImporter {
             try build(pageModel: data)
         }.value
     }
+
+    /// Minutes. The longest real run, Newark to World Trade Center, is under half an hour.
+    static let longestRun = 180
+
+    /// The runs a complete page always has.
+    private static let requiredRuns: [(Station, Station)] = [
+        (.journalSquare, .thirtyThirdStreet), (.thirtyThirdStreet, .journalSquare),
+        (.newark, .worldTradeCenter), (.worldTradeCenter, .newark),
+        (.hoboken, .thirtyThirdStreet), (.thirtyThirdStreet, .hoboken),
+        (.hoboken, .worldTradeCenter), (.worldTradeCenter, .hoboken),
+    ]
+    private static let weekdayOnly: [(Station, Station)] = [(.hoboken, .worldTradeCenter), (.worldTradeCenter, .hoboken)]
 
     private enum DayType: Int, CaseIterable {
         case weekday, saturday, sunday
@@ -91,6 +103,17 @@ enum WebTimetableImporter {
         }
         for station in Station.allCases where (departures[station.rawValue] ?? []).isEmpty {
             throw WebTimetableError.unexpectedFormat("no trains from \(station.name)")
+        }
+        // Every line in both directions on every kind of day: a page with one table gone
+        // would otherwise pass and that line would quietly vanish. (Hoboken to World Trade
+        // Center is a weekday line.)
+        for day in DayType.allCases {
+            for (origin, target) in requiredRuns where day == .weekday || !weekdayOnly.contains(where: { $0 == (origin, target) }) {
+                let runs = (departures[origin.rawValue] ?? []).contains { $0.service == day.rawValue && $0.downstream & target.bit != 0 }
+                if !runs {
+                    throw WebTimetableError.unexpectedFormat("no \(day) trains from \(origin.name) to \(target.name)")
+                }
+            }
         }
         // A full order, not only by minute: the page is read in no fixed order, and two
         // downloads of the same schedule must come out the same.
@@ -213,6 +236,10 @@ enum WebTimetableImporter {
                 calls.append((station, minute))
             }
             guard calls.count >= 2 else { continue }
+            // No PATH run takes anything like this long: a mistyped AM or PM in the row.
+            if let first = calls.first, let last = calls.last, last.minute - first.minute > longestRun {
+                throw WebTimetableError.unexpectedFormat("a train taking \(last.minute - first.minute) minutes")
+            }
             trains += 1
 
             var downstream = 0

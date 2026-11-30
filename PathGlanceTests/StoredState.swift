@@ -28,6 +28,8 @@ import Testing
         sharedKeys.forEach { shared.removeObject(forKey: $0) }
         // No welcome note in the way: a test that wants it asks for it.
         standard.set(true, forKey: "skipWelcome")
+        // No look at PATH's feeds left over from another test.
+        SharedFeed.reset()
         return try body()
     }
 
@@ -43,6 +45,7 @@ import Testing
         standardKeys.forEach { standard.removeObject(forKey: $0) }
         sharedKeys.forEach { shared.removeObject(forKey: $0) }
         standard.set(true, forKey: "skipWelcome")
+        SharedFeed.reset()
         return try await body()
     }
 }

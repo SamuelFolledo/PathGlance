@@ -76,9 +76,10 @@ enum Fixture {
         return html + "</tbody></table>"
     }
 
-    private static func accordionList(title: String?, interval: Int, shift: Int = 0, skip9thAnd23rdOvernight: Bool = false) -> [String: Any] {
+    private static func accordionList(title: String?, interval: Int, shift: Int = 0, skip9thAnd23rdOvernight: Bool = false,
+                                      dropping: String? = nil) -> [String: Any] {
         var items: [String: Any] = [:]
-        for (index, line) in lines.enumerated() {
+        for (index, line) in lines.enumerated() where line.name != dropping {
             var html = table(line, interval: interval, shift: shift)
             if skip9thAnd23rdOvernight, line.name.contains("via Hoboken") {
                 // Overnight trains pass 9th and 23rd without stopping, as PATH's do.
@@ -109,19 +110,20 @@ enum Fixture {
     }
 
     /// The page model as PATH's site would serve it.
-    static func pageModel(effective: String = "Effective November 16, 2026") -> Data {
+    /// `dropping` leaves one line's table (by its name, one direction) off every day.
+    static func pageModel(effective: String = "Effective November 16, 2026", dropping: String? = nil) -> Data {
         let weekday: [String: Any] = [
             "title": "Weekday Schedules",
             ":items": ["root": [":items": [
                 "textblock": [":type": "portauthority/components/TextBlock", "text": "<p><b>\(effective)</b></p><p>Trains may leave up to three minutes earlier or later.</p>"],
-                "accordionlist": accordionList(title: nil, interval: 10, skip9thAnd23rdOvernight: true),
+                "accordionlist": accordionList(title: nil, interval: 10, skip9thAnd23rdOvernight: true, dropping: dropping),
             ]]],
         ]
         let weekend: [String: Any] = [
             "title": "Weekend Schedules",
             ":items": ["root": [":items": [
-                "saturday": accordionList(title: "Saturday Schedule:", interval: 20, shift: 3),
-                "sunday": accordionList(title: "Sunday Schedule:", interval: 30, shift: 7),
+                "saturday": accordionList(title: "Saturday Schedule:", interval: 20, shift: 3, dropping: dropping),
+                "sunday": accordionList(title: "Sunday Schedule:", interval: 30, shift: 7, dropping: dropping),
             ]]],
         ]
         // An old one-off page PATH leaves on its site; the importer must ignore it.
