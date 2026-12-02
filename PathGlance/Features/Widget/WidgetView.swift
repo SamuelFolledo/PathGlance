@@ -36,43 +36,61 @@ struct WidgetView: View {
             RoundButton(symbol: "line.3.horizontal", label: "Settings", identifier: "settingsButton") { showsSettings = SettingsItem() }
                 .infoPopover("Settings", "Your station, location and muted issues, the lines you prefer, the schedule, text size and restoring defaults.")
         }
+        // Opposite the Settings button: live or sample trains in the previews.
+        .overlay(alignment: .leading) {
+            liveSwitch
+                .padding(.leading, Theme.Spacing.contentSide)
+                .padding(.top, Theme.Spacing.sm)
+        }
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            titleRow
-            UnderlineTabs(tabs: WidgetShape.allCases.map { UnderlineTab(id: $0, title: $0.name, spokenTitle: "\($0.name) widget") },
-                          selection: shape) { chosen in
-                shape = chosen
-                withAnimation(.snappy) { page = chosen }
-            }
-            .padding(.horizontal, Theme.Spacing.contentSide)
-            .padding(.top, Theme.Spacing.sm)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("shapePicker")
-
-            // The shapes page sideways like the lines on the Trains tab. A swipe on a
-            // carousel moves the carousel; a swipe anywhere under it changes the shape.
-            ScrollView(.horizontal) {
-                HStack(spacing: 0) {
-                    ForEach(WidgetShape.allCases) { shape in
-                        shapePage(shape)
-                            .containerRelativeFrame(.horizontal)
-                            .id(shape)
-                    }
+        // The shapes page sideways like the lines on the Trains tab. A swipe on a
+        // carousel moves the carousel; a swipe anywhere under it changes the shape.
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                ForEach(WidgetShape.allCases) { shape in
+                    shapePage(shape)
+                        .underGlassHeader()
+                        .containerRelativeFrame(.horizontal)
+                        .id(shape)
                 }
-                .scrollTargetLayout()
             }
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $page)
-            .scrollIndicators(.hidden)
-            .onScrollPhaseChange { _, phase in
-                if phase == .idle, let page, page != shape { shape = page }
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $page)
+        .scrollIndicators(.hidden)
+        .onScrollPhaseChange { _, phase in
+            if phase == .idle, let page, page != shape { shape = page }
+        }
+        // The title and the shape tabs are a bar over the pages, not a block above them:
+        // the options scroll up under it and show through, softened.
+        .glassHeader {
+            VStack(spacing: 0) {
+                titleRow
+                UnderlineTabs(tabs: WidgetShape.allCases.map { UnderlineTab(id: $0, title: $0.name, spokenTitle: "\($0.name) widget") },
+                              selection: shape) { chosen in
+                    shape = chosen
+                    withAnimation(.snappy) { page = chosen }
+                }
+                .padding(.horizontal, Theme.Spacing.contentSide)
+                .padding(.top, Theme.Spacing.sm)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("shapePicker")
             }
         }
         .background(Color(.systemGroupedBackground))
         .environmentObject(feed)
         .task(id: model.station(nearest: location.station)) { await feed.refresh() }
+        .onChange(of: model.showsLiveData, initial: true) { _, live in feed.usesSample = !live }
+        // The previews keep time while the tab is open: "Now" turns into the next wait.
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(PreviewFeed.tickEvery))
+                if !feed.usesSample { await feed.tick() }
+            }
+        }
         .overlay(alignment: .bottom) {
             if model.hasUnsavedLook {
                 HStack(spacing: Theme.Spacing.sm) {
@@ -149,6 +167,41 @@ struct WidgetView: View {
         }
     }
 
+    // MARK: Live or sample data
+
+    /// "Live", at the title's left: what the previews are drawn from. Off, which is how
+    /// it starts, they show the same sample trains every time, so each preset reads as it
+    /// was made to. On, they show what this phone's widgets would show right now.
+    private var liveSwitch: some View {
+        Button {
+            withAnimation(Theme.Motion.content) { model.showsLiveData.toggle() }
+        } label: {
+            HStack(spacing: 6) {
+                Text("Live")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(model.showsLiveData ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                Toggle("Live", isOn: .constant(model.showsLiveData))
+                    .labelsHidden()
+                    .allowsHitTesting(false)
+                    // A full-size switch would crowd the title.
+                    .scaleEffect(0.7)
+                    .frame(width: 44, height: 24)
+            }
+            .frame(height: Theme.Size.roundButton)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Show live data in the previews")
+        .accessibilityValue(model.showsLiveData ? "On" : "Off")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("showsLiveData")
+        .infoPopover("Live",
+                     "Off, the previews use the same sample trains every time, 4, 14 and 24 minutes away from Journal Square, so each preset shows what it was made to show.",
+                     "On, every preview shows exactly what the widget would show on this phone right now if you saved it.",
+                     "It changes only these previews. The widgets on your lock screen always show live data, whatever this is set to.")
+    }
+
     // MARK: Legend
 
     /// What each mark in the widgets means, all of them at once in one grey banner. Its
@@ -218,7 +271,8 @@ struct WidgetView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("lockScreenPreview")
             .infoPopover("Lock screen preview",
-                         "This is the widget at its real proportions, with live times. Swipe, or tap a neighbour, for another preset.",
+                         "This is the widget at its real proportions. Swipe, or tap a neighbour, for another preset.",
+                         "Live, at the top left, chooses between sample trains and your trains right now.",
                          "Tap the top row to refresh it. Tap a line to see those trains.",
                          "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.")
         case .round:
@@ -346,6 +400,14 @@ struct WidgetView: View {
                 .infoPopover(style.name, "Sets the typeface of the whole Rectangle widget.", "Round can follow it or keep its own, under its Font.")
                 .accessibilityIdentifier("font-\(style.rawValue)")
             }
+        }
+        fontStyleCard(fold: "widget-fontstyle", prefix: "", summary: model.widgetStyle.fontStyleSummary,
+                      stations: model.widgetStyle.boldStations, times: model.widgetStyle.boldTimes,
+                      stationsTip: "The station in the top row and each line's name are drawn bold, so the eye finds the line first.",
+                      timesTip: "Clock times and waits are drawn bold too. Bold text is wider, so a line may hold one train fewer.") { stations in
+            model.widgetStyle.boldStations = stations
+        } setTimes: { times in
+            model.widgetStyle.boldTimes = times
         }
         FoldCard(id: "widget-size", title: "Size", value: model.widgetStyle.density.name) {
             ForEach(WidgetDensity.allCases) { density in
@@ -514,6 +576,14 @@ struct WidgetView: View {
                 }
             }
         }
+        fontStyleCard(fold: "round-fontstyle", prefix: "round", summary: model.roundLook.fontStyleSummary,
+                      stations: model.roundLook.boldStations, times: model.roundLook.boldTimes,
+                      stationsTip: "The station and the line's name are drawn bold.",
+                      timesTip: "The time or the wait is drawn bold instead of semibold.") { stations in
+            model.roundLook.boldStations = stations
+        } setTimes: { times in
+            model.roundLook.boldTimes = times
+        }
         FoldCard(id: "round-size", title: "Size", value: model.roundLook.usesRectangleSize ? "Same as Rectangle" : model.roundLook.density.name) {
             sourceRows(id: "roundSizeSource", what: "size", usesRectangle: model.roundLook.usesRectangleSize, rectangleValue: model.widgetStyle.density.name) {
                 model.roundLook.usesRectangleSize = $0
@@ -586,6 +656,15 @@ struct WidgetView: View {
                              effect: roundEffect { look, isOn in look.showsFrom = isOn })
                 .accessibilityIdentifier("roundShowsFrom")
             }
+            CheckRow(isOn: model.roundLook.showsCircle) {
+                model.roundLook.showsCircle.toggle()
+            } label: {
+                Text("Show the circle")
+            }
+            .infoPopover("Show the circle", "The dim circle iOS draws behind the widget.",
+                         "Off, the text stands straight on your wallpaper and is drawn a little larger.",
+                         "On a busy photo the circle keeps the text readable.")
+            .accessibilityIdentifier("roundShowsCircle")
         }
         restoreButton(.round)
     }
@@ -618,7 +697,7 @@ struct WidgetView: View {
     private var inlineTrainsNote: String {
         let face = feed.board(model: model, station: station, style: model.inlineLook.boardStyle)
             .flatMap { InlineFace.make(board: $0, look: model.inlineLook, line: model.inlineLine, now: feed.now) }
-        if let fitted = InlinePreviewCard.fittedTrains(face), fitted < min(model.inlineLook.maxTrains, InlineLook.mostTrains) {
+        if let fitted = InlinePreviewCard.fittedTrains(face, date: feed.now), fitted < min(model.inlineLook.maxTrains, InlineLook.mostTrains) {
             return "The line has room for \(fitted) now. A train is dropped before any text is cut off."
         }
         return "The line above the clock holds four at most."
@@ -789,6 +868,30 @@ struct WidgetView: View {
         .accessibilityIdentifier("\(id)-own")
         if !usesRectangle {
             own().dependent()
+        }
+    }
+
+    // MARK: Font style
+
+    /// "Font style": which parts of the text are bold. Under Font on Rectangle and Round;
+    /// iOS decides it for Inline.
+    private func fontStyleCard(fold: String, prefix: String, summary: String, stations: Bool, times: Bool, stationsTip: String, timesTip: String,
+                               setStations: @escaping (Bool) -> Void, setTimes: @escaping (Bool) -> Void) -> some View {
+        FoldCard(id: fold, title: "Font style", value: summary) {
+            CheckRow(isOn: stations) {
+                setStations(!stations)
+            } label: {
+                Text("Bold stations")
+            }
+            .infoPopover("Bold stations", stationsTip, "On is how the widget has always looked.")
+            .accessibilityIdentifier(prefix.isEmpty ? "boldStations" : "\(prefix)BoldStations")
+            CheckRow(isOn: times) {
+                setTimes(!times)
+            } label: {
+                Text("Bold times")
+            }
+            .infoPopover("Bold times", timesTip)
+            .accessibilityIdentifier(prefix.isEmpty ? "boldTimes" : "\(prefix)BoldTimes")
         }
     }
 

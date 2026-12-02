@@ -146,6 +146,9 @@ private struct AppSheetCard<Content: View>: View {
         let offset = max(rest + drag, -Theme.Spacing.sm)
 
         return VStack(spacing: 0) {
+            // The header stays a block above the content. Making it a bar the rows scroll
+            // under (`pinnedBarTop`, tried 2026-12-02) broke three sheets' behaviour in the
+            // UI tests: Settings, a train's stops, and an issue opened over the archive.
             header
                 .gesture(headerDrag(full: full, halfRest: halfRest))
             ScrollView {

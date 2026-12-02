@@ -22,7 +22,8 @@
 
 The preview is a carousel of the shape's presets (`Carousel`, see [UI](../shared/ui.md)): the chosen one in the middle with a blue outline and its name under it, its neighbours peeking in at both sides, dots under the row. Swipe, or tap a neighbour, to choose. It replaces the "Presets" row and its sheet. (decided 2026-11-26)
 
-- **Each card is the widget itself**, drawn by the widget's own view at its real size and enlarged, with live times. All cards read one `PreviewFeed`, so the live feed is fetched once.
+- **Each card is the widget itself**, drawn by the widget's own view at its real size and enlarged. All cards read one `PreviewFeed`. What they draw from is the [Live switch](#live-or-sample-trains)'s choice: sample trains, or this phone's trains now.
+- **Nothing is drawn past the widget's frame:** each card clips to it, as the lock screen does. `RectangleFitTests` measures every Rectangle preset, and every font at every size with the options that add height, against both widget sizes (160 × 72 and 172 × 76). The owner saw the Large preset's text run past its card on 2026-12-02; no look measured taller than its widget, so that was not reproduced.
 - **The chosen rectangle card behaves like the widget:** the top row refreshes, a line opens that destination's trains. Neighbours are pictures.
 - **Edits stay with their preset.** An option changed while a preset is in the middle changes that preset: the card stays where it is and its name gains "· Edited". Save sends it to the widget and keeps it with the preset (`PresetBook.edits`, by preset id, one book per shape). A preset back at its built-in values has no entry. (decided 2026-11-27, replacing the Custom card of 2026-11-26)
 - **Turning to another preset drops what was not saved** on the one left behind, with no question asked. Edits that were saved wait with their preset and show again when it is turned back to.
@@ -63,6 +64,19 @@ Source: `WidgetPreset.builtIn`. Twelve: Three lines is the only one with From st
 
 Source: `RoundPreset.builtIn`; the wording is worked out by `RoundFace.make`. Under a minute reads "Now"; an hour or more away reads "1h 5m". Every preset that counts minutes says so: Two lines reads "33rd 4m" and Big number "4 min" since 2026-11-30. Six presets since 2026-11-29: Wait and time was added and removed the same day, the Countdown ring was removed (a look saved on it reads as Minutes) and Arrival and Big number added. (built 2026-11-26. **The fonts are a default waiting for the owner's answer.**)
 
+## Live or sample trains
+
+`liveSwitch` in `WidgetView`, `AppModel.showsLiveData`, `SampleBoard`, `PreviewFeed` (decided 2026-12-02)
+
+- **"Live", at the title's left**, opposite the Settings button: a small labelled switch. It is not a row in the settings and not part of any look.
+- **Off, which is how it starts:** every preview draws `SampleBoard`: from Journal Square at 9:16 AM on a Monday, trains to 33rd Street in 4, 14, 24… minutes, to World Trade Center in 7, 17, 27… and to Newark in 9, 24, 39…, rides of 22, 12 and 14 minutes, no delay and no issue. A preset then always shows what it was made to show. The press-and-hold explanations draw from it too.
+- **On:** every preview draws exactly what the widget would show on this phone right now if saved: your station, PATH's live times, open issues.
+- **It changes only the in-app previews.** The widgets on the lock screen never read it: they always draw live data. The switch's explanation says so.
+- **One constant.** Tests and screenshots use the same sample (`-sampleWidgetData YES` forces it whatever is stored), so a preview test never depends on what PATH is running.
+- **The live previews keep time.** `PreviewFeed.tick` moves their clock on every 15 seconds while the tab is open and asks PATH again every two minutes. Until 2026-12-02 the clock stood still from the last refresh, so a preview opened as a train left kept saying "Now" for as long as the tab stayed open.
+- **"Now" never hides other text** (`NowHidesNothingTests`). A train under a minute away reads "Now"; set to two trains, the circle reads "Now, 14m" (it said only "Now" until 2026-12-02, which is what the owner saw on Next two). The Rectangle and Inline already wrote "Now, 14 min, 24". The widgets and the previews share this code, so the fix is in both.
+- Restore defaults turns Live off again.
+
 ## Look settings
 
 Each group is a `FoldCard` that folds away and remembers it; folded, it shows its current value. Only the shape's own groups are here. What every shape shares (the lines, muted issues) is in the Settings sheet, and favorite stops are starred in the station list. (2026-11-27)
@@ -89,6 +103,7 @@ Rules for every shape (2026-11-30):
 Rectangle:
 
 - **Font:** Standard, Rounded, Monospaced, Condensed, Serif (`WidgetFontStyle`). Sets the typeface of the whole widget.
+- **Font style** (2026-12-02): **Bold stations** (on: the station in the top row and each line's name, as always) and **Bold times** (off: clock times and waits). Stored with the look (`WidgetStyle.boldStations`, `boldTimes`); a look saved before it existed reads as names bold, times not. Bold text is wider, so a line may hold one train fewer.
 - **Size:** Compact ("Smaller text, more trains"), Regular ("Larger text, fewer trains") or Extra large ("The largest text, fewest trains"; called "Large" for a day on 2026-11-30, which clashed with the preset the owner calls Large). The text is never shrunk to fit: larger text simply shows fewer trains.
 - **Time Format**, above.
 - **Line Format:**
@@ -102,11 +117,13 @@ Rectangle:
 Round:
 
 - **Font** and **Size**, each two radio rows (`sourceRows`): **Use the same as Rectangle** (it says what that is now) or **Choose your own**, with the choices under it. Following the Rectangle, the widget takes the font or size of the Rectangle's saved look when it draws (`RoundLook.resolved(rectangle:)`). Every preset starts on its own font at Regular, so nothing changed for a look saved before this. Size is new on Round: Compact, Regular or Large scale the text (`RoundLook.textScale`), and text that would run over the circle is still shrunk. (2026-11-30)
+- **Font style:** the same two switches (`RoundLook.boldStations`, `boldTimes`). Off, names are medium; on, the time or wait is bold instead of semibold. They are Round's own, whatever the font follows.
 - **Trains toward** ("Line" until 2026-11-30): **Follow Lines preferred** (the first line your station has, in the order set in Settings) or one end of a line by name. At a station those trains do not leave from, it follows Lines preferred. It is not part of the look and does not count as an edit to a preset, but like the look it waits for Save and is undone by Cancel (`AppModel.savedRoundLine`, `savedInlineLine`; it took effect at once until 2026-11-30).
 - **Times.** Under clock times: **Show AM and PM** on every face but Two lines; it sits under the time when that row is free and small beside it otherwise (`RoundLook.canShowPeriod`; until 2026-11-30 only one large time with the station hidden had it). Under minutes: **Show units**, on for every preset including Big number, on every face that counts minutes (`hasUnit`); Two lines writes "33rd 4m" whatever the style, since there is room for one letter only. **Show ride time to the last stop** is listed for a single wait with the station hidden, where there is a row for it ("23m ride"). Arrival is always clock times, so its Times section holds only AM and PM.
 	- "min" is never dropped to make room: with the station shown the line sits under the number and the unit moves beside it, small (`RoundFace.suffix`), and the text shrinks to fit. "JSQ, 5, 33rd" with no unit was the owner's complaint.
 	- From an hour on a wait reads "1h 5m" in the circle whatever the unit style, since "1 hr 5 min" does not fit; with units off, "65".
 - **Show:** **Show up to N trains** (1 or 2; `RoundLook.trains`: two is "4, 14 min", and what Next two starts on; Two lines and Arrival follow one train each, so there the stepper is greyed and says so); **Skip the next train**; **Show the station** (`RoundLook.showsFrom`: the station's short code small above the number, the line under it; Arrival writes "JSQ→33rd" on top; Two lines has no room and no such row; Big number starts with it off).
+	- **Show the circle** (`RoundLook.showsCircle`, on by default; explored 2026-12-02, default and name awaiting the owner): off, the dim circle iOS draws behind the widget (`AccessoryWidgetBackground`) is left out, the text stands on the wallpaper and is drawn a tenth larger (`RoundLook.bareScale`). The folded section then says "no circle".
 	- Minutes and Clock time are one layout, so each becomes the other when its Times choice is flipped, and reads "Edited".
 	- **The large text always fits the circle:** its size steps down with its length and it then shrinks to the width it has (`minimumScaleFactor`).
 - **Restore preset.**
@@ -120,7 +137,7 @@ Inline, called "One line" until 2026-11-29 (`InlineLook`, `InlinePreset`, `Inlin
 - **Presets:** Clock times ("JSQ → 33rd 9:20, 9:40"), Arrival ("JSQ → 33rd 9:20 → 9:42"), Minutes ("JSQ → 33rd in 4, 24 min"), Packed (station off, compact: "33rd 9:20 :40 :50 10:00"), Three trains (station off: "33rd 9:20, 9:40, 9:50").
 - **Trains are dropped before text is cut:** the view offers the line with fewer and fewer trains (`InlineFace.candidates`) and iOS draws the first that fits (`ViewThatFits`).
 - **Why a change can seem not to apply** (the owner's report on build 2, 2026-11-30). Every Inline edit is sent to the widget on Save and the timelines are reloaded; a test now walks each option through that (`everyInlineEditIsSentToTheWidgetOnSave`). Nothing on the Rectangle is read by the Inline widget. What does happen: the line has little room, so raising the trains past what fits changes nothing you can see, and the issue mark shows only while there is an issue. The trains stepper now says how many the preview has room for ("The line has room for 2 now"; `InlinePreviewCard.fittedTrains`), and the issue mark's explanation says it is usually invisible. Whether the real lock screen gives the line less room than the preview is still not checked.
-- **The preview is close, not exact:** it draws the line at 17 pt in 250 pt of width above a stand-in clock. The real width and font are iOS's.
+- **The preview is close, not exact.** See [Inline room](#inline-room).
 - **Restore preset.**
 
 All of this but Trains toward is part of the look (`WidgetStyle`, `RoundLook`, `InlineLook`), so it is saved with the preset in hand. A look saved before an option existed still reads, with that option at its default.
@@ -136,6 +153,17 @@ A preview does not jump to the new look (`LookChange`, 2026-11-30):
 - What counts as changed is worked out word by word (`TextDiff.diff`: a time such as "9:20" or "7:16→7:35" is one word). The Rectangle colors words in its lines and the whole station row; Round colors the top, the number or the bottom (`RoundTint`); Inline colors words in its line.
 - A change of font or size has no words to color, so it only fades.
 - With Reduce Motion on, the new look is simply drawn.
+
+## Inline room
+
+`InlineRoom` (2026-12-02)
+
+The real widget needs no measuring: it offers the line with fewer and fewer trains and iOS draws the first that fits. The in-app preview and its "The line has room for N now" note do, and they used a fixed 320-point line, which had room for two trains where the owner's phone showed three.
+
+- **The rule, one for every phone:** the line's room is the screen's width less 28 points each side; the text is 22 points, regular; iOS keeps the short date in front with about 12 points after it.
+- **What it rests on:** the owner's lock screen photo of 2026-11-29, from a 440-point-wide phone. Measured in it: the whole line 309 points long and centered, "Sun 29" 68 points wide, a 12-point gap. So a line of at least 309 points fits on 440; the 28-point margin (384 points of room) is an estimate that also makes room for the three trains seen.
+- **The phone's text size changes nothing here.** The lock screen's date was not seen to follow it, and nothing documents that it does. `InlineRoom.fontSize(for:)` takes the text size and is the one place to change if it turns out to.
+- **Not verified:** the true limit on any phone (a longer line may fit), other phone widths, and large text sizes.
 
 ## Legend
 

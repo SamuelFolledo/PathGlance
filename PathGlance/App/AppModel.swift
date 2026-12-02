@@ -104,6 +104,14 @@ final class AppModel: ObservableObject {
         didSet { UserDefaults.standard.set(legendHidden, forKey: "widgetLegendHidden") }
     }
 
+    /// The Widget tab's previews draw what this phone's widgets would show right now.
+    /// Off, which is how it starts, they draw `SampleBoard`: fixed trains that show each
+    /// preset as it is built. It only ever changes the in-app previews: the widgets on the
+    /// lock screen always draw live data.
+    @Published var showsLiveData: Bool {
+        didSet { UserDefaults.standard.set(showsLiveData, forKey: "widgetPreviewLive") }
+    }
+
     // MARK: Widget look
 
     /// The look being edited in the Widget tab. The widget itself keeps `savedLook`
@@ -421,6 +429,9 @@ final class AppModel: ObservableObject {
         inlineLine = SharedStore.inlineLine
         savedInlineLine = SharedStore.inlineLine
         legendHidden = UserDefaults.standard.bool(forKey: "widgetLegendHidden")
+        // "-sampleWidgetData YES": tests and screenshots draw the same trains every time.
+        showsLiveData = AppModel.showsLiveData(stored: UserDefaults.standard.object(forKey: "widgetPreviewLive") as? Bool,
+                                               sampleArgument: UserDefaults.standard.bool(forKey: "sampleWidgetData"))
         roundLine = SharedStore.roundLine
         savedRoundLine = SharedStore.roundLine
         hiddenColumns = Set((UserDefaults.standard.stringArray(forKey: "hiddenColumns") ?? []).compactMap(Station.init(rawValue:)))
@@ -539,6 +550,12 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Whether the previews start on live data: off until it is turned on, and always
+    /// off when a test or screenshot asks for the sample.
+    nonisolated static func showsLiveData(stored: Bool?, sampleArgument: Bool) -> Bool {
+        sampleArgument ? false : (stored ?? false)
+    }
+
     /// Brings the legend on the Widget tab back, and the tab to its top so it is in view.
     func showLegend() {
         legendHidden = false
@@ -593,6 +610,7 @@ final class AppModel: ObservableObject {
         roundPresetID = roundPresets.selected
         inlinePresetID = inlinePresets.selected
         legendHidden = false
+        showsLiveData = false
         if !kept.contains(.favoriteStops) { hiddenColumns = [] }
         showsPeriod = true
         foldedSections = AppModel.defaultFoldedSections

@@ -92,9 +92,23 @@ Open work, in one list. No tickets, no board.
 - [x] Confirmed on the owner's lock screen: iOS keeps a short date in front of the Inline widget and draws it in its own regular-weight font (2026-11-29)
 - [ ] Owner to confirm what a suspended line shows ("Suspended"), and the inferred "No live trains" with "~" times (2026-11-30)
 - [ ] See a TestFlight copy show "Support the app" and an App Store copy hide it: the receipt check is only unit-tested (2026-11-30)
-- [ ] How wide iOS lets the Inline line run: the preview assumes 320 points, date included (2026-11-30)
+- [ ] How wide iOS lets the Inline line run: the preview now estimates it from the screen (`InlineRoom`, 28 points clear each side); the true limit, other phones and large text sizes are unchecked (2026-12-02)
 - [ ] A lock screen screenshot with only the PATH widgets on it, for the store and the landing page (2026-11-30)
 - [ ] App Store screenshots from a 6.9-inch simulator; today's are 6.3-inch shots enlarged 9% (2026-11-30)
+
+## Feedback of 2026-12-02
+
+- [x] "Live" switch in the Widget tab's header, off by default; previews draw sample trains until it is on (2026-12-02)
+- [x] "Now" no longer hides the second train on the round widget; the previews' clock moves on (2026-12-02)
+- [x] Headers let the content show through: Widget, Issues, Trains column names (2026-12-02)
+- [ ] Sheets' headers are still solid: as a bar over the content they broke Settings, the stops sheet and an issue over the archive (three UI tests); find out why before trying again (2026-12-02)
+- [x] Font style: Bold stations, Bold times, on Rectangle and Round (2026-12-02)
+- [x] Inline preview's room from the phone's screen (2026-12-02)
+- [ ] Owner to settle "Show the circle" on Round: its default and its name (2026-12-02)
+- [ ] The Large preset's text past its preview card: not reproduced; every look measures inside its widget. Ask the owner for a screenshot if it shows again (2026-12-02)
+- [ ] See the glass headers with Reduce Transparency on, in light mode and at the largest text size (2026-12-02)
+- [ ] The Trains tab's title, date and line tabs are still a solid block; only the column names let rows show through (2026-12-02)
+- [ ] An unknown-holiday warning on Round and Inline; the widget still reads the whole issue log when it merges new alerts (carried over, 2026-11-30)
 
 ## From the code reviews of 2026-11-30
 

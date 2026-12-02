@@ -1,0 +1,360 @@
+import Foundation
+import SwiftUI
+import Testing
+import UIKit
+@testable import PathGlance
+
+/// The fixed trains the previews draw with "Show live data" off. Every preset has to read
+/// as it was built to on them, so these say exactly what they hold.
+@Suite("Sample trains for the previews")
+struct SampleBoardTests {
+    @Test func theSampleIsAMorningAtJournalSquareWithNothingWrong() {
+        let board = SampleBoard.board(style: WidgetStyle())
+        #expect(board.station == .journalSquare)
+        #expect(board.rows.map(\.target) == [.thirtyThirdStreet, .worldTradeCenter])
+        #expect(CompactTimes.clockWithPeriod(SampleBoard.now) == "9:16 AM")
+        // No delay, no issue, no "schedule only" mark: a preset shows its own look, nothing else.
+        #expect(board.rows.allSatisfy { $0.delay == .none && $0.status == nil })
+        #expect(!board.hasAlert && !board.isEstimate)
+        #expect(board.lines(perLine: 3).map(\.text) == ["33rd 9:20, 9:30, 9:40", "WTC 9:23, 9:33, 9:43"])
+    }
+
+    @Test func waitsAreFourFourteenTwentyFourAndNeverNow() {
+        var style = WidgetStyle()
+        style.showsMinutes = true
+        let board = SampleBoard.board(style: style)
+        #expect(board.lines(perLine: 3).first?.text == "33rd 4 min, 14, 24")
+        // The owner's report: the Minutes preview said "Now". On the sample it cannot.
+        for preset in RoundPreset.builtIn {
+            let face = RoundFace.make(board: SampleBoard.board(style: preset.look.boardStyle), look: preset.look, line: nil, now: SampleBoard.now)
+            #expect(face != nil, "\(preset.name)")
+            #expect(face?.parts.contains { $0.contains("Now") } == false, "\(preset.name)")
+        }
+        let minutes = RoundPreset.builtIn[0].look
+        let face = RoundFace.make(board: SampleBoard.board(style: minutes.boardStyle), look: minutes, line: nil, now: SampleBoard.now)
+        #expect(face?.value == "4" && face?.valueText == "4 min" && face?.top == "JSQ" && face?.bottom == "33rd")
+    }
+
+    @Test func theSampleFollowsTheLook() {
+        var style = WidgetStyle()
+        style.skipNext = true
+        #expect(SampleBoard.board(style: style).lines(perLine: 2).first?.text == "33rd 9:30, 9:40")
+        style = WidgetStyle()
+        style.showArrival = true
+        #expect(SampleBoard.board(style: style).lines(perLine: 2).first?.text == "33rd 9:20→9:42, 9:30")
+        // An arrival time has no place beside a count of minutes.
+        style.showsMinutes = true
+        #expect(SampleBoard.board(style: style).rows.first?.arrival == nil)
+        style = WidgetStyle()
+        style.showsMinutes = true
+        style.showsRide = true
+        #expect(SampleBoard.board(style: style).lines(perLine: 2).first?.text == "33rd 4 min→22 min, 14")
+        // The third line needs the room of the station row.
+        style = WidgetStyle()
+        style.showsHeader = false
+        style.thirdLine = true
+        #expect(SampleBoard.board(style: style).rows.map(\.target) == [.thirtyThirdStreet, .worldTradeCenter, .newark])
+        // Every line has enough trains for the most a line is ever asked to show.
+        #expect(SampleBoard.board(style: WidgetStyle()).rows.allSatisfy { $0.times.count == Board.mostPerLine })
+    }
+
+    @Test func everyInlinePresetHasItsFullLineOnTheSample() {
+        let clock = InlinePreset.builtIn[0].look
+        let face = InlineFace.make(board: SampleBoard.board(style: clock.boardStyle), look: clock, line: nil, now: SampleBoard.now)
+        #expect(face?.candidates.first == "JSQ → 33rd 9:20, 9:30" && face?.symbol == nil)
+        for preset in InlinePreset.builtIn {
+            let face = InlineFace.make(board: SampleBoard.board(style: preset.look.boardStyle), look: preset.look, line: nil, now: SampleBoard.now)
+            #expect(face?.candidates.count == min(preset.look.maxTrains, InlineLook.mostTrains), "\(preset.name)")
+        }
+    }
+
+    @Test func thePreviewsStartOnTheSampleUntilLiveIsTurnedOn() {
+        // Off by default: a preset shows what it was made to show.
+        #expect(!AppModel.showsLiveData(stored: nil, sampleArgument: false))
+        #expect(!AppModel.showsLiveData(stored: false, sampleArgument: false))
+        #expect(AppModel.showsLiveData(stored: true, sampleArgument: false))
+        // "-sampleWidgetData YES" wins, so tests and screenshots always draw the same trains.
+        #expect(!AppModel.showsLiveData(stored: true, sampleArgument: true))
+        #expect(!AppModel.showsLiveData(stored: nil, sampleArgument: true))
+    }
+
+    @MainActor @Test func thePreviewClockIsTheSamplesOrThePresent() async {
+        let feed = PreviewFeed()
+        #expect(abs(feed.now.timeIntervalSinceNow) < 5)
+        feed.usesSample = true
+        #expect(feed.now == SampleBoard.now)
+        feed.usesSample = false
+        // The live clock moves on when told to: a preview left open is not stuck on "Now".
+        #expect(!PreviewFeed.isDue(at: Date(timeIntervalSince1970: 100), since: Date(timeIntervalSince1970: 100 - PreviewFeed.refreshEvery + 1)))
+        #expect(PreviewFeed.isDue(at: Date(timeIntervalSince1970: 100), since: Date(timeIntervalSince1970: 100 - PreviewFeed.refreshEvery)))
+        #expect(PreviewFeed.tickEvery < 60)
+    }
+}
+
+@Suite("Font style and the round widget's circle")
+struct FontStyleTests {
+    @Test func aLookSavedBeforeFontStyleReadsAsItWasDrawn() throws {
+        // Names bold, times not: how every widget looked before the option existed.
+        let style = try JSONDecoder().decode(WidgetStyle.self, from: Data(#"{"density":"regular","maxTimes":3}"#.utf8))
+        #expect(style.boldStations && !style.boldTimes && style.density == .regular)
+        let round = try JSONDecoder().decode(RoundLook.self, from: Data(#"{"content":"bigNumber","font":"rounded"}"#.utf8))
+        #expect(round.boldStations && !round.boldTimes && round.showsCircle)
+        #expect(WidgetStyle().boldStations && !WidgetStyle().boldTimes)
+        #expect(RoundLook().boldStations && !RoundLook().boldTimes && RoundLook().showsCircle)
+    }
+
+    @Test func theOptionsSurviveBeingSavedWithAPreset() throws {
+        var style = WidgetStyle()
+        style.boldStations = false
+        style.boldTimes = true
+        #expect(try JSONDecoder().decode(WidgetStyle.self, from: JSONEncoder().encode(style)) == style)
+        var round = RoundLook(content: .clock)
+        round.boldTimes = true
+        round.showsCircle = false
+        #expect(try JSONDecoder().decode(RoundLook.self, from: JSONEncoder().encode(round)) == round)
+        // An edited preset is a different look, so its card reads "Edited".
+        #expect(round != RoundLook(content: .clock))
+    }
+
+    @Test func theFoldedSectionSaysWhatIsBold() {
+        #expect(FontEmphasis.summary(stations: true, times: false) == "Stations")
+        #expect(FontEmphasis.summary(stations: true, times: true) == "Stations and times")
+        #expect(FontEmphasis.summary(stations: false, times: true) == "Times")
+        #expect(FontEmphasis.summary(stations: false, times: false) == "None")
+        #expect(WidgetStyle().fontStyleSummary == "Stations" && RoundLook().fontStyleSummary == "Stations")
+    }
+
+    @Test func roundWeightsFollowTheTwoSwitches() {
+        var look = RoundLook()
+        #expect(look.nameWeight == .bold && look.valueWeight == .semibold)
+        look.boldStations = false
+        look.boldTimes = true
+        #expect(look.nameWeight == .medium && look.valueWeight == .bold)
+    }
+
+    @Test func withoutTheCircleTheSummarySaysSo() {
+        var look = RoundLook()
+        #expect(!look.showSummary.contains("circle"))
+        look.showsCircle = false
+        #expect(look.showSummary.hasSuffix("no circle"))
+        #expect(RoundLook.bareScale > 1 && RoundLook.bareScale <= 1.15)
+    }
+}
+
+extension StoredState {
+/// The widget reads these with no app running: what Save writes must read back the same.
+@MainActor @Suite struct FontStyleStoreTests {
+    @Test func fontStyleAndTheCircleReachTheWidgets() {
+        StoredState.fresh {
+            #expect(SharedStore.widgetStyle.boldStations && !SharedStore.widgetStyle.boldTimes)
+            #expect(SharedStore.roundLook.boldStations && !SharedStore.roundLook.boldTimes && SharedStore.roundLook.showsCircle)
+            var look = SharedStore.widgetLook
+            look.style.boldStations = false
+            look.style.boldTimes = true
+            SharedStore.widgetLook = look
+            #expect(SharedStore.widgetLook == look)
+            var round = SharedStore.roundLook
+            round.boldStations = false
+            round.boldTimes = true
+            round.showsCircle = false
+            SharedStore.roundLook = round
+            #expect(SharedStore.roundLook == round)
+            // "Restore defaults" puts all three back.
+            SharedStore.restoreDefaults()
+            #expect(SharedStore.widgetLook == WidgetLook() && SharedStore.roundLook == RoundLook())
+            // And keeping the presets keeps them.
+            SharedStore.roundLook = round
+            SharedStore.restoreDefaults(keeping: [.presets])
+            #expect(SharedStore.roundLook == round)
+        }
+    }
+}
+}
+
+@Suite("Room on the line above the clock")
+struct InlineRoomTests {
+    @Test func theRoomIsTheScreenLessAMarginEachSide() {
+        #expect(InlineRoom.lineWidth(screenWidth: 440) == 384)
+        #expect(InlineRoom.lineWidth(screenWidth: 402) == 346)
+        #expect(InlineRoom.lineWidth(screenWidth: 393) == 337)
+        // A wider phone has more room, and no phone has none.
+        #expect(InlineRoom.lineWidth(screenWidth: 100) == 200)
+        #expect(InlineRoom.textRoom(screenWidth: 440, dateWidth: 68) == 304)
+        #expect(InlineRoom.textRoom(screenWidth: 200, dateWidth: 400) == 0)
+    }
+
+    @Test func theOwnersLockScreenFits() {
+        // Seen on a 440-point phone on 2026-11-29: this whole line, 309 points long.
+        let date = InlineRoom.width(of: "Sun 29"), text = InlineRoom.width(of: "JSQ 11:01 → 11:24, 11:11")
+        #expect(date + InlineRoom.dateGap + text <= InlineRoom.lineWidth(screenWidth: 440))
+        // The measured sizes: about 68 points of date and 230 of text at 22 points.
+        #expect(abs(date - 68) < 4 && abs(text - 229) < 8)
+        #expect(text <= InlineRoom.textRoom(screenWidth: 440, dateWidth: date))
+    }
+
+    @Test func threeTrainsFitOnTheWidePhoneWhereTheOldGuessHadRoomForTwo() {
+        let date = InlineRoom.width(of: "Sun 29")
+        let lines = ["33rd → JSQ 11:01, 11:11, 11:20", "33rd → JSQ 11:01, 11:11", "33rd → JSQ 11:01"]
+        let widths = lines.map { InlineRoom.width(of: $0) }
+        #expect(InlineRoom.fittedTrains(widths: widths, room: InlineRoom.textRoom(screenWidth: 440, dateWidth: date)) == 3)
+        // The fixed 320-point line this replaces: 320 less the date and its gap.
+        #expect(InlineRoom.fittedTrains(widths: widths, room: 320 - date - 10) == 2)
+    }
+
+    @Test func aTrainIsDroppedBeforeTextIsCut() {
+        #expect(InlineRoom.fittedTrains(widths: [300, 240, 180, 120], room: 250) == 3)
+        #expect(InlineRoom.fittedTrains(widths: [300, 240, 180, 120], room: 400) == 4)
+        // Nothing fits: one train is drawn and iOS cuts it short.
+        #expect(InlineRoom.fittedTrains(widths: [300, 240], room: 50) == 1)
+        #expect(InlineRoom.fittedTrains(widths: [], room: 250) == nil)
+    }
+
+    @Test func theTextSizeChangesNothingYet() {
+        // Not seen to follow the phone's text size; `fontSize(for:)` is where to teach it.
+        #expect(InlineRoom.fontSize(for: .extraSmall) == InlineRoom.fontSize(for: .accessibilityExtraExtraExtraLarge))
+        #expect(InlineRoom.fontSize() == 22)
+    }
+}
+
+/// The owner saw the Large preset's text run past its preview card. Whatever the font,
+/// size, options or phone, the rectangle's text has to stay inside the widget's frame.
+@MainActor @Suite("No rectangle look is taller than its widget")
+struct RectangleFitTests {
+    /// The widget's two sizes: most phones, and the widest.
+    private let sizes = [CGSize(width: 160, height: 72), CGSize(width: 172, height: 76)]
+
+    private func height(_ look: WidgetLook, width: CGFloat) -> CGFloat {
+        let view = BoardWidgetView(board: SampleBoard.board(style: look.style), fetchedAt: SampleBoard.now, fontStyle: look.font, style: look.style,
+                                   header: { $0 }, tapArea: { _ in EmptyView() })
+            .frame(width: width)
+        return UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: 1000)).height
+    }
+
+    @Test func everyPresetFitsBothWidgetSizes() {
+        for preset in WidgetPreset.builtIn {
+            for size in sizes {
+                let tall = height(preset.look, width: size.width)
+                #expect(tall <= size.height + 0.5, "\(preset.name) is \(tall) points tall in a \(size.height)-point widget")
+            }
+        }
+    }
+
+    @Test func everyFontAtEverySizeFitsWithEveryOptionThatAddsHeight() {
+        for font in WidgetFontStyle.allCases {
+            for density in WidgetDensity.allCases {
+                for showsHeader in [true, false] {
+                    for bold in [false, true] {
+                        var style = WidgetStyle(density: density)
+                        style.showsHeader = showsHeader
+                        style.thirdLine = !showsHeader
+                        style.boldTimes = bold
+                        style.showsMinutes = bold
+                        for size in sizes {
+                            let tall = height(WidgetLook(font: font, style: style), width: size.width)
+                            #expect(tall <= size.height + 0.5, "\(font.name) \(density.name) header \(showsHeader) bold \(bold): \(tall) in \(size.height)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The owner's report (2026-12-02): with a train at "Now", Next two showed only "Now"
+/// and Minutes showed nothing where two trains were expected. "Now" must never crowd
+/// out or suppress the other text, on any shape or preset.
+@Suite("A train leaving now hides nothing else")
+struct NowHidesNothingTests {
+    private let now = Fixture.date("2026-11-24 07:00")
+
+    /// Trains to 33rd in 20 seconds, 14 and 24 minutes; to WTC in 30 seconds and 9 minutes.
+    private func board(_ style: WidgetStyle) -> Board {
+        func row(_ target: Station, _ waits: [Double]) -> BoardRow {
+            let times = waits.map { now.addingTimeInterval($0 * 60) }
+            return BoardRow(label: target.lineLabel, target: target, times: times,
+                            arrival: style.showArrival && !style.showsMinutes ? times.first?.addingTimeInterval(22 * 60) : nil,
+                            timeFormat: style.timeFormat, showsPeriod: style.showsPeriod, compress: style.compress,
+                            minutesFrom: style.showsMinutes ? now : nil, waitFormat: style.waitFormat, ride: style.showsRide ? 22 : nil)
+        }
+        return Board(station: .journalSquare, rows: [row(.thirtyThirdStreet, [0.33, 14, 24, 34]), row(.worldTradeCenter, [0.5, 9, 19, 29])])
+    }
+
+    private func face(_ look: RoundLook) -> RoundFace? {
+        RoundFace.make(board: board(look.boardStyle), look: look, line: nil, now: now)
+    }
+
+    @Test func nextTwoKeepsTheTrainAfterNow() {
+        let look = RoundPreset.builtIn.first { $0.id == "nexttwo" }!.look
+        #expect(face(look)?.value == "Now, 14m")
+        var short = look
+        short.unitStyle = .short
+        #expect(face(short)?.value == "Now, 14m")
+        var bare = look
+        bare.showsUnit = false
+        #expect(face(bare)?.value == "Now, 14")
+        // The station and the line are still on the face.
+        #expect(face(look)?.top == "JSQ" && face(look)?.bottom == "33rd")
+    }
+
+    @Test func minutesAskedForTwoTrainsShowsBoth() {
+        var look = RoundPreset.builtIn.first { $0.id == "minutes" }!.look
+        // One train: "Now", with the station and the line around it.
+        #expect(face(look)?.parts == ["JSQ", "Now", "33rd"])
+        look.trains = 2
+        #expect(face(look)?.value == "Now, 14m")
+        #expect(face(look)?.parts == ["JSQ", "Now, 14m", "33rd"])
+        // Big number, set to two trains, the same.
+        var big = RoundPreset.builtIn.first { $0.id == "bignumber" }!.look
+        big.trains = 2
+        #expect(face(big)?.value == "Now, 14m" && face(big)?.bottom == "33rd")
+    }
+
+    @Test func noRoundPresetLosesTextToNow() {
+        for preset in RoundPreset.builtIn {
+            for trains in 1...RoundLook.mostTrains {
+                var look = preset.look
+                if look.canChooseTrains { look.trains = trains }
+                guard let face = face(look) else {
+                    Issue.record("\(preset.name) drew nothing")
+                    continue
+                }
+                #expect(!face.parts.isEmpty && face.parts.allSatisfy { !$0.isEmpty }, "\(preset.name)")
+                // Every train the look asks for is on the face.
+                if look.countsMinutes, look.trainCount == 2 {
+                    #expect(face.value.contains("Now") && face.value.contains("14"), "\(preset.name): \(face.value)")
+                }
+                if look.content == .twoLines {
+                    #expect(face.pairs.count == 2 && face.pairs.allSatisfy { $0.value == "Now" }, "\(preset.name)")
+                }
+                // The line's name is always somewhere on it.
+                #expect(face.parts.contains { $0.contains("33rd") }, "\(preset.name): \(face.parts)")
+            }
+        }
+    }
+
+    @Test func theRectangleAndTheLineAboveTheClockKeepEveryTrain() {
+        var style = WidgetStyle()
+        style.showsMinutes = true
+        #expect(board(style).lines(perLine: 3).map(\.text) == ["33rd Now, 14 min, 24", "WTC Now, 9 min, 19"])
+        style.showsRide = true
+        #expect(board(style).lines(perLine: 2).first?.text == "33rd Now→22 min, 14 min")
+        for preset in InlinePreset.builtIn {
+            var look = preset.look
+            look.showsMinutes = true
+            let face = InlineFace.make(board: board(look.boardStyle), look: look, line: nil, now: now)
+            let most = min(look.maxTrains, InlineLook.mostTrains)
+            #expect(face?.candidates.count == most, "\(preset.name)")
+            let full = face?.candidates.first ?? ""
+            #expect(full.contains("Now") && (most == 1 || full.contains("14")), "\(preset.name): \(full)")
+        }
+    }
+
+    @Test func aTrainAnHourAwayStillLeavesTheFaceFull() {
+        // The other case where the first wait is not a plain count of minutes.
+        let look = RoundPreset.builtIn.first { $0.id == "nexttwo" }!.look
+        let times = [65.0, 80].map { now.addingTimeInterval($0 * 60) }
+        let board = Board(station: .journalSquare, rows: [BoardRow(label: "33rd", target: .thirtyThirdStreet, times: times)])
+        let face = RoundFace.make(board: board, look: look, line: nil, now: now)
+        #expect(face?.value == "1h 5m" && face?.parts == ["JSQ", "1h 5m", "33rd"])
+    }
+}

@@ -11,6 +11,7 @@
 - A drag handle sits at the end of its row, as a list's reorder handle does; the check or radio leads. (2026-11-30)
 - A button that explains itself on a hold is a `HoldSafeButton`, never a plain `Button`: a plain one takes the lift that ends the hold as a tap and does its action too. (2026-11-30)
 - Radios and ticks never share a section. A row that only applies while another is chosen sits directly under it, set in, and slides in and out with it; it is not greyed out. Where a label would be unclear it starts with a verb ("Show the station"). (2026-11-30)
+- A header lets what scrolls show through it: see [Glass headers](#glass-headers). (2026-12-02)
 - Buttons at the bottom of a popup fill its width.
 - The app's blue is PATH's logo blue, set once.
 
@@ -35,6 +36,18 @@
 - **Closing:** the X, tapping the dimmed area, VoiceOver's escape gesture. Closing closes that sheet and nothing under it.
 - **One over another:** a sheet that opens from inside another is a second `appSheet` with its own state, applied after the first so it lies on top. Never one sheet whose item is swapped: closing it would take the first with it, which is what the Issues archive did until 2026-11-29. The one underneath is told with `isCovered`: it stops hiding the screen (the one on top does that; twice breaks frames) and stops being modal, so VoiceOver stays in the top sheet. Its card is not hidden: switching that on and off stretched its X's accessibility frame across the whole header, and hiding from outside does not reach a sheet's card anyway. So a UI test still finds the lower sheet's controls.
 - **Header:** grabber, title, optional subtitle saying what the sheet is for, optional accessory beside the X.
+
+## Glass headers
+
+Nothing that stays put while content scrolls has a solid block behind it: the content goes up under it and can still be made out. (decided 2026-12-02; before, the Widget and Issues titles and tabs were a block above the pages, and the Trains rows faded into the page's color under the column names)
+
+- **`pinnedBarTop`**, for a bar over one scroll view: a `safeAreaBar` with the system's soft scroll edge effect. This is what iOS 26 uses to part moving content from fixed controls, and what usualspots' Calendar tab uses for Month / Week. Used for the Widget tab's preset carousel and the Trains tab's column names.
+- **`glassHeader` with `underGlassHeader`**, for a tab's title and tabs over a sideways pager (Widget, Issues): the header is laid over the pages on a blurred system material that fades out at its lower edge, and each page takes the header's measured height as extra safe area, so its content starts clear of the header and scrolls up under it.
+	- Why not `pinnedBarTop` there: a pager let up under a `safeAreaBar` gave its pages neither the bar's inset nor the scroll edge effect (tried three ways on 2026-12-02).
+- **Reduce Transparency:** both are system effects, and iOS draws them solid when it is on. Not checked by eye.
+- **The Trains tab's title, date and line tabs** are still a block above the list: the list is a card that starts under them, so nothing scrolls there.
+- **A sheet's header** is still a block above its content. As a `pinnedBarTop` bar (tried 2026-12-02) it failed three UI tests: Settings lost its rows after being dragged to full height, a train's stops sheet did not show its later-train arrow, and an issue did not open over the archive. Why was not worked out; the change was taken back.
+- **Floating controls** (the tab bar, the station button, Save and Cancel, Back to now) are Liquid Glass buttons, as before.
 
 ## Popovers
 

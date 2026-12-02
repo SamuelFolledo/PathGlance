@@ -324,11 +324,18 @@ struct WidgetStyle: Hashable, Codable, Sendable {
     var unitStyle: WaitUnits = .long
     /// "4 min→22 min": how long the first train takes to its last stop, after its wait.
     var showsRide = false
+    /// Font style: station and line names drawn bold. On is how the widget has always looked.
+    var boldStations = true
+    /// Font style: clock times and waits drawn bold too.
+    var boldTimes = false
 
     enum CodingKeys: String, CodingKey {
         case density, timeFormat, showArrival, maxTimes, skipNext, showsPeriod, compress, showsHeader, showsMinutes, thirdLine
-        case showsUnits, unitStyle, showsRide
+        case showsUnits, unitStyle, showsRide, boldStations, boldTimes
     }
+
+    /// "Stations", "Stations and times", "Times" or "None": what the Font style section is set to.
+    var fontStyleSummary: String { FontEmphasis.summary(stations: boldStations, times: boldTimes) }
 
     var waitFormat: WaitFormat { WaitFormat(shows: showsUnits, units: unitStyle) }
 
@@ -378,6 +385,21 @@ extension WidgetStyle {
         showsUnits = try values.decodeIfPresent(Bool.self, forKey: .showsUnits) ?? showsUnits
         unitStyle = try values.decodeIfPresent(WaitUnits.self, forKey: .unitStyle) ?? unitStyle
         showsRide = try values.decodeIfPresent(Bool.self, forKey: .showsRide) ?? showsRide
+        // Saved before Font style existed: names bold, times not, as it was drawn then.
+        boldStations = try values.decodeIfPresent(Bool.self, forKey: .boldStations) ?? boldStations
+        boldTimes = try values.decodeIfPresent(Bool.self, forKey: .boldTimes) ?? boldTimes
+    }
+}
+
+/// Which parts of a widget's text are drawn bold: the "Font style" section.
+enum FontEmphasis {
+    static func summary(stations: Bool, times: Bool) -> String {
+        switch (stations, times) {
+        case (true, true): return "Stations and times"
+        case (true, false): return "Stations"
+        case (false, true): return "Times"
+        case (false, false): return "None"
+        }
     }
 }
 

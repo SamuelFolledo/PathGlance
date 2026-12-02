@@ -19,6 +19,7 @@ extension RoundLook {
         var parts: [String] = [trainCount == 1 ? "1 train" : "Up to \(trainCount)"]
         if skipNext { parts.append("skip next") }
         if canShowFrom, showsFrom { parts.append("station") }
+        if !showsCircle { parts.append("no circle") }
         return parts.joined(separator: ", ")
     }
 }

@@ -5,15 +5,40 @@ import Combine
 @MainActor
 final class PreviewFeed: ObservableObject {
     @Published private(set) var arrivals: [RealtimeArrival] = []
-    @Published private(set) var now = Date()
+    /// The moment the live previews are drawn for. It moves on with the clock (`tick`),
+    /// so a preview left open never keeps saying "Now" about a train that has gone.
+    @Published private(set) var liveNow = Date()
     @Published private(set) var isRefreshing = false
+    /// Draw `SampleBoard` instead of this phone's trains: "Show live data" is off.
+    @Published var usesSample = false
     /// What has been learned about which schedule the days around now run.
     private var overrides: [Int: Int] = [:]
+    private var refreshedAt = Date.distantPast
+
+    /// How often PATH is asked again while the tab stays open.
+    nonisolated static let refreshEvery: TimeInterval = 2 * 60
+    /// How often the previews are redrawn for the present moment.
+    nonisolated static let tickEvery: TimeInterval = 15
+
+    /// The moment every preview is drawn for: the present, or the sample's fixed morning.
+    var now: Date { usesSample ? SampleBoard.now : liveNow }
+
+    /// Moves the live previews on to the present, and asks PATH again now and then.
+    func tick(to date: Date = Date()) async {
+        liveNow = date
+        if PreviewFeed.isDue(at: date, since: refreshedAt) { await refresh() }
+    }
+
+    /// Whether PATH should be asked again: the last answer is `refreshEvery` old.
+    nonisolated static func isDue(at date: Date, since last: Date) -> Bool {
+        date.timeIntervalSince(last) >= refreshEvery
+    }
 
     func refresh() async {
         isRefreshing = true
-        now = Date()
-        let moment = now
+        liveNow = Date()
+        refreshedAt = liveNow
+        let moment = liveNow
         let look = await SharedFeed.look(now: moment, maxAge: SharedFeed.appAge, usesRealtime: SharedStore.useRealtime)
         arrivals = look.arrivals
         overrides = await Task.detached { DayTypeLog.load().overrides(around: moment) }.value
@@ -22,6 +47,7 @@ final class PreviewFeed: ObservableObject {
 
     /// The board the widgets would draw right now from `station`.
     func board(model: AppModel, station: Station, style: WidgetStyle) -> Board? {
+        if usesSample { return SampleBoard.board(style: style) }
         guard var schedule = model.schedule else { return nil }
         if !overrides.isEmpty { schedule.dayOverrides = overrides }
         let targets = BoardRules.widgetTargets(from: station, hidden: model.hiddenTargets, order: model.lineOrder,
@@ -112,6 +138,8 @@ struct WidgetPreviewCard: View {
             let scale = min(proxy.size.width / size.width, maxScale)
             content(board, look: shown)
                 .frame(width: size.width, height: size.height, alignment: .leading)
+                // The widget's frame: nothing is drawn past it on the lock screen either.
+                .clipped()
                 .scaleEffect(scale, anchor: .topLeading)
                 .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
@@ -212,7 +240,10 @@ struct RoundPreviewCard: View {
         let face = face(change.shown)
         RoundWidgetView(face: face, look: change.shown, tint: tint)
             .frame(width: size, height: size)
-            .background(.white.opacity(0.12), in: .circle)
+            // The circle iOS draws behind the widget, unless the look leaves it out.
+            .background(.white.opacity(change.shown.showsCircle ? 0.12 : 0), in: .circle)
+            // What the real widget's frame would cut off is cut off here too.
+            .clipShape(.rect)
             .scaleEffect(scale)
             .frame(width: size * scale, height: size * scale)
             .animation(Theme.Motion.content, value: face)
@@ -228,7 +259,7 @@ struct RoundPreviewCard: View {
 /// The inline lock screen widget, drawn by the widget's own view above a stand-in clock,
 /// the way a real lock screen was seen to draw it (2026-11-29): a short date first
 /// ("Sun 29"), then the widget's text, in the system font at regular weight. How wide
-/// iOS lets the line run is still an estimate.
+/// iOS lets the line run is estimated from the phone's screen: see `InlineRoom`.
 struct InlinePreviewCard: View {
     let look: InlineLook
 
@@ -243,12 +274,11 @@ struct InlinePreviewCard: View {
         _change = StateObject(wrappedValue: LookChange(look))
     }
 
-    /// Roughly the room the lock screen gives the whole line above the clock, date
-    /// included, in points. A line 281 points long was seen to fit on a 395-point screen.
-    static let lineWidth: CGFloat = 320
-    static let fontSize: CGFloat = 20
-    /// The space iOS leaves between the date and the widget's text.
-    static let dateGap: CGFloat = 10
+    /// The room the lock screen gives the whole line above the clock, date included,
+    /// estimated from this phone's screen (`InlineRoom`).
+    static var lineWidth: CGFloat { InlineRoom.lineWidth(screenWidth: InlineRoom.screenWidth) }
+    static var fontSize: CGFloat { InlineRoom.fontSize() }
+    static let dateGap = InlineRoom.dateGap
 
     /// "Sun 29": the date iOS keeps in front of an inline widget.
     static func datePrefix(_ date: Date) -> String {
@@ -257,13 +287,9 @@ struct InlinePreviewCard: View {
         return formatter.string(from: date).replacingOccurrences(of: ",", with: "")
     }
 
-    private static func width(_ text: String) -> CGFloat {
-        (text as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: fontSize, weight: .regular)]).width
-    }
-
     /// The room left for the widget's own text after the date.
     static func textRoom(date: Date = Date()) -> CGFloat {
-        lineWidth - width(datePrefix(date)) - dateGap
+        InlineRoom.textRoom(screenWidth: InlineRoom.screenWidth, dateWidth: InlineRoom.width(of: datePrefix(date)))
     }
 
     /// How much the line is shrunk to fit a preview card on this phone.
@@ -273,11 +299,10 @@ struct InlinePreviewCard: View {
 
     /// How many trains the preview has room to name for `face`: the first of its lines,
     /// fullest first, that fits the width. `nil` when there is nothing to draw.
-    static func fittedTrains(_ face: InlineFace?) -> Int? {
-        guard let face, !face.candidates.isEmpty else { return nil }
-        let room = textRoom() - (face.symbol == nil ? 0 : 28)
-        let index = face.candidates.firstIndex { width($0) <= room } ?? face.candidates.count - 1
-        return face.candidates.count - index
+    static func fittedTrains(_ face: InlineFace?, date: Date = Date()) -> Int? {
+        guard let face else { return nil }
+        let room = textRoom(date: date) - (face.symbol == nil ? 0 : InlineRoom.symbolWidth)
+        return InlineRoom.fittedTrains(widths: face.candidates.map { InlineRoom.width(of: $0) }, room: room)
     }
 
     private func face(_ look: InlineLook) -> InlineFace? {
@@ -308,9 +333,9 @@ struct InlinePreviewCard: View {
                     .frame(width: InlinePreviewCard.textRoom(date: feed.now), alignment: .leading)
             }
                 .font(.system(size: InlinePreviewCard.fontSize, weight: .regular))
-                .frame(width: InlinePreviewCard.lineWidth, height: 26)
+                .frame(width: InlinePreviewCard.lineWidth, height: 28)
                 .scaleEffect(InlinePreviewCard.scale)
-                .frame(width: InlinePreviewCard.lineWidth * InlinePreviewCard.scale, height: 26 * InlinePreviewCard.scale)
+                .frame(width: InlinePreviewCard.lineWidth * InlinePreviewCard.scale, height: 28 * InlinePreviewCard.scale)
             Text(CompactTimes.clock(feed.now))
                 .font(.system(size: 64, weight: .bold, design: .rounded))
                 .opacity(0.35)

@@ -55,6 +55,11 @@ enum WidgetFontStyle: String, CaseIterable, Identifiable, Codable, Sendable {
     static let nameWeight = Font.Weight.bold
     func headerNameFont(_ density: WidgetDensity) -> Font { font(size: sizes(density).header, weight: Self.nameWeight) }
     func nameFont(_ density: WidgetDensity) -> Font { font(size: sizes(density).body, weight: Self.nameWeight) }
+
+    /// The fonts for a look's Font style: names bold or not, times bold or not.
+    func headerNameFont(_ style: WidgetStyle) -> Font { font(size: sizes(style.density).header, weight: style.boldStations ? Self.nameWeight : .medium) }
+    func nameFont(_ style: WidgetStyle) -> Font { font(size: sizes(style.density).body, weight: style.boldStations ? Self.nameWeight : .medium) }
+    func timesFont(_ style: WidgetStyle) -> Font { font(size: sizes(style.density).body, weight: style.boldTimes ? Self.nameWeight : .medium) }
 }
 
 /// The whole lock screen widget: the header row, then the train lines. The widget and the
@@ -90,14 +95,14 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
                 lines
             }
         }
-        .font(fontStyle.bodyFont(style.density))
+        .font(fontStyle.timesFont(style))
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var headerRow: some View {
         HStack(spacing: 4) {
             Text("From ")
-                + Text(board.station.shortName).font(fontStyle.headerNameFont(style.density))
+                + Text(board.station.shortName).font(fontStyle.headerNameFont(style))
                 + Text(": \(fetchedAt.map(CompactTimes.clockWithPeriod) ?? BoardHeader.scheduleOnly)")
             Image(systemName: "arrow.clockwise")
             if board.hasAlert {
@@ -141,7 +146,7 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
             let name = line.nameLength
             if name > 0, name <= styled.characters.count {
                 let end = styled.index(styled.startIndex, offsetByCharacters: name)
-                styled[styled.startIndex..<end].font = fontStyle.nameFont(style.density)
+                styled[styled.startIndex..<end].font = fontStyle.nameFont(style)
             }
             text += styled
         }

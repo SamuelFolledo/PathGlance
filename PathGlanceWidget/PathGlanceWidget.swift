@@ -208,7 +208,8 @@ struct RoundView: View {
     var body: some View {
         let face = entry.board.flatMap { RoundFace.make(board: $0, look: entry.look, line: entry.line, now: entry.date) }
         ZStack {
-            AccessoryWidgetBackground()
+            // "Show the circle" off: the text stands straight on the wallpaper.
+            if entry.look.showsCircle { AccessoryWidgetBackground() }
             RoundWidgetView(face: face, look: entry.look, emptyText: entry.message ?? "No trains")
         }
         .widgetURL(link)

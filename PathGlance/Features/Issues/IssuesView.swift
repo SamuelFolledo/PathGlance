@@ -34,43 +34,47 @@ struct IssuesView: View {
 
     var body: some View {
         let issues = model.boardIssues
-        VStack(spacing: 0) {
-            TabTitle(title: "Issues") {
-                // Shows the view a tap goes to.
-                RoundButton(symbol: model.issuesAsList ? "point.topleft.down.to.point.bottomright.curvepath" : "list.bullet",
-                            label: model.issuesAsList ? "Show issues by stop" : "Show issues as a list", identifier: "issuesViewToggle") {
-                    withAnimation(Theme.Motion.content) { model.issuesAsList.toggle() }
+        // The lines page sideways like the lines on the Trains tab.
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                ForEach(tabs) { tab in
+                    IssueLinePage(tab: tab, issues: issues, station: station, muted: model.mutedKinds, asList: model.issuesAsList,
+                                  archivedCount: model.archivedIssues.count, resets: model.resetCount[.issues] ?? 0,
+                                  open: { opened = $0 }, openArchive: { archive = ArchiveItem() },
+                                  refresh: { await model.refreshIssues() })
+                        .underGlassHeader()
+                        .containerRelativeFrame(.horizontal)
+                        .id(tab)
                 }
-                .infoPopover("List or stops", "Switches between each line drawn as its stops and a plain list of its issues, newest first.", "The app remembers which you chose.")
             }
-            UnderlineTabs(tabs: tabs.map { tab($0, issues: issues) }, selection: current) { picked in
-                chosen = picked
-                withAnimation(.snappy) { page = picked }
-            }
-            .padding(.horizontal, Theme.Spacing.contentSide)
-            .padding(.top, Theme.Spacing.sm)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("issueTabs")
-
-            // The lines page sideways like the lines on the Trains tab.
-            ScrollView(.horizontal) {
-                HStack(spacing: 0) {
-                    ForEach(tabs) { tab in
-                        IssueLinePage(tab: tab, issues: issues, station: station, muted: model.mutedKinds, asList: model.issuesAsList,
-                                      archivedCount: model.archivedIssues.count, resets: model.resetCount[.issues] ?? 0,
-                                      open: { opened = $0 }, openArchive: { archive = ArchiveItem() },
-                                      refresh: { await model.refreshIssues() })
-                            .containerRelativeFrame(.horizontal)
-                            .id(tab)
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $page)
+        .scrollIndicators(.hidden)
+        .onScrollPhaseChange { _, phase in
+            if phase == .idle, let page, page != current { chosen = page }
+        }
+        // The title and the line tabs are a bar over the pages: the issues scroll up
+        // under it and show through, softened.
+        .glassHeader {
+            VStack(spacing: 0) {
+                TabTitle(title: "Issues") {
+                    // Shows the view a tap goes to.
+                    RoundButton(symbol: model.issuesAsList ? "point.topleft.down.to.point.bottomright.curvepath" : "list.bullet",
+                                label: model.issuesAsList ? "Show issues by stop" : "Show issues as a list", identifier: "issuesViewToggle") {
+                        withAnimation(Theme.Motion.content) { model.issuesAsList.toggle() }
                     }
+                    .infoPopover("List or stops", "Switches between each line drawn as its stops and a plain list of its issues, newest first.", "The app remembers which you chose.")
                 }
-                .scrollTargetLayout()
-            }
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $page)
-            .scrollIndicators(.hidden)
-            .onScrollPhaseChange { _, phase in
-                if phase == .idle, let page, page != current { chosen = page }
+                UnderlineTabs(tabs: tabs.map { tab($0, issues: issues) }, selection: current) { picked in
+                    chosen = picked
+                    withAnimation(.snappy) { page = picked }
+                }
+                .padding(.horizontal, Theme.Spacing.contentSide)
+                .padding(.top, Theme.Spacing.sm)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("issueTabs")
             }
         }
         .background(Color(.systemGroupedBackground))

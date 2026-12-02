@@ -66,11 +66,26 @@ struct RoundLook: Hashable, Codable, Sendable {
     /// Take the font, or the size, from the Rectangle widget instead of this look's own.
     var usesRectangleFont = false
     var usesRectangleSize = false
+    /// Font style: the station and the line's name drawn bold. On is how it has always looked.
+    var boldStations = true
+    /// Font style: the time or the wait drawn bold instead of semibold.
+    var boldTimes = false
+    /// The dim circle iOS draws behind the widget. Off, the text stands on the wallpaper
+    /// and is a little larger. An exploration (2026-12-02): the default and the name
+    /// await the owner.
+    var showsCircle = true
 
     enum CodingKeys: String, CodingKey {
         case content, font, skipNext, showsPeriod, showsMinutes, showsFrom, showsUnit
         case unitStyle, showsRide, maxTrains, density, usesRectangleFont, usesRectangleSize
+        case boldStations, boldTimes, showsCircle
     }
+
+    var fontStyleSummary: String { FontEmphasis.summary(stations: boldStations, times: boldTimes) }
+
+    /// The weight of a station or line name, and of the large time or wait.
+    var nameWeight: Font.Weight { boldStations ? WidgetFontStyle.nameWeight : .medium }
+    var valueWeight: Font.Weight { boldTimes ? .bold : .semibold }
 
     /// The most trains any circle holds.
     static let mostTrains = 2
@@ -145,6 +160,9 @@ struct RoundLook: Hashable, Codable, Sendable {
         }
     }
 
+    /// How much larger the text is drawn without the circle behind it: its corners are free.
+    static let bareScale: CGFloat = 1.1
+
     /// What the board is built with for this look.
     var boardStyle: WidgetStyle {
         var style = WidgetStyle()
@@ -175,6 +193,9 @@ extension RoundLook {
         density = try values.decodeIfPresent(WidgetDensity.self, forKey: .density) ?? density
         usesRectangleFont = try values.decodeIfPresent(Bool.self, forKey: .usesRectangleFont) ?? usesRectangleFont
         usesRectangleSize = try values.decodeIfPresent(Bool.self, forKey: .usesRectangleSize) ?? usesRectangleSize
+        boldStations = try values.decodeIfPresent(Bool.self, forKey: .boldStations) ?? boldStations
+        boldTimes = try values.decodeIfPresent(Bool.self, forKey: .boldTimes) ?? boldTimes
+        showsCircle = try values.decodeIfPresent(Bool.self, forKey: .showsCircle) ?? showsCircle
     }
 }
 
@@ -312,6 +333,12 @@ struct RoundFace: Hashable, Sendable {
                     // The unit goes with the first wait, as on the other widgets; beside a
                     // second wait the circle only has room for the letter: "4m, 14".
                     face.value = "\(estimate)\(first.value)\(format == .bare ? "" : "m"), \(second.value)"
+                } else if !first.isMinutes, trains.count > 1, next.timeIntervalSince(now) < 60,
+                          case let second = wait(trains[1], now: now, format: format), second.isMinutes {
+                    // A train leaving now does not push the one after it off the face:
+                    // "Now, 14m". "Now" counts nothing, so the unit goes with the wait that
+                    // does. (Until 2026-12-02 the circle said only "Now" here.)
+                    face.value = "\(first.value), \(estimate)\(second.value)\(format == .bare ? "" : "m")"
                 } else if first.isMinutes {
                     face.unit = format.minuteSuffix.trimmingCharacters(in: .whitespaces)
                 }
@@ -410,7 +437,7 @@ struct RoundWidgetView: View {
     var emptyText = "No trains"
 
     private func font(_ size: CGFloat, _ weight: Font.Weight = .medium) -> Font {
-        look.font.font(size: size * look.textScale, weight: weight)
+        look.font.font(size: size * look.textScale * (look.showsCircle ? 1 : RoundLook.bareScale), weight: weight)
     }
 
     var body: some View {
@@ -446,11 +473,11 @@ struct RoundWidgetView: View {
         VStack(spacing: -2) {
             if !face.top.isEmpty {
                 Text(face.top)
-                    .font(font(face.top.count > 5 ? 9 : 11, WidgetFontStyle.nameWeight))
+                    .font(font(face.top.count > 5 ? 9 : 11, look.nameWeight))
                     .foregroundStyle(tint.top.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
             }
-            (Text(face.value).font(font(valueSize(face), .semibold))
-                + Text(face.suffix.isEmpty ? "" : (face.suffix == "m" ? face.suffix : " \(face.suffix)")).font(font(10, .medium)))
+            (Text(face.value).font(font(valueSize(face), look.valueWeight))
+                + Text(face.suffix.isEmpty ? "" : (face.suffix == "m" ? face.suffix : " \(face.suffix)")).font(font(10, look.boldTimes ? .semibold : .medium)))
                 .contentTransition(.numericText())
                 .foregroundStyle(tint.value.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
                 // The circle is narrower at the top and bottom than its frame: the large
@@ -462,7 +489,7 @@ struct RoundWidgetView: View {
                 // The line's name is heavy wherever it sits; units and times are not.
                 let isName = face.bottom == face.label
                 Text(face.bottom)
-                    .font(font(isName ? 11 : 10, isName ? WidgetFontStyle.nameWeight : .medium))
+                    .font(font(isName ? 11 : 10, isName ? look.nameWeight : (look.boldTimes ? .semibold : .medium)))
                     .foregroundStyle(tint.bottom.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
                     .padding(.horizontal, 4)
             }
@@ -473,7 +500,7 @@ struct RoundWidgetView: View {
     private func twoLines(_ face: RoundFace) -> some View {
         VStack(spacing: 0) {
             ForEach(face.pairs, id: \.self) { pair in
-                (Text(pair.label).font(font(13, WidgetFontStyle.nameWeight)) + Text(" \(pair.value)").font(font(13)))
+                (Text(pair.label).font(font(13, look.nameWeight)) + Text(" \(pair.value)").font(font(13, look.boldTimes ? .bold : .medium)))
             }
         }
         .foregroundStyle(tint.value.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))

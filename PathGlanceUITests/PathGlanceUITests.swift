@@ -702,6 +702,57 @@ final class PathGlanceUITests: XCTestCase {
 
     /// The legend closes for good and comes back from Settings; hiding the station row
     /// is explained first; the Show options change the preview.
+    /// "Live" in the header, Font style under Font, and the circle behind the round widget.
+    func testLiveSwitchFontStyleAndTheRoundCircle() {
+        launch(tab: "widget", extra: ["-widgetLegendHidden", "YES", "-resetWidgetLooks", "YES", "-widgetPreviewLive", "NO",
+                                      "-foldedSections", "()"])
+        // Off to begin with: the previews draw the sample trains from Journal Square.
+        let live = app.buttons["showsLiveData"]
+        XCTAssertTrue(live.waitForExistence(timeout: 30), "Live sits at the title's left")
+        XCTAssertEqual(live.value as? String, "Off")
+        XCTAssertLessThan(live.frame.midX, app.buttons["settingsButton"].frame.minX, "opposite the Settings button")
+        let preview = app.descendants(matching: .any)["lockScreenPreview"].firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["previewRefresh"].firstMatch.waitForExistence(timeout: 10))
+        shot("60-widget-sample")
+
+        // Font style: names bold already, times not.
+        let stations = app.buttons["boldStations"], times = app.buttons["boldTimes"]
+        revealBelowPreview(times)
+        XCTAssertTrue(stations.isSelected, "Stations are bold as they always were")
+        XCTAssertFalse(times.isSelected)
+        times.tap()
+        XCTAssertTrue(times.isSelected)
+        XCTAssertTrue(app.buttons["saveLook"].waitForExistence(timeout: 5), "A change of font style is an edit like any other")
+        shot("61-bold-times")
+        app.buttons["cancelLook"].tap()
+        XCTAssertTrue(app.buttons["saveLook"].waitForNonExistence(timeout: 5))
+
+        // Scrolled, the options go up under the title and the tabs and show through.
+        app.swipeUp()
+        shot("62-widget-scrolled-under-header")
+        XCTAssertTrue(live.isHittable && app.buttons["settingsButton"].isHittable, "The header stays put over the options")
+
+        // Round: the same two switches, and the circle behind the widget.
+        app.descendants(matching: .any)["shapePicker"].firstMatch.buttons["Round widget"].tap()
+        let circle = app.buttons["roundShowsCircle"]
+        XCTAssertTrue(circle.waitForExistence(timeout: 10))
+        revealBelowPreview(circle, preview: "roundPreview")
+        XCTAssertTrue(circle.isSelected, "The circle shows until it is turned off")
+        circle.tap()
+        XCTAssertFalse(circle.isSelected)
+        shot("63-round-no-circle")
+        app.buttons["cancelLook"].tap()
+        XCTAssertTrue(app.buttons["roundBoldStations"].exists && app.buttons["roundBoldTimes"].exists)
+
+        // Live on: what this phone would show now.
+        live.tap()
+        XCTAssertEqual(live.value as? String, "On")
+        shot("64-widget-live")
+        live.tap()
+        XCTAssertEqual(live.value as? String, "Off")
+    }
+
     func testLegendAndShowOptions() {
         // The legend showing, no guide silenced and the built-in Default look, whatever an
         // earlier run left: this test reads the station row, which some presets hide.
@@ -982,6 +1033,31 @@ final class PathGlanceUITests: XCTestCase {
         let text = [version.label, version.value as? String ?? ""].joined(separator: " ")
         XCTAssertNotNil(text.range(of: #"\d+\.\d+(\.\d+)? \(\d+\)"#, options: .regularExpression), "Got: \(text)")
         shot("18-about")
+    }
+
+    /// A tap that closes an explanation must not also close the sheet it was opened in,
+    /// wherever in the sheet the tap lands: its title, or its margin.
+    func testClosingAnExplanationLeavesTheSheetOpen() {
+        launch(tab: "widget", extra: ["-foldedSections", "(settings-lines)", "-textSizeOffset", "<integer>0</integer>"])
+        let menu = app.buttons["settingsButton"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 30))
+        menu.tap()
+        let fold = app.buttons["fold-settings-preferences"]
+        XCTAssertTrue(fold.waitForExistence(timeout: 5))
+        let title = app.staticTexts["Settings"].firstMatch
+        let row = app.buttons["mutedIssues"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        for (round, spot) in [title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
+                              app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.6)),
+                              title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))].enumerated() {
+            row.press(forDuration: 1.0)
+            let popover = app.staticTexts["A muted kind stays in the Issues tab but leaves its badge, the banners and the lock screen widgets."]
+            XCTAssertTrue(popover.waitForExistence(timeout: 5), "Round \(round): holding the row explains it")
+            spot.tap()
+            XCTAssertTrue(popover.waitForNonExistence(timeout: 5), "Round \(round): the explanation closes")
+            _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.6)
+            XCTAssertTrue(fold.exists && app.buttons["Close"].firstMatch.exists, "Round \(round): the sheet is still open")
+        }
     }
 
     func testWelcomeShowsUntilSilenced() {

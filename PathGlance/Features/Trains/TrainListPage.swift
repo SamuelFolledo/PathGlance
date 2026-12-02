@@ -67,9 +67,7 @@ struct TrainListPage: View {
                 let fit = max(1, Int((proxy.size.width - 32) / columnWidth) - 1)
                 let skipped = max(0, visible.count - fit)
 
-                let isAhead = list.isAhead(top: topID, now: now)
                 VStack(spacing: 0) {
-                    columnNames(columns: Array(visible.dropFirst(skipped)), canHide: AppModel.canHideColumn(visible: visible.count))
                     // Equatable: scrolling changes `topID` many times a second, and the
                     // rows must not be laid out again for that.
                     TrainRows(list: list, origin: origin, target: target, skipped: skipped, hidesTarget: hidesTarget, moves: moves,
@@ -79,17 +77,15 @@ struct TrainListPage: View {
                               onSettle: { if isSelected { model.listAnchor = TrainList.time(of: $0) } },
                               onRefresh: onRefresh)
                         .equatable()
+                        // The column names are a bar over the rows: scrolled, the trains
+                        // go up under the names and show through, softened by the
+                        // system's scroll edge effect. (Until 2026-12-02 the names sat
+                        // above the list and the rows faded into the page's color.)
+                        .pinnedBarTop {
+                            columnNames(columns: Array(visible.dropFirst(skipped)), canHide: AppModel.canHideColumn(visible: visible.count))
+                        }
                         .background(Color(.secondarySystemGroupedBackground))
                         .clipShape(.rect(topLeadingRadius: Theme.Radius.card, topTrailingRadius: Theme.Radius.card))
-                        // Scrolled: the rows fade out under the header, with no hard bar.
-                        .overlay(alignment: .top) {
-                            LinearGradient(colors: [Color(.systemGroupedBackground), Color(.systemGroupedBackground).opacity(0)],
-                                           startPoint: .top, endPoint: .bottom)
-                                .frame(height: 28)
-                                .opacity(isAhead ? 1 : 0)
-                                .animation(.snappy, value: isAhead)
-                                .allowsHitTesting(false)
-                        }
                 }
             } else {
                 ProgressView("Loading trains")

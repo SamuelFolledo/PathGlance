@@ -4,6 +4,21 @@ A dated log, newest first: one line per decision and a link to the doc that owns
 
 Add a line here in the same change that rewrites the owning doc. A choice made from a drawing that is not built yet is marked **drawing only**.
 
+## 2026-12-02
+
+Third round of feedback on the dev build after TestFlight build 2. All built; none of it seen on a lock screen.
+
+- **Live or sample previews.** A small "Live" switch sits at the Widget tab's top left, opposite the Settings button, and starts **off**: the previews draw fixed sample trains (`SampleBoard`: from Journal Square at 9:16 AM, trains in 4, 14 and 24 minutes), so each preset shows what it was made to show. On, they draw what this phone's widgets would show right now. The switch only ever changes the in-app previews: the widgets on the lock screen always draw live data. First built as a row under the preview and on by default; the owner moved it to the header and turned the default round the same day. → [Widget](app/widget.md#live-or-sample-trains)
+- **"Now" hides nothing.** With a train leaving now, the round face set to two trains said only "Now"; it says "Now, 14m". No shape or preset loses text to "Now". The previews' clock also moves on while the tab is open, so a preview no longer keeps saying "Now" about a train that has gone. → [Widget](app/widget.md#live-or-sample-trains)
+- **Headers let the content show through.** The Widget and Issues tabs' title and tabs lie over the pages on a blurred material, and the Trains tab's column names are a bar with the system's soft scroll edge effect. What scrolls goes up under each and can still be made out. Sheets' headers stay solid: as a bar they broke three sheets, and the change was taken back. → [UI](shared/ui.md#glass-headers)
+- **Font style**, a section under Font on Rectangle and Round: "Bold stations" (on, how it always looked) and "Bold times" (off). Inline has none: iOS sets its weight. → [Widget](app/widget.md#look-settings)
+- **The Inline preview's room comes from the phone's screen**, not a fixed 320 points: the screen's width less 28 points each side, 22-point text, 12 points after the date (`InlineRoom`). On the owner's 440-point phone that is room for the three trains they saw. The phone's text size changes nothing in it: the lock screen's date was not seen to follow it. → [Widget](app/widget.md#inline-room)
+- **Nothing is drawn past a widget's frame in the previews**, and a test measures every Rectangle preset, font and size against both widget sizes. The owner saw the Large preset's text run past its card; that was not reproduced. → [Widget](app/widget.md#preview-and-presets)
+
+### Explored for the owner, awaiting their answer
+
+- **"Show the circle"** on Round (Line Format), on by default: off, the dim circle iOS draws behind the widget is left out, the text stands on the wallpaper and is drawn a tenth larger. The default and the name are the owner's to settle (asked on the design page 2026-12-02). → [Widget](app/widget.md#look-settings)
+
 ## 2026-11-30
 
 Second round of feedback on TestFlight build 2, after the owner saw the three widgets on a real lock screen. All built; none of it seen on a lock screen yet.

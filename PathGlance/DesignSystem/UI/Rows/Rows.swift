@@ -251,6 +251,66 @@ extension View {
         scrollEdgeEffectStyle(.soft, for: .top)
             .safeAreaBar(edge: .top, spacing: 0) { bar() }
     }
+
+    /// A screen's header (its title, its tabs) laid over the content instead of stacked
+    /// above it: what scrolls goes up under the header and shows through a blur, so a
+    /// little of it can still be seen and the header's text stays readable. Put it on
+    /// the view that holds the pages, and `underGlassHeader()` on each page.
+    ///
+    /// The blur is a system material, so with Reduce Transparency on iOS draws it solid.
+    /// (The screens here are sideways pagers. A pager let up under a `safeAreaBar` gives
+    /// its pages neither the bar's inset nor the scroll edge effect, which is why this is
+    /// an overlay with a measured height and not `pinnedBarTop`. Tried 2026-12-02.)
+    func glassHeader<Header: View>(@ViewBuilder _ header: () -> Header) -> some View {
+        modifier(GlassHeaderModifier(header: header()))
+    }
+
+    /// For a page inside a `glassHeader` screen: starts its content clear of the header,
+    /// while what scrolls still passes up under it.
+    func underGlassHeader() -> some View {
+        modifier(UnderGlassHeaderModifier())
+    }
+}
+
+extension EnvironmentValues {
+    /// How tall a `glassHeader` is, for the pages under it.
+    @Entry var glassHeaderInset: CGFloat = 0
+}
+
+private struct GlassHeaderModifier<Header: View>: ViewModifier {
+    let header: Header
+    @State private var inset: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.glassHeaderInset, inset)
+            .overlay(alignment: .top) {
+                header
+                    .padding(.bottom, Theme.Spacing.sm)
+                    .frame(maxWidth: .infinity)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { inset = $0 }
+                    .background {
+                        // Solid enough behind the text, fading out at the lower edge so
+                        // there is no hard line where the header ends.
+                        Rectangle()
+                            .fill(.ultraThinMaterial)
+                            .mask {
+                                LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.82), .init(color: .clear, location: 1)],
+                                               startPoint: .top, endPoint: .bottom)
+                            }
+                            .ignoresSafeArea(edges: .top)
+                    }
+            }
+    }
+}
+
+private struct UnderGlassHeaderModifier: ViewModifier {
+    @Environment(\.glassHeaderInset) private var inset
+
+    func body(content: Content) -> some View {
+        // Safe area, not padding: the page's scroll view still draws up under the header.
+        content.safeAreaPadding(.top, inset)
+    }
 }
 
 /// A tab's name, small and centered like "From Journal Square" on Trains, with room for

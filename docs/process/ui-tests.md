@@ -29,6 +29,8 @@ Add `-only-testing:PathGlanceTests` for the unit tests alone. Unit tests that ch
 | `-widgetLegendHidden NO` | Starts with the legend showing on the Widget tab |
 | `-resetWidgetLooks YES` | Starts every widget shape on its built-in first preset, unedited, whatever an earlier run saved. `testLegendAndShowOptions` passes it |
 | `-foldedSections "(settings-lines)"` | Starts with exactly those sections folded |
+| `-sampleWidgetData YES` | The Widget tab's previews draw the sample trains (`SampleBoard`) whatever "Live" was left on |
+| `-widgetPreviewLive YES` or `NO` | Starts with the "Live" switch on or off |
 
 ## Screenshots
 
@@ -51,6 +53,22 @@ Set `TEST_RUNNER_SHOT_DIR=/some/folder` to keep a screenshot of each UI test ste
 ## When a unit run crashes
 
 The unit tests run inside the app in the simulator and change its stored preferences; `StoredState.fresh` puts back what it found when a test ends. If the test process crashes in the middle, nothing is put back: `skipWelcome` stays on and the UI tests that follow see an app with no welcome note. This happened on 2026-11-30, from two threads adding to `FakeNet`'s list of requests at once (it is behind a lock now). If UI tests fail in ways that look like leftover state right after a crashed unit run, delete the app from the simulator or remove `skipWelcome` from its preferences.
+
+## State after the previews and headers pass (2026-12-02, later)
+
+Unit tests: 388 of 388. UI tests: 26 of 26 have passed on the final code, but not in one run. The one full run (32 minutes) ended 23 of 26:
+
+| Failed in the full run | Cause |
+|---|---|
+| `testSettingsSheetDragsUpAndDownAndRestoresDefaults` | **The app**, this pass: the sheet's header had been made a bar its rows scroll under |
+| `testTrainOpensItsStopsAndStepsToTheNext` | The same change |
+| `testClosingAnArchivedIssueGoesBackToTheArchive` | The same change |
+
+The change to the sheet's header was taken back (sheets keep a solid header; see [UI](../shared/ui.md#glass-headers)), and those three were run again with the two other Settings tests: 5 of 5. The other 21 were not run again after that; the only code that changed between the two runs is `AppSheet.swift`, put back as it was.
+
+Two tests are new: `testLiveSwitchFontStyleAndTheRoundCircle` and `testClosingAnExplanationLeavesTheSheetOpen`. The second closes an explanation three times, by a tap on the sheet's title, in its margin and on the title again, and the sheet stayed open each time: the possible fault noted below (a tap on the title closing the sheet) was not reproduced.
+
+Since this pass the Widget tab's previews draw sample trains unless "Live" is on, so the Widget tests no longer depend on what PATH is running at the station.
 
 ## State after the legend and Time Format pass (2026-12-02)
 
