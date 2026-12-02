@@ -64,7 +64,8 @@ struct SampleBoardTests {
         #expect(face?.candidates.first == "JSQ → 33rd 9:20, 9:30" && face?.symbol == nil)
         for preset in InlinePreset.builtIn {
             let face = InlineFace.make(board: SampleBoard.board(style: preset.look.boardStyle), look: preset.look, line: nil, now: SampleBoard.now)
-            #expect(face?.candidates.count == min(preset.look.maxTrains, InlineLook.mostTrains), "\(preset.name)")
+            // The two-line form, where a preset has it, comes before the counts of trains.
+            #expect(face.map { $0.candidates.count - $0.leading } == min(preset.look.maxTrains, InlineLook.mostTrains), "\(preset.name)")
         }
     }
 
@@ -343,7 +344,7 @@ struct NowHidesNothingTests {
             look.showsMinutes = true
             let face = InlineFace.make(board: board(look.boardStyle), look: look, line: nil, now: now)
             let most = min(look.maxTrains, InlineLook.mostTrains)
-            #expect(face?.candidates.count == most, "\(preset.name)")
+            #expect(face.map { $0.candidates.count - $0.leading } == most, "\(preset.name)")
             let full = face?.candidates.first ?? ""
             #expect(full.contains("Now") && (most == 1 || full.contains("14")), "\(preset.name): \(full)")
         }

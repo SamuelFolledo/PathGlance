@@ -208,6 +208,14 @@ struct WidgetPreset: Identifiable, Hashable, Sendable {
                      look: WidgetLook(font: .serif, style: WidgetStyle(density: .regular, timeFormat: .short, maxTimes: 3))),
         WidgetPreset(id: "threelines", name: "Three lines", detail: "No station row, a third line of trains",
                      look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, timeFormat: .short, showsHeader: false, thirdLine: true))),
+        WidgetPreset(id: "countdown", name: "Countdown", detail: "Minutes until each train on both lines",
+                     look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, showsMinutes: true, unitStyle: .short))),
+        WidgetPreset(id: "ridetime", name: "Ride time", detail: "The wait, then how long the ride is",
+                     look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, showsMinutes: true, unitStyle: .short, showsRide: true))),
+        WidgetPreset(id: "myline", name: "My line", detail: "Only your first line, large",
+                     look: WidgetLook(font: .rounded, style: WidgetStyle(density: .large, timeFormat: .short, maxTimes: 3, onlyFirstLine: true))),
+        WidgetPreset(id: "nightowl", name: "Night owl", detail: "AM or PM after every time",
+                     look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, timeFormat: .full, showsPeriod: true, periodOnEvery: true))),
     ]
 
     static func matching(_ look: WidgetLook) -> WidgetPreset? {

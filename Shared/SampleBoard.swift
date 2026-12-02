@@ -47,10 +47,11 @@ enum SampleBoard {
             return BoardRow(label: line.target.lineLabel, target: line.target, times: Array(times),
                             // An arrival time has no place beside a count of minutes.
                             arrival: style.showArrival && !style.showsMinutes ? arrival : nil,
-                            timeFormat: style.timeFormat, showsPeriod: style.showsPeriod, compress: style.compress,
+                            timeFormat: style.timeFormat, showsPeriod: style.showsPeriod, periodOnEvery: style.periodOnEvery,
+                            compress: style.compress,
                             minutesFrom: style.showsMinutes ? now : nil, waitFormat: style.waitFormat,
                             ride: style.showsRide ? line.ride : nil)
         }
-        return Board(station: station, rows: Array(rows), perLine: style.timesPerLine)
+        return Board(station: station, rows: Array(rows), perLine: style.timesPerLine, singleLine: style.onlyFirstLine)
     }
 }

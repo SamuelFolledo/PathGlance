@@ -55,6 +55,8 @@ struct BoardLine: Hashable, Sendable {
     var timeFormat: WidgetTimeFormat = .full
     /// "7:16 PM, 7:30": AM or PM after the line's first time.
     var showsPeriod = false
+    /// AM or PM after every time, not only the last: "11:50 PM, 12:10 AM".
+    var periodOnEvery = false
     /// No space after the commas, to fit one more train.
     var compress = false
     /// Set when the line counts minutes from this moment instead of writing clock times.
@@ -79,7 +81,8 @@ struct BoardLine: Hashable, Sendable {
         if let minutesFrom {
             return CompactTimes.minutes(times, from: minutesFrom, format: waitFormat, compress: isCompact, ride: ride)
         }
-        return CompactTimes.string(times, arrivalOfFirst: arrival, format: timeFormat, showsPeriod: showsPeriod, compress: compress)
+        return CompactTimes.string(times, arrivalOfFirst: arrival, format: timeFormat, showsPeriod: showsPeriod, compress: compress,
+                                   periodOnEvery: periodOnEvery)
     }
 
     /// "33rd? 7:16 :30 :50 8:00 :10"
@@ -105,6 +108,7 @@ struct BoardRow: Hashable, Sendable {
     var arrival: Date?
     var timeFormat: WidgetTimeFormat = .full
     var showsPeriod = false
+    var periodOnEvery = false
     var compress = false
     var minutesFrom: Date?
     var waitFormat: WaitFormat = .long
@@ -128,6 +132,9 @@ struct Board: Hashable, Sendable {
     /// The times are the schedule's alone although live ones were wanted: PATH's live
     /// feed did not answer, or this was drawn long after it last did.
     var isEstimate = false
+    /// "Show only my first line": one destination on one line, and the user's cap on how
+    /// many trains it names stands. Without it a lone destination runs on over both lines.
+    var singleLine = false
 
     /// The lines at the usual number of times each.
     var lines: [BoardLine] { lines(perLine: perLine) }
@@ -135,30 +142,31 @@ struct Board: Hashable, Sendable {
     /// The lines with `count` times each. Two or three destinations get a line each. One
     /// destination runs on across both lines, the second without a label.
     func lines(perLine count: Int) -> [BoardLine] {
-        if rows.count == 1, let row = rows.first {
+        if rows.count == 1, !singleLine, let row = rows.first {
             let first = Array(row.times.prefix(count))
             let second = Array(row.times.dropFirst(count).prefix(count))
             var lines = [BoardLine(label: row.label, times: first, delay: row.delay, target: row.target, arrival: row.arrival,
-                                   timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, compress: row.compress, minutesFrom: row.minutesFrom,
+                                   timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, periodOnEvery: row.periodOnEvery,
+                                   compress: row.compress, minutesFrom: row.minutesFrom,
                                    waitFormat: row.waitFormat, ride: row.ride, status: row.status)]
             if !second.isEmpty, row.status != .suspended {
                 lines.append(BoardLine(label: "", times: second, target: row.target, timeFormat: row.timeFormat,
-                                       showsPeriod: row.showsPeriod, compress: row.compress, minutesFrom: row.minutesFrom,
-                                       waitFormat: row.waitFormat))
+                                       showsPeriod: row.showsPeriod, periodOnEvery: row.periodOnEvery, compress: row.compress,
+                                       minutesFrom: row.minutesFrom, waitFormat: row.waitFormat))
             }
             return lines
         }
         return rows.map { row in
             BoardLine(label: row.label, times: Array(row.times.prefix(count)), delay: row.delay, target: row.target,
-                      arrival: row.arrival, timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, compress: row.compress,
-                      minutesFrom: row.minutesFrom, waitFormat: row.waitFormat, ride: row.ride, status: row.status)
+                      arrival: row.arrival, timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, periodOnEvery: row.periodOnEvery,
+                      compress: row.compress, minutesFrom: row.minutesFrom, waitFormat: row.waitFormat, ride: row.ride, status: row.status)
         }
     }
 
     /// The numbers of times per line worth trying, most first. Two destinations stop at
     /// the user's cap. One destination ignores it: the space is there to be filled.
     func counts(cap: Int) -> [Int] {
-        let most = rows.count == 1 ? Board.mostPerLine : min(max(cap, 1), Board.mostPerLine)
+        let most = rows.count == 1 && !singleLine ? Board.mostPerLine : min(max(cap, 1), Board.mostPerLine)
         return Array((1...most).reversed())
     }
 }
@@ -328,10 +336,14 @@ struct WidgetStyle: Hashable, Codable, Sendable {
     var boldStations = true
     /// Font style: clock times and waits drawn bold too.
     var boldTimes = false
+    /// Only the first line your station has, alone on the widget, instead of two or three.
+    var onlyFirstLine = false
+    /// AM or PM after every clock time, while `showsPeriod` is on: "11:50 PM, 12:10 AM".
+    var periodOnEvery = false
 
     enum CodingKeys: String, CodingKey {
         case density, timeFormat, showArrival, maxTimes, skipNext, showsPeriod, compress, showsHeader, showsMinutes, thirdLine
-        case showsUnits, unitStyle, showsRide, boldStations, boldTimes
+        case showsUnits, unitStyle, showsRide, boldStations, boldTimes, onlyFirstLine, periodOnEvery
     }
 
     /// "Stations", "Stations and times", "Times" or "None": what the Font style section is set to.
@@ -351,7 +363,7 @@ struct WidgetStyle: Hashable, Codable, Sendable {
 
     /// How many lines of trains the widget draws. The third needs the room of the "From"
     /// row, and text small enough for three lines to fit.
-    var lineCount: Int { thirdLine && !showsHeader && density != .large ? 3 : 2 }
+    var lineCount: Int { onlyFirstLine ? 1 : (thirdLine && !showsHeader && density != .large ? 3 : 2) }
 
     /// Train times on each line where nothing measures what fits (VoiceOver, tests).
     var timesPerLine: Int {
@@ -388,6 +400,8 @@ extension WidgetStyle {
         // Saved before Font style existed: names bold, times not, as it was drawn then.
         boldStations = try values.decodeIfPresent(Bool.self, forKey: .boldStations) ?? boldStations
         boldTimes = try values.decodeIfPresent(Bool.self, forKey: .boldTimes) ?? boldTimes
+        onlyFirstLine = try values.decodeIfPresent(Bool.self, forKey: .onlyFirstLine) ?? onlyFirstLine
+        periodOnEvery = try values.decodeIfPresent(Bool.self, forKey: .periodOnEvery) ?? periodOnEvery
     }
 }
 
@@ -421,9 +435,10 @@ enum CompactTimes {
     /// `showsPeriod` puts AM or PM after the last time, and before that after the last
     /// time on each side of noon or midnight: "11:50 PM, 12:10, 12:30 AM". Every time
     /// reads with the next AM or PM to its right. `compress` drops the space after each
-    /// comma of the full form. `arrow` joins the first time to its arrival.
+    /// comma of the full form. `arrow` joins the first time to its arrival. `periodOnEvery`
+    /// writes AM or PM after every time instead: "11:50 PM, 12:10 AM".
     static func string(_ times: [Date], arrivalOfFirst: Date? = nil, format: WidgetTimeFormat = .short,
-                       showsPeriod: Bool = false, compress: Bool = false, arrow: String = "→") -> String {
+                       showsPeriod: Bool = false, compress: Bool = false, arrow: String = "→", periodOnEvery: Bool = false) -> String {
         guard !times.isEmpty else { return "" }
         var lastHour: Int?
         func written(_ time: Date) -> String {
@@ -444,7 +459,7 @@ enum CompactTimes {
         for (index, moment) in moments.enumerated() {
             text += moment.joiner + written(moment.time)
             let closesRun = index == moments.count - 1 || isMorning(moments[index + 1].time) != isMorning(moment.time)
-            if showsPeriod, closesRun { text += isMorning(moment.time) ? " AM" : " PM" }
+            if showsPeriod, closesRun || periodOnEvery { text += isMorning(moment.time) ? " AM" : " PM" }
         }
         return text
     }
@@ -706,8 +721,16 @@ struct BoardPlan: Sendable {
         func row(_ group: Group, label: String? = nil, delay: DelayLevel? = nil, count: Int) -> BoardRow {
             BoardRow(label: label ?? group.target.lineLabel, target: group.target, delay: delay ?? group.delay,
                      times: group.trains.prefix(count).map(\.time), arrival: arrival(in: group), timeFormat: style.timeFormat,
-                     showsPeriod: style.showsPeriod, compress: style.compress, minutesFrom: style.showsMinutes ? date : nil,
+                     showsPeriod: style.showsPeriod, periodOnEvery: style.periodOnEvery, compress: style.compress,
+                     minutesFrom: style.showsMinutes ? date : nil,
                      waitFormat: style.waitFormat, ride: ride(in: group), status: group.status)
+        }
+
+        // "Show only my first line": the first line with a train coming, alone, and
+        // capped at what the user set.
+        if style.onlyFirstLine {
+            return Board(station: station, rows: [row(first, count: Board.mostPerLine)], perLine: style.timesPerLine,
+                         hasAlert: hasAlert, singleLine: true)
         }
 
         if upcoming.count >= 2 {

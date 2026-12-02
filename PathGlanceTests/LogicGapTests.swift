@@ -367,14 +367,18 @@ struct RoundOptionMatrixTests {
     func eachFaceOffersOnlyTheOptionsItCanDraw(content: RoundContent) {
         var look = RoundLook(content: content, showsMinutes: true, showsFrom: true)
         #expect(look.canShowFrom == (content != .twoLines))
-        #expect(look.canShowMinutes == (content != .arrival))
-        #expect(look.countsMinutes == (content != .arrival))
+        // The two faces that end in an arrival are clock times through and through.
+        let arrives = content == .arrival || content == .thereBy
+        // A line's name beside its train leaves room for one letter of unit and no AM or PM.
+        let named = content == .twoLines || content == .badge
+        #expect(look.canShowMinutes == !arrives)
+        #expect(look.countsMinutes == !arrives)
         // Every face that counts minutes can say so; beside a line's name it is one letter.
-        #expect(look.hasUnit == (content != .arrival))
-        #expect(look.canChooseUnitStyle == (content != .arrival && content != .twoLines))
-        #expect(look.canShowPeriod == (content == .arrival), "No AM/PM while minutes are counted")
+        #expect(look.hasUnit == !arrives)
+        #expect(look.canChooseUnitStyle == (!arrives && !named))
+        #expect(look.canShowPeriod == arrives, "No AM/PM while minutes are counted")
         #expect(!look.canShowRide, "The station takes the row a ride time needs")
-        #expect(look.canChooseTrains == (content != .arrival && content != .twoLines))
+        #expect(look.canChooseTrains == (!arrives && !named))
 
         look.showsFrom = false
         look.maxTrains = 1
@@ -387,9 +391,9 @@ struct RoundOptionMatrixTests {
 
         look.showsMinutes = false
         #expect(!look.hasUnit && !look.canShowRide)
-        #expect(look.canShowPeriod == (content != .twoLines), "Every face with clock times but Two lines has room for AM/PM")
+        #expect(look.canShowPeriod == !named, "Every face with clock times has room for AM/PM, but the two with a name beside the time")
         look.showsFrom = true
-        #expect(look.canShowPeriod == (content != .twoLines), "With the station shown it sits beside the time")
+        #expect(look.canShowPeriod == !named, "With the station shown it sits beside the time")
     }
 
     @Test func aRoundLooksBoardSkipsAndAddsArrivalOnlyWhenAsked() {

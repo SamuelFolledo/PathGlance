@@ -82,7 +82,7 @@ Add the Port Authority's reply here if one arrives before submission.
 
 | File | What it shows |
 |---|---|
-| `01-lock-screen.png` | A headline over a real lock screen with the Inline, Rectangle and Round widgets |
+| `01-lock-screen.png` | A real lock screen, whole, with the Inline, Rectangle and Round widgets |
 | `02-trains.png` | The Trains tab |
 | `03-stops.png` | One train's stops |
 | `04-widget-rectangle.png` | The Widget tab, Rectangle |
@@ -93,7 +93,8 @@ Add the Port Authority's reply here if one arrives before submission.
 
 How they were made:
 
-- **The lock screen** is the owner's own screenshot of 2026-11-29 (`IMG_0790.PNG`, 1320 × 2868). Only its clock-and-widgets band is used (rows 205 to 910), set as a rounded panel on a plain dark ground under a headline. The status bar (carrier name), the notifications and everything below are not in the picture. A third-party weather widget beside the PATH circle was painted out by filling its rectangle from its four edges; the fill is visible as a slightly darker patch. A cleaner shot, taken with only the three PATH widgets on the lock screen, would replace it with no retouching.
+- **The lock screen** is the owner's own screenshot of 2026-12-02 (`IMG_0831.PNG`, 1320 × 2868), which has no notifications on it. It replaced the photo of 2026-11-29 everywhere. Two things were painted out, each by filling its box row by row from the sky at its left and right edges, with a little grain: the other app's weather widget between the Rectangle and Round widgets (columns 690 to 925, rows 655 to 880), and the carrier's name at the top left. Both boxes are over plain sky and neither can be made out in the result. The store picture is the whole screen (`01-lock-screen.png`); the landing page's hero is its clock-and-widgets band (rows 205 to 905).
+	- **No single untouched crop was possible:** the weather widget sits under the clock between the Rectangle and Round widgets, so any rectangle that holds the Inline line, the whole clock and the Rectangle widget holds it too. Untouched pieces are kept in `marketing/lockscreen/` (the Inline line with the clock, the Rectangle widget, the Round widget) in case the hero should be built from them instead.
 - **The app screens** are simulator screenshots from the UI tests (iPhone 17 Pro, 1206 × 2622), enlarged by 9.45% to the 6.9-inch size. The two sizes have the same proportions to within 0.1%. Shots from a 6.9-inch simulator would be sharper.
 - **The Issues screen shows the app's built-in sample issue** (a made-up "Signal Problem" at Grove Street, from the `-sampleBanners` launch argument), not a real PATH alert, so that the layout has something in it. Replace it with a real one, or with the empty state, if a made-up alert is not wanted on the store or the site.
 
@@ -101,7 +102,7 @@ The landing page uses the same pictures: the lock screen band as its hero (`land
 
 ## Still to do before submission
 
-- [ ] A lock screen screenshot with only the PATH widgets on it
+- [x] A lock screen screenshot without notifications (2026-12-02). One with only the PATH widgets on it would need no retouching at all
 - [ ] Dark and tinted app icons
 - [ ] Publish the App Privacy answers
 - [ ] Decide the storefronts (US only was discussed)

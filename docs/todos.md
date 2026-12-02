@@ -101,14 +101,22 @@ Open work, in one list. No tickets, no board.
 - [x] "Live" switch in the Widget tab's header, off by default; previews draw sample trains until it is on (2026-12-02)
 - [x] "Now" no longer hides the second train on the round widget; the previews' clock moves on (2026-12-02)
 - [x] Headers let the content show through: Widget, Issues, Trains column names (2026-12-02)
-- [ ] Sheets' headers are still solid: as a bar over the content they broke Settings, the stops sheet and an issue over the archive (three UI tests); find out why before trying again (2026-12-02)
+- [ ] Sheets' headers are still solid. Tried three ways; each made a half-height sheet's content scroll under the header instead of raising the card. Teach `SheetScrollBridge` about the header first (2026-12-02)
 - [x] Font style: Bold stations, Bold times, on Rectangle and Round (2026-12-02)
 - [x] Inline preview's room from the phone's screen (2026-12-02)
 - [ ] Owner to settle "Show the circle" on Round: its default and its name (2026-12-02)
 - [ ] The Large preset's text past its preview card: not reproduced; every look measures inside its widget. Ask the owner for a screenshot if it shows again (2026-12-02)
 - [ ] See the glass headers with Reduce Transparency on, in light mode and at the largest text size (2026-12-02)
-- [ ] The Trains tab's title, date and line tabs are still a solid block; only the column names let rows show through (2026-12-02)
-- [ ] An unknown-holiday warning on Round and Inline; the widget still reads the whole issue log when it merges new alerts (carried over, 2026-11-30)
+- [ ] The Trains tab's station, date and line tabs are still solid. As a bar over the lists a UI test hung: the header changes height as the list scrolls and the lists were inset by that height. Needs a fixed-height bar, and the owner's word on rows leaving the card (2026-12-02)
+- [x] An unknown-holiday or other-line warning on Round and Inline (2026-12-02)
+- [ ] The widget that merges new alerts still reads the whole issue log: it has to, to keep an issue's history under one id. The log is capped at 90 days. Split it only if the widget is ever seen to run out of memory (carried over, 2026-11-30)
+
+
+- [x] Eight more presets built from the owner's picks (2026-12-02)
+- [ ] Owner to pick names for the presets and for some settings rows; the names in the app are working names (2026-12-02)
+- [x] Live switch stacked; legend down to five entries on the Rectangle; one fade for every preview change (2026-12-02)
+- [ ] Watch each kind of preview change on the phone; only Compact text and a few others were stepped through frame by frame in the simulator (2026-12-02)
+- [ ] TestFlight build 1.0 (1) was approved for the Public group on or before 2026-12-02, so the public link is live with it. App Privacy was published 2026-12-02. No new build and no site deploy until the owner says everything is addressed (2026-12-02)
 
 ## From the code reviews of 2026-11-30
 

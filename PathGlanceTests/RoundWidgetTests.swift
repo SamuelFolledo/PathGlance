@@ -18,14 +18,15 @@ struct RoundWidgetTests {
         RoundFace.make(board: board, content: content, line: line, now: now)
     }
 
-    @Test func sixPresetsEachWithItsOwnContentAndFont() {
-        #expect(RoundPreset.builtIn.map(\.id) == ["minutes", "clock", "nexttwo", "twolines", "arrival", "bignumber"])
+    @Test func ninePresetsCoveringEveryContent() {
+        #expect(RoundPreset.builtIn.map(\.id) == ["minutes", "clock", "nexttwo", "twolines", "arrival", "bignumber", "badge", "thereby", "bare"])
         #expect(Set(RoundPreset.builtIn.map(\.look.content)) == Set(RoundContent.allCases))
-        let fonts = Dictionary(uniqueKeysWithValues: RoundPreset.builtIn.map { ($0.look.content, $0.look.font) })
+        // Bare is Minutes without the circle, so two presets share that content.
+        let fonts = Dictionary(RoundPreset.builtIn.map { ($0.look.content, $0.look.font) }, uniquingKeysWith: { first, _ in first })
         #expect(fonts == [.minutes: .standard, .clock: .standard, .nextTwo: .rounded, .twoLines: .condensed,
-                          .arrival: .standard, .bigNumber: .standard])
+                          .arrival: .standard, .bigNumber: .standard, .badge: .standard, .thereBy: .standard])
         // From station is on wherever the preset was not made to use its room.
-        #expect(RoundPreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["twolines", "bignumber"])
+        #expect(RoundPreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["twolines", "bignumber", "badge", "thereby"])
         #expect(RoundPreset.matching(RoundLook()) == RoundPreset.builtIn[0])
         #expect(RoundPreset.matching(RoundLook(content: .minutes, font: .serif)) == nil)
     }
@@ -379,7 +380,7 @@ struct RoundOptionTests {
         #expect(try value(.bigNumber, minutes: false).value == "7:10")
         #expect(try value(.nextTwo, minutes: false).value == "7:10 :20")
         #expect(try value(.twoLines, minutes: false).pairs.allSatisfy { $0.value.contains(":") })
-        #expect(RoundPreset.builtIn.filter { !$0.look.showsMinutes }.map(\.id) == ["clock", "arrival"])
+        #expect(RoundPreset.builtIn.filter { !$0.look.showsMinutes }.map(\.id) == ["clock", "arrival", "thereby"])
         // AM and PM goes under the time, or beside it when the station has taken that row.
         let under = try #require(RoundFace.make(board: plain, look: RoundLook(content: .clock, showsPeriod: true, showsMinutes: false, showsFrom: false), line: nil, now: now))
         #expect(under.bottom == "AM" && under.suffix == "")
@@ -437,10 +438,10 @@ struct InlineWidgetTests {
 
     private func preset(_ id: String) -> InlineLook { InlinePreset.builtIn.first { $0.id == id }!.look }
 
-    @Test func fivePresetsThatAllDiffer() {
-        #expect(InlinePreset.builtIn.map(\.id) == ["clock", "arrival", "minutes", "packed", "three"])
-        #expect(Set(InlinePreset.builtIn.map(\.look)).count == 5)
-        #expect(InlinePreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["packed", "three"])
+    @Test func sixPresetsThatAllDiffer() {
+        #expect(InlinePreset.builtIn.map(\.id) == ["clock", "arrival", "minutes", "packed", "three", "bothlines"])
+        #expect(Set(InlinePreset.builtIn.map(\.look)).count == 6)
+        #expect(InlinePreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["packed", "three", "bothlines"])
     }
 
     @Test func eachPresetReadsAsDrawn() throws {
@@ -515,8 +516,8 @@ struct HeaderlessRectangleTests {
         #expect(board(look.style, station: .newark).rows.count == 1)
     }
 
-    @Test func twelvePresetsAndOnlyThreeLinesHidesTheStation() {
-        #expect(WidgetPreset.builtIn.count == 12)
+    @Test func sixteenPresetsAndOnlyThreeLinesHidesTheStation() {
+        #expect(WidgetPreset.builtIn.count == 16)
         #expect(WidgetPreset.builtIn.filter { !$0.look.style.showsHeader }.map(\.id) == ["threelines"])
     }
 

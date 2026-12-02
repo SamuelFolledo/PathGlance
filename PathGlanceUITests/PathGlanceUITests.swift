@@ -753,6 +753,121 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertEqual(live.value as? String, "Off")
     }
 
+    /// The options added on 2026-12-02, each changed so the preview's change can be watched
+    /// (record the simulator while this runs to step through the fades).
+    func testNewOptionsAndPreviewChanges() {
+        launch(tab: "widget", extra: ["-widgetLegendHidden", "YES", "-resetWidgetLooks", "YES", "-widgetPreviewLive", "NO",
+                                      "-foldedSections", "()"])
+        func pause(_ seconds: TimeInterval = 1.6) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
+        let cancel = app.buttons["cancelLook"]
+        XCTAssertTrue(app.descendants(matching: .any)["lockScreenPreview"].firstMatch.waitForExistence(timeout: 30))
+
+        // The Live switch is the word over the switch, one control.
+        let live = app.buttons["showsLiveData"]
+        XCTAssertTrue(live.waitForExistence(timeout: 10))
+        // Stacked, not side by side: no wider than a round button.
+        XCTAssertLessThan(live.frame.width, 60)
+        XCTAssertEqual(live.value as? String, "Off")
+        shot("69-live-stacked")
+
+        // A restyle: Compact text fades the old line into the new one.
+        let compact = app.buttons["compress"]
+        revealBelowPreview(compact)
+        compact.tap()
+        pause()
+        shot("70-compact-on")
+        compact.tap()
+        pause()
+
+        // Words added: an arrival time arrives green, then settles.
+        let arrival = app.buttons["showArrival"]
+        revealBelowPreview(arrival)
+        arrival.tap()
+        pause()
+        arrival.tap()
+        pause()
+
+        // AM and PM brings "after every time" in under it.
+        let period = app.buttons["showsPeriod"]
+        revealBelowPreview(period)
+        XCTAssertFalse(app.buttons["periodOnEvery"].exists, "Offered only while AM and PM is on")
+        period.tap()
+        let every = app.buttons["periodOnEvery"]
+        XCTAssertTrue(every.waitForExistence(timeout: 3))
+        revealBelowPreview(every)
+        every.tap()
+        XCTAssertTrue(every.isSelected)
+        pause()
+        shot("72-am-pm-every-time")
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+
+        // One line instead of two.
+        let only = app.buttons["onlyFirstLine"]
+        revealBelowPreview(only)
+        only.tap()
+        XCTAssertTrue(only.isSelected)
+        pause()
+        shot("71-only-first-line")
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+
+        // Inline: two lines in the one row.
+        app.descendants(matching: .any)["shapePicker"].firstMatch.buttons["Inline widget"].tap()
+        let both = app.buttons["inlineBothLines"]
+        XCTAssertTrue(both.waitForExistence(timeout: 10))
+        revealBelowPreview(both, preview: "inlinePreview")
+        both.tap()
+        XCTAssertTrue(both.isSelected)
+        pause()
+        shot("73-inline-both-lines")
+        let inlineCompact = app.buttons["inlineCompress"]
+        revealBelowPreview(inlineCompact, preview: "inlinePreview")
+        inlineCompact.tap()
+        pause()
+        cancel.tap()
+
+        // Round: a restyle (the circle).
+        app.descendants(matching: .any)["shapePicker"].firstMatch.buttons["Round widget"].tap()
+        let circle = app.buttons["roundShowsCircle"]
+        XCTAssertTrue(circle.waitForExistence(timeout: 10))
+        revealBelowPreview(circle, preview: "roundPreview")
+        circle.tap()
+        XCTAssertFalse(circle.isSelected)
+        pause()
+        cancel.tap()
+    }
+
+    /// Every preset of every shape, one screenshot each, on the sample trains: a record of
+    /// how each sits in its card. `PRESET_LIVE=1` in the environment draws live trains instead.
+    func testEveryPresetInItsCard() {
+        let live = ProcessInfo.processInfo.environment["PRESET_LIVE"] == "1"
+        let size = ProcessInfo.processInfo.environment["PRESET_TEXT"] ?? "0"
+        launch(tab: "widget", extra: ["-widgetLegendHidden", "YES", "-resetWidgetLooks", "YES", "-widgetPreviewLive", live ? "YES" : "NO",
+                                      "-textSizeOffset", "<integer>\(size)</integer>"])
+        XCTAssertTrue(app.descendants(matching: .any)["lockScreenPreview"].firstMatch.waitForExistence(timeout: 30))
+        func card(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: "preset-\(id)").firstMatch }
+        func walk(_ ids: [String], prefix: String, tag: String) {
+            for (index, id) in ids.enumerated() {
+                let name = card(prefix + id)
+                XCTAssertTrue(name.waitForExistence(timeout: 5), "\(prefix)\(id) has a card")
+                if !name.isSelected { name.tap() }
+                XCTAssertTrue(name.waitForSelected(timeout: 4), "\(id) can be chosen")
+                _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.8)
+                shot("8\(tag)-\(String(format: "%02d", index))-\(id)\(live ? "-live" : "")\(size == "0" ? "" : "-text\(size)")")
+            }
+        }
+        walk(["default", "packed", "large", "arrivals", "board", "timetable", "soft", "commuter", "nexttwo", "terminal", "headline", "threelines",
+              "countdown", "ridetime", "myline", "nightowl"], prefix: "", tag: "0")
+        guard !live, size == "0" else { return }
+        app.buttons["cancelLook"].tap()
+        app.descendants(matching: .any)["shapePicker"].firstMatch.buttons["Round widget"].tap()
+        walk(["minutes", "clock", "nexttwo", "twolines", "arrival", "bignumber", "badge", "thereby", "bare"], prefix: "round-", tag: "1")
+        app.buttons["cancelLook"].tap()
+        app.descendants(matching: .any)["shapePicker"].firstMatch.buttons["Inline widget"].tap()
+        walk(["clock", "arrival", "minutes", "packed", "three", "bothlines"], prefix: "inline-", tag: "2")
+    }
+
     func testLegendAndShowOptions() {
         // The legend showing, no guide silenced and the built-in Default look, whatever an
         // earlier run left: this test reads the station row, which some presets hide.
@@ -760,7 +875,7 @@ final class PathGlanceUITests: XCTestCase {
         let legend = app.descendants(matching: .any)["widgetLegend"].firstMatch
         XCTAssertTrue(legend.waitForExistence(timeout: 30), "The legend sits under the preview")
         // Every mark at once, in the one banner.
-        for mark in ["legend-updated", "legend-refresh", "legend-short", "legend-long", "legend-alert", "legend-arrival"] {
+        for mark in ["legend-refresh", "legend-short", "legend-long", "legend-alert", "legend-arrival"] {
             XCTAssertTrue(app.descendants(matching: .any)[mark].firstMatch.exists, "\(mark) is in the legend")
         }
         XCTAssertFalse(app.descendants(matching: .any)["widgetLegendDots"].firstMatch.exists, "No pages to step through")

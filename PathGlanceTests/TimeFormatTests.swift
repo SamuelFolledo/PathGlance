@@ -283,5 +283,12 @@ struct LegendTextTests {
         #expect(rectangle.first { $0.title == "33rd!" }?.subtitle == "Long delay on this line.")
         #expect(rectangle.first { $0.id == "legend-arrival" }?.subtitle == "Arrival time at that line's last stop.")
         #expect(rectangle.first { $0.id == "legend-refresh" }?.subtitle == "Refreshes the times shown.")
+        // 2026-12-02: the owner took out the first, third, seventh and eighth of the nine.
+        #expect(rectangle.map(\.id) == ["legend-refresh", "legend-short", "legend-long", "legend-alert", "legend-arrival"])
+        for shape in WidgetShape.allCases {
+            let ids = WidgetView.legend(shape).map(\.id)
+            #expect(!ids.contains("legend-updated") && !ids.contains("legend-schedule") && !ids.contains("legend-estimate")
+                    && !ids.contains("legend-suspended") && !ids.contains("legend-nolive"), "\(shape)")
+        }
     }
 }

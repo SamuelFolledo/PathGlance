@@ -10,6 +10,7 @@ extension WidgetStyle {
         if isCompact { parts.append("compact") }
         if !showsHeader { parts.append("no station") }
         if lineCount == 3 { parts.append("3 lines") }
+        if onlyFirstLine { parts.append("1 line") }
         return parts.joined(separator: ", ")
     }
 }
@@ -30,6 +31,7 @@ extension InlineLook {
         if skipNext { parts.append("skip next") }
         if isCompact { parts.append("compact") }
         if showsFrom { parts.append("station") }
+        if bothLines { parts.append("2 lines") }
         if showsIssueMark { parts.append("issue mark") }
         return parts.joined(separator: ", ")
     }

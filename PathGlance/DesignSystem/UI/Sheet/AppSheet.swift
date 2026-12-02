@@ -146,9 +146,13 @@ private struct AppSheetCard<Content: View>: View {
         let offset = max(rest + drag, -Theme.Spacing.sm)
 
         return VStack(spacing: 0) {
-            // The header stays a block above the content. Making it a bar the rows scroll
-            // under (`pinnedBarTop`, tried 2026-12-02) broke three sheets' behaviour in the
-            // UI tests: Settings, a train's stops, and an issue opened over the archive.
+            // The header stays a block above the content. Letting the rows scroll under it
+            // was tried three ways on 2026-12-02 (a `safeAreaBar`, a safe-area inset, and
+            // padding inside the content under an overlaid header). Each time a sheet at
+            // half height whose content used to fit became scrollable by the header's
+            // height, so a push up scrolled the content under the header instead of
+            // raising the card: `SheetScrollBridge` only moves the card once the content
+            // is at its end. Doing this needs the bridge to know about the header first.
             header
                 .gesture(headerDrag(full: full, halfRest: halfRest))
             ScrollView {

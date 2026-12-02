@@ -141,8 +141,11 @@ final class LookChange<Look: Equatable>: ObservableObject {
     }
 
     /// `removes` says whether anything is lost on the way; if not, the red step is skipped.
+    /// `restyles` says the change redraws the text instead of adding or removing words (a
+    /// font, a size, bold, compact text): the old look then fades into the new one with no
+    /// colors, since every word would light up and fight the change of shape.
     /// With `animated` off (Reduce Motion) the new look is simply drawn.
-    func move(to new: Look, animated: Bool, removes: (Look, Look) -> Bool) {
+    func move(to new: Look, animated: Bool, restyles: Bool = false, removes: (Look, Look) -> Bool) {
         task?.cancel()
         let old = shown
         guard old != new else { phase = .idle; return }
@@ -151,20 +154,84 @@ final class LookChange<Look: Equatable>: ObservableObject {
             phase = .idle
             return
         }
+        if restyles {
+            withAnimation(PreviewMotion.swap) {
+                shown = new
+                phase = .idle
+            }
+            return
+        }
         let loses = removes(old, new)
         task = Task { [weak self] in
             if loses {
-                withAnimation(.easeIn(duration: 0.15)) { self?.phase = .removing(next: new) }
-                try? await Task.sleep(for: .milliseconds(380))
+                withAnimation(PreviewMotion.tint) { self?.phase = .removing(next: new) }
+                try? await Task.sleep(for: .milliseconds(PreviewMotion.removingHold))
                 if Task.isCancelled { return }
             }
-            withAnimation(Theme.Motion.content) {
+            withAnimation(PreviewMotion.swap) {
                 self?.shown = new
                 self?.phase = .inserting(previous: old)
             }
-            try? await Task.sleep(for: .milliseconds(800))
+            try? await Task.sleep(for: .milliseconds(PreviewMotion.insertedHold))
             if Task.isCancelled { return }
-            withAnimation(.easeOut(duration: 0.4)) { self?.phase = .idle }
+            withAnimation(PreviewMotion.tint) { self?.phase = .idle }
+        }
+    }
+}
+
+/// The one set of timings every preview uses for every change, on all three shapes.
+///
+/// A preview only ever changes in two ways: a color comes or goes on words that stay
+/// where they are (`tint`), or one look fades into another (`swap`). Nothing slides,
+/// and no text changes width in place: where the letters or their number change, the
+/// old drawing fades out as the new one fades in.
+enum PreviewMotion {
+    /// One look fading into the next.
+    static let swap: Animation = .easeInOut(duration: 0.3)
+    /// Red or green arriving on words, or leaving them.
+    static let tint: Animation = .easeInOut(duration: 0.2)
+    /// How long what is about to go stays red, in milliseconds.
+    static let removingHold = 380
+    /// How long what arrived stays green.
+    static let insertedHold = 800
+}
+
+/// A look that can say whether a change to it only redraws the same words.
+protocol PreviewLook: Hashable {
+    /// Whether going from `old` to this look changes how the text is drawn (its font,
+    /// size, weight or spacing) and not only which words it has.
+    func restyles(from old: Self) -> Bool
+}
+
+extension WidgetLook: PreviewLook {
+    func restyles(from old: WidgetLook) -> Bool {
+        font != old.font || style.density != old.style.density || style.boldStations != old.style.boldStations
+            || style.boldTimes != old.style.boldTimes || style.isCompact != old.style.isCompact
+    }
+}
+
+extension RoundLook: PreviewLook {
+    func restyles(from old: RoundLook) -> Bool {
+        font != old.font || density != old.density || boldStations != old.boldStations || boldTimes != old.boldTimes
+            || showsCircle != old.showsCircle
+    }
+}
+
+extension InlineLook: PreviewLook {
+    func restyles(from old: InlineLook) -> Bool {
+        isCompact != old.isCompact
+    }
+}
+
+extension View {
+    /// Draws `look`'s preview so that a change of look fades the old drawing into the
+    /// new one. The fade runs with whatever animation the change was made in
+    /// (`PreviewMotion.swap`), so it is the same on every shape.
+    func swapsOnChange<Look: Hashable>(of look: Look) -> some View {
+        ZStack {
+            self
+                .id(look)
+                .transition(.opacity)
         }
     }
 }

@@ -158,6 +158,18 @@ struct WidgetView: View {
                 if pinsPreview {
                     carousel(shape)
                         .padding(.top, Theme.Spacing.md)
+                        // The preset's name and the dots are small: what scrolls under
+                        // them is blurred, so it shows through without being read as text.
+                        .background {
+                            Rectangle()
+                                .fill(.regularMaterial)
+                                .mask {
+                                    LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
+                                                   startPoint: .top, endPoint: .bottom)
+                                }
+                                // Only a backdrop: it must never take a tap meant for a card or a row.
+                                .allowsHitTesting(false)
+                        }
                 }
             }
             .onChange(of: model.resetCount[.widget]) {
@@ -176,9 +188,10 @@ struct WidgetView: View {
         Button {
             withAnimation(Theme.Motion.content) { model.showsLiveData.toggle() }
         } label: {
-            HStack(spacing: 6) {
+            // The word over the switch, one control: a tap on either flips it.
+            VStack(spacing: 1) {
                 Text("Live")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(model.showsLiveData ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                 Toggle("Live", isOn: .constant(model.showsLiveData))
                     .labelsHidden()
@@ -187,7 +200,7 @@ struct WidgetView: View {
                     .scaleEffect(0.7)
                     .frame(width: 44, height: 24)
             }
-            .frame(height: Theme.Size.roundButton)
+            .frame(minWidth: Theme.Size.roundButton, minHeight: Theme.Size.roundButton)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -222,15 +235,14 @@ struct WidgetView: View {
         let long = item("long", "exclamationmark", "33rd!", "Long delay on this line.")
         switch shape {
         case .rectangle:
+            // Until 2026-12-02 there were nine. The owner took out the first, third,
+            // seventh and eighth: "From J Sq: 9:04 PM", "From J Sq: schedule",
+            // "33rd! Suspended" and "33rd ~9:20". The same marks left the other shapes.
             return [
-                item("updated", "clock", "From J Sq: 9:04 PM", "Your station, and when the times were last read."),
                 item("refresh", "arrow.clockwise", "Refresh button", "Refreshes the times shown."),
-                item("schedule", "wifi.slash", "From J Sq: schedule", "Scheduled times, not live ones."),
                 short,
                 long,
-                item("alert", "exclamationmark.triangle.fill", "Warning triangle", "An issue on another line."),
-                item("suspended", "xmark.octagon.fill", "33rd! Suspended", "PATH says this line is not running."),
-                item("nolive", "antenna.radiowaves.left.and.right.slash", "33rd ~9:20", "No live trains on this line. Scheduled times."),
+                item("alert", "exclamationmark.triangle.fill", "Warning triangle", "An issue elsewhere, or an unconfirmed holiday schedule."),
                 item("arrival", "arrow.right", "7:16→7:35", "Arrival time at that line's last stop."),
             ]
         case .round:
@@ -239,16 +251,14 @@ struct WidgetView: View {
                 short,
                 long,
                 item("from", "arrow.up", "JSQ above the number", "The station you leave from."),
-                item("estimate", "wifi.slash", "~4", "Scheduled, not live."),
-                item("suspended", "xmark.octagon.fill", "Suspended", "PATH says this line is not running."),
+                item("alert", "exclamationmark.triangle.fill", "Small triangle on top", "An issue elsewhere, or an unconfirmed holiday schedule."),
             ]
         case .inline:
             return [
                 item("from", "arrow.right", "JSQ → 33rd", "Your station, then the line's last stop."),
                 item("arrival", "arrow.right", "9:20 → 9:42", "Arrival time at that line's last stop."),
                 item("issue", "exclamationmark.triangle.fill", "Warning and “delays”", "Long delay or an issue on this line."),
-                item("estimate", "wifi.slash", "in ~4 min", "Scheduled, not live."),
-                item("suspended", "xmark.octagon.fill", "Suspended", "PATH says this line is not running."),
+                item("alert", "exclamationmark.triangle", "Warning alone", "An issue elsewhere, or an unconfirmed holiday schedule."),
                 item("fit", "scissors", "Fewer trains than you set", "The line ran out of room."),
             ]
         }
@@ -439,6 +449,22 @@ struct WidgetView: View {
             .infoPopover("Show AM and PM", tips: ["Adds AM or PM after each line's last time.", "Where the times cross noon or midnight, each side ends with its own."],
                          effect: effect { style, isOn in style.showsPeriod = isOn })
             .accessibilityIdentifier("showsPeriod")
+            if model.widgetStyle.showsPeriod {
+                CheckRow(isOn: model.widgetStyle.periodOnEvery) {
+                    model.widgetStyle.periodOnEvery.toggle()
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Show it after every time")
+                        Text("11:50 PM, 12:10 AM")
+                            .font(.footnote.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .dependent()
+                .infoPopover("Show it after every time", tips: ["AM or PM follows every time, not only the last on the line.", "Nothing is left to work out late at night, but each time is longer, so a line holds fewer trains."],
+                             effect: effect { style, isOn in style.periodOnEvery = isOn })
+                .accessibilityIdentifier("periodOnEvery")
+            }
             CheckRow(isOn: model.widgetStyle.showArrival) {
                 model.widgetStyle.showArrival.toggle()
             } label: {
@@ -474,6 +500,15 @@ struct WidgetView: View {
             compactRow(isOn: model.widgetStyle.isCompact, id: "compress", effect: effect { style, isOn in style.isCompact = isOn }) {
                 model.widgetStyle.isCompact.toggle()
             }
+            CheckRow(isOn: model.widgetStyle.onlyFirstLine) {
+                withAnimation(Theme.Motion.sheet) { model.widgetStyle.onlyFirstLine.toggle() }
+            } label: {
+                Text("Show only my first line")
+            }
+            .infoPopover("Show only my first line", tips: ["The widget shows one line instead of two: the first your station has trains to, in the order under Lines preferred in Settings.",
+                                                           "With one line there is room for larger text. Choose it under Size.", "It names as many trains as you set above, when they fit."],
+                         effect: effect { style, isOn in style.onlyFirstLine = isOn })
+            .accessibilityIdentifier("onlyFirstLine")
             CheckRow(isOn: model.widgetStyle.showsHeader) {
                 if model.widgetStyle.showsHeader {
                     model.ask(WidgetView.hideHeaderGuide { withAnimation(Theme.Motion.sheet) { model.widgetStyle.showsHeader = false } })
@@ -488,7 +523,7 @@ struct WidgetView: View {
                          effect: effect { style, isOn in style.showsHeader = isOn })
             .accessibilityIdentifier("showsHeader")
             // Only the room the station row leaves can hold a third line.
-            if !model.widgetStyle.showsHeader, model.widgetStyle.density != .large {
+            if !model.widgetStyle.showsHeader, model.widgetStyle.density != .large, !model.widgetStyle.onlyFirstLine {
                 CheckRow(isOn: model.widgetStyle.thirdLine) {
                     model.widgetStyle.thirdLine.toggle()
                 } label: {
@@ -636,7 +671,7 @@ struct WidgetView: View {
             trainsRow(id: "roundMaxTrains", count: $model.roundLook.trains, most: RoundLook.mostTrains, fillsAtMost: false,
                       note: model.roundLook.canChooseTrains ? "The circle holds two at most." : "This preset follows one train on each line.",
                       isEnabled: model.roundLook.canChooseTrains,
-                      tips: ["One train, or the next two: 4m, 14.", "Two is the most a circle this small can hold.", "Two lines and Arrival follow one train each, so they have nothing to choose."])
+                      tips: ["One train, or the next two: 4m, 14.", "Two is the most a circle this small can hold.", "Two lines, Arrival, Badge and There by follow one train each, so they have nothing to choose."])
             CheckRow(isOn: model.roundLook.skipNext) {
                 model.roundLook.skipNext.toggle()
             } label: {
@@ -682,7 +717,7 @@ struct WidgetView: View {
                          effect: roundEffect { look, isOn in look.showsPeriod = isOn })
             .accessibilityIdentifier("roundShowsPeriod")
         } else {
-            Text("Two lines has no room for AM or PM.")
+            Text("This preset has no room for AM or PM.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.vertical, Theme.Spacing.row)
@@ -772,6 +807,20 @@ struct WidgetView: View {
             .infoPopover("Show the station", tips: ["Starts the line with the station the trains leave from: JSQ → 33rd.", "Off, there is room for one more train."],
                          effect: inlineEffect { look, isOn in look.showsFrom = isOn })
             .accessibilityIdentifier("inlineShowsFrom")
+            CheckRow(isOn: model.inlineLook.bothLines) {
+                model.inlineLook.bothLines.toggle()
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Show two lines")
+                    Text("33rd 4m · WTC 6m")
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .infoPopover("Show two lines", tips: ["Names the next train of two lines in the one row: the line this widget follows, then your station's other line.",
+                                                  "When both do not fit, it falls back to the one line with as many trains as you set.", "At a station with one line it changes nothing."],
+                         effect: inlineEffect { look, isOn in look.bothLines = isOn })
+            .accessibilityIdentifier("inlineBothLines")
             CheckRow(isOn: model.inlineLook.showsIssueMark) {
                 model.inlineLook.showsIssueMark.toggle()
             } label: {

@@ -137,6 +137,9 @@ struct WidgetPreviewCard: View {
             let size = WidgetPreviewCard.widgetSize
             let scale = min(proxy.size.width / size.width, maxScale)
             content(board, look: shown)
+                // A change of look fades the old drawing into the new one: no line
+                // changes width or count in place.
+                .swapsOnChange(of: shown)
                 .frame(width: size.width, height: size.height, alignment: .leading)
                 // The widget's frame: nothing is drawn past it on the lock screen either.
                 .clipped()
@@ -145,9 +148,9 @@ struct WidgetPreviewCard: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }
         .frame(height: WidgetPreviewCard.widgetSize.height * maxScale)
-        .animation(Theme.Motion.content, value: board)
+        .animation(PreviewMotion.swap, value: board)
         .onChange(of: look) { _, new in
-            change.move(to: new, animated: !reduceMotion) { old, new in
+            change.move(to: new, animated: !reduceMotion, restyles: new.restyles(from: change.shown)) { old, new in
                 (old.style.showsHeader && !new.style.showsHeader)
                     || zip(feed.lines(model: model, station: station, look: old), feed.lines(model: model, station: station, look: new))
                         .contains { TextDiff.removesText(from: $0, to: $1) }
@@ -239,6 +242,7 @@ struct RoundPreviewCard: View {
         let size = RoundPreviewCard.widgetSize
         let face = face(change.shown)
         RoundWidgetView(face: face, look: change.shown, tint: tint)
+            .swapsOnChange(of: change.shown)
             .frame(width: size, height: size)
             // The circle iOS draws behind the widget, unless the look leaves it out.
             .background(.white.opacity(change.shown.showsCircle ? 0.12 : 0), in: .circle)
@@ -246,9 +250,9 @@ struct RoundPreviewCard: View {
             .clipShape(.rect)
             .scaleEffect(scale)
             .frame(width: size * scale, height: size * scale)
-            .animation(Theme.Motion.content, value: face)
+            .animation(PreviewMotion.swap, value: face)
             .onChange(of: look) { _, new in
-                change.move(to: new, animated: !reduceMotion) { old, new in
+                change.move(to: new, animated: !reduceMotion, restyles: new.restyles(from: change.shown)) { old, new in
                     let kept = Set(self.face(new)?.parts ?? [])
                     return !(self.face(old)?.parts ?? []).allSatisfy(kept.contains)
                 }
@@ -302,7 +306,9 @@ struct InlinePreviewCard: View {
     static func fittedTrains(_ face: InlineFace?, date: Date = Date()) -> Int? {
         guard let face else { return nil }
         let room = textRoom(date: date) - (face.symbol == nil ? 0 : InlineRoom.symbolWidth)
-        return InlineRoom.fittedTrains(widths: face.candidates.map { InlineRoom.width(of: $0) }, room: room)
+        // The two-line form is not a count of trains: when it fits there is nothing to note.
+        if face.leading > 0, let both = face.candidates.first, InlineRoom.width(of: both) <= room { return nil }
+        return InlineRoom.fittedTrains(widths: face.candidates.dropFirst(face.leading).map { InlineRoom.width(of: $0) }, room: room)
     }
 
     private func face(_ look: InlineLook) -> InlineFace? {
@@ -330,6 +336,7 @@ struct InlinePreviewCard: View {
                 InlineWidgetView(face: face, decorate: compared.map { compared in
                     { TextDiff.attributed($0, comparedTo: compared.text, color: compared.color) }
                 })
+                    .swapsOnChange(of: change.shown)
                     .frame(width: InlinePreviewCard.textRoom(date: feed.now), alignment: .leading)
             }
                 .font(.system(size: InlinePreviewCard.fontSize, weight: .regular))
@@ -343,9 +350,9 @@ struct InlinePreviewCard: View {
         }
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity)
-        .animation(Theme.Motion.content, value: face)
+        .animation(PreviewMotion.swap, value: face)
         .onChange(of: look) { _, new in
-            change.move(to: new, animated: !reduceMotion) { old, new in
+            change.move(to: new, animated: !reduceMotion, restyles: new.restyles(from: change.shown)) { old, new in
                 TextDiff.removesText(from: self.face(old)?.candidates.first ?? "", to: self.face(new)?.candidates.first ?? "")
             }
         }
