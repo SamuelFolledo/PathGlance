@@ -22,6 +22,55 @@ The app reads the weekday, Saturday and Sunday schedules behind PATH's Schedules
 
 The welcome note therefore says "the next train or two", not "the next two". (decided 2026-11-23)
 
+## Two signals that a line is not running
+
+Proposed 2026-11-30, built so the owner can see it, awaiting confirmation. Asked for by the owner: "how do we know if it's suspended? … if we don't have the 2 live trains coming, then we can assume that it is suspended".
+
+PATH has no field anywhere that says "this line is suspended". The app has two independent signals, and words them differently because one is PATH's own statement and the other is a guess.
+
+| | Signal 1: **Suspended** | Signal 2: **No live trains** |
+|---|---|---|
+| Source | PATH's alert feed (`/bin/portauthority/alerts`) | PATH's live feed (`/bin/portauthority/ridepath.json`) against the saved schedule |
+| Certainty | PATH said so | Inferred from an absence |
+| Code | `IssueWording.saysSuspended` → `IssueKind.suspension`; `PathLines.affected`; `BoardPlan.apply(issues:)`; `BoardPlan.Group.status` | `LiveGap.isMissing`, `LiveGap.confirm`, `LiveGapLog.targets` (`Shared/LiveGap.swift`); called from `WidgetPlanner.plan` and `TrainsView.reload` |
+| Shown as | "33rd! Suspended" in place of the times; a red "Suspended" strip on the Trains tab | The schedule's times with "~" in front ("33rd ~9:20, 9:40"); an orange "No live trains" strip |
+| Tests | `LineStatusTests` | `LiveGapTests` |
+
+### Signal 1: PATH's alert says the line is suspended
+
+- **Why it exists.** A suspension is the one case where listing scheduled trains is plainly wrong: a rider would walk to a platform no train will come to. Before this, a suspension only added "!" beside times that were not going to happen (found by the break-it review, 2026-11-30).
+- **What triggers it, exactly.** All of:
+	1. An alert thread in the feed that is still open (`Issue.isActive`).
+	2. Its kind is `suspension`: its messages say so (`IssueWording.saysSuspended`: the whole words "suspend", "suspended", "suspending", "suspension"; a heading that says planned work or elevator wins first, `PathAlertFeed`'s `kind(of:)` in `Shared/Issues.swift`).
+	3. A sentence that reports the suspension names a line code (`JSQ-33`, `NWK-WTC`, `HOB-33`, `HOB-WTC`), and that line serves both the rider's station and the destination (`PathLines.affected`, `Issue.affects`). A sentence saying the line is fine again ("JSQ-33 service has resumed") does not count (`IssueWording.saysOver`).
+	4. The user has not muted suspensions.
+	5. The live feed has **no** train for that destination at that station. A live train is better evidence than an alert that may be stale, so one live train puts the times back (`Group.status`).
+- **What was observed.** No suspension was open in PATH's feed while this was written, so the trigger was exercised with made-up issues in unit tests only. The line codes and the "suspended" wording are those seen in PATH's real alerts in the archive on 2026-11-29.
+- **If PATH changes something:**
+	- *Alerts stop being classed as suspensions* (new wording such as "no service"): add the phrase in `IssueWording.saysSuspended` and a case in `IssueTests`. Symptom: the Issues tab shows the alert as a Notice or Delay and the line still lists times.
+	- *Line codes change* (for example "JSQ-33 via HOB"): update `PathLines.stations`. Symptom: the issue lands under "Other" on the Issues tab and no line is marked.
+	- *PATH adds a real status field*: read it in `PathAlert` and set `isSuspended` from it; the wording rules can then go.
+
+### Signal 2: the live feed has nothing for a line that should be running
+
+- **Why it exists.** PATH does not always post an alert, or posts it late. The owner's idea: if the live trains are not there, say so. It is worded "No live trains", never "Suspended", because the feed's silence has other causes.
+- **What the real feed looks like** (read 2026-11-30, 3:28 PM, a normal weekday): for each station, one or two directions (`ToNY`, `ToNJ`), each a list of two to five messages with a head sign, `secondsToArrival` and `lastUpdated`. Examples: Journal Square `ToNY` listed 33rd Street at 61 s and 661 s and World Trade Center at 883 s and 1783 s; Grove Street `ToNY` listed only World Trade Center at 330 s and 33rd Street at 415 s. **A destination with no train is simply absent.** Nothing says "none", "suspended" or "out of service", and mid-line stations list as few as one train per destination. So one look cannot tell "not running" from "not listed yet".
+- **What triggers it, exactly** (`LiveGap.isMissing`, all of):
+	1. The live feed answered this look, and lists at least one train at the rider's station (otherwise the feed may be down for that station, and nothing is inferred).
+	2. It lists **no** train whose head sign serves the destination.
+	3. The schedule has **two or more** trains to that destination due in the next 20 minutes (`LiveGap.window`). One train, or none, means a long headway or the line's off hours, where a gap is normal.
+	4. The feed lists a train for **another** destination later than this line's first scheduled train plus 5 minutes (`LiveGap.tolerance`). The feed lists the soonest trains first, so if it reaches past the moment this line's train was due, that train would have been in the list.
+	
+	and then (`LiveGap.confirm`): the same has held for **4 minutes** or more (`confirmAfter`), counted from the first look that saw it, kept in `livegaps.json` in the App Group. A sighting older than 40 minutes with nothing since starts over (`forgetAfter`). The moment a train for the line is listed, the mark goes.
+- **What was observed.** On the normal weekday above the rule fired for no station. It has never been seen firing on a real outage: there was none to watch. Treat its thresholds as untested guesses.
+- **If PATH changes something:**
+	- *False alarms on a line that is running* (most likely at mid-line stations, where few trains are listed): raise `tolerance` or `confirmAfter`, or require three scheduled trains. Symptom: "~" and the orange strip while trains arrive normally.
+	- *It never fires during a real outage*: PATH may keep listing phantom trains for a dead line. Then this signal cannot work and signal 1 is all there is; look at the feed for that station during the outage before changing anything.
+	- *PATH starts listing every destination* (with an empty list or a status): replace rule 2 with that field and drop rules 3 and 4.
+	- *PATH adds a per-line status to the live feed*: use it, and delete `LiveGap`.
+	- *Head signs change*: `RealtimeFeed.serves` decides which sign serves which destination; a new sign that it does not know looks like "no train for this line" and would trigger this falsely. Symptom: the mark on one destination at every station, all day.
+- **To see either signal without waiting for PATH:** the unit tests build both from made-up data. Nothing in the app fakes them on screen yet.
+
 ## Day types and holidays
 
 PATH does not publish holiday schedules on those pages. `DayTypeLog` (`Shared/DayTypes.swift`) scores each day's live arrivals against the three schedules and switches to the one that clearly fits. Before a holiday has live data, the schedule that ran on the same holiday in an earlier year is used and flagged in the app.

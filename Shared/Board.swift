@@ -17,6 +17,32 @@ enum DelayLevel: Int, Comparable, Sendable {
     static func < (lhs: DelayLevel, rhs: DelayLevel) -> Bool { lhs.rawValue < rhs.rawValue }
 }
 
+/// Something about a whole line that the times alone do not say.
+///
+/// PATH has no field that says a line is suspended, so the app has two signals, worded
+/// differently because one is PATH's statement and the other a guess. Proposed
+/// 2026-11-30, awaiting the owner. Both are written up, with what to change if PATH
+/// changes its feeds, in docs/shared/data.md, "Two signals that a line is not running".
+enum LineStatus: String, Hashable, Sendable {
+    /// SIGNAL 1, from PATH's alert feed. An open alert thread of the suspension kind
+    /// (its text says "suspend…" or "suspension": `IssueWording.saysSuspended`) names a
+    /// line code ("JSQ-33") that serves both the rider's station and this destination,
+    /// the user has not muted suspensions, and the live feed lists no train for the line.
+    /// Set in `BoardPlan.apply(issues:)`, decided in `BoardPlan.Group.status`.
+    /// The line then reads "Suspended" where its times would be: listing trains that will
+    /// not come sends a rider to an empty platform.
+    case suspended
+    /// SIGNAL 2, inferred from PATH's live feed by `LiveGap`: the feed is answering for
+    /// this station and lists none of this line's trains although the schedule has them
+    /// due. Softer than `suspended`: the times stay, marked "~" as the schedule's alone.
+    case noLive
+
+    static let suspendedText = "Suspended"
+    static let noLiveText = "No live trains"
+    /// Written before times that are the schedule's alone.
+    static let scheduleMark = "~"
+}
+
 struct BoardLine: Hashable, Sendable {
     /// Empty for the second line when one destination fills both lines.
     var label: String
@@ -37,14 +63,21 @@ struct BoardLine: Hashable, Sendable {
     var waitFormat: WaitFormat = .long
     /// Minutes the first train takes to the end of its line, when the widget shows it.
     var ride: Int?
+    var status: LineStatus?
 
     /// "7:16, 7:30, 7:50" or "7:16 :30 :50". With the first train's arrival time:
-    /// "7:16→7:35, 7:30". Counting minutes: "4, 14, 24 min", and with the ride time
-    /// "4, 14 min · 22 min ride".
+    /// "7:16→7:35, 7:30". Counting minutes: "4 min, 14, 24", and with the ride time
+    /// "4 min→22 min, 14". Compact text takes the spaces out: "4m→22m,14".
     var timesText: String {
+        // A suspended line has no times to give. One with no live trains keeps the
+        // schedule's, marked as such: "~9:20, 9:40".
+        if status == .suspended { return LineStatus.suspendedText }
+        return (status == .noLive ? LineStatus.scheduleMark : "") + plainTimesText
+    }
+
+    private var plainTimesText: String {
         if let minutesFrom {
-            let waits = CompactTimes.minutes(times, from: minutesFrom, format: waitFormat, compress: compress)
-            return ride.map { waits + " · " + CompactTimes.ride($0, format: waitFormat) } ?? waits
+            return CompactTimes.minutes(times, from: minutesFrom, format: waitFormat, compress: isCompact, ride: ride)
         }
         return CompactTimes.string(times, arrivalOfFirst: arrival, format: timeFormat, showsPeriod: showsPeriod, compress: compress)
     }
@@ -53,6 +86,9 @@ struct BoardLine: Hashable, Sendable {
     var text: String {
         label.isEmpty ? timesText : "\(label)\(delay.marker) \(timesText)"
     }
+
+    /// Compact text: the hour dropped where it repeats, or the letters set closer.
+    var isCompact: Bool { compress || timeFormat == .short }
 
     /// How many characters at the start of `text` are the destination and its delay mark
     /// ("33rd?"), which the widget draws heavier than the times. Zero on a line of times only.
@@ -74,6 +110,7 @@ struct BoardRow: Hashable, Sendable {
     var waitFormat: WaitFormat = .long
     /// Minutes the first train takes to `target`, when the look asks for it.
     var ride: Int?
+    var status: LineStatus?
 }
 
 struct Board: Hashable, Sendable {
@@ -103,8 +140,8 @@ struct Board: Hashable, Sendable {
             let second = Array(row.times.dropFirst(count).prefix(count))
             var lines = [BoardLine(label: row.label, times: first, delay: row.delay, target: row.target, arrival: row.arrival,
                                    timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, compress: row.compress, minutesFrom: row.minutesFrom,
-                                   waitFormat: row.waitFormat, ride: row.ride)]
-            if !second.isEmpty {
+                                   waitFormat: row.waitFormat, ride: row.ride, status: row.status)]
+            if !second.isEmpty, row.status != .suspended {
                 lines.append(BoardLine(label: "", times: second, target: row.target, timeFormat: row.timeFormat,
                                        showsPeriod: row.showsPeriod, compress: row.compress, minutesFrom: row.minutesFrom,
                                        waitFormat: row.waitFormat))
@@ -114,7 +151,7 @@ struct Board: Hashable, Sendable {
         return rows.map { row in
             BoardLine(label: row.label, times: Array(row.times.prefix(count)), delay: row.delay, target: row.target,
                       arrival: row.arrival, timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, compress: row.compress,
-                      minutesFrom: row.minutesFrom, waitFormat: row.waitFormat, ride: row.ride)
+                      minutesFrom: row.minutesFrom, waitFormat: row.waitFormat, ride: row.ride, status: row.status)
         }
     }
 
@@ -221,7 +258,7 @@ enum WaitUnits: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var id: String { rawValue }
     var name: String { self == .long ? "hr min" : "h m" }
-    var example: String { self == .long ? "4 min, 1 hr 5 min" : "4m, 1h 5m" }
+    var example: String { self == .long ? "20 min, 50, 1 hr 20 min" : "20m, 50, 1h 20m" }
 }
 
 /// How a wait is written: with long units, short units, or as a bare number.
@@ -251,7 +288,7 @@ enum WidgetDensity: String, CaseIterable, Identifiable, Codable, Sendable {
         switch self {
         case .compact: return "Compact"
         case .regular: return "Regular"
-        case .large: return "Large"
+        case .large: return "Extra large"
         }
     }
     var detail: String {
@@ -273,7 +310,7 @@ struct WidgetStyle: Hashable, Codable, Sendable {
     var skipNext = false
     /// AM or PM after each line's first time.
     var showsPeriod = false
-    /// Tighter letters and no space after the commas, to fit one more train.
+    /// Compact text: tighter letters and no spaces after the commas, to fit one more train.
     var compress = false
     /// The "From J Sq: 9:04 PM" row above the lines.
     var showsHeader = true
@@ -285,7 +322,7 @@ struct WidgetStyle: Hashable, Codable, Sendable {
     var showsUnits = true
     /// "hr min" or "h m", while `showsUnits` is on.
     var unitStyle: WaitUnits = .long
-    /// "· 22 min ride" after a line's waits: how long the first train takes to its last stop.
+    /// "4 min→22 min": how long the first train takes to its last stop, after its wait.
     var showsRide = false
 
     enum CodingKeys: String, CodingKey {
@@ -294,6 +331,16 @@ struct WidgetStyle: Hashable, Codable, Sendable {
     }
 
     var waitFormat: WaitFormat { WaitFormat(shows: showsUnits, units: unitStyle) }
+
+    /// "Compact text" as the Widget tab shows it: the hour dropped where it repeats, the
+    /// letters closer and no spaces. A look saved with only one of the two still reads as on.
+    var isCompact: Bool {
+        get { compress || timeFormat == .short }
+        set {
+            compress = newValue
+            timeFormat = newValue ? .short : .full
+        }
+    }
 
     /// How many lines of trains the widget draws. The third needs the room of the "From"
     /// row, and text small enough for three lines to fit.
@@ -398,25 +445,40 @@ enum CompactTimes {
         }
     }
 
-    /// "22 min ride": how long a train takes to the end of its line.
-    static func ride(_ minutes: Int, format: WaitFormat = .long) -> String {
-        duration(minutes, format: format) + " ride"
-    }
-
-    /// "4, 14, 24 min": whole minutes from `now` until each train. Under a minute is
-    /// "Now". The unit follows the last count under an hour, so it is said once; a train
-    /// an hour or more away is written out in hours and minutes, never as a clock time.
-    static func minutes(_ times: [Date], from now: Date, format: WaitFormat = .long, compress: Bool = false) -> String {
-        var lastCount: Int?
-        var parts = times.enumerated().map { index, time -> String in
+    /// The waits until each train from `now`, in whole minutes. Under a minute is "Now".
+    ///
+    /// The unit is said once for each kind of wait, on the first: "20 min, 50, 1 hr 20 min,
+    /// 1 hr 50" or "20m, 50, 1h 20m, 1h 50". Without units the minutes stand alone, an hour
+    /// or more included: "20, 50, 80". A wait is never written as a clock time. `ride` is
+    /// how long the first train takes to its last stop, joined to its wait by `arrow`:
+    /// "20m→23m, 50". `compress` takes every space out: "20m,50,1h20m,1h50".
+    static func minutes(_ times: [Date], from now: Date, format: WaitFormat = .long, compress: Bool = false,
+                        ride: Int? = nil, arrow: String = "→") -> String {
+        var saidMinutes = false, saidHours = false
+        var parts: [String] = []
+        for (index, time) in times.enumerated() {
             let wait = time.timeIntervalSince(now)
-            if wait < 60 { return "Now" }
-            guard wait < 3600 || format == .bare else { return duration(Int(wait / 60), format: format) }
-            lastCount = index
-            return "\(Int(wait / 60))"
+            let minutes = Int(wait / 60)
+            var text: String
+            if wait < 60 {
+                text = "Now"
+            } else if format == .bare {
+                text = "\(minutes)"
+            } else if minutes < 60 {
+                text = saidMinutes ? "\(minutes)" : duration(minutes, format: format)
+                saidMinutes = true
+            } else if saidHours {
+                let hours = duration(minutes / 60 * 60, format: format)
+                text = minutes % 60 == 0 ? hours : "\(hours) \(minutes % 60)"
+            } else {
+                text = duration(minutes, format: format)
+                saidHours = true
+            }
+            if index == 0, let ride { text += arrow + duration(ride, format: format) }
+            parts.append(text)
         }
-        if let lastCount { parts[lastCount] += format.minuteSuffix }
-        return parts.joined(separator: compress ? "," : ", ")
+        let joined = parts.joined(separator: ", ")
+        return compress ? joined.replacingOccurrences(of: " ", with: "") : joined
     }
 
     private static func hour12(_ hour: Int) -> Int {
@@ -440,6 +502,22 @@ struct BoardPlan: Sendable {
         var delay: DelayLevel = .none
         /// Minutes the next live train is behind the timetable.
         var delayMinutes = 0
+        /// PATH has an open, unmuted suspension that names this line.
+        var isSuspended = false
+        /// The live feed answers for this station and has none of this line's trains.
+        var hasNoLive = false
+
+        /// What the line says beyond its times.
+        ///
+        /// A live train is better evidence than an alert: PATH's alerts often stay open
+        /// after service is back, so a suspended line with a live train coming shows its
+        /// trains as usual. Only with no live train does the alert take the times away.
+        /// If PATH's alerts ever became prompt enough to trust over the feed, this is the
+        /// one line to change.
+        var status: LineStatus? {
+            if isSuspended, !trains.contains(where: \.isLive) { return .suspended }
+            return hasNoLive ? .noLive : nil
+        }
     }
 
     /// A train stays on the board for this long after its departure time.
@@ -567,6 +645,7 @@ struct BoardPlan: Sendable {
             }
             for index in groups.indices where issue.affects(from: station, to: groups[index].target) {
                 groups[index].delay = .major
+                if issue.kind == .suspension { groups[index].isSuspended = true }
             }
         }
     }
@@ -606,7 +685,7 @@ struct BoardPlan: Sendable {
             BoardRow(label: label ?? group.target.lineLabel, target: group.target, delay: delay ?? group.delay,
                      times: group.trains.prefix(count).map(\.time), arrival: arrival(in: group), timeFormat: style.timeFormat,
                      showsPeriod: style.showsPeriod, compress: style.compress, minutesFrom: style.showsMinutes ? date : nil,
-                     waitFormat: style.waitFormat, ride: ride(in: group))
+                     waitFormat: style.waitFormat, ride: ride(in: group), status: group.status)
         }
 
         if upcoming.count >= 2 {

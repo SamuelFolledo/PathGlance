@@ -7,7 +7,7 @@ extension WidgetStyle {
     var showSummary: String {
         var parts = [maxTimes >= Board.mostPerLine ? "All that fit" : "Up to \(maxTimes)"]
         if skipNext { parts.append("skip next") }
-        if compress { parts.append("squeezed") }
+        if isCompact { parts.append("compact") }
         if !showsHeader { parts.append("no station") }
         if lineCount == 3 { parts.append("3 lines") }
         return parts.joined(separator: ", ")
@@ -27,6 +27,7 @@ extension InlineLook {
     var showSummary: String {
         var parts = [maxTrains == 1 ? "1 train" : "Up to \(maxTrains)"]
         if skipNext { parts.append("skip next") }
+        if isCompact { parts.append("compact") }
         if showsFrom { parts.append("station") }
         if showsIssueMark { parts.append("issue mark") }
         return parts.joined(separator: ", ")

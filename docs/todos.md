@@ -84,6 +84,18 @@ Open work, in one list. No tickets, no board.
 - [x] Closing an archived issue's sheet closed the archive too; text size zero is the phone's size; the favorite stops box keeps line order; "Minutes instead of clock times" on both widgets; a closed banner returns on news; a list view on the Issues tab (2026-11-29)
 - [ ] `BannerRules.endings` is a guess at PATH's wording for "it is over"; check it against real alerts as they come (2026-11-29)
 
+## Feedback of 2026-11-30
+
+- [x] Legend in a few words, "?" and "!" apart; Time Format and Line Format; units on the first of each kind; arrows on the first item; Compact text (2026-11-30)
+- [x] A location step after the welcome note (2026-11-30)
+- [x] "Support the app" hidden in the App Store copy (2026-11-30)
+- [x] Confirmed on the owner's lock screen: iOS keeps a short date in front of the Inline widget and draws it in its own regular-weight font (2026-11-29)
+- [ ] Owner to confirm what a suspended line shows ("Suspended"), and the inferred "No live trains" with "~" times (2026-11-30)
+- [ ] See a TestFlight copy show "Support the app" and an App Store copy hide it: the receipt check is only unit-tested (2026-11-30)
+- [ ] How wide iOS lets the Inline line run: the preview assumes 320 points, date included (2026-11-30)
+- [ ] A lock screen screenshot with only the PATH widgets on it, for the store and the landing page (2026-11-30)
+- [ ] App Store screenshots from a 6.9-inch simulator; today's are 6.3-inch shots enlarged 9% (2026-11-30)
+
 ## From the code reviews of 2026-11-30
 
 - [ ] Owner to see and approve the schedule-only marks: "From J Sq: schedule" on the Rectangle, "~4" on Round, "in ~4 min" on Inline (2026-11-30)

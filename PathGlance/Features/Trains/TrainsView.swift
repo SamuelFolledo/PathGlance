@@ -9,6 +9,8 @@ struct TrainsView: View {
     @EnvironmentObject private var location: LocationService
 
     @State private var arrivals: [RealtimeArrival] = []
+    /// Lines the live feed has nothing for although the schedule has trains due.
+    @State private var quietTargets: Set<Station> = []
     @State private var now = Date()
     @State private var dayTypes = DayTypeLog()
     @State private var sheet: Sheet?
@@ -183,6 +185,10 @@ struct TrainsView: View {
     /// The issues, then the holiday note for the day on screen.
     private func banners(target: Station?) -> [IssueBannerItem] {
         var items = issueBanners(target: target)
+        if let target, let status = status(of: target) {
+            let item = TrainsView.statusBanner(status, target: target, day: PathTime.ymd(of: now))
+            if !model.isBannerDismissed(item.id, now: now) { items.insert(item, at: 0) }
+        }
         if let note = shown.note {
             let parts = note.split(separator: ": ", maxSplits: 1).map(String.init)
             let item = IssueBannerItem(id: "daynote-\(shown.day)", symbol: "calendar.badge.exclamationmark", color: .orange,
@@ -195,6 +201,18 @@ struct TrainsView: View {
             if !model.isBannerDismissed(item.id, now: now) { items.append(item) }
         }
         return items
+    }
+
+    /// The strip over a line's list when the line is suspended or has no live trains.
+    static func statusBanner(_ status: LineStatus, target: Station, day: Int) -> IssueBannerItem {
+        switch status {
+        case .suspended:
+            return IssueBannerItem(id: "suspended-\(target.rawValue)-\(day)", symbol: "xmark.octagon.fill", color: .red, title: LineStatus.suspendedText,
+                                   subtitle: "PATH says trains to \(target.name) are not running. The times below are the schedule.", time: "")
+        case .noLive:
+            return IssueBannerItem(id: "nolive-\(target.rawValue)-\(day)", symbol: "antenna.radiowaves.left.and.right.slash", color: .orange, title: LineStatus.noLiveText,
+                                   subtitle: "PATH's live feed shows no trains to \(target.name) right now. The times below are the schedule.", time: "")
+        }
     }
 
     /// A banner was tapped: its issue's details, or the note's.
@@ -231,6 +249,28 @@ struct TrainsView: View {
             return DayTypeLog.load()
         }.value
         if let look { arrivals = look.arrivals }
+        // Only a look the live feed answered says anything about a line being quiet.
+        if let look, !look.liveMissing, !look.arrivals.isEmpty, let schedule {
+            let station = origin, targets = destinations(schedule), live = look.arrivals, learns = look.isFresh
+            quietTargets = await Task.detached(priority: .utility) {
+                LiveGapLog.targets(station: station, targets: targets, arrivals: live,
+                                   scheduled: { schedule.departures(from: station, to: $0, after: moment, limit: 6).map(\.time) },
+                                   now: moment, learns: learns)
+            }.value
+        } else {
+            quietTargets = []
+        }
+    }
+
+    /// What the line to `target` says beyond its times: PATH has it suspended and no
+    /// live train says otherwise, or the live feed has nothing for it.
+    private func status(of target: Station?) -> LineStatus? {
+        guard let target else { return nil }
+        let hasLive = arrivals.contains { $0.station == origin && $0.arrival > now.addingTimeInterval(-30) && RealtimeFeed.serves(headSign: $0.headSign, from: origin, to: target) }
+        let suspended = model.relevantIssues(station: origin, target: target)
+            .contains { $0.issue.kind == .suspension && $0.issue.affects(from: origin, to: target) }
+        if suspended, !hasLive { return .suspended }
+        return quietTargets.contains(target) ? .noLive : nil
     }
 
     private func backToNow() {
@@ -351,7 +391,7 @@ struct TrainsView: View {
                 LazyHStack(spacing: 0) {
                     ForEach(destinations, id: \.self) { target in
                         TrainListPage(origin: origin, target: target, isSelected: target == current, now: now,
-                                      arrivals: arrivals, dayTypes: dayTypes,
+                                      arrivals: arrivals, dayTypes: dayTypes, dimsScheduled: status(of: target) != nil,
                                       onSelectTrain: { train, trains in sheet = .stops(train, target: target, trains: trains) },
                                       onHeader: { header = $0 },
                                       onRefresh: {

@@ -56,7 +56,7 @@ struct RoundLook: Hashable, Codable, Sendable {
     var showsUnit = true
     /// "min" or "m", while `showsUnit` is on.
     var unitStyle: WaitUnits = .long
-    /// "22m ride" under a single wait: how long the train takes to its last stop.
+    /// "→22m" under a single wait: how long the train takes to its last stop.
     var showsRide = false
     /// One train or two in the circle. `nil` is what the face starts with: two for
     /// "Next two", one for the rest.
@@ -267,7 +267,20 @@ struct RoundFace: Hashable, Sendable {
         let format = look.waitFormat
         let showsPeriod = look.canShowPeriod && look.showsPeriod
         // "~4": a wait worked out from the schedule alone, when live times were wanted.
-        let estimate = board.isEstimate ? RoundFace.estimateMark : ""
+        let estimate = board.isEstimate || row.status == .noLive ? RoundFace.estimateMark : ""
+        if row.status == .suspended {
+            // The line's name stays where the look puts it; the word takes the number's place.
+            face.value = LineStatus.suspendedText
+            if look.content == .twoLines {
+                face.pairs = [Pair(label: face.label, value: "Susp.")]
+            } else if face.from.isEmpty {
+                face.top = face.label
+            } else {
+                face.top = face.from
+                face.bottom = face.label
+            }
+            return face
+        }
 
         switch look.content {
         case .twoLines:
@@ -296,9 +309,12 @@ struct RoundFace: Hashable, Sendable {
                 let first = wait(next, now: now, format: format)
                 face.value = (first.isMinutes ? estimate : "") + first.value
                 if first.isMinutes, trains.count > 1, case let second = wait(trains[1], now: now, format: format), second.isMinutes {
-                    face.value = "\(estimate)\(first.value), \(second.value)"
+                    // The unit goes with the first wait, as on the other widgets; beside a
+                    // second wait the circle only has room for the letter: "4m, 14".
+                    face.value = "\(estimate)\(first.value)\(format == .bare ? "" : "m"), \(second.value)"
+                } else if first.isMinutes {
+                    face.unit = format.minuteSuffix.trimmingCharacters(in: .whitespaces)
                 }
-                if first.isMinutes { face.unit = format.minuteSuffix.trimmingCharacters(in: .whitespaces) }
             } else {
                 // "9:20 :40": the hour once when both trains share it.
                 face.value = trains.count > 1 ? CompactTimes.string(trains, format: .short) : CompactTimes.clock(next)
@@ -308,7 +324,7 @@ struct RoundFace: Hashable, Sendable {
 
         // Where each piece goes. With the station shown it takes the top and the line
         // moves under the number, so the unit sits beside the number instead.
-        let ride = look.canShowRide && look.showsRide ? row.ride.map { CompactTimes.ride($0, format: format == .bare ? .bare : .short) } : nil
+        let ride = look.canShowRide && look.showsRide ? row.ride.map { "→" + CompactTimes.duration($0, format: format == .bare ? .bare : .short) } : nil
         if look.content == .twoLines {
             // Nothing but the pairs.
         } else if look.content == .arrival {
@@ -354,7 +370,7 @@ struct RoundFace: Hashable, Sendable {
         if !pairs.isEmpty { return pairs.map { "\($0.label) \($0.value)" }.joined(separator: ", ") }
         let unit = suffix.isEmpty ? self.unit : suffix
         let said = [value, unit == "m" ? "min" : unit].filter { !$0.isEmpty }.joined(separator: " ")
-        let ride = bottom.hasSuffix("ride") ? [bottom] : []
+        let ride = bottom.hasPrefix("→") && bottom != self.unit ? ["\(bottom.dropFirst()) to the last stop"] : []
         return ((from.isEmpty ? [] : ["From \(from)"]) + [label, said] + ride).joined(separator: ", ")
     }
 

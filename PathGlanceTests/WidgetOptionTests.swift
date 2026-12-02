@@ -26,10 +26,7 @@ struct WaitFormatTests {
     }
 
     @Test func theRideTimeIsSaidTheSameWay() {
-        #expect(CompactTimes.ride(22) == "22 min ride")
-        #expect(CompactTimes.ride(22, format: .short) == "22m ride")
-        #expect(CompactTimes.ride(22, format: .bare) == "22 ride")
-        #expect(CompactTimes.ride(65) == "1 hr 5 min ride")
+        #expect(CompactTimes.duration(65) == "1 hr 5 min")
     }
 }
 
@@ -47,8 +44,8 @@ struct ShapeOptionTests {
     }
 
     @Test func theRectangleWritesItsUnitsAsChosen() {
-        #expect(rectangle { _ in }.text == "33rd 9, 19 min")
-        #expect(rectangle { $0.unitStyle = .short }.text == "33rd 9, 19m")
+        #expect(rectangle { _ in }.text == "33rd 9 min, 19")
+        #expect(rectangle { $0.unitStyle = .short }.text == "33rd 9m, 19")
         #expect(rectangle { $0.showsUnits = false }.text == "33rd 9, 19")
         // The style of the units is kept while they are hidden.
         #expect(rectangle { $0.showsUnits = false; $0.unitStyle = .short }.waitFormat == .bare)
@@ -57,8 +54,8 @@ struct ShapeOptionTests {
     @Test func theRectangleAddsTheRideTimeOnlyWhileItCountsMinutes() {
         let ride = rectangle { $0.showsRide = true }
         #expect(ride.ride == 23, "ride is \(String(describing: ride.ride))")
-        #expect(ride.text == "33rd 9, 19 min · 23 min ride")
-        #expect(rectangle { $0.showsRide = true; $0.unitStyle = .short }.text == "33rd 9, 19m · 23m ride")
+        #expect(ride.text == "33rd 9 min→23 min, 19")
+        #expect(rectangle { $0.showsRide = true; $0.unitStyle = .short }.text == "33rd 9m→23m, 19")
         // Clock times have the arrival time for that; the ride time is not written.
         let clock = rectangle { $0.showsRide = true; $0.showsMinutes = false }
         #expect(clock.text == "33rd 7:10, 7:20")
@@ -100,10 +97,10 @@ struct ShapeOptionTests {
         #expect(try inlineText(InlineLook(timeFormat: .short)) == "JSQ → 33rd 7:10 :20")
         #expect(try inlineText(InlineLook(showArrival: true)) == "JSQ → 33rd 7:10 → 7:33, 7:20")
         #expect(try inlineText(InlineLook(showArrival: true, showsPeriod: true)) == "JSQ → 33rd 7:10 → 7:33, 7:20 AM")
-        #expect(try inlineText(InlineLook(showsMinutes: true)) == "JSQ → 33rd in 9, 19 min")
-        #expect(try inlineText(InlineLook(showsMinutes: true, unitStyle: .short)) == "JSQ → 33rd in 9, 19m")
+        #expect(try inlineText(InlineLook(showsMinutes: true)) == "JSQ → 33rd in 9 min, 19")
+        #expect(try inlineText(InlineLook(showsMinutes: true, unitStyle: .short)) == "JSQ → 33rd in 9m, 19")
         #expect(try inlineText(InlineLook(showsMinutes: true, showsUnits: false)) == "JSQ → 33rd in 9, 19")
-        #expect(try inlineText(InlineLook(showsMinutes: true, showsRide: true)) == "JSQ → 33rd in 9, 19 min · 23 min ride")
+        #expect(try inlineText(InlineLook(showsMinutes: true, showsRide: true)) == "JSQ → 33rd in 9 min → 23 min, 19")
         // The ride time belongs to minutes; with clock times the look does not ask the board for it.
         #expect(!InlineLook(showsRide: true).boardStyle.showsRide)
         #expect(try inlineText(InlineLook(showsRide: true)) == "JSQ → 33rd 7:10, 7:20")
@@ -142,7 +139,7 @@ struct ShapeOptionTests {
         var look = RoundLook(showsFrom: false)
         look.trains = 2
         #expect(look.maxTrains == 2)
-        #expect(try roundFace(look).value == "9, 19" && roundFace(look).bottom == "min")
+        #expect(try roundFace(look).value == "9m, 19" && roundFace(look).bottom == "")
         // Back to what the face starts with: the look is as built again.
         look.trains = 1
         #expect(look.maxTrains == nil && look == RoundLook(showsFrom: false))
@@ -153,7 +150,7 @@ struct ShapeOptionTests {
         #expect(two == RoundLook(content: .nextTwo))
         var big = RoundLook(content: .bigNumber, showsFrom: false)
         big.trains = 2
-        #expect(try roundFace(big).valueText == "9, 19 min" && roundFace(big).bottom == "33rd")
+        #expect(try roundFace(big).valueText == "9m, 19" && roundFace(big).bottom == "33rd")
     }
 
     @Test func theRoundRideTimeTakesTheRowUnderTheNumber() throws {
@@ -161,8 +158,8 @@ struct ShapeOptionTests {
         look.showsRide = true
         #expect(look.boardStyle.showsRide)
         let face = try roundFace(look)
-        #expect(face.valueText == "9 min" && face.bottom == "23m ride")
-        #expect(face.spokenText == "33rd, 9 min, 23m ride")
+        #expect(face.valueText == "9 min" && face.bottom == "→23m")
+        #expect(face.spokenText == "33rd, 9 min, 23m to the last stop")
         // With the station shown there is no row for it, so the board is not asked.
         look.showsFrom = true
         #expect(!look.boardStyle.showsRide)

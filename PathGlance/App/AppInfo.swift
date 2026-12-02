@@ -31,6 +31,41 @@ enum AppInfo {
         "\(version) (\(build))"
     }
 
+    /// Where this copy of the app came from.
+    enum Distribution: Equatable {
+        /// Built and run from Xcode, or running in a simulator.
+        case development
+        /// Installed through TestFlight.
+        case testFlight
+        /// Installed from the App Store.
+        case appStore
+    }
+
+    /// Works out where a copy came from. TestFlight builds are signed like App Store ones
+    /// and differ only in their receipt, which iOS names "sandboxReceipt".
+    static func distribution(isDebug: Bool, isSimulator: Bool, receiptName: String?) -> Distribution {
+        if isDebug || isSimulator { return .development }
+        return receiptName == "sandboxReceipt" ? .testFlight : .appStore
+    }
+
+    static var distribution: Distribution {
+        #if DEBUG
+        let isDebug = true
+        #else
+        let isDebug = false
+        #endif
+        #if targetEnvironment(simulator)
+        let isSimulator = true
+        #else
+        let isSimulator = false
+        #endif
+        return distribution(isDebug: isDebug, isSimulator: isSimulator, receiptName: Bundle.main.appStoreReceiptURL?.lastPathComponent)
+    }
+
+    /// Whether Settings offers the tip links. They open outside the app, which the App
+    /// Store only allows in some countries, so the App Store copy leaves them to the website.
+    static func showsSupport(in distribution: Distribution) -> Bool { distribution != .appStore }
+
     struct Donation: Identifiable {
         let id: String
         let title: String

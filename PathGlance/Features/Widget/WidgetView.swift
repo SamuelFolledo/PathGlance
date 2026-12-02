@@ -165,41 +165,38 @@ struct WidgetView: View {
         func item(_ id: String, _ symbol: String, _ title: String, _ subtitle: String) -> IssueBannerItem {
             IssueBannerItem(id: "legend-\(id)", symbol: symbol, color: .gray, title: title, subtitle: subtitle, time: "")
         }
-        let delay = item("delay", "questionmark", "33rd? and 33rd!",
-                         "A ? after a line is a short delay. A ! is a long delay, or an issue PATH has posted about that line.")
-        let bold = item("bold", "bold", "Bold names", "Stations and lines are bold, so the eye finds them before the times.")
+        let short = item("short", "questionmark", "33rd?", "Short delay on this line.")
+        let long = item("long", "exclamationmark", "33rd!", "Long delay on this line.")
         switch shape {
         case .rectangle:
             return [
-                item("updated", "arrow.clockwise", "From J Sq: 9:04 PM",
-                     "Where the trains leave from and when the widget last read PATH's live times. With the phone unlocked, a tap on that row refreshes it."),
-                item("schedule", "wifi.slash", "From J Sq: schedule",
-                     "PATH's live times could not be read lately, so the times are the schedule's alone."),
-                delay,
-                item("alert", "exclamationmark.triangle.fill", "Warning triangle",
-                     "PATH has an open issue that names none of the lines shown. The Issues tab has it."),
-                item("arrival", "arrow.right", "7:16→7:35", "The first train leaves at 7:16 and reaches the end of its line at 7:35."),
-                bold,
+                item("updated", "clock", "From J Sq: 9:04 PM", "Your station, and when the times were last read."),
+                item("refresh", "arrow.clockwise", "Refresh button", "Refreshes the times shown."),
+                item("schedule", "wifi.slash", "From J Sq: schedule", "Scheduled times, not live ones."),
+                short,
+                long,
+                item("alert", "exclamationmark.triangle.fill", "Warning triangle", "An issue on another line."),
+                item("suspended", "xmark.octagon.fill", "33rd! Suspended", "PATH says this line is not running."),
+                item("nolive", "antenna.radiowaves.left.and.right.slash", "33rd ~9:20", "No live trains on this line. Scheduled times."),
+                item("arrival", "arrow.right", "7:16→7:35", "Arrival time at that line's last stop."),
             ]
         case .round:
             return [
-                item("now", "clock", "Now, 4 min, 1h 5m",
-                     "Now is under a minute away. Minutes count down to the next train. From an hour on it is hours and minutes."),
-                delay,
-                item("from", "arrow.up", "JSQ above the number",
-                     "The station the trains leave from. The line they run to is under the number."),
-                item("estimate", "wifi.slash", "~4",
-                     "PATH's live times could not be read lately, so the wait is worked out from the schedule alone."),
-                bold,
+                item("now", "clock", "Now", "Under a minute away."),
+                short,
+                long,
+                item("from", "arrow.up", "JSQ above the number", "The station you leave from."),
+                item("estimate", "wifi.slash", "~4", "Scheduled, not live."),
+                item("suspended", "xmark.octagon.fill", "Suspended", "PATH says this line is not running."),
             ]
         case .inline:
             return [
-                item("from", "arrow.right", "JSQ → 33rd", "From Journal Square, trains to 33rd Street: the station you are at, then the end of the line."),
-                item("issue", "exclamationmark.triangle.fill", "Warning and “delays”",
-                     "The line has a long delay, or PATH has posted an issue about it. The Issues tab has it."),
-                item("estimate", "wifi.slash", "in ~4 min",
-                     "PATH's live times could not be read lately, so the wait is worked out from the schedule alone."),
-                item("fit", "scissors", "Fewer trains than you set", "The lock screen gives this line little room. A train is dropped before any text is cut off."),
+                item("from", "arrow.right", "JSQ → 33rd", "Your station, then the line's last stop."),
+                item("arrival", "arrow.right", "9:20 → 9:42", "Arrival time at that line's last stop."),
+                item("issue", "exclamationmark.triangle.fill", "Warning and “delays”", "Long delay or an issue on this line."),
+                item("estimate", "wifi.slash", "in ~4 min", "Scheduled, not live."),
+                item("suspended", "xmark.octagon.fill", "Suspended", "PATH says this line is not running."),
+                item("fit", "scissors", "Fewer trains than you set", "The line ran out of room."),
             ]
         }
     }
@@ -251,7 +248,7 @@ struct WidgetView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("inlinePreview")
             .infoPopover("Inline preview",
-                         "This is the line above the lock screen clock. iOS sets it in its own font, so the real one may fit a train more or less.",
+                         "This is the line above the lock screen clock. iOS keeps a short date in front and sets the line in its own font.",
                          "It follows one line, chosen under Trains toward.",
                          "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.")
         }
@@ -368,7 +365,7 @@ struct WidgetView: View {
         }
         timesCard(prefix: "", fold: "widget-times", countsMinutes: model.widgetStyle.showsMinutes,
                   clockTips: ["Each line lists when its trains leave: 9:20, 9:40.", "Its own options show under it while it is chosen."],
-                  minutesTips: ["Each line counts the time until its trains: 4, 14, 24 min.", "A wait is never mixed with a clock time: an hour or more away is written 1 hr 5 min."],
+                  minutesTips: ["Each line counts the time until its trains: 4 min, 14, 24.", "A wait is never mixed with a clock time: an hour or more away is written 1 hr 5 min."],
                   effect: effect { style, minutes in style.showsMinutes = minutes }) { minutes in
             model.widgetStyle.showsMinutes = minutes
         } clock: {
@@ -380,29 +377,26 @@ struct WidgetView: View {
             .infoPopover("Show AM and PM", tips: ["Adds AM or PM after each line's last time.", "Where the times cross noon or midnight, each side ends with its own."],
                          effect: effect { style, isOn in style.showsPeriod = isOn })
             .accessibilityIdentifier("showsPeriod")
-            compactRow(isOn: model.widgetStyle.timeFormat == .short, id: "compactTimes", effect: effect { style, isOn in style.timeFormat = isOn ? .short : .full }) {
-                model.widgetStyle.timeFormat = model.widgetStyle.timeFormat == .short ? .full : .short
-            }
             CheckRow(isOn: model.widgetStyle.showArrival) {
                 model.widgetStyle.showArrival.toggle()
             } label: {
-                Text("Show arrival time")
+                Text("Show last stop's arrival time")
             }
-            .infoPopover("Show arrival time", tips: ["Adds when the first train on each line reaches its last stop.", "Shown as 7:16→7:35."],
+            .infoPopover("Show last stop's arrival time", tips: ["Adds when the first train on each line reaches its last stop.", "Shown with an arrow after the first time only: 7:16→7:35, 7:30."],
                          effect: effect { style, isOn in style.showArrival = isOn })
             .accessibilityIdentifier("showArrival")
         } minutes: {
-            rideRow(isOn: model.widgetStyle.showsRide, id: "showsRide", effect: effect { style, isOn in style.showsRide = isOn }) {
-                model.widgetStyle.showsRide.toggle()
-            }
             unitRows(id: "showsUnits", shows: model.widgetStyle.showsUnits, style: model.widgetStyle.unitStyle, canChooseStyle: true,
                      effect: effect { style, isOn in style.showsUnits = isOn }) {
                 model.widgetStyle.showsUnits.toggle()
             } choose: {
                 model.widgetStyle.unitStyle = $0
             }
+            rideRow(isOn: model.widgetStyle.showsRide, id: "showsRide", effect: effect { style, isOn in style.showsRide = isOn }) {
+                model.widgetStyle.showsRide.toggle()
+            }
         }
-        FoldCard(id: "widget-show", title: "Show", value: showSummary) {
+        FoldCard(id: "widget-show", title: "Line Format", value: showSummary) {
             trainsRow(id: "maxTimesStepper", count: $model.widgetStyle.maxTimes, most: Board.mostPerLine, fillsAtMost: true,
                       note: "On each line. Fewer show when fewer fit.",
                       tips: ["The most trains each line names.", "Fewer show when fewer fit: the text is never shrunk.",
@@ -415,14 +409,9 @@ struct WidgetView: View {
             .infoPopover("Skip the next train", tips: ["Each line starts from its second train.", "For when the walk to the station is too long to catch the next one.", "The last train of the night still shows."],
                          effect: effect { style, isOn in style.skipNext = isOn })
             .accessibilityIdentifier("skipNext")
-            CheckRow(isOn: model.widgetStyle.compress) {
-                model.widgetStyle.compress.toggle()
-            } label: {
-                Text("Squeeze the text")
+            compactRow(isOn: model.widgetStyle.isCompact, id: "compress", effect: effect { style, isOn in style.isCompact = isOn }) {
+                model.widgetStyle.isCompact.toggle()
             }
-            .infoPopover("Squeeze the text", tips: ["Sets the letters closer and drops the space after each comma.", "Often fits one more train on a line."],
-                         effect: effect { style, isOn in style.compress = isOn })
-            .accessibilityIdentifier("compress")
             CheckRow(isOn: model.widgetStyle.showsHeader) {
                 if model.widgetStyle.showsHeader {
                     model.ask(WidgetView.hideHeaderGuide { withAnimation(Theme.Motion.sheet) { model.widgetStyle.showsHeader = false } })
@@ -445,7 +434,7 @@ struct WidgetView: View {
                 }
                 .dependent()
                 .infoPopover("Show a third line of trains", tips: ["Adds one more line your station has trains to, in the room the station row leaves.",
-                                                                   "Offered with the station hidden and a size smaller than Large.", "A station with two lines stays at two."],
+                                                                   "Offered with the station hidden and a size smaller than Extra large.", "A station with two lines stays at two."],
                              effect: effect { style, isOn in style.thirdLine = isOn })
                 .accessibilityIdentifier("thirdLine")
             }
@@ -556,28 +545,28 @@ struct WidgetView: View {
             } clock: {
                 roundPeriodRow
             } minutes: {
-                if model.roundLook.canShowRide {
-                    rideRow(isOn: model.roundLook.showsRide, id: "roundShowsRide", effect: roundEffect { look, isOn in look.showsRide = isOn }) {
-                        model.roundLook.showsRide.toggle()
-                    }
-                }
                 unitRows(id: "roundShowsUnit", shows: model.roundLook.showsUnit, style: model.roundLook.unitStyle, canChooseStyle: model.roundLook.canChooseUnitStyle,
                          effect: roundEffect { look, isOn in look.showsUnit = isOn }) {
                     model.roundLook.showsUnit.toggle()
                 } choose: {
                     model.roundLook.unitStyle = $0
                 }
+                if model.roundLook.canShowRide {
+                    rideRow(isOn: model.roundLook.showsRide, id: "roundShowsRide", effect: roundEffect { look, isOn in look.showsRide = isOn }) {
+                        model.roundLook.showsRide.toggle()
+                    }
+                }
             }
         } else {
-            FoldCard(id: "round-times", title: "Times", value: "Clock times") {
+            FoldCard(id: "round-times", title: "Time Format", value: "Clock times") {
                 roundPeriodRow
             }
         }
-        FoldCard(id: "round-show", title: "Show", value: roundShowSummary) {
+        FoldCard(id: "round-show", title: "Line Format", value: roundShowSummary) {
             trainsRow(id: "roundMaxTrains", count: $model.roundLook.trains, most: RoundLook.mostTrains, fillsAtMost: false,
                       note: model.roundLook.canChooseTrains ? "The circle holds two at most." : "This preset follows one train on each line.",
                       isEnabled: model.roundLook.canChooseTrains,
-                      tips: ["One train, or the next two: 4, 14 min.", "Two is the most a circle this small can hold.", "Two lines and Arrival follow one train each, so they have nothing to choose."])
+                      tips: ["One train, or the next two: 4m, 14.", "Two is the most a circle this small can hold.", "Two lines and Arrival follow one train each, so they have nothing to choose."])
             CheckRow(isOn: model.roundLook.skipNext) {
                 model.roundLook.skipNext.toggle()
             } label: {
@@ -649,7 +638,7 @@ struct WidgetView: View {
         towardCard(prefix: "inline", noun: "line", line: model.inlineLine) { model.inlineLine = $0 }
         timesCard(prefix: "inline", fold: "inline-times", countsMinutes: model.inlineLook.showsMinutes,
                   clockTips: ["The line lists when its trains leave: 9:20, 9:40.", "Its own options show under it while it is chosen."],
-                  minutesTips: ["Counts the time until the trains: in 4, 24 min.", "A wait is never mixed with a clock time: an hour or more away is written 1 hr 5 min."],
+                  minutesTips: ["Counts the time until the trains: in 4 min, 24.", "A wait is never mixed with a clock time: an hour or more away is written 1 hr 5 min."],
                   effect: inlineEffect { look, minutes in look.showsMinutes = minutes }) { minutes in
             model.inlineLook.showsMinutes = minutes
         } clock: {
@@ -661,29 +650,26 @@ struct WidgetView: View {
             .infoPopover("Show AM and PM", tips: ["Adds AM or PM after the last time.", "Where the times cross noon or midnight, each side ends with its own."],
                          effect: inlineEffect { look, isOn in look.showsPeriod = isOn })
             .accessibilityIdentifier("inlineShowsPeriod")
-            compactRow(isOn: model.inlineLook.timeFormat == .short, id: "inlineCompactTimes", effect: inlineEffect { look, isOn in look.timeFormat = isOn ? .short : .full }) {
-                model.inlineLook.timeFormat = model.inlineLook.timeFormat == .short ? .full : .short
-            }
             CheckRow(isOn: model.inlineLook.showArrival) {
                 model.inlineLook.showArrival.toggle()
             } label: {
-                Text("Show arrival time")
+                Text("Show last stop's arrival time")
             }
-            .infoPopover("Show arrival time", tips: ["Adds when the next train reaches its last stop: 9:20 → 9:42."],
+            .infoPopover("Show last stop's arrival time", tips: ["Adds when the next train reaches its last stop, after the first time only: 9:20 → 9:42, 9:40."],
                          effect: inlineEffect { look, isOn in look.showArrival = isOn })
             .accessibilityIdentifier("inlineShowArrival")
         } minutes: {
-            rideRow(isOn: model.inlineLook.showsRide, id: "inlineShowsRide", effect: inlineEffect { look, isOn in look.showsRide = isOn }) {
-                model.inlineLook.showsRide.toggle()
-            }
             unitRows(id: "inlineShowsUnits", shows: model.inlineLook.showsUnits, style: model.inlineLook.unitStyle, canChooseStyle: true,
                      effect: inlineEffect { look, isOn in look.showsUnits = isOn }) {
                 model.inlineLook.showsUnits.toggle()
             } choose: {
                 model.inlineLook.unitStyle = $0
             }
+            rideRow(isOn: model.inlineLook.showsRide, id: "inlineShowsRide", effect: inlineEffect { look, isOn in look.showsRide = isOn }) {
+                model.inlineLook.showsRide.toggle()
+            }
         }
-        FoldCard(id: "inline-show", title: "Show", value: inlineShowSummary) {
+        FoldCard(id: "inline-show", title: "Line Format", value: inlineShowSummary) {
             trainsRow(id: "inlineMaxTrains", count: $model.inlineLook.maxTrains, most: InlineLook.mostTrains, fillsAtMost: false,
                       note: inlineTrainsNote,
                       tips: ["The most trains the line names.", "Fewer show when fewer fit: a train is dropped before any text is cut off.",
@@ -696,6 +682,9 @@ struct WidgetView: View {
             .infoPopover("Skip the next train", tips: ["The line starts from the second train.", "For when the walk to the station is too long to catch the next one.", "The last train of the night still shows."],
                          effect: inlineEffect { look, isOn in look.skipNext = isOn })
             .accessibilityIdentifier("inlineSkipNext")
+            compactRow(isOn: model.inlineLook.isCompact, id: "inlineCompress", effect: inlineEffect { look, isOn in look.isCompact = isOn }) {
+                model.inlineLook.isCompact.toggle()
+            }
             CheckRow(isOn: model.inlineLook.showsFrom) {
                 model.inlineLook.showsFrom.toggle()
             } label: {
@@ -811,7 +800,7 @@ struct WidgetView: View {
     private func timesCard<Clock: View, Minutes: View>(prefix: String, fold: String, countsMinutes: Bool, clockTips: [String], minutesTips: [String],
                                                        effect: @escaping () -> [AttributedString], set: @escaping (Bool) -> Void,
                                                        @ViewBuilder clock: () -> Clock, @ViewBuilder minutes: () -> Minutes) -> some View {
-        FoldCard(id: fold, title: "Times", value: countsMinutes ? "Minutes left" : "Clock times") {
+        FoldCard(id: fold, title: "Time Format", value: countsMinutes ? "Minutes left" : "Clock times") {
             RadioRow(isSelected: !countsMinutes) {
                 withAnimation(Theme.Motion.sheet) { set(false) }
             } label: {
@@ -836,32 +825,35 @@ struct WidgetView: View {
         }
     }
 
-    /// "9:20 :40 :50" for "9:20, 9:40, 9:50".
+    /// "Compact text": fits as many trains as the line holds. Clock times drop the hour
+    /// where it repeats, waits lose their spaces, and on the Rectangle the letters sit closer.
     private func compactRow(isOn: Bool, id: String, effect: @escaping () -> [AttributedString], toggle: @escaping () -> Void) -> some View {
         CheckRow(isOn: isOn, action: toggle) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Use compact times")
-                Text("9:20 :40 :50")
+                Text("Compact text")
+                Text("9:20 :40 :50 or 20m,50,1h20m")
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
         }
-        .infoPopover("Use compact times", tips: ["The hour is dropped when it repeats, which fits more trains on a line.", "Off, every time is written out: 9:20, 9:40, 9:50."], effect: effect)
+        .infoPopover("Compact text", tips: ["Fits as many trains on a line as it can hold.", "Clock times drop the hour where it repeats: 9:20 :40 :50.",
+                                            "Waits lose their spaces: 20m,50,1h20m."], effect: effect)
         .accessibilityIdentifier(id)
     }
 
-    /// "· 22 min ride": how long the next train takes to the end of its line.
+    /// "4 min→22 min": how long the next train takes to the end of its line.
     private func rideRow(isOn: Bool, id: String, effect: @escaping () -> [AttributedString], toggle: @escaping () -> Void) -> some View {
         CheckRow(isOn: isOn, action: toggle) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Show ride time to the last stop")
-                Text("22 min ride")
+                Text("Show last stop's duration")
+                Text("4 min→22 min")
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
         }
-        .infoPopover("Show ride time to the last stop", tips: ["Adds how long the next train takes from your station to the end of its line.",
-                                                              "It is the schedule's usual ride time, not a live figure.", "It takes the room of about one train."], effect: effect)
+        .infoPopover("Show last stop's duration", tips: ["Adds how long the next train takes from your station to its last stop.",
+                                                         "Shown with an arrow after the first wait only: 4 min→22 min, 14.",
+                                                         "It is the schedule's usual ride time, not a live figure."], effect: effect)
         .accessibilityIdentifier(id)
     }
 
@@ -874,7 +866,7 @@ struct WidgetView: View {
         } label: {
             Text("Show units")
         }
-        .infoPopover("Show units", tips: ["Says what the number counts: 4 min.", "Off, the number stands alone, which can be mistaken for something else.",
+        .infoPopover("Show units", tips: ["Says what the numbers count, on the first of each kind: 20 min, 50, 1 hr 20 min, 1 hr 50.", "Off, the numbers stand alone, which can be mistaken for something else.",
                                           canChooseStyle ? "On, choose how they are written under this." : "Beside a line's name there is only room for one letter: 4m."], effect: effect)
         .accessibilityIdentifier(id)
         if shows, canChooseStyle {
@@ -890,7 +882,7 @@ struct WidgetView: View {
                     }
                 }
                 .dependent()
-                .infoPopover(units.name, units == .long ? "Units written out: 4 min, 1 hr 5 min." : "Units as one letter: 4m, 1h 5m. It fits more trains.")
+                .infoPopover(units.name, units == .long ? "Units written out: 20 min, 50, 1 hr 20 min." : "Units as one letter: 20m, 50, 1h 20m. It fits more trains.")
                 .accessibilityIdentifier("\(id)-\(units.rawValue)")
             }
         }

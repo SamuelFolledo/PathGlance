@@ -10,6 +10,8 @@ struct TrainListPage: View {
     let now: Date
     let arrivals: [RealtimeArrival]
     let dayTypes: DayTypeLog
+    /// The line is suspended or has no live trains: scheduled rows are greyed.
+    var dimsScheduled = false
     let onSelectTrain: (TrainTime, [TrainTime]) -> Void
     /// Called with the day at the top of the list and whether it has been scrolled on.
     let onHeader: (TrainListHeader) -> Void
@@ -71,7 +73,7 @@ struct TrainListPage: View {
                     // Equatable: scrolling changes `topID` many times a second, and the
                     // rows must not be laid out again for that.
                     TrainRows(list: list, origin: origin, target: target, skipped: skipped, hidesTarget: hidesTarget, moves: moves,
-                              showsPeriod: model.showsPeriod, hasHiddenColumns: !model.hiddenColumns.isEmpty, topID: $topID,
+                              showsPeriod: model.showsPeriod, hasHiddenColumns: !model.hiddenColumns.isEmpty, dimsScheduled: dimsScheduled, topID: $topID,
                               onSelectTrain: { onSelectTrain($0, list.trains) },
                               onMenu: handle,
                               onSettle: { if isSelected { model.listAnchor = TrainList.time(of: $0) } },
@@ -292,6 +294,8 @@ private struct TrainRows: View, Equatable {
     /// AM and PM after each time.
     let showsPeriod: Bool
     let hasHiddenColumns: Bool
+    /// The line is suspended or has no live trains: scheduled rows are greyed.
+    var dimsScheduled = false
     @Binding var topID: Double?
     let onSelectTrain: (TrainTime) -> Void
     let onMenu: (TrainRowAction) -> Void
@@ -304,7 +308,7 @@ private struct TrainRows: View, Equatable {
     static func == (lhs: TrainRows, rhs: TrainRows) -> Bool {
         lhs.list.version == rhs.list.version && lhs.skipped == rhs.skipped && lhs.hidesTarget == rhs.hidesTarget && lhs.moves == rhs.moves
             && lhs.showsPeriod == rhs.showsPeriod && lhs.hasHiddenColumns == rhs.hasHiddenColumns
-            && lhs.origin == rhs.origin && lhs.target == rhs.target
+            && lhs.origin == rhs.origin && lhs.target == rhs.target && lhs.dimsScheduled == rhs.dimsScheduled
     }
 
     private func clock(_ date: Date) -> String {
@@ -429,7 +433,7 @@ private struct TrainRows: View, Equatable {
                 }
                 .contentShape(.rect)
                 // A train that has gone is still there to look at, a little greyed.
-                .opacity(row.isPast ? 0.45 : 1)
+                .opacity(row.isPast || (dimsScheduled && !train.isLive) ? 0.45 : 1)
             }
             .buttonStyle(.plain)
             .overlay(alignment: .bottom) {

@@ -51,10 +51,26 @@ final class PathGlanceUITests: XCTestCase {
         let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75))
         let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45))
         let floor = app.buttons["tab-trains"].frame.minY - 8
-        for _ in 0..<16 where !element.exists || element.frame.maxY > floor { low.press(forDuration: 0.05, thenDragTo: high) }
+        /// A frame read while the list still coasts is already out of date, so each look waits.
+        func settle() { _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.4) }
+        // A tap meant to close a popover can close the sheet under it too. Say so plainly
+        // instead of scrolling a sheet that is not there.
+        let title = app.staticTexts["Settings"].firstMatch
+        if !title.exists, !element.exists {
+            XCTFail("The Settings sheet was closed before \(element) was looked for")
+            app.buttons["settingsButton"].tap()
+            _ = title.waitForExistence(timeout: 5)
+        }
+        for _ in 0..<16 where !element.exists || element.frame.maxY > floor {
+            low.press(forDuration: 0.05, thenDragTo: high)
+            settle()
+        }
         XCTAssertTrue(element.exists, "\(element) is not in Settings")
-        for _ in 0..<16 where element.frame.minY < app.staticTexts["Settings"].firstMatch.frame.maxY + 8 { high.press(forDuration: 0.05, thenDragTo: low) }
-        _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.6)
+        for _ in 0..<16 where element.frame.minY < title.frame.maxY + 8 {
+            high.press(forDuration: 0.05, thenDragTo: low)
+            settle()
+        }
+        settle()
     }
 
     /// On the Widget tab the options scroll under the pinned preview and the tab bar, and a
@@ -344,9 +360,18 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
         let trains = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Departs'"))
         XCTAssertTrue(trains.firstMatch.waitForExistence(timeout: 10))
-        let onScreen = trains.allElementsBoundByIndex.filter { $0.frame.minY > 300 && $0.frame.maxY < 700 }.filter(\.isHittable)
-        XCTAssertFalse(onScreen.isEmpty)
-        onScreen[0].tap()
+        // The list redraws when live times arrive, so a row is looked up one at a time and
+        // only read if it is still there: a list of all of them goes stale mid-read.
+        var onScreen: XCUIElement?
+        for index in 0..<min(trains.count, 60) {
+            let row = trains.element(boundBy: index)
+            if row.exists, row.frame.minY > 300, row.frame.maxY < 700, row.isHittable {
+                onScreen = row
+                break
+            }
+        }
+        XCTAssertNotNil(onScreen)
+        onScreen?.tap()
         let later = app.buttons["laterTrain"]
         XCTAssertTrue(later.waitForExistence(timeout: 5))
         app.buttons["tab-trains"].tap()
@@ -623,14 +648,14 @@ final class PathGlanceUITests: XCTestCase {
         from.tap()
         XCTAssertTrue(from.isSelected)
         XCTAssertTrue(preset("inline-three").label.contains("edited"))
-        // Clock times carries Compact times and Arrival time; Minutes left has neither.
+        // Clock times carries AM and PM and the arrival time; Minutes left has neither.
         let inlineMinutes = app.buttons["inlineTimesMinutes"]
         revealBelowPreview(inlineMinutes, preview: "inlinePreview")
-        XCTAssertTrue(app.buttons["inlineCompactTimes"].exists && app.buttons["inlineShowArrival"].exists)
+        XCTAssertTrue(app.buttons["inlineShowArrival"].exists)
+        XCTAssertFalse(app.buttons["inlineCompactTimes"].exists, "Compact text is one row under Line Format now")
         XCTAssertTrue(app.buttons["inlineShowsPeriod"].exists)
         inlineMinutes.tap()
-        XCTAssertTrue(app.buttons["inlineCompactTimes"].waitForNonExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["inlineShowArrival"].exists)
+        XCTAssertTrue(app.buttons["inlineShowArrival"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["inlineShowsRide"].exists && app.buttons["inlineShowsUnits"].isSelected, "Minutes left brings the ride time and the units")
         shot("54-inline-edited")
         let restore = app.buttons["restoreInlinePreset"]
@@ -684,7 +709,7 @@ final class PathGlanceUITests: XCTestCase {
         let legend = app.descendants(matching: .any)["widgetLegend"].firstMatch
         XCTAssertTrue(legend.waitForExistence(timeout: 30), "The legend sits under the preview")
         // Every mark at once, in the one banner.
-        for mark in ["legend-updated", "legend-delay", "legend-alert", "legend-arrival", "legend-bold"] {
+        for mark in ["legend-updated", "legend-refresh", "legend-short", "legend-long", "legend-alert", "legend-arrival"] {
             XCTAssertTrue(app.descendants(matching: .any)[mark].firstMatch.exists, "\(mark) is in the legend")
         }
         XCTAssertFalse(app.descendants(matching: .any)["widgetLegendDots"].firstMatch.exists, "No pages to step through")
@@ -723,7 +748,7 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(refresh.waitForNonExistence(timeout: 5), "The row is gone from the preview")
 
         // The rest are plain ticks.
-        for option in ["skipNext", "showsPeriod", "compactTimes", "compress"] {
+        for option in ["skipNext", "showsPeriod", "compress"] {
             let box = app.buttons[option]
             revealBelowPreview(box)
             XCTAssertFalse(box.isSelected, "\(option) starts off")
@@ -742,7 +767,7 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["showArrival"].exists)
         minutes.tap()
         XCTAssertTrue(minutes.isSelected)
-        for gone in ["showsPeriod", "compactTimes", "showArrival"] {
+        for gone in ["showsPeriod", "showArrival"] {
             XCTAssertTrue(app.buttons[gone].waitForNonExistence(timeout: 5), "\(gone) belongs to clock times")
         }
         // Its own options slide in: the ride time, and the units with how they are written.
@@ -831,13 +856,10 @@ final class PathGlanceUITests: XCTestCase {
         func scrollUp() { edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45))) }
         func scrollDown() { app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45)).press(forDuration: 0.05, thenDragTo: edge) }
         let tabBarTop = app.buttons["tab-trains"].frame.minY
-        func bring(_ element: XCUIElement) {
-            for _ in 0..<14 where !element.exists || element.frame.maxY > tabBarTop - 8 { scrollUp() }
-            XCTAssertTrue(element.exists, "\(element) is not in Settings")
-            for _ in 0..<14 where element.frame.minY < app.staticTexts["Settings"].firstMatch.frame.maxY + 8 { scrollDown() }
-            // A tap while the list is still coasting only stops it.
-            _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.6)
-        }
+        // The shared helper waits for the list to stop between drags. Without that, a
+        // position read while it coasted led to one pull down too many at the top of the
+        // content, which lowers and then closes the sheet (found 2026-11-30).
+        func bring(_ element: XCUIElement) { revealInSettings(element) }
         let muted = app.buttons["mutedIssues"]
         bring(muted)
         let muteDelays = app.buttons["mute-delay"]
@@ -938,8 +960,11 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(tip.waitForExistence(timeout: 5), "Holding the row explains it")
         XCTAssertTrue(update.isEnabled, "and no download was started by the hold")
         shot("17a-update-explained")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        // Close the explanation with a tap in the sheet's own left margin, where nothing
+        // is: a tap above the sheet would close the sheet as well.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.6)).tap()
         XCTAssertTrue(tip.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["fold-settings-preferences"].exists || app.staticTexts["Settings"].firstMatch.exists, "The sheet is still open")
 
         let coffee = app.buttons["donate-coffee"]
         revealInSettings(coffee)
@@ -972,12 +997,23 @@ final class PathGlanceUITests: XCTestCase {
         shot("19-welcome")
         // Not silenced: it is there again at the next launch.
         gotIt.tap()
+        // On a phone that has never been asked, the location step follows: what it is
+        // for, then "Allow location" or "Not now". "Not now" is remembered.
+        let notNow = app.buttons["guideCancel"]
+        if notNow.waitForExistence(timeout: 3) {
+            XCTAssertEqual(notNow.label, "Not now")
+            XCTAssertEqual(gotIt.label, "Allow location")
+            XCTAssertFalse(app.buttons["guideDontShowAgain"].exists)
+            shot("19b-welcome-location")
+            notNow.tap()
+        }
         XCTAssertTrue(gotIt.waitForNonExistence(timeout: 5))
         app.terminate()
         app.launch()
         XCTAssertTrue(gotIt.waitForExistence(timeout: 30), "The note shows every time until it is silenced")
         app.buttons["guideDontShowAgain"].tap()
         gotIt.tap()
+        XCTAssertFalse(notNow.waitForExistence(timeout: 2), "Declined once, the app does not ask about location again by itself")
         XCTAssertTrue(gotIt.waitForNonExistence(timeout: 5))
 
         app.terminate()
@@ -1016,6 +1052,7 @@ final class PathGlanceUITests: XCTestCase {
             // Pull the sheet up to full height, then bring both rows into the clear between
             // the sheet's title and the tab bar: a row behind either cannot be dragged.
             app.swipeUp()
+            _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.8)
             let title = app.staticTexts["Settings"].firstMatch
             let tabBarTop = app.buttons["tab-trains"].frame.minY
             let middle = (title.frame.maxY + tabBarTop) / 2
@@ -1025,6 +1062,8 @@ final class PathGlanceUITests: XCTestCase {
                 let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 200, dy: middle))
                 let distance = max(-200, min(200, middle - (top + bottom) / 2))
                 start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
+                // Look again only once the list has stopped.
+                _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.5)
             }
         }
 

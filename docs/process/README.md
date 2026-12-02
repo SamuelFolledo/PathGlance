@@ -3,6 +3,7 @@
 | Doc | What's in it |
 |---|---|
 | [Releases](releases.md) | From a commit to TestFlight and the site, with `scripts/build_release.sh` |
+| [App Store listing](app-store-listing.md) | The store text, review notes and screenshots, drafted, not yet entered |
 | [UI tests](ui-tests.md) | Running the unit and UI tests, screenshots, launch arguments, known traps |
 
 ## A change, start to finish

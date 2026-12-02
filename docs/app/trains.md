@@ -62,6 +62,10 @@ Plain text above the list card, no pill and no panel (`TrainListPage`). When scr
 
 - **Columns:** your station, each favorite stop on the way, then the destination. Each column is exactly as wide as the widest time it can hold, and the space left over is shared equally between the columns however many there are (`TrainColumn`). Leading columns that do not fit are left out, which is what happens at large text. (decided 2026-11-23)
 
+## A suspended or quiet line
+
+Proposed 2026-11-30, awaiting the owner. When the line on screen is suspended (an open, unmuted PATH suspension names it and no live train says otherwise) or has no live trains (inferred; see [Widget](widget.md#a-line-that-is-suspended-or-has-no-live-trains)), a strip sits first among the banners: "Suspended" in red or "No live trains" in orange, each saying the times below are the schedule (`TrainsView.statusBanner`, `status(of:)`). Scheduled rows are greyed like trains that have gone; live rows are not (`TrainListPage.dimsScheduled`). The strip can be closed for the day like any banner.
+
 ## Train rows
 
 One row per train (`TrainRows`), one section per day; the line where a day ends is in the brand colour for today.

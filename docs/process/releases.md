@@ -54,6 +54,10 @@ A hotfix keeps the marketing version (answer `c` at the version prompt); the bui
 
 The screenshots are from 2026-11-22 and show the old tabs; see [todos](../todos.md).
 
+## Terms
+
+There is no terms of service page. A free app with no accounts is covered by Apple's standard end user licence, and the support page says so and links to it (2026-11-30). The store text and review notes are in [App Store listing](app-store-listing.md).
+
 ## Who changes what on the site
 
 Confirmed by the owner 2026-11-29.

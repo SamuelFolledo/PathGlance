@@ -84,3 +84,7 @@ Tapping an issue, here or on a Trains banner, opens design DA (`IssueDetailView`
 - **A long incident makes a long stop.** Every update is written out at each stop the issue names, so an issue naming two stops is written twice. The owner is fine with the repeat (2026-11-29); the list view shows it once. Collapsing older updates is an idea, not asked for.
 - **Press and hold** on an issue does nothing; muting is in the issue's sheet. Issues never had a press-and-hold menu.
 - **Matching** (`IssueMatcher`): reads station names and line codes out of PATH's text. It does not read direction, and wording it does not know (a new abbreviation, a place that is not a station) matches nothing.
+
+## When an issue is a suspension
+
+A suspension that names a line takes that line's times off the widgets and puts a "Suspended" strip on the Trains tab, unless a live train says the line is running. The app also infers "No live trains" from the live feed alone. Both signals, what triggers each, what was seen in PATH's real feeds, and what to change if PATH changes them are in [Shared data](../shared/data.md#two-signals-that-a-line-is-not-running). Proposed 2026-11-30, awaiting the owner.

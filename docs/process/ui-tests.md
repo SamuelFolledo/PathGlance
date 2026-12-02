@@ -52,6 +52,16 @@ Set `TEST_RUNNER_SHOT_DIR=/some/folder` to keep a screenshot of each UI test ste
 
 The unit tests run inside the app in the simulator and change its stored preferences; `StoredState.fresh` puts back what it found when a test ends. If the test process crashes in the middle, nothing is put back: `skipWelcome` stays on and the UI tests that follow see an app with no welcome note. This happened on 2026-11-30, from two threads adding to `FakeNet`'s list of requests at once (it is behind a lock now). If UI tests fail in ways that look like leftover state right after a crashed unit run, delete the app from the simulator or remove `skipWelcome` from its preferences.
 
+## State after the legend and Time Format pass (2026-12-02)
+
+Unit tests: 364 of 364. UI tests: 24 of 24 have passed on the final code, but not in one run. The full run stopped at its 45-minute limit after 22 tests (19 passed, 3 failed), leaving `testWelcomeShowsUntilSilenced` and `testWidgetLookIsEditedThenSaved` unrun. The three failures were fixed once each and those five were then run together: 5 of 5. A full run now takes longer than 45 minutes; allow an hour.
+
+What the three failures were, all in the tests:
+
+- **`testSettingsSheetDragsUpAndDownAndRestoresDefaults`** (and, on 2026-11-30, `testLinesPreferredReordersTheTabsAndExplainsHiding`): its own scroll helper read a row's position while the list still coasted and pulled down once too often. At the top of the content a pull down lowers the Settings sheet and then closes it, as designed, so the row "was not found" because the sheet was gone: the failure's element dump showed the tab under the sheet. The helper now is `revealInSettings`, which waits for the list to stop between drags and fails with a plain message if the sheet has been closed.
+- **`testSettingsShowAboutAndSupport`**: it closed an explanation popover with a tap at the top of the screen. When the popover was already going, the tap landed on the dimmed area above the sheet, which closes the sheet. It now taps in the sheet's own left margin and asserts the sheet is still open. Not established: whether a tap on the sheet's title while a popover is open can also close the sheet. A first attempt that tapped the title failed that assertion once; it was not run again to see why.
+- **`testTappingTheTrainsTabAgainClosesItsSheet`**: it read every train row's frame from one list, which went stale when live times redrew the rows. It now looks rows up one at a time and reads only those still there.
+
 ## State after the correctness pass (2026-11-30)
 
 Unit tests: 344 of 344. UI tests: no clean full run on the final code. Three full runs were made while fixing:

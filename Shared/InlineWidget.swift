@@ -22,7 +22,7 @@ struct InlineLook: Hashable, Codable, Sendable {
     var showsUnits = true
     /// "hr min" or "h m", while `showsUnits` is on.
     var unitStyle: WaitUnits = .long
-    /// "· 22 min ride" after the waits: how long the next train takes to its last stop.
+    /// "4 min → 22 min": how long the next train takes to its last stop, after its wait.
     var showsRide = false
 
     enum CodingKeys: String, CodingKey {
@@ -34,6 +34,12 @@ struct InlineLook: Hashable, Codable, Sendable {
     static let mostTrains = 4
 
     var waitFormat: WaitFormat { WaitFormat(shows: showsUnits, units: unitStyle) }
+
+    /// "Compact text": the hour dropped where it repeats, and no spaces in a list of waits.
+    var isCompact: Bool {
+        get { timeFormat == .short }
+        set { timeFormat = newValue ? .short : .full }
+    }
 
     /// What the board is built with for this look.
     var boardStyle: WidgetStyle {
@@ -107,18 +113,22 @@ struct InlineFace: Hashable, Sendable {
         let name = row.label + (marked ? "" : row.delay.marker)
         let lead = look.showsFrom ? "\(board.station.lineLabel) → \(name)" : name
         let most = min(max(min(look.maxTrains, InlineLook.mostTrains), 1), row.times.count)
+        if row.status == .suspended {
+            return InlineFace(symbol: look.showsIssueMark ? issueSymbol : nil, candidates: ["\(lead) \(LineStatus.suspendedText)"])
+        }
+        let quiet = row.status == .noLive
         let candidates = (1...most).reversed().map { count -> String in
             let times = Array(row.times.prefix(count))
             let text: String
             if look.showsMinutes {
-                let minutes = CompactTimes.minutes(times, from: now, format: look.waitFormat)
-                // "in 4, 24 min", but "Now, 10 min" stands alone.
-                // "in ~4, 24 min": the schedule's waits alone, when live times were wanted.
-                let waits = minutes.first?.isNumber == true ? "in \(board.isEstimate ? RoundFace.estimateMark : "")\(minutes)" : minutes
-                text = row.ride.map { waits + " · " + CompactTimes.ride($0, format: look.waitFormat) } ?? waits
+                let minutes = CompactTimes.minutes(times, from: now, format: look.waitFormat, compress: look.isCompact,
+                                                   ride: row.ride, arrow: look.isCompact ? "→" : " → ")
+                // "in 4 min, 24", but "Now, 10 min" stands alone.
+                // "in ~4 min, 24": the schedule's waits alone, when live times were wanted.
+                text = minutes.first?.isNumber == true ? "in \(board.isEstimate || quiet ? RoundFace.estimateMark : "")\(minutes)" : minutes
             } else {
-                text = CompactTimes.string(times, arrivalOfFirst: look.showArrival ? row.arrival : nil, format: look.timeFormat,
-                                           showsPeriod: look.showsPeriod, arrow: " → ")
+                text = (quiet ? LineStatus.scheduleMark : "") + CompactTimes.string(times, arrivalOfFirst: look.showArrival ? row.arrival : nil, format: look.timeFormat,
+                                           showsPeriod: look.showsPeriod, arrow: look.isCompact ? "→" : " → ")
             }
             return "\(lead) \(text)" + (marked ? " · delays" : "")
         }
@@ -127,7 +137,7 @@ struct InlineFace: Hashable, Sendable {
 
     /// For VoiceOver: the fullest line, with the arrows said as words.
     var spokenText: String {
-        (candidates.first ?? "").replacingOccurrences(of: " → ", with: " to ").replacingOccurrences(of: " · ", with: ", ")
+        (candidates.first ?? "").replacingOccurrences(of: " → ", with: " to ").replacingOccurrences(of: "→", with: " to ").replacingOccurrences(of: " · ", with: ", ")
     }
 }
 

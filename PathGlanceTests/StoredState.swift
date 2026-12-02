@@ -11,7 +11,7 @@ import Testing
         "customWidgetPreset", "customRoundPreset", "widgetPresetID", "widgetPresetEdits", "roundPresetID", "roundPresetEdits",
         "inlinePresetID", "inlinePresetEdits", "textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections",
         "foldedNewSectionsOnce", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden",
-        "hiddenColumns", "silencedGuides", "sampleBanners", "startTab", "skipWelcome",
+        "hiddenColumns", "silencedGuides", "sampleBanners", "startTab", "skipWelcome", "locationOfferDeclined",
     ]
     static let sharedKeys = SharedStore.preferenceKeys + ["autoStation", "autoStationDate"]
 

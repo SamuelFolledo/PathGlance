@@ -196,9 +196,12 @@ extension StoredState {
 
     @Test func everyPresetAndSizeHasANameOfItsOwn() {
         #expect(WidgetPreset.builtIn.map(\.name).count == Set(WidgetPreset.builtIn.map(\.name)).count)
-        // A preset is not named after a size it does not use, and none says "timetable".
+        // A preset is not named after a size, and none says "timetable". The preset the
+        // owner calls "Large" stands: the largest size is "Extra large" (2026-11-30).
         let sizes = Set(WidgetDensity.allCases.map(\.name))
-        #expect(sizes == ["Compact", "Regular", "Large"])
+        #expect(sizes == ["Compact", "Regular", "Extra large"])
+        #expect(WidgetPreset.builtIn.first { $0.id == "large" }?.name == "Large")
+        #expect(WidgetPreset.builtIn.first { $0.id == "timetable" }?.name == "Schedule")
         #expect(WidgetPreset.builtIn.allSatisfy { !sizes.contains($0.name) })
         #expect(WidgetPreset.builtIn.allSatisfy { !($0.name + $0.detail).lowercased().contains("timetable") })
         #expect(IssueKind.allCases.map(\.pluralTitle).last == "Notices")

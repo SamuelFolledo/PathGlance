@@ -27,6 +27,15 @@
 
 A fuller onboarding (a swipeable carousel, one page per point, each with a picture) is planned for after the look is final; see [`todos.md`](../todos.md).
 
+### The location step (`welcome-location`)
+
+- **Raised:** right after the welcome note's "Got it", only on a phone where iOS has never been asked about location and the user has not already said "Not now" (`Guide.offersLocation`, `AppModel.offerLocation`). Re-opening the welcome note from About follows the same rule, so it does not ask again once the question is settled.
+- **Title:** "Start from your nearest station?"
+- **Points:** what location is for (the nearest station, widgets that follow you), that it stays on the phone, and that without it the app starts from Journal Square.
+- **Buttons:** "Not now" and "Allow location". "Allow location" raises iOS's own While Using prompt. "Not now" is remembered (`locationOfferDeclined`), and the app never asks by itself again; Settings › Preferences › Location access and "Use my location" in the station list still can. Restore defaults forgets the answer.
+- **After:** allowed, the From station becomes the nearest one; declined either way, it stays Journal Square.
+- It cannot be silenced: it only ever shows once.
+
 ## Guides before an action
 
 | `id` | Raised from | Title | Buttons | Can be silenced |

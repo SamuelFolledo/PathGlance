@@ -123,6 +123,7 @@ struct SettingsSheet: View {
                 }
             }
 
+            if AppInfo.showsSupport(in: AppInfo.distribution) {
             FoldCard(id: "settings-support", title: "Support the app", value: "") {
                 Text("\(AppInfo.name) is free and made in spare time. A tip is welcome, never needed.")
                     .font(.footnote)
@@ -136,6 +137,7 @@ struct SettingsSheet: View {
                 }
             }
             .infoPopover("Support the app", "Each one opens outside the app.", "Nothing in the app is locked behind a tip.")
+            }
 
             FoldCard(id: "settings-about", title: "About", value: AppInfo.versionText) {
                 LinkRow(title: "Email the developer", symbol: "envelope.fill", color: Theme.Colors.brand) {

@@ -52,10 +52,10 @@ struct TimeEdgeTests {
         func after(_ seconds: Double...) -> [Date] { seconds.map { now.addingTimeInterval($0) } }
         // A train that left within the last minute is still on the board, as "Now".
         #expect(CompactTimes.minutes(after(-30, 59), from: now) == "Now, Now")
-        #expect(CompactTimes.minutes(after(60, 119, 120), from: now) == "1, 1, 2 min")
+        #expect(CompactTimes.minutes(after(60, 119, 120), from: now) == "1 min, 1, 2")
         // 59 minutes is a count; 60 is an hour, written out, and "min" stays with the last count.
         #expect(CompactTimes.minutes(after(59 * 60 + 59, 3600), from: now) == "59 min, 1 hr")
-        #expect(CompactTimes.minutes(after(3600, 4500), from: now) == "1 hr, 1 hr 15 min", "Never a clock time among waits")
+        #expect(CompactTimes.minutes(after(3600, 4500), from: now) == "1 hr, 1 hr 15", "Never a clock time among waits")
         #expect(CompactTimes.minutes(after(30, 3600), from: now) == "Now, 1 hr")
     }
 
@@ -333,9 +333,9 @@ struct ShowSummaryTests {
         style.skipNext = true
         style.compress = true
         // The Times section has its own summary, so nothing about clock times is named here.
-        #expect(style.showSummary == "Up to 2, skip next, squeezed")
+        #expect(style.showSummary == "Up to 2, skip next, compact")
         style.showsMinutes = true
-        #expect(style.showSummary == "Up to 2, skip next, squeezed")
+        #expect(style.showSummary == "Up to 2, skip next, compact")
     }
 
     @Test func theRectangleNamesAThirdLineOnlyWhenItIsDrawn() {
@@ -429,7 +429,7 @@ struct InlineEdgeTests {
 
     @Test func minutesSayInOnlyBeforeACount() throws {
         let look = InlineLook(showsFrom: false, showsMinutes: true)
-        #expect(try #require(InlineFace.make(board: board([4, 24]), look: look, line: nil, now: now)).candidates.first == "33rd in 4, 24 min")
+        #expect(try #require(InlineFace.make(board: board([4, 24]), look: look, line: nil, now: now)).candidates.first == "33rd in 4 min, 24")
         #expect(try #require(InlineFace.make(board: board([0.5, 10]), look: look, line: nil, now: now)).candidates.first == "33rd Now, 10 min")
         #expect(try #require(InlineFace.make(board: board([75]), look: look, line: nil, now: now)).candidates.first == "33rd in 1 hr 15 min")
     }

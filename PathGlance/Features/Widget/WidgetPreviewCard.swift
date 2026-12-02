@@ -225,9 +225,10 @@ struct RoundPreviewCard: View {
     }
 }
 
-/// The inline lock screen widget, drawn by the widget's own view above a stand-in clock.
-/// iOS sets the real line in its own font and gives it the width the date has, so this
-/// is close to the lock screen, not exact.
+/// The inline lock screen widget, drawn by the widget's own view above a stand-in clock,
+/// the way a real lock screen was seen to draw it (2026-11-29): a short date first
+/// ("Sun 29"), then the widget's text, in the system font at regular weight. How wide
+/// iOS lets the line run is still an estimate.
 struct InlinePreviewCard: View {
     let look: InlineLook
 
@@ -242,17 +243,40 @@ struct InlinePreviewCard: View {
         _change = StateObject(wrappedValue: LookChange(look))
     }
 
-    /// Roughly the room the lock screen gives the line above the clock, in points.
-    static let lineWidth: CGFloat = 250
-    static let fontSize: CGFloat = 17
+    /// Roughly the room the lock screen gives the whole line above the clock, date
+    /// included, in points. A line 281 points long was seen to fit on a 395-point screen.
+    static let lineWidth: CGFloat = 320
+    static let fontSize: CGFloat = 20
+    /// The space iOS leaves between the date and the widget's text.
+    static let dateGap: CGFloat = 10
+
+    /// "Sun 29": the date iOS keeps in front of an inline widget.
+    static func datePrefix(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("EEEd")
+        return formatter.string(from: date).replacingOccurrences(of: ",", with: "")
+    }
+
+    private static func width(_ text: String) -> CGFloat {
+        (text as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: fontSize, weight: .regular)]).width
+    }
+
+    /// The room left for the widget's own text after the date.
+    static func textRoom(date: Date = Date()) -> CGFloat {
+        lineWidth - width(datePrefix(date)) - dateGap
+    }
+
+    /// How much the line is shrunk to fit a preview card on this phone.
+    static var scale: CGFloat {
+        min(1, (UIScreen.main.bounds.width - 2 * 44 - 2 * Theme.Spacing.md - 12) / lineWidth)
+    }
 
     /// How many trains the preview has room to name for `face`: the first of its lines,
     /// fullest first, that fits the width. `nil` when there is nothing to draw.
     static func fittedTrains(_ face: InlineFace?) -> Int? {
         guard let face, !face.candidates.isEmpty else { return nil }
-        let font = UIFont.systemFont(ofSize: fontSize, weight: .semibold)
-        let room = lineWidth - (face.symbol == nil ? 0 : 26)
-        let index = face.candidates.firstIndex { ($0 as NSString).size(withAttributes: [.font: font]).width <= room } ?? face.candidates.count - 1
+        let room = textRoom() - (face.symbol == nil ? 0 : 28)
+        let index = face.candidates.firstIndex { width($0) <= room } ?? face.candidates.count - 1
         return face.candidates.count - index
     }
 
@@ -274,11 +298,19 @@ struct InlinePreviewCard: View {
         let face = face(change.shown)
         let compared = compared
         VStack(spacing: 0) {
-            InlineWidgetView(face: face, decorate: compared.map { compared in
-                { TextDiff.attributed($0, comparedTo: compared.text, color: compared.color) }
-            })
-                .font(.system(size: InlinePreviewCard.fontSize, weight: .semibold))
-                .frame(width: InlinePreviewCard.lineWidth, height: 24)
+            HStack(spacing: InlinePreviewCard.dateGap) {
+                Text(InlinePreviewCard.datePrefix(feed.now))
+                    .fixedSize()
+                    .accessibilityHidden(true)
+                InlineWidgetView(face: face, decorate: compared.map { compared in
+                    { TextDiff.attributed($0, comparedTo: compared.text, color: compared.color) }
+                })
+                    .frame(width: InlinePreviewCard.textRoom(date: feed.now), alignment: .leading)
+            }
+                .font(.system(size: InlinePreviewCard.fontSize, weight: .regular))
+                .frame(width: InlinePreviewCard.lineWidth, height: 26)
+                .scaleEffect(InlinePreviewCard.scale)
+                .frame(width: InlinePreviewCard.lineWidth * InlinePreviewCard.scale, height: 26 * InlinePreviewCard.scale)
             Text(CompactTimes.clock(feed.now))
                 .font(.system(size: 64, weight: .bold, design: .rounded))
                 .opacity(0.35)

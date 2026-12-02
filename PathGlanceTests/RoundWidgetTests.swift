@@ -65,9 +65,9 @@ struct RoundWidgetTests {
         let bare = RoundFace.make(board: board([4, 14]), content: .minutes, line: nil, now: now, showsFrom: true, showsUnit: false)
         #expect(bare?.suffix == "" && bare?.spokenText == "From JSQ, 33rd, 4")
         #expect(RoundFace.make(board: board([4, 14]), content: .minutes, line: nil, now: now, showsUnit: false)?.bottom == "")
-        // Two waits keep it too: the text shrinks before the unit is dropped.
+        // Two waits keep it too, on the first, as one letter: the circle has no room for more.
         let pair = RoundFace.make(board: board([4, 14]), content: .nextTwo, line: nil, now: now, showsFrom: true)
-        #expect(pair?.value == "4, 14" && pair?.suffix == "min")
+        #expect(pair?.value == "4m, 14" && pair?.suffix == "")
         // Two lines has no room for it, whatever the look says.
         let two = RoundFace.make(board: board([4, 14]), look: RoundLook(content: .twoLines, showsFrom: true), line: nil, now: now)
         #expect(two?.from == "" && two?.pairs.count == 2)
@@ -110,7 +110,7 @@ struct RoundWidgetTests {
     }
 
     @Test func nextTwoListsBothWaits() {
-        #expect(face(.nextTwo, board([4, 14]))?.value == "4, 14")
+        #expect(face(.nextTwo, board([4, 14]))?.value == "4m, 14")
         #expect(face(.nextTwo, board([4]))?.value == "4")
         // The second is dropped once it is not a count of minutes.
         #expect(face(.nextTwo, board([4, 90]))?.value == "4")
@@ -403,22 +403,22 @@ struct RoundOptionTests {
         var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
         plan.style = style
         let line = plan.board(at: now).lines(perLine: 3)[0]
-        #expect(line.text == "33rd 9, 19, 29 min", "text is \(line.text)")
+        #expect(line.text == "33rd 9 min, 19, 29", "text is \(line.text)")
         #expect(line.arrival == nil, "An arrival time has no place beside minutes")
         // A minute later every count is one less.
-        #expect(plan.board(at: now.addingTimeInterval(60)).lines(perLine: 2)[0].timesText == "8, 18 min")
+        #expect(plan.board(at: now.addingTimeInterval(60)).lines(perLine: 2)[0].timesText == "8 min, 18")
     }
 
     @Test func minutesAreWrittenForReading() {
         func at(_ minutes: [Double]) -> [Date] { minutes.map { now.addingTimeInterval($0 * 60) } }
-        #expect(CompactTimes.minutes(at([0.5, 4, 14.9]), from: now) == "Now, 4, 14 min")
-        #expect(CompactTimes.minutes(at([4, 14]), from: now, compress: true) == "4,14 min")
+        #expect(CompactTimes.minutes(at([0.5, 4, 14.9]), from: now) == "Now, 4 min, 14")
+        #expect(CompactTimes.minutes(at([4, 14]), from: now, compress: true) == "4min,14")
         #expect(CompactTimes.minutes(at([0.2]), from: now) == "Now")
         // An hour or more away is written in hours and minutes, never as a clock time.
         #expect(CompactTimes.minutes(at([55, 75]), from: now) == "55 min, 1 hr 15 min")
         #expect(CompactTimes.minutes(at([55, 75]), from: now, format: .short) == "55m, 1h 15m")
         #expect(CompactTimes.minutes(at([55, 75]), from: now, format: .bare) == "55, 75")
-        #expect(CompactTimes.minutes(at([4, 14, 24]), from: now, format: .short) == "4, 14, 24m")
+        #expect(CompactTimes.minutes(at([4, 14, 24]), from: now, format: .short) == "4m, 14, 24")
         #expect(CompactTimes.minutes(at([4, 14, 24]), from: now, format: .bare) == "4, 14, 24")
     }
 }
@@ -446,7 +446,7 @@ struct InlineWidgetTests {
     @Test func eachPresetReadsAsDrawn() throws {
         #expect(try face(preset("clock")).candidates.first == "JSQ → 33rd 7:10, 7:20")
         #expect(try face(preset("arrival")).candidates == ["JSQ → 33rd 7:10 → 7:33"])
-        #expect(try face(preset("minutes")).candidates.first == "JSQ → 33rd in 9, 19 min")
+        #expect(try face(preset("minutes")).candidates.first == "JSQ → 33rd in 9 min, 19")
         #expect(try face(preset("packed")).candidates.first == "33rd 7:10 :20 :30 :40")
         #expect(try face(preset("three")).candidates.first == "33rd 7:10, 7:20, 7:30")
     }

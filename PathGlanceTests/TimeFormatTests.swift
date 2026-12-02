@@ -1,0 +1,287 @@
+import Foundation
+import Testing
+@testable import PathGlance
+
+@Suite("Waits: the unit on the first of each kind")
+struct WaitListTests {
+    private let now = Fixture.date("2026-11-24 07:00")
+    private func after(_ minutes: Double...) -> [Date] { minutes.map { now.addingTimeInterval($0 * 60) } }
+
+    @Test func theUnitIsSaidOnceForMinutesAndOnceForHours() {
+        // The owner's example, in both styles.
+        #expect(CompactTimes.minutes(after(20, 50, 80, 110), from: now, format: .short) == "20m, 50, 1h 20m, 1h 50")
+        #expect(CompactTimes.minutes(after(20, 50, 80, 110), from: now) == "20 min, 50, 1 hr 20 min, 1 hr 50")
+        // An hour on the dot has no minutes to drop.
+        #expect(CompactTimes.minutes(after(60, 120, 150), from: now, format: .short) == "1h, 2h, 2h 30")
+        #expect(CompactTimes.minutes(after(65, 120), from: now) == "1 hr 5 min, 2 hr")
+        // "Now" carries no unit, so the first count after it does.
+        #expect(CompactTimes.minutes(after(0.5, 10, 20), from: now, format: .short) == "Now, 10m, 20")
+    }
+
+    @Test func withoutUnitsEveryWaitIsBareMinutes() {
+        #expect(CompactTimes.minutes(after(20, 50, 80), from: now, format: .bare) == "20, 50, 80")
+        #expect(CompactTimes.minutes(after(20, 50), from: now, format: .bare, ride: 23) == "20→23, 50")
+    }
+
+    @Test func compactTextTakesEverySpaceOut() {
+        #expect(CompactTimes.minutes(after(20, 50, 80, 110), from: now, format: .short, compress: true) == "20m,50,1h20m,1h50")
+        #expect(CompactTimes.minutes(after(20, 50, 80, 110), from: now, compress: true) == "20min,50,1hr20min,1hr50")
+        #expect(CompactTimes.minutes(after(20, 50), from: now, format: .short, compress: true, ride: 23) == "20m→23m,50")
+    }
+
+    @Test func theDurationFollowsTheFirstWaitWithAnArrow() {
+        #expect(CompactTimes.minutes(after(20, 50), from: now, format: .short, ride: 23) == "20m→23m, 50")
+        #expect(CompactTimes.minutes(after(20, 50), from: now, ride: 23) == "20 min→23 min, 50")
+        #expect(CompactTimes.minutes(after(20, 50), from: now, ride: 75, arrow: " → ") == "20 min → 1 hr 15 min, 50")
+        // Never on a later wait, and never with a dot.
+        let text = CompactTimes.minutes(after(4, 14, 24), from: now, ride: 23)
+        #expect(text == "4 min→23 min, 14, 24" && !text.contains("·") && !text.contains("ride"))
+    }
+
+    @Test func theArrivalFollowsTheFirstTimeOnly() {
+        let times = [Fixture.date("2026-11-24 09:20"), Fixture.date("2026-11-24 09:40")]
+        #expect(CompactTimes.string(times, arrivalOfFirst: Fixture.date("2026-11-24 09:42"), format: .full) == "9:20→9:42, 9:40")
+        // AM or PM still closes the line, after the last time.
+        #expect(CompactTimes.string(times, arrivalOfFirst: Fixture.date("2026-11-24 09:42"), format: .full, showsPeriod: true) == "9:20→9:42, 9:40 AM")
+    }
+}
+
+@Suite("Compact text is one switch")
+struct CompactTextTests {
+    private let now = Fixture.date("2026-11-24 07:01")
+
+    @Test func theSwitchSetsBothHalvesAndReadsEither() {
+        var style = WidgetStyle()
+        #expect(!style.isCompact)
+        style.isCompact = true
+        #expect(style.compress && style.timeFormat == .short)
+        style.isCompact = false
+        #expect(!style.compress && style.timeFormat == .full)
+        // A look saved with only shortened times, or only squeezed, still reads as compact
+        // and still draws as it did.
+        #expect(WidgetStyle(timeFormat: .short).isCompact && !WidgetStyle(timeFormat: .short).compress)
+        var squeezed = WidgetStyle()
+        squeezed.compress = true
+        #expect(squeezed.isCompact && squeezed.timeFormat == .full)
+        var inline = InlineLook()
+        inline.isCompact = true
+        #expect(inline.timeFormat == .short && inline.showSummary.contains("compact"))
+    }
+
+    @Test func compactWaitsLoseTheirSpacesOnEveryShape() throws {
+        var style = WidgetStyle()
+        style.showsMinutes = true
+        style.unitStyle = .short
+        style.isCompact = true
+        var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
+        plan.style = style
+        #expect(plan.board(at: now).lines(perLine: 2)[0].text == "33rd 9m,19")
+        var look = InlineLook(showsMinutes: true, unitStyle: .short)
+        look.isCompact = true
+        var inlinePlan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
+        inlinePlan.style = look.boardStyle
+        let face = try #require(InlineFace.make(board: inlinePlan.board(at: now), look: look, line: nil, now: now))
+        #expect(face.candidates.first == "JSQ → 33rd in 9m,19")
+    }
+}
+
+/// Signal 1 of 2 that a line is not running: PATH's own alert says "suspended".
+/// What triggers it and what to change if PATH changes its alerts is in
+/// docs/shared/data.md, "Two signals that a line is not running". No real suspension was
+/// open when this was written, so every issue here is made up; the line codes and the
+/// wording are the ones in PATH's real alerts.
+@Suite("A line that is suspended or has no live trains")
+struct LineStatusTests {
+    private let now = Fixture.date("2026-11-24 07:01")
+
+    private func issue(_ kind: IssueKind, lines: [String]) -> PathGlance.Issue {
+        PathGlance.Issue(id: UUID().uuidString, kind: kind, title: "Test", updates: [], startedAt: now, endedAt: nil, affectedLines: lines)
+    }
+
+    /// Scenario: PATH posts "JSQ-33 service is suspended" and the rider is at Journal
+    /// Square. Why: listing scheduled trains for a suspended line sends the rider to a
+    /// platform no train will come to. The other line at the station is untouched, a mere
+    /// delay keeps its times, and a user who muted suspensions sees no change.
+    @Test func aSuspensionTakesTheTimesOffItsLineOnly() throws {
+        var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
+        plan.apply(issues: [issue(.suspension, lines: ["JSQ-33"])], muted: [])
+        let lines = plan.board(at: now).lines
+        #expect(lines[0].text == "33rd! Suspended")
+        #expect(lines[1].text.hasPrefix("WTC ") && !lines[1].text.contains("Suspended"))
+        // A delay marks the line and keeps its times.
+        var late = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
+        late.apply(issues: [issue(.delay, lines: ["JSQ-33"])], muted: [])
+        #expect(!late.board(at: now).lines[0].text.contains("Suspended"))
+        // Muted, a suspension changes nothing.
+        var muted = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
+        muted.apply(issues: [issue(.suspension, lines: ["JSQ-33"])], muted: [.suspension])
+        #expect(muted.board(at: now).lines[0].status == nil)
+    }
+
+    /// Scenario: the suspension alert is still open, but the live feed lists a train for
+    /// the line in four minutes. Why: PATH's alerts often stay open after service is back,
+    /// so a train the feed reports is believed over the alert and the times return.
+    @Test func aLiveTrainOutweighsTheAlert() {
+        var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
+        plan.apply(realtime: [Fixture.arrival(.journalSquare, "33rd Street", at: now.addingTimeInterval(4 * 60))], now: now)
+        plan.apply(issues: [issue(.suspension, lines: ["JSQ-33"])], muted: [])
+        let line = plan.board(at: now).lines[0]
+        #expect(line.status == nil && !line.text.contains("Suspended"))
+    }
+
+    /// Scenario: signal 2 has fired for the first line (set by hand here; `LiveGapTests`
+    /// covers when it fires). Why: this signal is a guess, so the schedule's times stay
+    /// and are only marked "~" as not live, on all three widget shapes.
+    @Test func noLiveTrainsKeepsTheScheduleMarked() throws {
+        var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
+        plan.groups[0].hasNoLive = true
+        let board = plan.board(at: now)
+        #expect(board.lines[0].status == .noLive && board.lines[0].timesText.hasPrefix("~"))
+        #expect(board.lines[1].status == nil)
+        let round = try #require(RoundFace.make(board: board, look: RoundLook(showsFrom: false), line: nil, now: now))
+        #expect(round.value.hasPrefix("~"))
+        let inline = try #require(InlineFace.make(board: board, look: InlineLook(), line: nil, now: now))
+        #expect(inline.candidates.first?.contains(" ~") == true)
+    }
+
+    /// Scenario: the same suspension as drawn by the circle and the line above the clock.
+    /// Why: each shape builds its own text, and each must say the word, keep the line's
+    /// name, and leave the station where the look puts it.
+    @Test func theCircleAndTheLineSaySuspended() throws {
+        var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
+        plan.apply(issues: [issue(.suspension, lines: ["JSQ-33"])], muted: [])
+        let board = plan.board(at: now)
+        let round = try #require(RoundFace.make(board: board, look: RoundLook(showsFrom: false), line: nil, now: now))
+        #expect(round.value == "Suspended" && round.top == "33rd!")
+        let withStation = try #require(RoundFace.make(board: board, look: RoundLook(), line: nil, now: now))
+        #expect(withStation.top == "JSQ" && withStation.bottom == "33rd!")
+        let inline = try #require(InlineFace.make(board: board, look: InlineLook(), line: nil, now: now))
+        #expect(inline.candidates == ["JSQ → 33rd Suspended"] && inline.symbol == InlineFace.issueSymbol)
+    }
+
+    /// Scenario: the strips the Trains tab puts over a line's list. Why: the two signals
+    /// must read differently ("Suspended" is PATH's word, "No live trains" is ours) and
+    /// both must say the times under them are the schedule.
+    @Test func theTrainsTabHasAStripForEach() {
+        let suspended = TrainsView.statusBanner(.suspended, target: .thirtyThirdStreet, day: 20261124)
+        let quiet = TrainsView.statusBanner(.noLive, target: .thirtyThirdStreet, day: 20261124)
+        #expect(suspended.title == "Suspended" && quiet.title == "No live trains" && suspended.id != quiet.id)
+        #expect(suspended.subtitle.contains("33rd Street") && quiet.subtitle.contains("schedule"))
+    }
+}
+
+/// Signal 2 of 2 that a line is not running: PATH's live feed lists nothing for it.
+///
+/// The feed (read 2026-11-30) lists, per station, only destinations with a train
+/// coming; a line that is not running is just absent, and nothing says "none". Each case
+/// below is one reason that absence might NOT mean the line is down, and the rule must
+/// stay quiet for all of them. If PATH changes its feed and these start failing or the
+/// mark shows wrongly, docs/shared/data.md, "Two signals that a line is not running",
+/// says what to change. The rule has never been seen firing on a real outage.
+@Suite("Inferring a line with no live trains")
+struct LiveGapTests {
+    private let now = Fixture.date("2026-11-24 07:00")
+    private func after(_ minutes: Double...) -> [Date] { minutes.map { now.addingTimeInterval($0 * 60) } }
+
+    /// Scenarios, in order:
+    /// 1. The real thing: another line's trains at +3 and +14 min, ours due at +4 and
+    ///    +14 by the schedule, none of ours listed. Fires.
+    /// 2. One of ours is listed: the line is running.
+    /// 3. Nothing at all listed for the station: the feed may be down there, not the line.
+    /// 4. Only one of ours due in twenty minutes: a long gap between trains is normal.
+    /// 5. None of ours scheduled: outside the line's hours.
+    /// 6. The feed's furthest train (+6) is not yet past ours (+4, plus five minutes of
+    ///    lateness allowed): ours may simply be the next one the feed adds.
+    @Test func itTakesALiveFeedTwoScheduledTrainsAndNoneListed() {
+        // The feed lists another line's train well after ours was due, and none of ours.
+        #expect(LiveGap.isMissing(liveForTarget: 0, othersHere: after(3, 14), scheduled: after(4, 14), now: now))
+        // One of ours is listed.
+        #expect(!LiveGap.isMissing(liveForTarget: 1, othersHere: after(3, 14), scheduled: after(4, 14), now: now))
+        // Nothing else at the station: the feed may be down here.
+        #expect(!LiveGap.isMissing(liveForTarget: 0, othersHere: [], scheduled: after(4, 14), now: now))
+        // Only one train due in the next twenty minutes: a long gap is normal.
+        #expect(!LiveGap.isMissing(liveForTarget: 0, othersHere: after(3, 14), scheduled: after(4, 34), now: now))
+        // Outside the line's hours.
+        #expect(!LiveGap.isMissing(liveForTarget: 0, othersHere: after(3, 14), scheduled: [], now: now))
+        // The feed does not yet reach past our first train, so ours may simply be next.
+        #expect(!LiveGap.isMissing(liveForTarget: 0, othersHere: after(2, 6), scheduled: after(4, 14), now: now))
+    }
+
+    /// Scenarios: first sighting (remember, show nothing); two minutes on (still too
+    /// soon); five minutes on (show); a train appears (forget at once); a sighting three
+    /// hours old (start over). Why: a mid-line station lists so few trains that one look
+    /// is weak evidence, so the gap must last before a rider is told anything.
+    @Test func itIsShownOnlyOnceItHasLasted() {
+        let first = LiveGap.confirm(missing: true, since: nil, now: now)
+        #expect(!first.shows && first.since == now)
+        let soon = LiveGap.confirm(missing: true, since: now, now: now.addingTimeInterval(2 * 60))
+        #expect(!soon.shows && soon.since == now)
+        let later = LiveGap.confirm(missing: true, since: now, now: now.addingTimeInterval(5 * 60))
+        #expect(later.shows && later.since == now)
+        // The line coming back forgets it.
+        let back = LiveGap.confirm(missing: false, since: now, now: now.addingTimeInterval(5 * 60))
+        #expect(!back.shows && back.since == nil)
+        // A sighting from long ago starts over.
+        let stale = LiveGap.confirm(missing: true, since: now, now: now.addingTimeInterval(3 * 3600))
+        #expect(!stale.shows && stale.since == now.addingTimeInterval(3 * 3600))
+    }
+}
+
+@Suite("Where the copy came from, and what it offers")
+struct DistributionTests {
+    @Test func aTestFlightCopyIsToldByItsReceipt() {
+        #expect(AppInfo.distribution(isDebug: true, isSimulator: false, receiptName: "receipt") == .development)
+        #expect(AppInfo.distribution(isDebug: false, isSimulator: true, receiptName: nil) == .development)
+        #expect(AppInfo.distribution(isDebug: false, isSimulator: false, receiptName: "sandboxReceipt") == .testFlight)
+        #expect(AppInfo.distribution(isDebug: false, isSimulator: false, receiptName: "receipt") == .appStore)
+        #expect(AppInfo.distribution(isDebug: false, isSimulator: false, receiptName: nil) == .appStore)
+    }
+
+    @Test func tipLinksStayOutOfTheAppStoreCopy() {
+        #expect(AppInfo.showsSupport(in: .development) && AppInfo.showsSupport(in: .testFlight))
+        #expect(!AppInfo.showsSupport(in: .appStore))
+        // The tests run in a simulator or a debug build.
+        #expect(AppInfo.distribution == .development)
+    }
+}
+
+@Suite("The location step after the welcome note")
+struct LocationOfferTests {
+    @Test func itIsOfferedOnlyWhileUndecided() {
+        #expect(Guide.offersLocation(undetermined: true, declined: false))
+        #expect(!Guide.offersLocation(undetermined: true, declined: true), "Not now is remembered")
+        #expect(!Guide.offersLocation(undetermined: false, declined: false), "iOS has been asked already")
+    }
+
+    @Test func itSaysWhatLocationIsForAndCanBeDeclined() {
+        var allowed = false
+        let guide = Guide.location { allowed = true }
+        #expect(guide.confirm == "Allow location" && guide.cancel == "Not now" && !guide.canBeSilenced)
+        #expect(guide.points.contains { $0.contains("Journal Square") } && guide.points.contains { $0.contains("stays on your phone") })
+        guide.action()
+        #expect(allowed)
+    }
+
+    @Test func theWelcomeNoteLeadsOnToIt() {
+        var went = false
+        Guide.welcome { went = true }.action()
+        #expect(went)
+    }
+}
+
+@Suite("The legend says each mark briefly")
+struct LegendTextTests {
+    @Test func noBoldNamesAndSeparateDelayMarks() {
+        for shape in WidgetShape.allCases {
+            let items = WidgetView.legend(shape)
+            #expect(!items.contains { $0.title.lowercased().contains("bold") })
+            #expect(items.allSatisfy { $0.subtitle.count <= 60 }, "\(shape) has a long explanation")
+            #expect(Set(items.map(\.id)).count == items.count)
+        }
+        let rectangle = WidgetView.legend(.rectangle)
+        #expect(rectangle.first { $0.title == "33rd?" }?.subtitle == "Short delay on this line.")
+        #expect(rectangle.first { $0.title == "33rd!" }?.subtitle == "Long delay on this line.")
+        #expect(rectangle.first { $0.id == "legend-arrival" }?.subtitle == "Arrival time at that line's last stop.")
+        #expect(rectangle.first { $0.id == "legend-refresh" }?.subtitle == "Refreshes the times shown.")
+    }
+}

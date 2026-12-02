@@ -6,6 +6,32 @@ Add a line here in the same change that rewrites the owning doc. A choice made f
 
 ## 2026-11-30
 
+Second round of feedback on TestFlight build 2, after the owner saw the three widgets on a real lock screen. All built; none of it seen on a lock screen yet.
+
+- The legend has no "Bold names" entry and says each mark in a few words. "?" and "!" are separate entries: "Short delay on this line." and "Long delay on this line." The arrow is "Arrival time at that line's last stop." and the refresh button "Refreshes the times shown." → [Widget](app/widget.md#legend)
+- The Widget tab's sections are "Time Format" (was Times) and "Line Format" (was Show). → [Widget](app/widget.md#look-settings)
+- Under "Show clock times": "Show AM and PM", then "Show last stop's arrival time". Under "Show minutes left": "Show units" with its two radio rows, then "Show last stop's duration". The like options come first and are named alike. → [Widget](app/widget.md#look-settings)
+- Units keep both styles, "hr min" and "h m". The owner's "20m, 50, 1h 20m, 1h 50" was an example; the same rule holds for "20 min, 50, 1 hr 20 min, 1 hr 50". (My reading on 2026-11-29 that one style was enough was wrong.) → [Widget](app/widget.md#look-settings)
+- The unit is written once for each kind of wait, on the first: the first wait under an hour carries the minutes' unit, the first of an hour or more carries both, the rest are numbers ("1h 50"). With units off every wait is bare minutes, an hour or more included ("20, 50, 80"): my choice, since "1:20" would read as a clock time. → [Widget](app/widget.md#look-settings)
+- The arrival time and the duration belong to the first train on the line and are joined to it by an arrow, never a dot: "9:20→9:42, 9:40" and "20m→23m, 50". The duration used to trail the last wait. → [Widget](app/widget.md#look-settings)
+- "Compact text" (was "Squeeze the text") is the one switch for fitting more: clock times drop the hour where it repeats, waits lose their spaces ("20m,50,1h20m"), and on the Rectangle the letters sit closer. "Use compact times" is gone as a row of its own. A look saved with only one half still draws as it did and reads as on. Inline has the row too; Round has no such option. → [Widget](app/widget.md#look-settings)
+- Round keeps "4 min" for a single wait; two waits read "4m, 14", the letter being all the circle has room for. → [Widget](app/widget.md#look-settings)
+- The preset "Easy read" is "Large" again and "Print" is "Schedule"; the largest size is "Extra large" again, so no preset shares a size's name. Ids unchanged. → [Widget](app/widget.md#look-settings)
+- The welcome note is followed by a location step on a phone that has never been asked: what location is for, then "Allow location" or "Not now". Allowed, the app starts from the nearest station; otherwise it stays on Journal Square. "Not now" is remembered and the app never asks by itself again. → [Welcome and guides](app/welcome-and-guides.md)
+- "Support the app" (the tip links) shows in debug and TestFlight copies and is hidden in the App Store copy; the website keeps the links. A TestFlight copy is told by its receipt's name. → [Widget](app/widget.md#settings)
+- The Inline preview is drawn as a real lock screen draws it (seen 2026-11-29): a short date first ("Sun 29"), then the text, regular weight. Both unknowns are settled: iOS keeps the date in front, and it ignores an app's font and weight on this widget. How wide the line may run is still an estimate (320 points). → [Widget](app/widget.md)
+- No terms of service page: a free app with no accounts is covered by Apple's standard licence, which the support page now says. **My recommendation, not asked for by the owner.** → [Releases](process/releases.md)
+- An App Store listing is drafted: name, subtitle, description, keywords, review notes. → [App Store listing](process/app-store-listing.md)
+
+### Proposed, awaiting the owner's confirmation
+
+- **A suspended line.** With an open, unmuted PATH suspension that names the line, the widget writes "Suspended" in place of the line's times, and the Trains tab puts a "Suspended" strip over the line's list with scheduled rows greyed. A live train on that line outweighs the alert: its trains show as usual. → [Widget](app/widget.md#look-settings), [Trains](app/trains.md)
+- **"No live trains", inferred.** PATH's feed lists only destinations with a train coming, so a line that is not running is simply missing. When the feed answers for the station, lists another line's train later than this line's first scheduled one (plus five minutes), the schedule has two or more of this line's trains due within twenty minutes, and that has held for four minutes or more, the line's times are marked "~" (schedule only) on the widgets and the Trains tab shows a "No live trains" strip. Never inferred when the feed failed, is stale or is empty for the station. → [Shared data](shared/data.md#two-signals-that-a-line-is-not-running)
+- **Why two signals and two wordings.** PATH has no "suspended" field. The alert is PATH's own statement, so it says "Suspended"; the feed's silence is a guess with other possible causes, so it says "No live trains" and keeps the schedule, marked. The doc above lists what triggers each, what the real feed looked like on 2026-11-30, that neither has been seen firing on a real outage, and what to change if PATH changes its feeds. (Documentation asked for by the owner, 2026-12-02.)
+- "Support the app" only outside the App Store copy is **confirmed** by the owner (2026-12-02).
+
+## 2026-11-29 (evening)
+
 Feedback on TestFlight build 2. All built, none of it on a real lock screen yet.
 
 - "Changes on the Inline widget are not applied": no setting was failing to reach the widget, and Inline reads nothing from the Rectangle. The line has little room, so more trains than fit change nothing, and the issue mark is only seen during an issue. The trains row now says how many fit, and a test walks every Inline option through Save. → [Widget](app/widget.md#look-settings)

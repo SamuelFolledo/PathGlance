@@ -44,6 +44,6 @@ The app is small, so there are no tickets and no board: open work is one checkli
 - **[The app](app/README.md)**: [Trains](app/trains.md) · [Issues](app/issues.md) · [Widget and Settings](app/widget.md) · [Welcome note and guides](app/welcome-and-guides.md)
 - **[Shared](shared/README.md)**: [UI](shared/ui.md) · [Data](shared/data.md)
 - [Glossary](glossary.md)
-- **[Process](process/README.md)**: [Releases](process/releases.md) · [UI tests](process/ui-tests.md)
+- **[Process](process/README.md)**: [Releases](process/releases.md) · [UI tests](process/ui-tests.md) · [App Store listing](process/app-store-listing.md)
 - [Visuals](visuals/README.md)
 - [TODOs and progress](todos.md) · [Decisions](decisions.md) · [Ideas](ideas.md)

@@ -450,7 +450,7 @@ final class AppModel: ObservableObject {
         case "settings", "widget": tab = .widget
         default: break
         }
-        if Guide.showsWelcomeAtLaunch() { guide = .welcome }
+        if Guide.showsWelcomeAtLaunch() { showWelcome() }
     }
 
     /// Selecting the tab already showing resets it.
@@ -548,7 +548,16 @@ final class AppModel: ObservableObject {
 
     /// Shows the welcome note again, whether or not it has been silenced.
     func showWelcome() {
-        guide = .welcome
+        guide = .welcome { [weak self] in self?.offerLocation() }
+    }
+
+    /// The step after the welcome note: says what location is for and asks for it, unless
+    /// that has been settled already. Waits for the welcome note to leave the screen.
+    func offerLocation(service: LocationService = .shared) {
+        guard Guide.offersLocation(undetermined: service.authorization == .notDetermined) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            self?.guide = .location { service.requestPermission() }
+        }
     }
 
     /// Puts every preference back the way a fresh install has it, except what is in
@@ -557,7 +566,7 @@ final class AppModel: ObservableObject {
     func restoreDefaults(keeping kept: Set<SharedStore.Kept> = []) {
         SharedStore.restoreDefaults(keeping: kept)
         Guide.showAllAgain()
-        var keys = ["textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden"]
+        var keys = ["textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden", "locationOfferDeclined"]
         if !kept.contains(.presets) { keys += AppModel.presetKeys }
         if !kept.contains(.favoriteStops) { keys.append("hiddenColumns") }
         for key in keys {

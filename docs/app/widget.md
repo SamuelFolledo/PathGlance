@@ -69,33 +69,32 @@ Each group is a `FoldCard` that folds away and remembers it; folded, it shows it
 
 Rules for every shape (2026-11-30):
 
-- **Radios and ticks never share a section.** The choice between clock times and minutes left is a section of its own, **Times**; **Show** holds only ticks and the trains stepper.
-- **A row starts with a verb** where it would otherwise be unclear: "Show clock times", "Show minutes left", "Show AM and PM", "Use compact times", "Show arrival time", "Show units", "Show the station", "Skip the next train", "Squeeze the text", "Show a third line of trains", "Show the issue mark". A row means the same on every shape that has it.
+- **Radios and ticks never share a section.** The choice between clock times and minutes left is a section of its own, **Time Format** ("Times" until 2026-11-30); **Line Format** ("Show" until then) holds only ticks and the trains stepper.
+- **A row starts with a verb** where it would otherwise be unclear: "Show clock times", "Show minutes left", "Show AM and PM", "Show last stop's arrival time", "Show units", "Show last stop's duration", "Show the station", "Skip the next train", "Compact text", "Show a third line of trains", "Show the issue mark". A row means the same on every shape that has it.
 - **Options that depend on another slide in under it, set in** (`dependent()` in `WidgetView`), and slide away when it is turned off or another radio is chosen: the way Muted issues opens in Settings. A hidden option keeps what it was set to. Nothing is greyed out, except the trains stepper on the two Round presets that follow one train each.
 - **Every row explains itself when pressed and held** (`infoPopover`). For a tick or a radio the explanation carries a small picture of the widget's text with the option off and on: what it adds is green, what it takes away is red and struck through (`TextDiff.merged`, `EffectPreview`). The picture is worked out from the look in hand when the popover opens. Fonts, sizes and the stepper have words only.
 - **Each shape owns its settings.** Nothing set on the Rectangle changes Round or Inline unless Round is told to follow it (below). Before 2026-11-30 the only thing the three shared was which line came first, and the row for it read "First line shown: the first line of the rectangle widget", which looked as if more was shared.
 
-**Times** (`timesCard`), on every shape:
+**Time Format** (`timesCard`), on every shape. The option that is alike under each radio comes first and is named alike; what belongs to the last stop comes second (2026-11-30):
 
 - **Show clock times** (the default except on the minute presets). Under it:
-	- **Show AM and PM:** after the last time on the line, and before that after the last time on each side of noon or midnight: "7:16, 7:30, 7:50 PM", "11:50 PM, 12:10, 12:30 AM". Every time reads with the next AM or PM to its right. With an arrival: "7:10→7:33, 7:30 AM"; leaving and arriving on different sides, "11:50 AM→12:13, 12:10 PM" (`CompactTimes.string`). Until 2026-11-30 it followed the first time. Off by default.
-	- **Use compact times:** "9:20 :40 :50" for "9:20, 9:40, 9:50" (`WidgetTimeFormat`).
-	- **Show arrival time:** when the first train reaches its last stop, "7:16→7:35". Not on Round, where Arrival is a preset.
+	- **Show AM and PM:** after the last time on the line, and before that after the last time on each side of noon or midnight: "7:16, 7:30, 7:50 PM", "11:50 PM, 12:10, 12:30 AM". Every time reads with the next AM or PM to its right. With an arrival: "7:10→7:33, 7:30 AM"; leaving and arriving on different sides, "11:50 AM→12:13, 12:10 PM" (`CompactTimes.string`). Off by default.
+	- **Show last stop's arrival time** ("Show arrival time" until 2026-11-30): when the first train reaches its last stop, joined to the first time by an arrow and nothing after: "7:16→7:35, 7:30". Not on Round, where Arrival is a preset.
 - **Show minutes left.** Under it:
-	- **Show ride time to the last stop** (off by default): "· 22 min ride" after the waits, the schedule's usual ride from this station to the end of the line (`BoardRow.ride`, `CompactTimes.ride`). It takes the room of about one train.
-	- **Show units** (on by default) and, under it while it is on, two radio rows: **hr min** ("4 min", "1 hr 5 min") and **h m** ("4m", "1h 5m") (`WaitUnits`, `WaitFormat`). Off, the number stands alone ("4", "65"). The owner asked for Default, Shortened and Off as three radios; Off is the tick itself, so there is no "Off" row under a tick that is on.
+	- **Show units** (on by default) and, under it while it is on, two radio rows: **hr min** and **h m** (`WaitUnits`, `WaitFormat`). The unit is written once for each kind of wait, on the first: "20 min, 50, 1 hr 20 min, 1 hr 50" or "20m, 50, 1h 20m, 1h 50" (`CompactTimes.minutes`). Off, every wait is bare minutes, an hour or more included: "20, 50, 80". Off is the tick itself, so there is no "Off" row under a tick that is on.
+	- **Show last stop's duration** ("Show ride time to the last stop" until 2026-11-30; off by default): how long the first train takes from this station to its last stop, joined to the first wait by an arrow: "20m→23m, 50" (`BoardRow.ride`). It is the schedule's usual ride, not a live figure. Until 2026-11-30 it trailed the last wait after a dot.
 	- A wait is counted from the timeline entry's own time, and the widget asks to be redrawn every minute. Under a minute is "Now".
-- **Never a wait and a clock time together.** Until 2026-11-30 a train an hour or more away was written as a clock time among the minutes; it is now hours and minutes ("55 min, 1 hr 15 min"), which is longer, so a train is dropped sooner when it does not fit.
+- **Never a wait and a clock time together.** A train an hour or more away is hours and minutes, never a clock time.
 
 Rectangle:
 
 - **Font:** Standard, Rounded, Monospaced, Condensed, Serif (`WidgetFontStyle`). Sets the typeface of the whole widget.
-- **Size:** Compact ("Smaller text, more trains"), Regular ("Larger text, fewer trains") or Large ("The largest text, fewest trains", added 2026-11-29 as "Extra large", renamed 2026-11-30). The text is never shrunk to fit: larger text simply shows fewer trains.
-- **Times**, above, with all three clock options and both minute options.
-- **Show:**
+- **Size:** Compact ("Smaller text, more trains"), Regular ("Larger text, fewer trains") or Extra large ("The largest text, fewest trains"; called "Large" for a day on 2026-11-30, which clashed with the preset the owner calls Large). The text is never shrunk to fit: larger text simply shows fewer trains.
+- **Time Format**, above.
+- **Line Format:**
 	- **Show up to N trains** (the stepper, 1 to 8, "Show as many trains as fit" at the top), counted on each line.
 	- **Skip the next train:** each line starts from its second train, for a walk too long to catch the next one. A line down to its last train still shows it. Off by default.
-	- **Squeeze the text** ("Compress more" until 2026-11-30): the letters sit closer and the space after each comma goes, which often fits one more train. Off by default.
+	- **Compact text** ("Squeeze the text", and before that "Compress more"): the one switch for fitting as many trains as the line holds. Clock times drop the hour where it repeats ("9:20 :40 :50", which was the separate "Use compact times" row), waits lose their spaces ("20m,50,1h20m"), and the letters sit closer. It reads on when either half is set (`WidgetStyle.isCompact`), so a look saved with only shortened times draws as it did. Inline has the row too (`InlineLook.isCompact`); Round does not.
 	- **Show the station** ("From station" until 2026-11-30): the top row ("From J Sq: 9:04 PM"). On by default. Turning it off raises the `hide-widget-header` guide first, because the last-updated time, the refresh tap and the alert mark are on that row and go with it. Off, two lines stand further apart (`lineSpacing`), and there is room for a third.
 	- **Show a third line of trains:** one more line your station has trains to, after the usual two (`WidgetStyle.thirdLine`, `BoardRules.widgetTargets(…count:)`): Newark at Journal Square. Listed, set in under Show the station, only while the station is hidden and the size is smaller than Extra large. A station with no third line stays at two.
 - **Restore preset**, described above.
@@ -142,10 +141,20 @@ A preview does not jump to the new look (`LookChange`, 2026-11-30):
 
 A grey banner under the carousel, above the settings, saying what each mark in the widget means: all of them at once, one under another (`LegendBanner`). Until 2026-11-30 it showed one mark per page with dots under it.
 
-- **Rectangle:** the top row and its time; ? and ! after a line; the warning triangle; the arrival arrow; bold names.
-- **Round:** Now, minutes, and hours and minutes; ? and !; the station above the number; bold names.
-- **Inline:** "JSQ → 33rd"; the warning and "delays"; why fewer trains may show than were set.
+Each entry is a few words, with no bold-names entry (2026-11-30, on the owner's word that the explanations were too wordy):
+
+- **Rectangle:** "From J Sq: 9:04 PM" (your station, and when the times were last read); the refresh button ("Refreshes the times shown."); "From J Sq: schedule"; "33rd?" ("Short delay on this line.") and "33rd!" ("Long delay on this line.") as two entries; the warning triangle; "33rd! Suspended"; "33rd ~9:20"; the arrow ("Arrival time at that line's last stop.").
+- **Round:** Now; "33rd?" and "33rd!"; the station above the number; "~4"; Suspended.
+- **Inline:** "JSQ → 33rd"; the arrival arrow; the warning and "delays"; "in ~4 min"; Suspended; why fewer trains may show than were set.
 - **The X closes the whole legend for good**, on every shape. "Widget legend" under About in Settings brings it back and returns to the Widget tab; so does Restore defaults.
+
+## A line that is suspended or has no live trains
+
+Proposed 2026-11-30, built so the owner can see it, awaiting confirmation.
+
+- **Suspended** (`LineStatus.suspended`): an open, unmuted PATH issue of the suspension kind names the line (`BoardPlan.apply(issues:)`), and the live feed has no train for it. The Rectangle writes "33rd! Suspended" in place of the times, the circle writes "Suspended" where the number goes, and Inline writes "JSQ → 33rd Suspended". A live train on the line outweighs the alert: the trains show as usual (`BoardPlan.Group.status`).
+- **No live trains** (`LineStatus.noLive`): inferred, so worded more softly. PATH's feed lists, for each station, only the destinations with a train coming; a line that is not running is simply missing from the answer, and nothing in the answer says "none". `LiveGap.isMissing` therefore asks for all of: the feed answered and lists a train at this station for another destination later than this line's first scheduled train plus five minutes (so this line's train would have been listed before it); the schedule has two or more of this line's trains due in the next twenty minutes; and none of them is listed. `LiveGap.confirm` shows it only once that has held for four minutes (`LiveGapLog`, `livegaps.json` in the App Group). Then the line keeps the schedule's times with "~" in front: "33rd ~9:20, 9:40", "~4" in the circle.
+- The Trains tab puts a strip over the line's list ("Suspended" in red, "No live trains" in orange, `TrainsView.statusBanner`) and greys the scheduled rows.
 
 ## The widgets themselves
 
@@ -193,7 +202,7 @@ Opened by the menu button (`SettingsSheet`). Groups, top to bottom:
 	- In a debug build a row opens in place to show what the schedule holds: per day type, each line's first and last train, how many run and the most in one hour (`ScheduleContentView`, `ScheduleSummary`).
 - **Text size:** the app follows the phone's text size. Zero, "Phone size", is exactly that size; the slider moves it up to three steps either way from there, and "Back to phone size" returns to it (`AppModel.textSize(system:offset:)`). It stops at the smallest and largest sizes the layouts are made for. The widgets have their own Size. (2026-11-27; zero was one step above the phone's size until 2026-11-29, so the app now draws one step smaller than the screens that were approved)
 - **Learned day types:** which schedule PATH really ran on each day, worked out by the widget from live arrivals. Hidden until there is at least one day in it. (2026-11-27) A day opens in place to show how far the live trains were from each schedule and, when it ran another schedule than the calendar gives it, how that one differs line by line: trains, first and last, most in an hour (`DayTypeText`, `ScheduleSummary.difference`). (2026-11-30)
-- **Support the app:** Buy Me a Coffee, PayPal, Venmo, Cash App. Each opens outside the app; nothing is locked behind a tip. (decided 2026-11-23)
+- **Support the app:** Buy Me a Coffee, PayPal, Venmo, Cash App. Each opens outside the app; nothing is locked behind a tip. (decided 2026-11-23) The section shows in debug and TestFlight copies only (`AppInfo.showsSupport`, `AppInfo.distribution`): the App Store copy leaves the links to the website, since links to outside payment are only allowed on some storefronts. A TestFlight copy is told by its receipt being named "sandboxReceipt"; that check is unit-tested and not yet seen on a TestFlight build. (2026-11-30)
 - **About:** Email the developer, Report a problem, Share, Help, Privacy policy, Welcome note, Widget legend, then one block of text with the version, the developer and the not-affiliated disclaimer (`AppInfo`).
 - **Restore defaults:** always asks (`restore-defaults` guide, cannot be silenced), with three boxes for what to keep: "Keep favorite stops, line order and hidden lines", muted issues, lock screen presets. All start unticked each time. (2026-11-27; line order joined the first box 2026-11-29)
 

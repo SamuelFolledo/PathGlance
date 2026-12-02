@@ -55,6 +55,14 @@ enum WidgetPlanner {
         plan.style = style
         plan.apply(realtime: arrivals, now: now)
         plan.liveAt = arrivals.isEmpty ? nil : now
+        if usesRealtime, !arrivals.isEmpty {
+            let quiet = LiveGapLog.targets(station: station, targets: plan.groups.map(\.target), arrivals: arrivals,
+                                           scheduled: { target in plan.groups.first { $0.target == target }?.timetable ?? [] },
+                                           now: now, learns: learns)
+            for index in plan.groups.indices where quiet.contains(plan.groups[index].target) {
+                plan.groups[index].hasNoLive = true
+            }
+        }
         // A holiday the app has not seen run yet: the schedule shown is a guess.
         plan.dayIsUnsure = DayTypeLog.load().resolution(forYMD: PathTime.ymd(of: now)).map { resolution in
             if case .observed = resolution.source { return false }

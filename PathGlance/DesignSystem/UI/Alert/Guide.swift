@@ -20,6 +20,8 @@ struct Guide: Identifiable {
     var options: [Option] = []
     /// Runs in place of `action` when the guide has options, with the ids ticked.
     var onConfirm: ((Set<String>) -> Void)?
+    /// Runs when the guide is backed out of with its cancel button.
+    var onCancel: (() -> Void)?
     let action: () -> Void
 
     struct Option: Identifiable, Hashable {
@@ -49,7 +51,10 @@ extension Guide {
 
     /// What a new user should know before trusting a time: shown when the app opens,
     /// every time, until "Don't show this again" is ticked. Also under Settings, About.
-    static var welcome: Guide {
+    static var welcome: Guide { welcome {} }
+
+    /// The welcome note, with what happens once it is read.
+    static func welcome(then next: @escaping () -> Void) -> Guide {
         Guide(
             id: welcomeID,
             title: "Welcome to \(AppInfo.name)",
@@ -63,8 +68,37 @@ extension Guide {
             confirm: "Got it",
             cancel: nil,
             isNumbered: true,
-            action: {}
+            action: next
         )
+    }
+
+    static let locationID = "welcome-location"
+    private static let locationDeclinedKey = "locationOfferDeclined"
+
+    /// The step after the welcome note: what location is for, then the question. "Not now"
+    /// is remembered, so the app never asks by itself again; Settings still can.
+    static func location(allow: @escaping () -> Void) -> Guide {
+        Guide(
+            id: locationID,
+            title: "Start from your nearest station?",
+            points: [
+                "Allow location and \(AppInfo.name) starts from the PATH station nearest you.",
+                "The lock screen widgets can then follow you from station to station.",
+                "Your location is only used to pick the station, and it stays on your phone.",
+                "Without it the app starts from Journal Square. You can pick any station yourself, and allow location later in Settings.",
+            ],
+            confirm: "Allow location",
+            cancel: "Not now",
+            canBeSilenced: false,
+            onCancel: { UserDefaults.standard.set(true, forKey: locationDeclinedKey) },
+            action: allow
+        )
+    }
+
+    /// Whether the app asks about location by itself: only while iOS has never been
+    /// asked, and the user has not already said "Not now".
+    static func offersLocation(undetermined: Bool, declined: Bool = UserDefaults.standard.bool(forKey: locationDeclinedKey)) -> Bool {
+        undetermined && !declined
     }
 
     /// Whether the welcome note opens with the app. `skip` is the "-skipWelcome YES"
@@ -151,7 +185,10 @@ struct GuideView: View {
             }
             HStack(spacing: 12) {
                 if let cancel = guide.cancel {
-                    WideButton(title: cancel, identifier: "guideCancel", action: close)
+                    WideButton(title: cancel, identifier: "guideCancel") {
+                        close()
+                        guide.onCancel?()
+                    }
                 }
                 WideButton(title: guide.confirm, role: guide.isDestructive ? .destructive : nil, isProminent: true, identifier: "guideConfirm") {
                     if dontShowAgain { Guide.silence(guide.id) }
