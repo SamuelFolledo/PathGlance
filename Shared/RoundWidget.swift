@@ -527,8 +527,7 @@ struct RoundWidgetView: View {
                     .font(font(face.top.count > 5 ? 9 : 11, look.nameWeight))
                     .foregroundStyle(tint.top.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
             }
-            (Text(face.value).font(font(valueSize(face), look.valueWeight))
-                + Text(face.suffix.isEmpty ? "" : (face.suffix == "m" ? face.suffix : " \(face.suffix)")).font(font(10, look.boldTimes ? .semibold : .medium)))
+            Text("\(Text(face.value).font(font(valueSize(face), look.valueWeight)))\(Text(face.suffix.isEmpty ? "" : (face.suffix == "m" ? face.suffix : " \(face.suffix)")).font(font(10, look.boldTimes ? .semibold : .medium)))")
                 .contentTransition(.numericText())
                 .foregroundStyle(tint.value.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
                 // The circle is narrower at the top and bottom than its frame: the large
@@ -557,7 +556,7 @@ struct RoundWidgetView: View {
                     .foregroundStyle(tint.top.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
             }
             ForEach(face.pairs, id: \.self) { pair in
-                (Text(pair.label).font(font(15, look.nameWeight)) + Text("\(face.pairSeparator)\(pair.value)").font(font(15, look.valueWeight)))
+                Text("\(Text(pair.label).font(font(15, look.nameWeight)))\(Text("\(face.pairSeparator)\(pair.value)").font(font(15, look.valueWeight)))")
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
             }
@@ -570,7 +569,7 @@ struct RoundWidgetView: View {
     private func twoLines(_ face: RoundFace) -> some View {
         VStack(spacing: 0) {
             ForEach(face.pairs, id: \.self) { pair in
-                (Text(pair.label).font(font(13, look.nameWeight)) + Text(" \(pair.value)").font(font(13, look.boldTimes ? .bold : .medium)))
+                Text("\(Text(pair.label).font(font(13, look.nameWeight)))\(Text(" \(pair.value)").font(font(13, look.boldTimes ? .bold : .medium)))")
             }
         }
         .foregroundStyle(tint.value.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))

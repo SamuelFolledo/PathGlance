@@ -289,7 +289,7 @@ struct WidgetView: View {
             let cards = RoundPreset.builtIn.map {
                 PresetCard(id: $0.id, name: $0.name, look: model.roundLook(forPreset: $0.id), isEdited: model.isEdited(preset: $0.id, shape: .round))
             }
-            Carousel(items: cards, selection: selection(.round), peek: max(44, (UIScreen.main.bounds.width - 168) / 2), noun: "Preset") { card, isSelected in
+            Carousel(items: cards, selection: selection(.round), peek: max(44, (PhoneScreen.bounds.width - 168) / 2), noun: "Preset") { card, isSelected in
                 presetCard(card.name, id: "round-\(card.id)", isSelected: isSelected, isEdited: card.isEdited) {
                     RoundPreviewCard(look: card.look.resolved(rectangle: model.look))
                 }

@@ -1021,7 +1021,6 @@ final class PathGlanceUITests: XCTestCase {
         let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75))
         func scrollUp() { edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45))) }
         func scrollDown() { app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45)).press(forDuration: 0.05, thenDragTo: edge) }
-        let tabBarTop = app.buttons["tab-trains"].frame.minY
         // The shared helper waits for the list to stop between drags. Without that, a
         // position read while it coasted led to one pull down too many at the top of the
         // content, which lowers and then closes the sheet (found 2026-11-30).

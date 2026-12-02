@@ -101,9 +101,7 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
 
     private var headerRow: some View {
         HStack(spacing: 4) {
-            Text("From ")
-                + Text(board.station.shortName).font(fontStyle.headerNameFont(style))
-                + Text(": \(fetchedAt.map(CompactTimes.clockWithPeriod) ?? BoardHeader.scheduleOnly)")
+            Text("\(Text("From "))\(Text(board.station.shortName).font(fontStyle.headerNameFont(style)))\(Text(": \(fetchedAt.map(CompactTimes.clockWithPeriod) ?? BoardHeader.scheduleOnly)"))")
             Image(systemName: "arrow.clockwise")
             if board.hasAlert {
                 Image(systemName: "exclamationmark.triangle.fill")

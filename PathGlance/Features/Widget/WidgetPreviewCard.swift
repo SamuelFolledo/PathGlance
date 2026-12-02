@@ -112,7 +112,7 @@ struct WidgetPreviewCard: View {
 
     /// The rectangular lock screen widget's size in points: a little larger on the widest phones.
     static var widgetSize: CGSize {
-        UIScreen.main.bounds.width >= 430 ? CGSize(width: 172, height: 76) : CGSize(width: 160, height: 72)
+        PhoneScreen.bounds.width >= 430 ? CGSize(width: 172, height: 76) : CGSize(width: 160, height: 72)
     }
 
     private var station: Station { model.station(nearest: location.station) }
@@ -222,7 +222,7 @@ struct RoundPreviewCard: View {
 
     /// The round lock screen widget's width in points: a little larger on the widest phones.
     static var widgetSize: CGFloat {
-        UIScreen.main.bounds.width >= 430 ? 76 : 72
+        PhoneScreen.bounds.width >= 430 ? 76 : 72
     }
 
     private func face(_ look: RoundLook) -> RoundFace? {
@@ -298,7 +298,7 @@ struct InlinePreviewCard: View {
 
     /// How much the line is shrunk to fit a preview card on this phone.
     static var scale: CGFloat {
-        min(1, (UIScreen.main.bounds.width - 2 * 44 - 2 * Theme.Spacing.md - 12) / lineWidth)
+        min(1, (PhoneScreen.bounds.width - 2 * 44 - 2 * Theme.Spacing.md - 12) / lineWidth)
     }
 
     /// How many trains the preview has room to name for `face`: the first of its lines,

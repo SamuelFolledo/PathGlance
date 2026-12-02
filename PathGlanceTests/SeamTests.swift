@@ -179,7 +179,7 @@ extension StoredState {
 
     @Test func downloadingTheScheduleSavesItOnceAndAFailureKeepsTheOld() async throws {
         try await StoredState.keepingFiles {
-            try await StoredState.freshAsync {
+            await StoredState.freshAsync {
                 SharedStore.remove("schedule.json")
                 let known = Set(TimetableArchive.entries().map(\.id))
                 let model = AppModel()
@@ -207,7 +207,7 @@ extension StoredState {
 
     @Test func refreshingIssuesMergesThemAndAFailedFetchChangesNothing() async throws {
         try await StoredState.keepingFiles {
-            try await StoredState.freshAsync {
+            await StoredState.freshAsync {
                 wipeLogs()
                 let model = AppModel()
                 let sent = Date().addingTimeInterval(-600)
@@ -231,7 +231,7 @@ extension StoredState {
 
     @Test func theBackgroundCheckStillReadsIssuesWhenTheSchedulePageFails() async throws {
         try await StoredState.keepingFiles {
-            try await StoredState.freshAsync {
+            await StoredState.freshAsync {
                 wipeLogs()
                 SharedStore.remove("schedule.json")
                 let open = FakeNet.alerts([(1, 902, "PATHAlert: Delay", "NWK-WTC delayed.", true, Date().addingTimeInterval(-300))])

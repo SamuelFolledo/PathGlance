@@ -52,6 +52,17 @@ enum InlineRoom {
 
     /// The phone's width held upright, whichever way it is turned now.
     static var screenWidth: CGFloat {
-        min(UIScreen.main.bounds.width, UIScreen.main.bounds.height)
+        let bounds = PhoneScreen.bounds
+        return min(bounds.width, bounds.height)
+    }
+}
+
+/// The screen the app is drawn on, asked of the app's own scene, as iOS 26 wants it,
+/// in place of `UIScreen.main`. An iPhone has the one screen, so every scene names it.
+enum PhoneScreen {
+    /// The whole screen in points, as it is turned now. Empty before the app has a scene.
+    static var bounds: CGRect {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.screen.bounds ?? .zero
     }
 }
