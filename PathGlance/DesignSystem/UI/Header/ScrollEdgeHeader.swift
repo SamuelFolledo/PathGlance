@@ -109,7 +109,12 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
                     // and is drawn too faintly to make out.
                     Color.gray.opacity(0.01)
                         .frame(height: inset)
-                        .overlay { Button("Header") { }.buttonStyle(.plain).opacity(0.02).accessibilityHidden(true) }
+                        // The label is a bare shape, never words: words showed through as a ghost
+                        // behind the title (seen 2026-12-03).
+                        .overlay {
+                            Button { } label: { Capsule().fill(.gray).frame(width: 44, height: 12) }
+                                .buttonStyle(.plain).opacity(0.02).accessibilityHidden(true)
+                        }
                         .allowsHitTesting(false)
                     bar
                 }
