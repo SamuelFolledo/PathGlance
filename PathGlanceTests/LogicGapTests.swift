@@ -359,7 +359,7 @@ struct ShowSummaryTests {
         #expect(RoundLook().trainSummary == "1 train" && RoundLook().layoutSummary == "Station, background")
         #expect(RoundLook(content: .nextTwo).trainSummary == "Up to 2")
         #expect(RoundLook(content: .arrival, skipNext: true, maxTrains: 2).trainSummary == "1 train, skip next", "Arrival follows one train")
-        #expect(RoundLook(content: .twoLines, showsFrom: true).layoutSummary == "Background", "Two lines has nowhere for the station")
+        #expect(RoundLook(content: .twoLines, showsFrom: true).layoutSummary == "Station, background", "Two lines shows the station too, since 2026-12-03")
         #expect(RoundLook(showsFrom: false, showsCircle: false).layoutSummary == "No station, no background")
     }
 
@@ -376,7 +376,8 @@ struct RoundOptionMatrixTests {
     @Test(arguments: RoundContent.allCases)
     func eachFaceOffersOnlyTheOptionsItCanDraw(content: RoundContent) {
         var look = RoundLook(content: content, showsMinutes: true, showsFrom: true)
-        #expect(look.canShowFrom == (content != .twoLines))
+        // Every face has a place for the station since 2026-12-03, Two lines included.
+        #expect(look.canShowFrom)
         // The two faces that end in an arrival are clock times through and through.
         let arrives = content == .arrival
         // A line's name beside its train leaves room for one letter of unit and no AM or PM.

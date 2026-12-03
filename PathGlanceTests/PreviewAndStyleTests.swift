@@ -138,7 +138,10 @@ struct FontStyleTests {
         #expect(!look.layoutSummary.contains("no background"))
         look.showsCircle = false
         #expect(look.layoutSummary.hasSuffix("no background"))
-        #expect(RoundLook.bareScale > 1 && RoundLook.bareScale <= 1.15)
+        // The background has no say in the text's size (it was a tenth larger without, until 2026-12-03).
+        var with = look
+        with.showsCircle = true
+        for base: CGFloat in [9, 11, 13, 26, 38] { #expect(look.fontSize(base) == with.fontSize(base)) }
     }
 }
 

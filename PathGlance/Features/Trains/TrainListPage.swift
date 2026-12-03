@@ -27,6 +27,8 @@ struct TrainListPage: View {
     /// How many times a tap to hide each column has been turned down. Each one is a shake.
     @State private var refusals: [Station: Int] = [:]
     @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 76
+    /// Where the tab's header ends, from the top of the screen: the card starts there.
+    @Environment(\.glassHeaderInset) private var headerInset
 
     /// What the tab's header should show, while this is the list on screen.
     private var header: TrainListHeader? {
@@ -77,15 +79,21 @@ struct TrainListPage: View {
                               onSettle: { if isSelected { model.listAnchor = TrainList.time(of: $0) } },
                               onRefresh: onRefresh)
                         .equatable()
-                        // The column names are a bar over the rows: scrolled, the trains
-                        // go up under the names and show through, softened by the
-                        // system's scroll edge effect. (Until 2026-12-02 the names sat
-                        // above the list and the rows faded into the page's color.)
-                        .pinnedBarTop {
+                        // The column names are pinned right under the tab's header, one
+                        // bar with it: scrolled, the trains go up under the names, the
+                        // tabs, the date and the status bar, and show through, softened
+                        // by the system's scroll edge effect. (Until 2026-12-03 only the
+                        // names let them through; the header above was a solid block.)
+                        .underGlassHeader {
                             columnNames(columns: Array(visible.dropFirst(skipped)), canHide: AppModel.canHideColumn(visible: visible.count))
                         }
-                        .background(Color(.secondarySystemGroupedBackground))
-                        .clipShape(.rect(topLeadingRadius: Theme.Radius.card, topTrailingRadius: Theme.Radius.card))
+                        // The card starts where the header ends. Rows that scroll past
+                        // its top edge leave it and carry on under the header.
+                        .background(alignment: .top) {
+                            UnevenRoundedRectangle(topLeadingRadius: Theme.Radius.card, topTrailingRadius: Theme.Radius.card)
+                                .fill(Color(.secondarySystemGroupedBackground))
+                                .padding(.top, headerInset)
+                        }
                 }
             } else {
                 ProgressView("Loading trains")

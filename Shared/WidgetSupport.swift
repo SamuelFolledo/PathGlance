@@ -88,6 +88,9 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
                 header(AnyView(headerRow))
                     .font(fontStyle.headerFont(style.density))
                     .foregroundStyle(headerTint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
+                    // Where the view is animated (the app's preview), the row slides in
+                    // from the top and the lines under it move down to make room.
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
             if board.rows.isEmpty {
                 Text("No upcoming trains")

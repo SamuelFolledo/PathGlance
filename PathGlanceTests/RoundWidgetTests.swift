@@ -69,9 +69,11 @@ struct RoundWidgetTests {
         // Two waits keep it too, on the first, as one letter: the circle has no room for more.
         let pair = RoundFace.make(board: board([4, 14]), content: .nextTwo, line: nil, now: now, showsFrom: true)
         #expect(pair?.value == "4m, 14" && pair?.suffix == "")
-        // Two lines has no room for it, whatever the look says.
+        // Two lines sets it small above its two rows (it had no place for it until 2026-12-03).
         let two = RoundFace.make(board: board([4, 14]), look: RoundLook(content: .twoLines, showsFrom: true), line: nil, now: now)
-        #expect(two?.from == "" && two?.pairs.count == 2)
+        #expect(two?.from == "JSQ" && two?.top == "JSQ" && two?.pairs.count == 2)
+        let without = RoundFace.make(board: board([4, 14]), look: RoundLook(content: .twoLines, showsFrom: false), line: nil, now: now)
+        #expect(without?.top == "" && without?.pairs.count == 2)
     }
 
     @Test func bigNumberPutsTheLineUnderTheWait() {

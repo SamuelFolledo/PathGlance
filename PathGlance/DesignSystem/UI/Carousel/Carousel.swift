@@ -23,66 +23,93 @@ struct PageDots: View {
     }
 }
 
-/// Cards in a row, one centred and its neighbours peeking in at both sides. Swipe, or tap
-/// a neighbour, to choose; the choice snaps to the centre and dots under the row say where
-/// you are. `peek` is how much room each side leaves for the neighbours.
+/// Cards in a row at the size and spacing `metrics` gives them, several whole on screen at
+/// once and a sliver of the next at each edge. Tap a card to choose it; swipe and the row
+/// snaps to cards. Dots under the row say which one is chosen.
 ///
-/// The selection only changes once a swipe has come to rest, so whatever the choice
-/// drives is not redone for every card that passes.
+/// The choice does not follow the scrolling: it only moves when the chosen card has left
+/// the screen, and then to the nearest card still whole on it (`StripMetrics.chosen`),
+/// once the swipe has come to rest, so whatever the choice drives is not redone for every
+/// card that passes.
 struct Carousel<Item: Identifiable, Card: View>: View {
     let items: [Item]
     @Binding var selection: Item.ID
-    var peek: CGFloat = 44
-    var spacing: CGFloat = Theme.Spacing.md
+    let metrics: StripMetrics
+    /// Room kept above and below the cards for what a card draws past its own frame
+    /// (its backdrop, the ring round the chosen one): a scroll view cuts off the rest.
+    var overflow: CGFloat = 0
     var noun = "Page"
     /// Draws one card. The flag says whether it is the chosen one.
     @ViewBuilder let card: (Item, Bool) -> Card
 
-    @State private var position: Item.ID?
+    @State private var position = ScrollPosition(idType: Item.ID.self)
+    /// The first card that is whole on screen.
+    @State private var first = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var index: Int {
-        items.firstIndex { $0.id == (position ?? selection) } ?? 0
+        items.firstIndex { $0.id == selection } ?? 0
     }
 
     var body: some View {
+        let visible = metrics.visible(first: first, count: items.count)
         VStack(spacing: Theme.Spacing.sm) {
             ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: spacing) {
-                    ForEach(items) { item in
+                HStack(alignment: .top, spacing: metrics.spacing) {
+                    ForEach(Array(items.enumerated()), id: \.element.id) { place, item in
                         let isSelected = item.id == selection
                         card(item, isSelected)
-                            .containerRelativeFrame(.horizontal)
+                            .frame(width: metrics.itemWidth)
+                            // A card that only peeks in is fainter as a whole.
+                            .opacity(StripMetrics.opacity(isFullyVisible: visible.contains(place)))
                             .contentShape(.rect)
-                            // The chosen card keeps its own controls; a neighbour is one button.
+                            // The chosen card keeps its own controls; any other is one button.
                             .onTapGesture {
-                                if !isSelected { select(item.id) }
+                                if !isSelected { choose(place) }
                             }
-                            .id(item.id)
                     }
                 }
+                .padding(.vertical, overflow)
                 .scrollTargetLayout()
             }
-            // One card per swipe, however hard the flick.
-            .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
-            .scrollPosition(id: $position)
-            .safeAreaPadding(.horizontal, peek)
+            .contentMargins(.horizontal, metrics.sideMargin, for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition($position)
             .scrollIndicators(.hidden)
+            .onScrollGeometryChange(for: Int.self) { geometry in
+                metrics.firstVisible(offset: geometry.contentOffset.x + geometry.contentInsets.leading, count: items.count)
+            } action: { _, leading in
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { first = leading }
+            }
             .onScrollPhaseChange { _, phase in
-                if phase == .idle, let position, position != selection { selection = position }
+                if phase == .idle { settle() }
             }
 
             PageDots(count: items.count, index: index, noun: noun)
         }
-        .onAppear { position = selection }
-        .onChange(of: selection) { _, chosen in
-            if chosen != position {
-                withAnimation(.snappy) { position = chosen }
-            }
+        .onAppear { show(index, animated: false) }
+        .onChange(of: selection) { show(index, animated: true) }
+    }
+
+    /// A tap: the card is chosen, and brought whole on screen if it was only peeking in.
+    private func choose(_ place: Int) {
+        selection = items[place].id
+        show(place, animated: true)
+    }
+
+    /// Scrolls just far enough for card `place` to be whole on screen.
+    private func show(_ place: Int, animated: Bool) {
+        let leading = metrics.first(showing: place, from: first, count: items.count)
+        guard leading != first, items.indices.contains(leading) else { return }
+        withAnimation(animated && !reduceMotion ? .snappy : nil) {
+            position.scrollTo(id: items[leading].id, anchor: .leading)
         }
     }
 
-    private func select(_ id: Item.ID) {
-        withAnimation(.snappy) { position = id }
-        selection = id
+    /// The strip has come to rest. A chosen card that left the screen hands over to the
+    /// nearest one still whole on it.
+    private func settle() {
+        let chosen = StripMetrics.chosen(current: index, visible: metrics.visible(first: first, count: items.count))
+        if chosen != index, items.indices.contains(chosen) { selection = items[chosen].id }
     }
 }

@@ -75,15 +75,26 @@ struct TrainsView: View {
     }
 
     var body: some View {
-        VStack(spacing: Theme.Spacing.sm) {
+        Group {
             if let schedule = model.schedule {
-                top(shown)
-                panel(schedule)
+                // The station, the date, the tabs and any banner lie over the lists, not in
+                // a block above them: the trains scroll up under all of it, to the top of
+                // the screen, and show through. The header keeps one height however far
+                // the list is scrolled (`top`), so the lists' inset never moves with them.
+                pages(schedule)
+                    .glassHeader {
+                        VStack(spacing: Theme.Spacing.sm) {
+                            top(shown)
+                            tabs(schedule)
+                        }
+                    }
             } else {
-                title
-                    .padding(.horizontal, Theme.Spacing.contentSide)
-                    .padding(.top, Theme.Spacing.sm)
-                emptyState
+                VStack(spacing: Theme.Spacing.sm) {
+                    title
+                        .padding(.horizontal, Theme.Spacing.contentSide)
+                        .padding(.top, Theme.Spacing.sm)
+                    emptyState
+                }
             }
         }
         .background(Color(.systemGroupedBackground))
@@ -304,34 +315,64 @@ struct TrainsView: View {
 
     /// The station title with the date under it. Scrolled on, the title leaves and the
     /// date is the title. The date is always there: it is the way to the calendar.
+    ///
+    /// The two together keep the height they have at rest. Until 2026-12-03 the header
+    /// grew shorter when the title left; with the lists now running under the header and
+    /// inset by its height, a height that followed the scrolling fed the scrolling back
+    /// (a UI test hung on it on 2026-12-02).
     private func top(_ state: TrainListHeader) -> some View {
-        VStack(spacing: 2) {
-            if !state.isAhead {
-                title
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+        ZStack {
+            // Never seen: the header as it stands at rest, which sets the height.
+            VStack(spacing: 2) {
+                titleLabel
+                dateLabel(state.title, isAhead: false)
             }
-            Button {
-                datePicker = DatePick()
-            } label: {
-                HStack(spacing: Theme.Spacing.xs) {
-                    Text(state.title)
-                        .font(state.isAhead ? .title3.weight(.bold) : .subheadline.weight(.bold))
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
+            .hidden()
+            .accessibilityHidden(true)
+            VStack(spacing: 2) {
+                if !state.isAhead {
+                    title
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .foregroundStyle(Theme.Colors.brand)
-                .frame(maxWidth: .infinity)
-                .contentShape(.rect)
+                Button {
+                    datePicker = DatePick()
+                } label: {
+                    dateLabel(state.title, isAhead: state.isAhead)
+                        .foregroundStyle(Theme.Colors.brand)
+                        .frame(maxWidth: .infinity)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(state.title). Choose a date")
+                .accessibilityIdentifier("dayBar")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(state.title). Choose a date")
-            .accessibilityIdentifier("dayBar")
         }
         .padding(.horizontal, Theme.Spacing.contentSide)
         .padding(.top, Theme.Spacing.sm)
         .animation(.snappy, value: state.isAhead)
+    }
+
+    /// "Today · Thu, Dec 3 ›": small under the station, title-sized once it stands alone.
+    private func dateLabel(_ text: String, isAhead: Bool) -> some View {
+        HStack(spacing: Theme.Spacing.xs) {
+            Text(text)
+                .font(isAhead ? .title3.weight(.bold) : .subheadline.weight(.bold))
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.bold))
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+    }
+
+    private var titleLabel: some View {
+        HStack(spacing: Theme.Spacing.xs) {
+            Text("From \(origin.name)")
+                .font(.title3.weight(.bold))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+            Image(systemName: "chevron.down")
+                .font(.footnote.weight(.bold))
+        }
     }
 
     /// "From Journal Square", centered. Tap for the station list and favorite stops.
@@ -339,15 +380,8 @@ struct TrainsView: View {
         Button {
             showsStations.toggle()
         } label: {
-            HStack(spacing: Theme.Spacing.xs) {
-                Text("From \(origin.name)")
-                    .font(.title3.weight(.bold))
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                Image(systemName: "chevron.down")
-                    .font(.footnote.weight(.bold))
-            }
-            .foregroundStyle(.primary)
+            titleLabel
+                .foregroundStyle(.primary)
         }
         .buttonStyle(.plain)
         .popover(isPresented: $showsStations) {
@@ -367,8 +401,8 @@ struct TrainsView: View {
                             spokenTitle: station.name)
     }
 
-    /// Destination tabs fixed on top, the lists paging beneath.
-    private func panel(_ schedule: ScheduleData) -> some View {
+    /// The destination tabs and, under them, what PATH says about the line showing.
+    private func tabs(_ schedule: ScheduleData) -> some View {
         let destinations = destinations(schedule)
         let current = selected(in: destinations)
 
@@ -386,47 +420,53 @@ struct TrainsView: View {
             }
             .padding(.horizontal, Theme.Spacing.contentSide)
             .padding(.top, Theme.Spacing.sm)
+        }
+    }
 
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
-                    ForEach(destinations, id: \.self) { target in
-                        TrainListPage(origin: origin, target: target, isSelected: target == current, now: now,
-                                      arrivals: arrivals, dayTypes: dayTypes, dimsScheduled: status(of: target) != nil,
-                                      onSelectTrain: { train, trains in sheet = .stops(train, target: target, trains: trains) },
-                                      onHeader: { header = $0 },
-                                      onRefresh: {
-                                          await reload()
-                                          await model.refreshIssues()
-                                      })
-                            .containerRelativeFrame(.horizontal)
-                    }
+    /// The lists, one page a destination, paging sideways under the header.
+    private func pages(_ schedule: ScheduleData) -> some View {
+        let destinations = destinations(schedule)
+        let current = selected(in: destinations)
+
+        return ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(destinations, id: \.self) { target in
+                    TrainListPage(origin: origin, target: target, isSelected: target == current, now: now,
+                                  arrivals: arrivals, dayTypes: dayTypes, dimsScheduled: status(of: target) != nil,
+                                  onSelectTrain: { train, trains in sheet = .stops(train, target: target, trains: trains) },
+                                  onHeader: { header = $0 },
+                                  onRefresh: {
+                                      await reload()
+                                      await model.refreshIssues()
+                                  })
+                        .containerRelativeFrame(.horizontal)
                 }
-                .scrollTargetLayout()
             }
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $page)
-            .scrollIndicators(.hidden)
-            .padding(.horizontal, Theme.Spacing.contentSide)
-            .onScrollPhaseChange { _, phase in
-                // Only once the swipe has come to rest: changing the selection while the
-                // page is still moving stops it and it springs back.
-                if phase == .idle, let page, page != current { model.browseTarget = page }
-            }
-            .onChange(of: model.browseTarget) { _, target in
-                // A widget line was tapped.
-                if let target, target != page { page = target }
-            }
-            .onChange(of: origin) {
-                page = selected(in: self.destinations(schedule))
-            }
-            .onChange(of: destinations) { _, changed in
-                // Lines were put in another order or hidden: the page follows the tab
-                // that is underlined, wherever it now sits.
-                page = selected(in: changed)
-            }
-            .onAppear {
-                if page == nil { page = current }
-            }
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $page)
+        .scrollIndicators(.hidden)
+        .padding(.horizontal, Theme.Spacing.contentSide)
+        .onScrollPhaseChange { _, phase in
+            // Only once the swipe has come to rest: changing the selection while the
+            // page is still moving stops it and it springs back.
+            if phase == .idle, let page, page != current { model.browseTarget = page }
+        }
+        .onChange(of: model.browseTarget) { _, target in
+            // A widget line was tapped.
+            if let target, target != page { page = target }
+        }
+        .onChange(of: origin) {
+            page = selected(in: self.destinations(schedule))
+        }
+        .onChange(of: destinations) { _, changed in
+            // Lines were put in another order or hidden: the page follows the tab
+            // that is underlined, wherever it now sits.
+            page = selected(in: changed)
+        }
+        .onAppear {
+            if page == nil { page = current }
         }
         .ignoresSafeArea(edges: .bottom)
     }

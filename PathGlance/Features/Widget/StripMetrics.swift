@@ -1,0 +1,112 @@
+import SwiftUI
+
+/// Where the cards of a preset strip sit, so that they are drawn at the size and spacing
+/// the widgets have on the lock screen: two Rectangles, four Rounds or one Inline line
+/// across the screen, and only a sliver of the next card at each edge.
+///
+/// Measured from the owner's lock screen photo of 2026-12-02 (a 440-point-wide phone, two
+/// Rectangle widgets side by side): the first widget's text starts 43.7 points in and the
+/// second's 196 points after it. With the widget 172 points wide, as iOS documents for
+/// that phone, that is 36 points clear at each side and 24 between the two. The four
+/// Round slots share the same band. Other phones keep the side margin's share of the width.
+struct StripMetrics: Equatable {
+    /// One card's width and height: the widget's own, in points.
+    var itemWidth: CGFloat
+    var itemHeight: CGFloat
+    /// Between two cards.
+    var spacing: CGFloat
+    /// Left clear at each side of the screen when the strip is at rest.
+    var sideMargin: CGFloat
+    /// How many cards are whole on screen at rest.
+    var perScreen: Int
+
+    /// From one card's leading edge to the next one's.
+    var pitch: CGFloat { itemWidth + spacing }
+
+    /// The photo's screen width and the room it left at each side of the widgets.
+    static let photoWidth: CGFloat = 440
+    static let photoMargin: CGFloat = 36
+    /// Cards never touch, however narrow the phone.
+    static let leastSpacing: CGFloat = 8
+    /// Between two Inline lines: the next one only just shows.
+    static let inlineSpacing: CGFloat = 12
+
+    /// The rectangular lock screen widget's size: a little larger on the widest phones.
+    static func rectangleSize(screenWidth: CGFloat) -> CGSize {
+        screenWidth >= 430 ? CGSize(width: 172, height: 76) : CGSize(width: 160, height: 72)
+    }
+
+    /// The round lock screen widget's width: a little larger on the widest phones.
+    static func roundSize(screenWidth: CGFloat) -> CGFloat {
+        screenWidth >= 430 ? 76 : 72
+    }
+
+    static func make(_ shape: WidgetShape, screenWidth: CGFloat) -> StripMetrics {
+        switch shape {
+        case .rectangle:
+            let size = rectangleSize(screenWidth: screenWidth)
+            return row(width: size.width, height: size.height, perScreen: 2, screenWidth: screenWidth)
+        case .round:
+            let size = roundSize(screenWidth: screenWidth)
+            return row(width: size, height: size, perScreen: 4, screenWidth: screenWidth)
+        case .inline:
+            // The line above the clock: one, centered, nearly as wide as the screen.
+            let width = InlineRoom.lineWidth(screenWidth: screenWidth)
+            return StripMetrics(itemWidth: width, itemHeight: 28, spacing: inlineSpacing, sideMargin: max((screenWidth - width) / 2, 0), perScreen: 1)
+        }
+    }
+
+    /// `perScreen` cards of `width` spread over the band the lock screen gives its widgets.
+    private static func row(width: CGFloat, height: CGFloat, perScreen: Int, screenWidth: CGFloat) -> StripMetrics {
+        let count = CGFloat(perScreen)
+        var margin = (screenWidth * photoMargin / photoWidth).rounded()
+        var spacing = (screenWidth - 2 * margin - count * width) / (count - 1)
+        if spacing < leastSpacing {
+            // A narrow phone: keep the cards their real size and take the room from the sides.
+            spacing = leastSpacing
+            margin = max((screenWidth - count * width - (count - 1) * spacing) / 2, 0)
+        }
+        return StripMetrics(itemWidth: width, itemHeight: height, spacing: spacing, sideMargin: margin, perScreen: perScreen)
+    }
+
+    /// The first card that is whole on screen when the strip has been scrolled `offset`
+    /// points from its start.
+    func firstVisible(offset: CGFloat, count: Int) -> Int {
+        guard pitch > 0 else { return 0 }
+        return min(max(Int((offset / pitch).rounded()), 0), max(count - perScreen, 0))
+    }
+
+    /// The cards that are whole on screen when `first` leads them.
+    func visible(first: Int, count: Int) -> Range<Int> {
+        let start = min(max(first, 0), max(count - perScreen, 0))
+        return start..<min(start + perScreen, count)
+    }
+
+    /// Which card is chosen once the strip rests: the one that was, while it is still
+    /// whole on screen. Gone off the left, the leftmost whole card takes over; gone off
+    /// the right, the rightmost whole one (never the card that only peeks in).
+    static func chosen(current: Int, visible: Range<Int>) -> Int {
+        guard !visible.isEmpty else { return current }
+        return min(max(current, visible.lowerBound), visible.upperBound - 1)
+    }
+
+    /// The card that should lead the strip so that card `index` is whole on screen,
+    /// moving the strip as little as possible from where `first` leads it.
+    func first(showing index: Int, from first: Int, count: Int) -> Int {
+        var start = first
+        if index < first { start = index } else if index >= first + perScreen { start = index - perScreen + 1 }
+        return min(max(start, 0), max(count - perScreen, 0))
+    }
+
+    /// How see-through a whole card is: one that only peeks in at an edge is faded.
+    static func opacity(isFullyVisible: Bool) -> Double { isFullyVisible ? 1 : 0.4 }
+
+    /// How solid the circle behind a Round preview is. With "Show a background" off it
+    /// thins out but never goes: the eye still needs to see where the widget ends. The
+    /// text is drawn over it at full strength either way.
+    static func circleOpacity(showsBackground: Bool) -> Double { showsBackground ? 1 : 0.15 }
+
+    /// How far a Rectangle card's backdrop reaches past the widget's own frame: a third
+    /// of the gap, so two backdrops never meet.
+    var backdropOutset: CGFloat { min(spacing / 3, 8) }
+}

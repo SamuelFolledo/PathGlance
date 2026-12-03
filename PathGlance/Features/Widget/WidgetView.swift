@@ -23,6 +23,7 @@ struct WidgetView: View {
     @State private var shape = WidgetShape.rectangle
     @State private var page: WidgetShape? = .rectangle
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct SettingsItem: Identifiable {
         let id = "settings"
@@ -51,7 +52,6 @@ struct WidgetView: View {
             HStack(spacing: 0) {
                 ForEach(WidgetShape.allCases) { shape in
                     shapePage(shape)
-                        .underGlassHeader()
                         .containerRelativeFrame(.horizontal)
                         .id(shape)
                 }
@@ -64,8 +64,8 @@ struct WidgetView: View {
         .onScrollPhaseChange { _, phase in
             if phase == .idle, let page, page != shape { shape = page }
         }
-        // The title and the shape tabs are a bar over the pages, not a block above them:
-        // the options scroll up under it and show through, softened.
+        // The title and the shape tabs lie over the pages, not in a block above them:
+        // the options scroll up under them, and under the presets, and show through.
         .glassHeader {
             VStack(spacing: 0) {
                 titleRow
@@ -151,31 +151,33 @@ struct WidgetView: View {
                 .padding(.horizontal, Theme.Spacing.contentSide)
                 .padding(.top, Theme.Spacing.md)
                 .padding(.bottom, 80)
+                // Every row a setting adds or takes away slides, and the rows under it
+                // move to make room, whichever control made the change.
+                .animation(reduceMotion ? nil : Theme.Motion.rows, value: lookKey(shape))
             }
-            // The carousel stays put above the options, so every change is seen as it is
-            // made. Nothing is drawn behind it: the options fade out underneath.
-            .pinnedBarTop {
+            // The presets stay put under the tabs, so every change is seen as it is
+            // made. One backdrop runs from the top of the screen to under the dots.
+            .underGlassHeader {
                 if pinsPreview {
                     carousel(shape)
-                        .padding(.top, Theme.Spacing.md)
-                        // The preset's name and the dots are small: what scrolls under
-                        // them is blurred, so it shows through without being read as text.
-                        .background {
-                            Rectangle()
-                                .fill(.regularMaterial)
-                                .mask {
-                                    LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
-                                                   startPoint: .top, endPoint: .bottom)
-                                }
-                                // Only a backdrop: it must never take a tap meant for a card or a row.
-                                .allowsHitTesting(false)
-                        }
+                        .padding(.top, Theme.Spacing.xs)
+                        .padding(.bottom, Theme.Spacing.md)
                 }
             }
             .onChange(of: model.resetCount[.widget]) {
                 showsSettings = nil
                 withAnimation { reader.scrollTo("top", anchor: .top) }
             }
+        }
+    }
+
+    /// Everything a shape's settings show, as one value: when it changes, rows may have
+    /// come or gone.
+    private func lookKey(_ shape: WidgetShape) -> AnyHashable {
+        switch shape {
+        case .rectangle: return AnyHashable(model.look)
+        case .round: return AnyHashable([AnyHashable(model.roundLook), AnyHashable(model.roundLine)])
+        case .inline: return AnyHashable([AnyHashable(model.inlineLook), AnyHashable(model.inlineLine)])
         }
     }
 
@@ -301,55 +303,99 @@ struct WidgetView: View {
 
     @ViewBuilder
     private func carousel(_ shape: WidgetShape) -> some View {
+        // Each card is the widget at the size it has on the lock screen, spaced as the
+        // lock screen spaces them (`StripMetrics`).
+        let metrics = StripMetrics.make(shape, screenWidth: InlineRoom.screenWidth)
         switch shape {
         case .rectangle:
             let cards = WidgetPreset.builtIn.map {
                 PresetCard(id: $0.id, name: $0.name, look: model.look(forPreset: $0.id), isEdited: model.isEdited(preset: $0.id, shape: .rectangle))
             }
-            Carousel(items: cards, selection: selection(.rectangle), peek: 44, noun: "Preset") { card, isSelected in
-                presetCard(card.name, id: card.id, isSelected: isSelected, isEdited: card.isEdited) {
-                    WidgetPreviewCard(look: card.look, isInteractive: isSelected, maxScale: 1.6)
+            let outset = metrics.backdropOutset
+            Carousel(items: cards, selection: selection(.rectangle), metrics: metrics, overflow: outset + 2, noun: "Preset") { card, isSelected in
+                VStack(spacing: 6 + outset) {
+                    WidgetPreviewCard(look: card.look, isInteractive: isSelected, maxScale: 1)
+                        // A piece of lock screen behind the widget, a little wider than
+                        // its frame. Only a backdrop: it never takes a tap.
+                        .background {
+                            RoundedRectangle(cornerRadius: WidgetView.cardRadius)
+                                .fill(LockScreenBackdrop.gradient)
+                                .padding(-outset)
+                                .allowsHitTesting(false)
+                        }
+                        .overlay {
+                            if isSelected {
+                                RoundedRectangle(cornerRadius: WidgetView.cardRadius)
+                                    .strokeBorder(Theme.Colors.brand, lineWidth: 2)
+                                    .padding(-outset)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+                        .environment(\.colorScheme, .dark)
+                        .accessibilityHidden(!isSelected)
+                    presetName(card.name, id: card.id, isSelected: isSelected, isEdited: card.isEdited, width: metrics.itemWidth)
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("lockScreenPreview")
             .infoPopover("Lock screen preview",
-                         "This is the widget at its real proportions. Swipe, or tap a neighbour, for another preset.",
+                         "These are the widget at the size it has on your lock screen, two side by side as there. Tap one to choose it, or swipe for more presets.",
                          "Live, at the top left, chooses between sample trains and your trains right now.",
-                         "Tap the top row to refresh it. Tap a line to see those trains.",
+                         "On the chosen one, tap the top row to refresh it and a line to see those trains.",
                          "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.")
         case .round:
             let cards = RoundPreset.builtIn.map {
                 PresetCard(id: $0.id, name: $0.name, look: model.roundLook(forPreset: $0.id), isEdited: model.isEdited(preset: $0.id, shape: .round))
             }
-            Carousel(items: cards, selection: selection(.round), peek: max(44, (PhoneScreen.bounds.width - 168) / 2), noun: "Preset") { card, isSelected in
-                presetCard(card.name, id: "round-\(card.id)", isSelected: isSelected, isEdited: card.isEdited) {
+            Carousel(items: cards, selection: selection(.round), metrics: metrics, overflow: WidgetView.ringGap + 2, noun: "Preset") { card, isSelected in
+                VStack(spacing: 6 + WidgetView.ringGap) {
+                    // Only the circle, as on the lock screen: no card behind it.
                     RoundPreviewCard(look: card.look.resolved(rectangle: model.look))
+                        .overlay {
+                            if isSelected {
+                                // A ring a little outside the circle marks the chosen one.
+                                Circle()
+                                    .strokeBorder(Theme.Colors.brand, lineWidth: 2)
+                                    .padding(-WidgetView.ringGap)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+                        .accessibilityHidden(!isSelected)
+                    // A name may be wider than its circle; it has the gap to run into.
+                    presetName(card.name, id: "round-\(card.id)", isSelected: isSelected, isEdited: card.isEdited, width: metrics.pitch - 4)
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("roundPreview")
             .infoPopover("Round widget preview",
-                         "This is the one-slot widget at its real proportions. Swipe, or tap a neighbour, for another preset.",
+                         "These are the one-slot widget at the size it has on your lock screen, four across as there. Tap one to choose it, or swipe for more presets.",
                          "It follows one line, chosen under Line Format.",
                          "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.")
         case .inline:
             let cards = InlinePreset.builtIn.map {
                 PresetCard(id: $0.id, name: $0.name, look: model.inlineLook(forPreset: $0.id), isEdited: model.isEdited(preset: $0.id, shape: .inline))
             }
-            Carousel(items: cards, selection: selection(.inline), peek: 44, noun: "Preset") { card, isSelected in
-                presetCard(card.name, id: "inline-\(card.id)", isSelected: isSelected, isEdited: card.isEdited) {
+            Carousel(items: cards, selection: selection(.inline), metrics: metrics, noun: "Preset") { card, isSelected in
+                VStack(spacing: 6) {
+                    // Plain text on the strip, as above the lock screen's clock.
                     InlinePreviewCard(look: card.look)
+                        .accessibilityHidden(!isSelected)
+                    presetName(card.name, id: "inline-\(card.id)", isSelected: isSelected, isEdited: card.isEdited, width: metrics.itemWidth)
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("inlinePreview")
             .infoPopover("Inline preview",
-                         "This is the line above the lock screen clock. iOS keeps a short date in front and sets the line in its own font.",
-                         "It follows one line, chosen under Line Format.",
+                         "This is the line above the lock screen clock, at its real size. iOS keeps a short date in front and sets the line in its own font.",
+                         "Swipe for another preset. It follows one line, chosen under Line Format.",
                          "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.")
         }
     }
+
+    /// The corners of a Rectangle card's backdrop, and how far outside its circle the
+    /// chosen Round card's ring is drawn.
+    private static let cardRadius: CGFloat = 14
+    private static let ringGap: CGFloat = 5
 
     /// The preset in hand. Turning to another drops what was not saved on this one.
     private func selection(_ shape: WidgetShape) -> Binding<String> {
@@ -360,34 +406,18 @@ struct WidgetView: View {
         }
     }
 
-    /// A preview on a stand-in lock screen with the preset's name under it.
-    private func presetCard<Preview: View>(_ name: String, id: String, isSelected: Bool, isEdited: Bool, @ViewBuilder preview: () -> Preview) -> some View {
-        VStack(spacing: 6) {
-            preview()
-                .padding(Theme.Spacing.md)
-                .frame(maxWidth: .infinity)
-                .background(
-                    LinearGradient(colors: [Color(red: 0.10, green: 0.14, blue: 0.28), Color(red: 0.04, green: 0.05, blue: 0.12)], startPoint: .top, endPoint: .bottom),
-                    in: .rect(cornerRadius: Theme.Radius.card)
-                )
-                .overlay {
-                    if isSelected {
-                        RoundedRectangle(cornerRadius: Theme.Radius.card)
-                            .strokeBorder(Theme.Colors.brand, lineWidth: 2)
-                            .allowsHitTesting(false)
-                    }
-                }
-                .environment(\.colorScheme, .dark)
-                .accessibilityHidden(!isSelected)
-            Text(isEdited ? "\(name) · Edited" : name)
-                .font(.footnote.weight(isSelected ? .bold : .medium))
-                .foregroundStyle(isSelected ? AnyShapeStyle(Theme.Colors.brand) : AnyShapeStyle(.secondary))
-                .lineLimit(1)
-                .accessibilityLabel(isEdited ? "\(name), edited" : name)
-                .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-                .accessibilityIdentifier("preset-\(id)")
-        }
-        .opacity(isSelected ? 1 : 0.6)
+    /// A preset's name under its card: in the tint color when it is the chosen one.
+    private func presetName(_ name: String, id: String, isSelected: Bool, isEdited: Bool, width: CGFloat) -> some View {
+        Text(isEdited ? "\(name) · Edited" : name)
+            .font(.footnote.weight(isSelected ? .bold : .medium))
+            .foregroundStyle(isSelected ? AnyShapeStyle(Theme.Colors.brand) : AnyShapeStyle(.secondary))
+            .lineLimit(1)
+            // A long name with "Edited" after it is shrunk before it is cut.
+            .minimumScaleFactor(0.6)
+            .frame(width: width)
+            .accessibilityLabel(isEdited ? "\(name), edited" : name)
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            .accessibilityIdentifier("preset-\(id)")
     }
 
     // MARK: Options
@@ -733,24 +763,24 @@ struct WidgetView: View {
             lineRows(prefix: "round", noun: "circle", line: model.roundLine) { model.roundLine = $0 }
         }
         FoldCard(id: "round-layout", title: "Layout", value: model.roundLook.layoutSummary) {
-            if model.roundLook.canShowFrom {
-                CheckRow(isOn: model.roundLook.showsFrom) {
-                    withAnimation(Theme.Motion.sheet) { model.roundLook.showsFrom.toggle() }
-                } label: {
-                    Text("Show the station from")
-                }
-                .infoPopover("Show the station from", tips: ["The station the trains leave from, small above the number. The line moves under it.",
-                                                             "Off, the line is on top and the number has more room."],
-                             effect: roundEffect { look, isOn in look.showsFrom = isOn })
-                .accessibilityIdentifier("roundShowsFrom")
+            // Offered on every preset: each face has a place for the station.
+            CheckRow(isOn: model.roundLook.showsFrom) {
+                withAnimation(Theme.Motion.sheet) { model.roundLook.showsFrom.toggle() }
+            } label: {
+                Text("Show the station from")
             }
+            .infoPopover("Show the station from", tips: ["The station the trains leave from, small on top. The line moves under the number.",
+                                                         "On Two lines it sits small above both lines, which give up a little size for it.",
+                                                         "Off, the line is on top and the number has more room."],
+                         effect: roundEffect { look, isOn in look.showsFrom = isOn })
+            .accessibilityIdentifier("roundShowsFrom")
             CheckRow(isOn: model.roundLook.showsCircle) {
                 model.roundLook.showsCircle.toggle()
             } label: {
                 Text("Show a background")
             }
             .infoPopover("Show a background", "The dim circle iOS draws behind the widget.",
-                         "Off, the text stands straight on your wallpaper and is drawn a little larger.",
+                         "Off, the text stands straight on your wallpaper, at the same size.",
                          "On a busy photo the background keeps the text readable.")
             .accessibilityIdentifier("roundShowsCircle")
         }

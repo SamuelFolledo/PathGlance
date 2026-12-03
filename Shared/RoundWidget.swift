@@ -51,7 +51,7 @@ struct RoundLook: Hashable, Codable, Sendable {
     /// Minutes until the train instead of when it leaves. Every preset but "Clock time"
     /// starts with it on; turned off, any of them writes clock times.
     var showsMinutes = true
-    /// The station the trains leave from, small above the number. Two lines has no room for it.
+    /// The station the trains leave from, small on top. Every face can show it.
     var showsFrom = true
     /// Units with a wait: "4 min". Off, the number stands alone.
     var showsUnit = true
@@ -71,9 +71,8 @@ struct RoundLook: Hashable, Codable, Sendable {
     var boldStations = true
     /// Font style: the time or the wait drawn bold instead of semibold.
     var boldTimes = false
-    /// The dim circle iOS draws behind the widget. Off, the text stands on the wallpaper
-    /// and is a little larger. An exploration (2026-12-02): the default and the name
-    /// await the owner.
+    /// The dim circle iOS draws behind the widget. Off, the text stands on the wallpaper,
+    /// at the same size as with it (it was drawn a tenth larger until 2026-12-03).
     var showsCircle = true
 
     enum CodingKeys: String, CodingKey {
@@ -102,8 +101,9 @@ struct RoundLook: Hashable, Codable, Sendable {
     /// What `maxTrains` is for a look saved before the option existed.
     static func trainsDefault(_ content: RoundContent) -> Int { content == .nextTwo ? 2 : 1 }
 
-    /// Whether the circle has anywhere to put the "From" station.
-    var canShowFrom: Bool { content != .twoLines }
+    /// Whether the circle has anywhere to put the "From" station. Every face has since
+    /// 2026-12-03: Two lines, the one that had none, sets it small above its two rows.
+    var canShowFrom: Bool { true }
 
     /// Whether the number of trains can be chosen. "Two lines" gives each line one train,
     /// and "Arrival" follows one train to the end of its line.
@@ -164,8 +164,9 @@ struct RoundLook: Hashable, Codable, Sendable {
         }
     }
 
-    /// How much larger the text is drawn without the circle behind it: its corners are free.
-    static let bareScale: CGFloat = 1.1
+    /// The size a piece of text given as `base` points is drawn at. The background has
+    /// no say in it: with "Show a background" off the text is the same size.
+    func fontSize(_ base: CGFloat) -> CGFloat { base * textScale }
 
     /// What the board is built with for this look.
     var boardStyle: WidgetStyle {
@@ -364,7 +365,8 @@ struct RoundFace: Hashable, Sendable {
         // moves under the number, so the unit sits beside the number instead.
         let ride = look.canShowRide && look.showsRide ? row.ride.map { "→" + CompactTimes.duration($0, format: format == .bare ? .bare : .short) } : nil
         if look.content == .twoLines {
-            // Nothing but the pairs.
+            // The pairs, and the station small above them when the look shows it.
+            face.top = face.from
         } else if look.showsArrival {
             face.top = face.from.isEmpty ? face.label : "\(face.from)→\(face.label)"
             face.bottom = face.unit
@@ -451,7 +453,7 @@ struct RoundWidgetView: View {
     var emptyText = "No trains"
 
     private func font(_ size: CGFloat, _ weight: Font.Weight = .medium) -> Font {
-        look.font.font(size: size * look.textScale * (look.showsCircle ? 1 : RoundLook.bareScale), weight: weight)
+        look.font.font(size: look.fontSize(size), weight: weight)
     }
 
     var body: some View {
@@ -497,6 +499,9 @@ struct RoundWidgetView: View {
                 Text(face.top)
                     .font(font(face.top.count > 5 ? 9 : 11, look.nameWeight))
                     .foregroundStyle(tint.top.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
+                    // Where the view is animated (the app's preview), a row slides in
+                    // and the rows beside it make room.
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
             Text("\(Text(face.value).font(font(valueSize(face), face.isSuspended ? look.nameWeight : look.valueWeight)))\(Text(face.suffix.isEmpty ? "" : (face.suffix == "m" ? face.suffix : " \(face.suffix)")).font(font(10, look.boldTimes ? .semibold : .medium)))")
                 .contentTransition(.numericText())
@@ -513,18 +518,29 @@ struct RoundWidgetView: View {
                     .font(font(isName ? 11 : 10, isName ? look.nameWeight : (look.boldTimes ? .semibold : .medium)))
                     .foregroundStyle(tint.bottom.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
                     .padding(.horizontal, 4)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .padding(.horizontal, 7)
     }
 
     private func twoLines(_ face: RoundFace) -> some View {
-        VStack(spacing: 0) {
+        // With the station on top there are three rows: the two lines give up a little
+        // size for it, and every row still shrinks to the circle before it is cut.
+        let size: CGFloat = face.top.isEmpty ? 13 : 11
+        return VStack(spacing: face.top.isEmpty ? 0 : -1) {
+            if !face.top.isEmpty {
+                Text(face.top)
+                    .font(font(9, look.nameWeight))
+                    .foregroundStyle(tint.top.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
+                    .padding(.horizontal, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
             ForEach(face.pairs, id: \.self) { pair in
-                Text("\(Text(pair.label).font(font(13, look.nameWeight)))\(Text(" \(pair.value)").font(font(13, look.boldTimes ? .bold : .medium)))")
+                Text("\(Text(pair.label).font(font(size, look.nameWeight)))\(Text(" \(pair.value)").font(font(size, look.boldTimes ? .bold : .medium)))")
+                    .foregroundStyle(tint.value.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
             }
         }
-        .foregroundStyle(tint.value.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
         .padding(.horizontal, 7)
     }
 }

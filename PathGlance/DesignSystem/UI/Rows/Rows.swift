@@ -22,6 +22,9 @@ private struct InfoPopoverModifier: ViewModifier {
     let effect: (() -> [AttributedString])?
     @State private var isShowing = false
     @State private var hold = HoldMark()
+    @GestureState private var isPressing = false
+    /// How long a press is held before it explains.
+    static let holdTime: TimeInterval = 0.35
     /// The mark of an explanation this one sits inside, if any: a legend entry in the legend.
     @Environment(\.holdMark) private var outer
 
@@ -33,24 +36,24 @@ private struct InfoPopoverModifier: ViewModifier {
             // Recognized alongside the row's own tap, not after it. Most rows are buttons,
             // and a hold that waits for the button to give up only fires once the finger
             // moves. (usualspots met the same thing and does the same.)
-            .simultaneousGesture(LongPressGesture(minimumDuration: 0.35).onEnded { _ in
-                guard !isShowing else { return }
-                // Marked at once, not on the next redraw: the lift can come before it.
-                hold.isOpen = true
-                // One hold reaches every explanation under the finger. The innermost says
-                // so here, and the one around it, looking a moment later, stands down: two
-                // popovers cannot open at once.
-                outer?.innerOpened = true
-                DispatchQueue.main.async {
-                    if hold.innerOpened {
-                        hold.innerOpened = false
-                        hold.isOpen = false
-                        return
-                    }
+            .simultaneousGesture(LongPressGesture(minimumDuration: InfoPopoverModifier.holdTime)
+                .updating($isPressing) { pressing, state, _ in
+                    state = pressing
+                    // One hold reaches every explanation under the finger. The innermost
+                    // tells the one around it as the finger lands, long before either
+                    // hold is up, so the outer one knows to stand down: two popovers
+                    // cannot open at once. (Telling it when the hold ended was too late
+                    // whenever the outer one's hold ended first. 2026-12-03)
+                    if pressing { outer?.innerPressedAt = Date() }
+                }
+                .onEnded { _ in
+                    guard !isShowing else { return }
+                    if let pressed = hold.innerPressedAt, Date().timeIntervalSince(pressed) < InfoPopoverModifier.holdTime + 0.3 { return }
+                    // Marked at once, not on the next redraw: the lift can come before it.
+                    hold.isOpen = true
                     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                     isShowing = true
-                }
-            })
+                })
             .onChange(of: isShowing) { _, showing in
                 // Closed again: a tap from now on is a tap.
                 if !showing { hold.isOpen = false }
@@ -67,9 +70,15 @@ private struct InfoPopoverModifier: ViewModifier {
                             .font(.callout)
                     }
                 }
+                // One width, set before the height is asked for. With a range of widths
+                // the popover took its height from the text unwrapped and then wrapped
+                // it into less room: the title and the last line were cut off.
+                .frame(width: 288, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(minWidth: 220, maxWidth: 320, alignment: .leading)
-                .padding(16)
+                .padding(.horizontal, 16)
+                // More above and below than at the sides: the popover's corners are
+                // round enough to crowd a first or last line set any closer.
+                .padding(.vertical, 22)
                 .presentationCompactAdaptation(.popover)
             }
             .accessibilityHint(tips.joined(separator: " "))
@@ -81,8 +90,8 @@ private struct InfoPopoverModifier: ViewModifier {
 /// finger lifting on the row, which a button would take as a tap.
 final class HoldMark {
     var isOpen = false
-    /// An explanation inside this one took the hold that is being handled now.
-    var innerOpened = false
+    /// When a finger last landed on an explanation inside this one: that one takes the hold.
+    var innerPressedAt: Date?
 }
 
 extension EnvironmentValues {
@@ -137,17 +146,31 @@ private struct EffectPreview: View {
 /// The one row every choice in a sheet is made of: a mark, a label, a hairline under it.
 /// `RadioRow` and `CheckRow` only differ in the mark, so every list of choices looks alike.
 private struct ChoiceRow<Label: View>: View {
-    let symbol: String
+    /// The mark when the row is chosen, and the empty outline when it is not.
+    let onSymbol: String
+    let offSymbol: String
     let isOn: Bool
     let action: () -> Void
     @ViewBuilder let label: Label
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HoldSafeButton(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: symbol)
-                    .font(.title3)
-                    .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                // The mark fills in from its middle and empties the same way, instead
+                // of one symbol being swapped for the other.
+                ZStack {
+                    Image(systemName: offSymbol)
+                        .foregroundStyle(.secondary)
+                        .opacity(isOn ? 0 : 1)
+                    Image(systemName: onSymbol)
+                        .foregroundStyle(.tint)
+                        .scaleEffect(isOn ? 1 : 0.4)
+                        .opacity(isOn ? 1 : 0)
+                }
+                .font(.title3)
+                .animation(reduceMotion ? nil : Theme.Motion.mark, value: isOn)
+                .accessibilityHidden(true)
                 label
                 Spacer(minLength: 0)
             }
@@ -167,7 +190,7 @@ struct RadioRow<Label: View>: View {
     @ViewBuilder let label: Label
 
     var body: some View {
-        ChoiceRow(symbol: isSelected ? "largecircle.fill.circle" : "circle", isOn: isSelected, action: action) { label }
+        ChoiceRow(onSymbol: "largecircle.fill.circle", offSymbol: "circle", isOn: isSelected, action: action) { label }
     }
 }
 
@@ -192,7 +215,7 @@ struct CheckRow<Label: View>: View {
     @ViewBuilder let label: Label
 
     var body: some View {
-        ChoiceRow(symbol: shape.symbol(isOn: isOn), isOn: isOn, action: action) { label }
+        ChoiceRow(onSymbol: shape.symbol(isOn: true), offSymbol: shape.symbol(isOn: false), isOn: isOn, action: action) { label }
     }
 }
 
@@ -268,27 +291,36 @@ extension View {
     }
 
     /// A screen's header (its title, its tabs) laid over the content instead of stacked
-    /// above it: what scrolls goes up under the header and shows through a blur, so a
-    /// little of it can still be seen and the header's text stays readable. Put it on
-    /// the view that holds the pages, and `underGlassHeader()` on each page.
+    /// above it. The pages under it run to the very top of the screen, and each page's
+    /// scroll view takes the header's height, and whatever it pins under the header, as
+    /// one top bar (`underGlassHeader`). The system then softens what scrolls under that
+    /// bar in a single sweep from the top of the screen to the bar's lower edge: no
+    /// block behind the title or the tabs, and no seam between them and a pinned bar.
+    /// This is usualspots' Calendar header (one `safeAreaBar` with the soft scroll edge
+    /// effect), reached from a sideways pager. Put it on the view that holds the pages.
     ///
-    /// The blur is a system material, so with Reduce Transparency on iOS draws it solid.
-    /// (The screens here are sideways pagers. A pager let up under a `safeAreaBar` gives
-    /// its pages neither the bar's inset nor the scroll edge effect, which is why this is
-    /// an overlay with a measured height and not `pinnedBarTop`. Tried 2026-12-02.)
+    /// (A pager let up under a `safeAreaBar` of its own gives its pages neither the
+    /// bar's inset nor the scroll edge effect, which is why the header is an overlay
+    /// with a measured height and the bar belongs to each page. Tried 2026-12-02.)
     func glassHeader<Header: View>(@ViewBuilder _ header: () -> Header) -> some View {
         modifier(GlassHeaderModifier(header: header()))
     }
 
-    /// For a page inside a `glassHeader` screen: starts its content clear of the header,
-    /// while what scrolls still passes up under it.
+    /// For a page's scroll view inside a `glassHeader` screen: starts its content clear
+    /// of the header and of `bar`, which is pinned right under the header, while what
+    /// scrolls passes up under both and shows through, softened.
+    func underGlassHeader<Bar: View>(@ViewBuilder bar: () -> Bar) -> some View {
+        modifier(UnderGlassHeaderModifier(bar: bar()))
+    }
+
     func underGlassHeader() -> some View {
-        modifier(UnderGlassHeaderModifier())
+        modifier(UnderGlassHeaderModifier(bar: EmptyView()))
     }
 }
 
 extension EnvironmentValues {
-    /// How tall a `glassHeader` is, for the pages under it.
+    /// How far down from the top of the screen a `glassHeader` ends, status bar
+    /// included, for the pages under it.
     @Entry var glassHeaderInset: CGFloat = 0
 }
 
@@ -297,34 +329,46 @@ private struct GlassHeaderModifier<Header: View>: ViewModifier {
     @State private var inset: CGFloat = 0
 
     func body(content: Content) -> some View {
-        content
-            .environment(\.glassHeaderInset, inset)
-            .overlay(alignment: .top) {
-                header
-                    .padding(.bottom, Theme.Spacing.sm)
-                    .frame(maxWidth: .infinity)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { inset = $0 }
-                    .background {
-                        // Solid enough behind the text, fading out at the lower edge so
-                        // there is no hard line where the header ends.
-                        Rectangle()
-                            .fill(.ultraThinMaterial)
-                            .mask {
-                                LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.82), .init(color: .clear, location: 1)],
-                                               startPoint: .top, endPoint: .bottom)
-                            }
-                            .ignoresSafeArea(edges: .top)
-                    }
-            }
+        ZStack(alignment: .top) {
+            content
+                // The pages reach the top of the screen, so rows pass under the status bar too.
+                .ignoresSafeArea(.container, edges: .top)
+                .environment(\.glassHeaderInset, inset)
+            header
+                .padding(.bottom, Theme.Spacing.sm)
+                .frame(maxWidth: .infinity)
+                // Where the header ends, measured from the top of the screen.
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY.rounded() } action: { inset = $0 }
+        }
     }
 }
 
-private struct UnderGlassHeaderModifier: ViewModifier {
+private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
+    let bar: Bar
     @Environment(\.glassHeaderInset) private var inset
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
-        // Safe area, not padding: the page's scroll view still draws up under the header.
-        content.safeAreaPadding(.top, inset)
+        content
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            // One bar for the header's room and the pinned bar: one effect over both.
+            .safeAreaBar(edge: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    // The header itself lies over this, in the screen's overlay.
+                    Color.clear
+                        .frame(height: inset)
+                        .allowsHitTesting(false)
+                    bar
+                }
+                .frame(maxWidth: .infinity)
+                .background {
+                    // Reduce Transparency: nothing shows through, the page's color instead.
+                    if reduceTransparency {
+                        Color(.systemGroupedBackground)
+                            .allowsHitTesting(false)
+                    }
+                }
+            }
     }
 }
 

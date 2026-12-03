@@ -181,15 +181,34 @@ final class LookChange<Look: Equatable>: ObservableObject {
 
 /// The one set of timings every preview uses for every change, on all three shapes.
 ///
-/// A preview only ever changes in two ways: a color comes or goes on words that stay
-/// where they are (`tint`), or one look fades into another (`swap`). Nothing slides,
-/// and no text changes width in place: where the letters or their number change, the
-/// old drawing fades out as the new one fades in.
+/// A preview changes in three ways, all on the one quick ease (`swap`):
+/// - a color comes or goes on words that stay where they are (`tint`);
+/// - a row is added or taken away (the Rectangle's station row, its second or third
+///   line, the Round's station): the drawing stays the same view, the row slides in or
+///   out and the rows under it move to make room (since 2026-12-03);
+/// - anything else (`styleKey` changes): the old drawing fades out as the new one fades
+///   in. That is every change of typeface, size or weight, and on the Rectangle and
+///   Inline every change of words too. Sliding the words of a line was tried on
+///   2026-12-03 (`contentTransition(.interpolate)`) and taken back: a line is the first
+///   of several candidates that fits, and when the change picks another candidate the
+///   two are drawn over each other half way.
 enum PreviewMotion {
-    /// One look fading into the next.
-    static let swap: Animation = .easeInOut(duration: 0.3)
+    /// How long one change takes, in seconds.
+    static let duration: Double = 0.25
+    /// One look turning into the next.
+    static var swap: Animation { .easeInOut(duration: duration * slowdown) }
     /// Red or green arriving on words, or leaving them.
     static let tint: Animation = .easeInOut(duration: 0.2)
+    /// Debug builds only: `-motionScale 8` runs the change eight times slower, so a
+    /// screenshot can catch it half way.
+    static var slowdown: Double {
+        #if DEBUG
+        let scale = UserDefaults.standard.double(forKey: "motionScale")
+        return scale > 0 ? scale : 1
+        #else
+        return 1
+        #endif
+    }
     /// How long what is about to go stays red, in milliseconds.
     static let removingHold = 380
     /// How long what arrived stays green.
@@ -201,6 +220,9 @@ protocol PreviewLook: Hashable {
     /// Whether going from `old` to this look changes how the text is drawn (its font,
     /// size, weight or spacing) and not only which words it has.
     func restyles(from old: Self) -> Bool
+    /// Everything about the look that cannot change in place. While it stays the same
+    /// a preview animates where it stands; when it changes, one drawing fades into the next.
+    var styleKey: AnyHashable { get }
 }
 
 extension WidgetLook: PreviewLook {
@@ -208,6 +230,27 @@ extension WidgetLook: PreviewLook {
         font != old.font || style.density != old.style.density || style.boldStations != old.style.boldStations
             || style.boldTimes != old.style.boldTimes || style.isCompact != old.style.isCompact
     }
+}
+
+extension WidgetLook {
+    /// Only whole rows come and go in place: the station row, and how many lines there are.
+    var styleKey: AnyHashable {
+        var look = self
+        look.style.showsHeader = true
+        look.style.lines = 1
+        look.style.fillsRoom = true
+        return AnyHashable(look)
+    }
+}
+
+extension RoundLook {
+    /// The circle's pieces are separate rows, so all but the typeface changes in place.
+    var styleKey: AnyHashable { AnyHashable([font.rawValue, density.rawValue, "\(boldStations)", "\(boldTimes)"]) }
+}
+
+extension InlineLook {
+    /// One line of words: every change fades.
+    var styleKey: AnyHashable { AnyHashable(self) }
 }
 
 extension RoundLook: PreviewLook {
@@ -224,9 +267,10 @@ extension InlineLook: PreviewLook {
 }
 
 extension View {
-    /// Draws `look`'s preview so that a change of look fades the old drawing into the
-    /// new one. The fade runs with whatever animation the change was made in
-    /// (`PreviewMotion.swap`), so it is the same on every shape.
+    /// Draws a preview so that a change of `key` (a look's `styleKey`) fades the old
+    /// drawing into the new one. Any other change is made in place and animated there.
+    /// Both run with whatever animation the change was made in (`PreviewMotion.swap`),
+    /// so it is the same on every shape.
     func swapsOnChange<Look: Hashable>(of look: Look) -> some View {
         ZStack {
             self

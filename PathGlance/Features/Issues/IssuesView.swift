@@ -42,7 +42,6 @@ struct IssuesView: View {
                                   archivedCount: model.archivedIssues.count, resets: model.resetCount[.issues] ?? 0,
                                   open: { opened = $0 }, openArchive: { archive = ArchiveItem() },
                                   refresh: { await model.refreshIssues() })
-                        .underGlassHeader()
                         .containerRelativeFrame(.horizontal)
                         .id(tab)
                 }
@@ -164,8 +163,8 @@ private struct IssueLinePage: View {
                 .padding(.top, Theme.Spacing.md)
                 .padding(.bottom, Theme.Spacing.xl)
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
             .refreshable { await refresh() }
+            .underGlassHeader()
             .onChange(of: resets) {
                 withAnimation { reader.scrollTo("top", anchor: .top) }
             }

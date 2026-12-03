@@ -112,7 +112,7 @@ struct WidgetPreviewCard: View {
 
     /// The rectangular lock screen widget's size in points: a little larger on the widest phones.
     static var widgetSize: CGSize {
-        PhoneScreen.bounds.width >= 430 ? CGSize(width: 172, height: 76) : CGSize(width: 160, height: 72)
+        StripMetrics.rectangleSize(screenWidth: PhoneScreen.bounds.width)
     }
 
     private var station: Station { model.station(nearest: location.station) }
@@ -137,9 +137,9 @@ struct WidgetPreviewCard: View {
             let size = WidgetPreviewCard.widgetSize
             let scale = min(proxy.size.width / size.width, maxScale)
             content(board, look: shown)
-                // A change of look fades the old drawing into the new one: no line
-                // changes width or count in place.
-                .swapsOnChange(of: shown)
+                // A row that comes or goes slides in place and the others make room;
+                // any other change fades the old drawing into the new one.
+                .swapsOnChange(of: shown.styleKey)
                 .frame(width: size.width, height: size.height, alignment: .leading)
                 // The widget's frame: nothing is drawn past it on the lock screen either.
                 .clipped()
@@ -148,7 +148,7 @@ struct WidgetPreviewCard: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }
         .frame(height: WidgetPreviewCard.widgetSize.height * maxScale)
-        .animation(PreviewMotion.swap, value: board)
+        .animation(reduceMotion ? nil : PreviewMotion.swap, value: board)
         .onChange(of: look) { _, new in
             change.move(to: new, animated: !reduceMotion, restyles: new.restyles(from: change.shown)) { old, new in
                 (old.style.showsHeader && !new.style.showsHeader)
@@ -201,20 +201,22 @@ struct WidgetPreviewCard: View {
     }
 }
 
-/// The round lock screen widget, drawn by the widget's own view at its real size and
-/// then enlarged. A change is shown the way the rectangle shows it.
+/// The round lock screen widget, drawn by the widget's own view at its real size, on the
+/// circle iOS draws behind it and nothing else. A change is shown the way the rectangle
+/// shows it.
 struct RoundPreviewCard: View {
     /// The look with whatever it takes from the Rectangle widget already filled in.
     let look: RoundLook
-    var scale: CGFloat = 1.6
+    var scale: CGFloat = 1
 
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var location: LocationService
     @EnvironmentObject private var feed: PreviewFeed
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @StateObject private var change: LookChange<RoundLook>
 
-    init(look: RoundLook, scale: CGFloat = 1.6) {
+    init(look: RoundLook, scale: CGFloat = 1) {
         self.look = look
         self.scale = scale
         _change = StateObject(wrappedValue: LookChange(look))
@@ -222,7 +224,7 @@ struct RoundPreviewCard: View {
 
     /// The round lock screen widget's width in points: a little larger on the widest phones.
     static var widgetSize: CGFloat {
-        PhoneScreen.bounds.width >= 430 ? 76 : 72
+        StripMetrics.roundSize(screenWidth: PhoneScreen.bounds.width)
     }
 
     private func face(_ look: RoundLook) -> RoundFace? {
@@ -242,15 +244,26 @@ struct RoundPreviewCard: View {
         let size = RoundPreviewCard.widgetSize
         let face = face(change.shown)
         RoundWidgetView(face: face, look: change.shown, tint: tint)
-            .swapsOnChange(of: change.shown)
+            .swapsOnChange(of: change.shown.styleKey)
             .frame(width: size, height: size)
-            // The circle iOS draws behind the widget, unless the look leaves it out.
-            .background(.white.opacity(change.shown.showsCircle ? 0.12 : 0), in: .circle)
+            // On its circle the text is white, as on a lock screen. With the circle all
+            // but gone it takes the app's own text color, so it reads on a light page too.
+            .environment(\.colorScheme, change.shown.showsCircle ? .dark : colorScheme)
+            // The dim circle iOS draws behind the widget, on a piece of night sky. A look
+            // that leaves the background out keeps a trace of it: only the circle thins,
+            // never the text.
+            .background {
+                Circle()
+                    .fill(LockScreenBackdrop.gradient)
+                    .overlay { Circle().fill(.white.opacity(0.12)) }
+                    .opacity(StripMetrics.circleOpacity(showsBackground: change.shown.showsCircle))
+                    .allowsHitTesting(false)
+            }
             // What the real widget's frame would cut off is cut off here too.
             .clipShape(.rect)
             .scaleEffect(scale)
             .frame(width: size * scale, height: size * scale)
-            .animation(PreviewMotion.swap, value: face)
+            .animation(reduceMotion ? nil : PreviewMotion.swap, value: face)
             .onChange(of: look) { _, new in
                 change.move(to: new, animated: !reduceMotion, restyles: new.restyles(from: change.shown)) { old, new in
                     let kept = Set(self.face(new)?.parts ?? [])
@@ -260,10 +273,11 @@ struct RoundPreviewCard: View {
     }
 }
 
-/// The inline lock screen widget, drawn by the widget's own view above a stand-in clock,
-/// the way a real lock screen was seen to draw it (2026-11-29): a short date first
-/// ("Sun 29"), then the widget's text, in the system font at regular weight. How wide
-/// iOS lets the line run is estimated from the phone's screen: see `InlineRoom`.
+/// The inline lock screen widget, drawn by the widget's own view the way a real lock
+/// screen was seen to draw it (2026-11-29): a short date first ("Sun 29"), then the
+/// widget's text, in the system font at regular weight, the two centered together as
+/// one line. Plain text with nothing behind it and no clock under it. How wide iOS lets
+/// the line run is estimated from the phone's screen: see `InlineRoom`.
 struct InlinePreviewCard: View {
     let look: InlineLook
 
@@ -296,11 +310,6 @@ struct InlinePreviewCard: View {
         InlineRoom.textRoom(screenWidth: InlineRoom.screenWidth, dateWidth: InlineRoom.width(of: datePrefix(date)))
     }
 
-    /// How much the line is shrunk to fit a preview card on this phone.
-    static var scale: CGFloat {
-        min(1, (PhoneScreen.bounds.width - 2 * 44 - 2 * Theme.Spacing.md - 12) / lineWidth)
-    }
-
     /// How many trains the preview has room to name for `face`: the first of its lines,
     /// fullest first, that fits the width. `nil` when there is nothing to draw.
     static func fittedTrains(_ face: InlineFace?, date: Date = Date()) -> Int? {
@@ -328,33 +337,31 @@ struct InlinePreviewCard: View {
     var body: some View {
         let face = face(change.shown)
         let compared = compared
-        VStack(spacing: 0) {
-            HStack(spacing: InlinePreviewCard.dateGap) {
-                Text(InlinePreviewCard.datePrefix(feed.now))
-                    .fixedSize()
-                    .accessibilityHidden(true)
-                InlineWidgetView(face: face, decorate: compared.map { compared in
-                    { TextDiff.attributed($0, comparedTo: compared.text, color: compared.color) }
-                })
-                    .swapsOnChange(of: change.shown)
-                    .frame(width: InlinePreviewCard.textRoom(date: feed.now), alignment: .leading)
-            }
-                .font(.system(size: InlinePreviewCard.fontSize, weight: .regular))
-                .frame(width: InlinePreviewCard.lineWidth, height: 28)
-                .scaleEffect(InlinePreviewCard.scale)
-                .frame(width: InlinePreviewCard.lineWidth * InlinePreviewCard.scale, height: 28 * InlinePreviewCard.scale)
-            Text(CompactTimes.clock(feed.now))
-                .font(.system(size: 64, weight: .bold, design: .rounded))
-                .opacity(0.35)
+        // The date and the text hug what they say and sit in the middle together, as
+        // above the lock screen's clock. The text is offered the room left after the
+        // date and takes the fullest line that fits it.
+        HStack(spacing: InlinePreviewCard.dateGap) {
+            Text(InlinePreviewCard.datePrefix(feed.now))
+                .fixedSize()
                 .accessibilityHidden(true)
+            InlineWidgetView(face: face, decorate: compared.map { compared in
+                { TextDiff.attributed($0, comparedTo: compared.text, color: compared.color) }
+            })
+                .swapsOnChange(of: change.shown.styleKey)
         }
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity)
-        .animation(PreviewMotion.swap, value: face)
+        .font(.system(size: InlinePreviewCard.fontSize, weight: .regular))
+        .frame(width: InlinePreviewCard.lineWidth, height: 28, alignment: .center)
+        .animation(reduceMotion ? nil : PreviewMotion.swap, value: face)
         .onChange(of: look) { _, new in
             change.move(to: new, animated: !reduceMotion, restyles: new.restyles(from: change.shown)) { old, new in
                 TextDiff.removesText(from: self.face(old)?.candidates.first ?? "", to: self.face(new)?.candidates.first ?? "")
             }
         }
     }
+}
+
+/// The piece of night sky a preview stands on, in place of a wallpaper.
+enum LockScreenBackdrop {
+    static let gradient = LinearGradient(colors: [Color(red: 0.10, green: 0.14, blue: 0.28), Color(red: 0.04, green: 0.05, blue: 0.12)],
+                                         startPoint: .top, endPoint: .bottom)
 }

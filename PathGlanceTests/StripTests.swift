@@ -1,0 +1,189 @@
+import Foundation
+import SwiftUI
+import Testing
+@testable import PathGlance
+
+/// The preset strip at the top of the Widget tab: cards at the size and spacing the
+/// widgets have on the lock screen, and which card is chosen once the strip rests.
+@Suite("The preset strip")
+struct StripMetricsTests {
+    /// Every width an iPhone that runs the app has, upright.
+    static let widths: [CGFloat] = [375, 390, 393, 402, 420, 430, 440]
+
+    @Test func theOwnersPhoneMatchesTheLockScreenPhoto() {
+        // Measured on the photo of 2026-12-02: 36 points at each side, 24 between the two.
+        let rectangle = StripMetrics.make(.rectangle, screenWidth: 440)
+        #expect(rectangle.itemWidth == 172 && rectangle.itemHeight == 76)
+        #expect(rectangle.sideMargin == 36 && rectangle.spacing == 24 && rectangle.perScreen == 2)
+        #expect(rectangle.pitch == 196, "The second widget starts 196 points after the first, as in the photo")
+        // Four circles share the band the two rectangles fill.
+        let round = StripMetrics.make(.round, screenWidth: 440)
+        #expect(round.itemWidth == 76 && round.perScreen == 4 && round.sideMargin == 36)
+        #expect(abs(round.spacing - 64.0 / 3) < 0.01)
+        // One line, centered, as wide as the line above the clock.
+        let inline = StripMetrics.make(.inline, screenWidth: 440)
+        #expect(inline.itemWidth == InlineRoom.lineWidth(screenWidth: 440) && inline.perScreen == 1)
+        #expect(inline.sideMargin == InlineRoom.sideMargin)
+    }
+
+    @Test(arguments: WidgetShape.allCases, widths)
+    func theRightNumberOfCardsFitAndTheNextOnlyPeeks(shape: WidgetShape, width: CGFloat) {
+        let metrics = StripMetrics.make(shape, screenWidth: width)
+        #expect(metrics.perScreen == [.rectangle: 2, .round: 4, .inline: 1][shape])
+        let count = CGFloat(metrics.perScreen)
+        let used = 2 * metrics.sideMargin + count * metrics.itemWidth + (count - 1) * metrics.spacing
+        #expect(abs(used - width) < 0.01, "The whole cards and the margins fill the screen exactly")
+        #expect(metrics.spacing >= StripMetrics.leastSpacing)
+        // What shows of the next card is what the margin leaves after the gap: a sliver.
+        let peek = metrics.sideMargin - metrics.spacing
+        #expect(peek > 0 && peek < metrics.itemWidth / 3, "\(shape) at \(width): \(peek) points of the next card show")
+        // Cards are the widgets' real size, never scaled.
+        switch shape {
+        case .rectangle: #expect(CGSize(width: metrics.itemWidth, height: metrics.itemHeight) == StripMetrics.rectangleSize(screenWidth: width))
+        case .round: #expect(metrics.itemWidth == StripMetrics.roundSize(screenWidth: width) && metrics.itemHeight == metrics.itemWidth)
+        case .inline: #expect(metrics.itemWidth == InlineRoom.lineWidth(screenWidth: width))
+        }
+    }
+
+    @Test func theFirstWholeCardFollowsTheScrolling() {
+        let metrics = StripMetrics.make(.rectangle, screenWidth: 440)
+        #expect(metrics.firstVisible(offset: 0, count: 16) == 0, "At the start nothing peeks in from the left")
+        #expect(metrics.firstVisible(offset: -30, count: 16) == 0, "Pulled past the start")
+        #expect(metrics.firstVisible(offset: 196, count: 16) == 1)
+        #expect(metrics.firstVisible(offset: 196 * 3 + 40, count: 16) == 3)
+        #expect(metrics.firstVisible(offset: 196 * 3 + 120, count: 16) == 4, "More than half way to the next card")
+        #expect(metrics.firstVisible(offset: 196 * 40, count: 16) == 14, "The last two cards are the last pair")
+        #expect(metrics.visible(first: 3, count: 16) == 3..<5)
+        #expect(metrics.visible(first: 15, count: 16) == 14..<16)
+        #expect(StripMetrics.make(.round, screenWidth: 440).visible(first: 2, count: 7) == 2..<6)
+        #expect(StripMetrics.make(.round, screenWidth: 440).visible(first: 0, count: 3) == 0..<3, "Fewer cards than fit")
+        #expect(StripMetrics.make(.inline, screenWidth: 440).visible(first: 4, count: 6) == 4..<5)
+    }
+
+    @Test func theChosenCardStaysWhileItIsOnScreen() {
+        #expect(StripMetrics.chosen(current: 3, visible: 3..<5) == 3)
+        #expect(StripMetrics.chosen(current: 4, visible: 3..<5) == 4)
+        #expect(StripMetrics.chosen(current: 2, visible: 0..<4) == 2)
+    }
+
+    @Test func goneOffTheLeftTheLeftmostWholeCardIsChosen() {
+        #expect(StripMetrics.chosen(current: 0, visible: 3..<5) == 3)
+        #expect(StripMetrics.chosen(current: 1, visible: 2..<6) == 2)
+    }
+
+    @Test func goneOffTheRightTheRightmostWholeCardIsChosenNotThePeekingOne() {
+        #expect(StripMetrics.chosen(current: 9, visible: 3..<5) == 4, "Card 5 only peeks in")
+        #expect(StripMetrics.chosen(current: 6, visible: 0..<4) == 3)
+        #expect(StripMetrics.chosen(current: 5, visible: 2..<3) == 2, "Inline: the one line on screen")
+        #expect(StripMetrics.chosen(current: 5, visible: 0..<0) == 5, "No cards: nothing to hand over to")
+    }
+
+    @Test func aCardIsBroughtOnScreenByTheShortestMove() {
+        let metrics = StripMetrics.make(.round, screenWidth: 440)
+        #expect(metrics.first(showing: 2, from: 0, count: 7) == 0, "Already whole on screen: the strip stays")
+        #expect(metrics.first(showing: 4, from: 0, count: 7) == 1, "The peeking card at the right comes in as the last of four")
+        #expect(metrics.first(showing: 0, from: 3, count: 7) == 0, "The peeking card at the left becomes the first")
+        #expect(metrics.first(showing: 6, from: 0, count: 7) == 3)
+        let rectangle = StripMetrics.make(.rectangle, screenWidth: 440)
+        #expect(rectangle.first(showing: 15, from: 0, count: 16) == 14)
+        #expect(rectangle.first(showing: 0, from: 0, count: 16) == 0, "Default leads at the start")
+    }
+
+    @Test func aPeekingCardIsFainterAndACircleNeverVanishes() {
+        #expect(StripMetrics.opacity(isFullyVisible: true) == 1)
+        #expect(StripMetrics.opacity(isFullyVisible: false) == 0.4)
+        #expect(StripMetrics.circleOpacity(showsBackground: true) == 1)
+        #expect(StripMetrics.circleOpacity(showsBackground: false) == 0.15, "Thin, never gone")
+    }
+
+    @Test func aRectanglesBackdropNeverMeetsItsNeighbours() {
+        for width in StripMetricsTests.widths {
+            let metrics = StripMetrics.make(.rectangle, screenWidth: width)
+            #expect(metrics.backdropOutset > 0 && 2 * metrics.backdropOutset < metrics.spacing)
+        }
+    }
+}
+
+/// Round: the background has no say in the text's size, and every preset offers the station.
+@Suite("Round background and station")
+struct RoundBackgroundAndStationTests {
+    private func face(_ look: RoundLook) -> RoundFace? {
+        RoundFace.make(board: SampleBoard.board(style: look.boardStyle), look: look, line: nil, now: SampleBoard.now)
+    }
+
+    @Test(arguments: RoundPreset.builtIn)
+    func theTextIsTheSameSizeWithAndWithoutTheBackground(preset: RoundPreset) {
+        var with = preset.look, without = preset.look
+        with.showsCircle = true
+        without.showsCircle = false
+        for base: CGFloat in [7, 9, 10, 11, 13, 14, 16, 18, 20, 24, 26, 32, 38] {
+            #expect(with.fontSize(base) == without.fontSize(base), "\(preset.name) at \(base)")
+        }
+        // The words are the same too: only the circle differs.
+        #expect(face(with) == face(without))
+    }
+
+    @Test(arguments: RoundPreset.builtIn)
+    func everyPresetOffersTheStationAndDrawsIt(preset: RoundPreset) throws {
+        var look = preset.look
+        #expect(look.canShowFrom, "\(preset.name) has the row")
+        look.showsFrom = true
+        let shown = try #require(face(look))
+        #expect(shown.from == "JSQ" && shown.top.contains("JSQ"), "\(preset.name): the station is on top, \(shown.parts)")
+        #expect(shown.parts.contains { $0.contains("33rd") }, "\(preset.name) keeps the line's name")
+        look.showsFrom = false
+        let hidden = try #require(face(look))
+        #expect(hidden.from.isEmpty && !hidden.parts.contains { $0.contains("JSQ") }, "\(preset.name): off, it is gone")
+        #expect(look.layoutSummary.hasPrefix("No station"))
+    }
+
+    @Test func bigNumberKeepsEveryPieceOnItsOwnRow() throws {
+        // With the station shown nothing shares a row with the number but its unit.
+        var look = RoundPreset.builtIn.first { $0.id == "bignumber" }!.look
+        look.showsFrom = true
+        let face = try #require(face(look))
+        #expect(face.top == "JSQ" && face.value == "4" && face.suffix == "min" && face.bottom == "33rd")
+    }
+
+    @Test func twoLinesKeepsBothLinesUnderTheStation() throws {
+        var look = RoundPreset.builtIn.first { $0.id == "twolines" }!.look
+        look.showsFrom = true
+        let face = try #require(face(look))
+        #expect(face.parts == ["JSQ", "33rd 4m", "WTC 7m"])
+        #expect(face.spokenText.hasPrefix("From JSQ"))
+    }
+}
+
+/// What makes a preview fade into the next one instead of changing in place.
+@MainActor @Suite("Preview changes in place")
+struct PreviewStyleKeyTests {
+    @Test func rowsComeAndGoInPlaceAndTheRestFades() {
+        let base = WidgetLook()
+        var font = base, size = base, bold = base, compact = base, words = base, header = base, lines = base, fills = base
+        font.font = .serif
+        size.style.density = .large
+        bold.style.boldTimes = true
+        compact.style.isCompact.toggle()
+        words.style.showsPeriod.toggle()
+        header.style.showsHeader.toggle()
+        lines.style.lines = 1
+        fills.style.fillsRoom.toggle()
+        #expect(font.styleKey != base.styleKey && size.styleKey != base.styleKey && bold.styleKey != base.styleKey)
+        #expect(compact.styleKey != base.styleKey && words.styleKey != base.styleKey, "A change of words fades on the Rectangle")
+        #expect(header.styleKey == base.styleKey && lines.styleKey == base.styleKey && fills.styleKey == base.styleKey, "Rows come and go in place")
+
+        var circle = RoundLook(), from = RoundLook(), roundFont = RoundLook()
+        circle.showsCircle = false
+        from.showsFrom = false
+        roundFont.font = .rounded
+        #expect(circle.styleKey == RoundLook().styleKey && from.styleKey == RoundLook().styleKey)
+        #expect(roundFont.styleKey != RoundLook().styleKey)
+        var line = InlineLook()
+        line.isCompact.toggle()
+        #expect(line.styleKey != InlineLook().styleKey, "Inline is one line of words: every change fades")
+    }
+
+    @Test func aChangeIsQuick() {
+        #expect(PreviewMotion.duration == 0.25)
+    }
+}

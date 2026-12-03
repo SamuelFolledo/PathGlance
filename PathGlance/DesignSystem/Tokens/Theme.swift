@@ -39,6 +39,11 @@ enum Theme {
     enum Motion {
         static let sheet: Animation = .snappy(duration: 0.3)
         static let content: Animation = .smooth(duration: 0.35)
+        /// A row sliding in or out under the row it depends on, and the rows below
+        /// making room: quick, so a setting never feels slow to answer.
+        static let rows: Animation = .easeInOut(duration: 0.25)
+        /// A tick or a radio mark filling in.
+        static let mark: Animation = .easeOut(duration: 0.2)
     }
 }
 

@@ -94,6 +94,33 @@ final class PathGlanceUITests: XCTestCase {
         }
     }
 
+    /// A preset's card, by the name under it.
+    private func presetCard(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "preset-\(id)").firstMatch
+    }
+
+    /// Chooses a preset the way a person does: swipes the strip until its card is whole
+    /// on screen, then taps it. Several cards show at once and the rest are off screen,
+    /// where a tap cannot land. Each swipe is one card's width, slow enough to snap.
+    private func choosePreset(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        let card = presetCard(id)
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "No card for \(id)", file: file, line: line)
+        let width = app.frame.width
+        for _ in 0..<20 {
+            let frame = card.frame
+            if frame.minX >= 0, frame.maxX <= width { break }
+            let y = frame.midY - 30
+            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: width / 2, dy: y))
+            let step = min(frame.width + 20, width * 0.45)
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: frame.minX < 0 ? step : -step, dy: 0)))
+            _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.6)
+        }
+        if !card.isSelected { card.tap() }
+        // A tap that lands while the strip is still settling is lost: once more.
+        if !card.waitForSelected(timeout: 3) { card.tap() }
+        XCTAssertTrue(card.waitForSelected(timeout: 3), "\(id) can be chosen", file: file, line: line)
+    }
+
     /// One press on a stepper's plus or minus. SwiftUI names the two buttons after the
     /// stepper ("linesStepper-Increment") on some systems and leaves them as plain
     /// "Increment" and "Decrement" inside it on others.
@@ -891,6 +918,89 @@ final class PathGlanceUITests: XCTestCase {
         app.buttons["cancelLook"].tap()
         app.descendants(matching: .any)["shapePicker"].firstMatch.buttons["Inline widget"].tap()
         walk(["clock", "arrival", "minutes", "packed", "three", "bothlines"], prefix: "inline-", tag: "2")
+    }
+
+    /// What scrolls passes up under each tab's header, and the header still works over it.
+    /// The pictures are for the eye: one backdrop from the top of the screen down, no seam.
+    func testHeadersLetContentShowThrough() {
+        func pause(_ seconds: TimeInterval = 0.8) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
+        func drag(_ distance: CGFloat) {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: distance)))
+            pause()
+        }
+        launch(tab: "widget", extra: ["-sampleWidgetData", "YES", "-resetWidgetLooks", "YES", "-widgetLegendHidden", "NO",
+                                      "-sampleBanners", "YES", "-issuesAsList", "NO"])
+        let shapes = app.descendants(matching: .any)["shapePicker"].firstMatch
+        XCTAssertTrue(shapes.waitForExistence(timeout: 30))
+        for shape in ["Rectangle", "Round", "Inline"] {
+            shapes.buttons["\(shape) widget"].tap()
+            pause(1)
+            shot("90-widget-\(shape.lowercased())-rest")
+            drag(-170)
+            shot("91-widget-\(shape.lowercased())-scrolled")
+            XCTAssertTrue(app.buttons["settingsButton"].isHittable, "The Settings button stays in reach over the rows")
+            XCTAssertTrue(shapes.buttons["\(shape) widget"].isHittable, "The tabs stay in reach over the rows")
+        }
+        app.buttons["tab-issues"].tap()
+        XCTAssertTrue(app.otherElements["issueTabs"].waitForExistence(timeout: 20))
+        pause(1)
+        shot("92-issues-rest")
+        // By the left margin: a drag from the middle starts on an issue, which is a button.
+        let margin = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.72))
+        margin.press(forDuration: 0.05, thenDragTo: margin.withOffset(CGVector(dx: 0, dy: -170)))
+        pause()
+        shot("93-issues-scrolled")
+        XCTAssertTrue(app.buttons["issuesViewToggle"].isHittable)
+        app.buttons["tab-trains"].tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Departs'")).firstMatch.waitForExistence(timeout: 10))
+        shot("94-trains-rest")
+        drag(-150)
+        shot("95-trains-scrolled")
+        XCTAssertTrue(app.buttons["dayBar"].isHittable, "The date stays in reach over the rows")
+        XCTAssertEqual(picker.buttons.count, 3, "The tabs stay")
+    }
+
+    /// A legend entry explains itself, the banner around it explains the legend, and a
+    /// row's own explanation still opens on a hold: never two at once.
+    func testLegendEntriesExplainThemselves() {
+        launch(tab: "widget", extra: ["-sampleWidgetData", "YES", "-resetWidgetLooks", "YES", "-widgetLegendHidden", "NO", "-foldedSections", "()"])
+        let entry = app.descendants(matching: .any)["legend-small"].firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 30))
+        let entryTip = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Something small'")).firstMatch
+        let legendTip = app.staticTexts["What each mark in this widget means."]
+        func close(_ tip: XCUIElement) {
+            // In the page's own left margin, where nothing is.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.6)).tap()
+            XCTAssertTrue(tip.waitForNonExistence(timeout: 5), "The explanation closes")
+        }
+
+        // On the entry's words: that entry's explanation, and only it.
+        entry.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).press(forDuration: 1.0)
+        XCTAssertTrue(entryTip.waitForExistence(timeout: 5), "Holding an entry's words explains that mark")
+        XCTAssertFalse(legendTip.exists, "and the legend's own explanation stands down")
+        // Nothing of it is cut off: the title on top and the last tip are both inside it.
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'It stands left of'")).firstMatch.isHittable, "The last line shows")
+        shot("96-legend-entry-explained")
+        close(entryTip)
+
+        // On the entry's symbol, beside the words: the legend's own.
+        entry.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).press(forDuration: 1.0)
+        XCTAssertTrue(legendTip.waitForExistence(timeout: 5), "Holding the banner elsewhere explains the legend")
+        XCTAssertFalse(entryTip.exists)
+        shot("97-legend-explained")
+        close(legendTip)
+
+        // An ordinary row still explains itself, and promptly.
+        let row = app.buttons["font-rounded"]
+        revealBelowPreview(row)
+        row.press(forDuration: 0.7)
+        let rowTip = app.staticTexts["Sets the typeface of the whole Rectangle widget."]
+        XCTAssertTrue(rowTip.waitForExistence(timeout: 2), "A row's explanation opens on a short hold")
+        XCTAssertFalse(row.isSelected, "and the hold did not also choose the row")
+        shot("98-row-explained")
+        close(rowTip)
     }
 
     func testLegendAndShowOptions() {
