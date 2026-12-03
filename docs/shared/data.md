@@ -1,6 +1,6 @@
 # Data
 
-> **Code:** `Shared/` (compiled into the app and the widget): `ScheduleData.swift`, `Board.swift`, `Realtime.swift`, `Issues.swift`, `DayTypes.swift`, `Station.swift`, `SharedStore.swift` · app only: `PathGlance/Data/WebTimetableImporter.swift`, `TimetableArchive.swift`, `TrainList.swift`, `LocationService.swift`
+> **Code:** `Shared/` (compiled into the app and the widget): `ScheduleData.swift`, `Board.swift`, `Realtime.swift`, `Issues.swift`, `IssueWording.swift`, `IssueMatch.swift`, `DayTypes.swift`, `Station.swift`, `SharedStore.swift` · app only: `PathGlance/Data/WebTimetableImporter.swift`, `TimetableArchive.swift`, `TrainList.swift`, `LocationService.swift`
 
 ## Summary
 
@@ -18,13 +18,17 @@ The app reads the weekday, Saturday and Sunday schedules behind PATH's Schedules
 
 ## Live times
 
-`RealtimeFeed` (`Shared/Realtime.swift`) reads the Port Authority feed behind PATH's schedules page. It covers only the next train or two per direction. `BoardPlan.apply(realtime:)` puts each live train in place of the one scheduled train it is and marks it live (see [Trains](../app/trains.md#train-rows)). The app and the three widgets share one look at the two feeds, `SharedFeed` (`Shared/SharedFeed.swift`), kept in the App Group for a short while so they do not each ask PATH (see [Widget](../app/widget.md#one-look-at-path-shared)). Failures are written to the system log (`Log`, `Shared/Log.swift`) and nowhere else. (2026-11-30) In the app a live train has a green dot, or a yellow one when it is late; in the widget `?` after a line label means the next live train is 5 to 9 minutes behind the schedule and `!` means 10 or more, or that an open alert names the line as delayed or suspended.
+`RealtimeFeed` (`Shared/Realtime.swift`) reads the Port Authority feed behind PATH's schedules page. It covers only the next train or two per direction. `BoardPlan.apply(realtime:)` puts each live train in place of the one scheduled train it is and marks it live (see [Trains](../app/trains.md#train-rows)). The app and the three widgets share one look at the two feeds, `SharedFeed` (`Shared/SharedFeed.swift`), kept in the App Group for a short while so they do not each ask PATH (see [Widget](../app/widget.md#one-look-at-path-shared)). Failures are written to the system log (`Log`, `Shared/Log.swift`) and nowhere else. (2026-11-30) In the app a live train has a green dot, or a yellow one when it is late. On the widgets a line whose next live train is 10 to 29 minutes behind the schedule gets the outline warning sign, and one 30 minutes or more behind gets the filled sign (`BoardPlan.smallDelay`, `bigDelay`; see [Widget](../app/widget.md#the-warning-sign)).
+
+- **How the minutes are measured.** The next live train is compared with the latest scheduled train it could be: the last one at or before it, allowing three minutes early. On a line with a train every ten minutes a train ten minutes late therefore looks like the next one on time, which is why PATH's own issues count as well.
+- **Until 2026-12-02** the marks were "?" after the line's name from 5 minutes and "!" from 10, and a gap of 30 minutes or more was not marked at all, as "a break in service, not a late train". It is marked now, as the big sign. It can be wrong where the schedule itself has a gap that long and the live train is the next one running more than three minutes early.
+- A delay of 10 minutes or more is also written to the issue log as one the app measured itself (`IssueLog.noteDetectedDelays`), as before.
 
 The welcome note therefore says "the next train or two", not "the next two". (decided 2026-11-23)
 
 ## Two signals that a line is not running
 
-Proposed 2026-11-30, built so the owner can see it, awaiting confirmation. Asked for by the owner: "how do we know if it's suspended? … if we don't have the 2 live trains coming, then we can assume that it is suspended".
+Proposed 2026-11-30; confirmed by the owner on 2026-12-02, when how they are drawn was also decided (the warning sign, no "~"). Asked for by the owner: "how do we know if it's suspended? … if we don't have the 2 live trains coming, then we can assume that it is suspended".
 
 PATH has no field anywhere that says "this line is suspended". The app has two independent signals, and words them differently because one is PATH's own statement and the other is a guess.
 
@@ -33,12 +37,12 @@ PATH has no field anywhere that says "this line is suspended". The app has two i
 | Source | PATH's alert feed (`/bin/portauthority/alerts`) | PATH's live feed (`/bin/portauthority/ridepath.json`) against the saved schedule |
 | Certainty | PATH said so | Inferred from an absence |
 | Code | `IssueWording.saysSuspended` → `IssueKind.suspension`; `PathLines.affected`; `BoardPlan.apply(issues:)`; `BoardPlan.Group.status` | `LiveGap.isMissing`, `LiveGap.confirm`, `LiveGapLog.targets` (`Shared/LiveGap.swift`); called from `WidgetPlanner.plan` and `TrainsView.reload` |
-| Shown as | "33rd! Suspended" in place of the times; a red "Suspended" strip on the Trains tab | The schedule's times with "~" in front ("33rd ~9:20, 9:40"); an orange "No live trains" strip |
+| Shown as | "33rd Suspended" in place of the times, with no sign on the Rectangle's row and the filled sign on Round and Inline; a red "Suspended" strip on the Trains tab | The schedule's times with the outline warning sign on the line; an orange "No live trains" strip. (The times were marked "~" until 2026-12-02; that mark is gone everywhere.) |
 | Tests | `LineStatusTests` | `LiveGapTests` |
 
 ### Signal 1: PATH's alert says the line is suspended
 
-- **Why it exists.** A suspension is the one case where listing scheduled trains is plainly wrong: a rider would walk to a platform no train will come to. Before this, a suspension only added "!" beside times that were not going to happen (found by the break-it review, 2026-11-30).
+- **Why it exists.** A suspension is the one case where listing scheduled trains is plainly wrong: a rider would walk to a platform no train will come to. Before this, a suspension only added a mark beside times that were not going to happen (found by the break-it review, 2026-11-30).
 - **What triggers it, exactly.** All of:
 	1. An alert thread in the feed that is still open (`Issue.isActive`).
 	2. Its kind is `suspension`: its messages say so (`IssueWording.saysSuspended`: the whole words "suspend", "suspended", "suspending", "suspension"; a heading that says planned work or elevator wins first, `PathAlertFeed`'s `kind(of:)` in `Shared/Issues.swift`).
@@ -64,7 +68,7 @@ PATH has no field anywhere that says "this line is suspended". The app has two i
 	and then (`LiveGap.confirm`): the same has held for **4 minutes** or more (`confirmAfter`), counted from the first look that saw it, kept in `livegaps.json` in the App Group. A sighting older than 40 minutes with nothing since starts over (`forgetAfter`). The moment a train for the line is listed, the mark goes.
 - **What was observed.** On the normal weekday above the rule fired for no station. It has never been seen firing on a real outage: there was none to watch. Treat its thresholds as untested guesses.
 - **If PATH changes something:**
-	- *False alarms on a line that is running* (most likely at mid-line stations, where few trains are listed): raise `tolerance` or `confirmAfter`, or require three scheduled trains. Symptom: "~" and the orange strip while trains arrive normally.
+	- *False alarms on a line that is running* (most likely at mid-line stations, where few trains are listed): raise `tolerance` or `confirmAfter`, or require three scheduled trains. Symptom: the outline sign and the orange strip while trains arrive normally.
 	- *It never fires during a real outage*: PATH may keep listing phantom trains for a dead line. Then this signal cannot work and signal 1 is all there is; look at the feed for that station during the outage before changing anything.
 	- *PATH starts listing every destination* (with an empty list or a status): replace rule 2 with that field and drop rules 3 and 4.
 	- *PATH adds a per-line status to the live feed*: use it, and delete `LiveGap`.
@@ -73,7 +77,18 @@ PATH has no field anywhere that says "this line is suspended". The app has two i
 
 ## Day types and holidays
 
-PATH does not publish holiday schedules on those pages. `DayTypeLog` (`Shared/DayTypes.swift`) scores each day's live arrivals against the three schedules and switches to the one that clearly fits. Before a holiday has live data, the schedule that ran on the same holiday in an earlier year is used and flagged in the app.
+PATH does not publish holiday schedules on those pages. `DayTypeLog` (`Shared/DayTypes.swift`) scores each day's live arrivals against the three schedules and switches to the one that clearly fits. What a holiday runs is decided in this order (`DayTypeLog.resolution(forYMD:)`):
+
+1. **Today's live trains**, once there are enough of them over enough time (`DayObservation.matched`). Not a guess, so nothing is flagged.
+2. **The same holiday in an earlier year**, up to two years back, when it ran something other than its calendar day's schedule. Flagged as a guess: the outline warning sign on the widgets, a note on the Trains tab.
+3. **A major US holiday with nothing learned: the weekend schedule, and no warning sign** (the owner, 2026-12-02; `Holiday.isMajor`, `DayResolution.Source.assumedWeekend`). The Trains tab still carries a note ("Thanksgiving: showing the Sunday schedule, as on most major holidays").
+	- The eleven: New Year's Day, Martin Luther King Jr. Day, Presidents' Day, Memorial Day, Juneteenth, Independence Day, Labor Day, Columbus Day, Veterans Day, Thanksgiving, Christmas Day. Columbus Day and Veterans Day were added to `Holiday` for this.
+	- **Which weekend schedule.** PATH publishes a Saturday and a Sunday schedule and the app keeps them apart, so one had to be picked: **Sunday** (`DayResolution.holidaySchedule`), the lighter of the two. That is my choice; the owner said "the weekend schedule".
+	- A major holiday that falls on a Saturday or Sunday runs that day's own schedule, with nothing said.
+	- Until 2026-12-02 such a day showed the calendar's schedule (a weekday one on a Friday Christmas) with the warning triangle.
+4. **Any other day the app knows as a holiday** (the day after Thanksgiving, Christmas Eve, New Year's Eve): the calendar's schedule, flagged as a guess, as before.
+
+Whether PATH really runs a weekend schedule on these days, or a special one, has not been checked with PATH: see [todos](../todos.md). `HolidayRuleTests` holds the rule.
 
 ## Station
 
@@ -81,7 +96,17 @@ Nearest of the 13 stations (`Station`). The widget reads its own location when a
 
 ## Issues
 
-PATH's alert feed is read with each shared look and when the app opens (`IssueLog`, `Shared/Issues.swift`); changes to the log go through `IssueLog.update`, which holds the file while it reads, changes and writes. Open issues show in the app; ended ones move to Archived with their start and end times. Any open alert whose kind is not muted puts a warning mark in the widget header; elevator notices start muted.
+PATH's alert feed is read with each shared look and when the app opens (`IssueLog`, `Shared/Issues.swift`); changes to the log go through `IssueLog.update`, which holds the file while it reads, changes and writes. Open issues show in the app; ended ones move to Archived with their start and end times. Elevator notices start muted.
+
+**On the widgets** an open issue whose kind is not muted puts a [warning sign](../app/widget.md#the-warning-sign) where it applies (`BoardPlan.apply(issues:)`, 2026-12-02):
+
+- **How big it is** comes from the words of its latest update (`Issue.severity`, `IssueWording.saysBig`). Big, the filled sign: "suspend", "suspended", "suspending", "suspension", "no service", "not running", "bypass", "bypassing", "bypassed", "single-track", "single tracking". Anything else is small, the outline sign. The list is `IssueWording.bigWords`, the one place to add wording; `SeverityTests` has a case for each.
+- **Where it applies** is read from the wording too, since PATH's alerts have no field for it (`IssueMatcher.place`, which the Issues tab already used and which moved to `Shared/` for this):
+	- it names a **line code** ("JSQ-33") that runs from the rider's station to a line shown: that line's sign. When PATH reports lines as delayed or suspended (`Issue.affectedLines`), those are the lines;
+	- it names the rider's **station**: the station's sign. One issue can be both;
+	- it names **no line and no station**: taken to be about all of PATH, so the station's sign;
+	- it only names **other lines or stations**: nothing on the widget. Until 2026-12-02 any issue that named no line put a triangle in the top row.
+- A delay the app measured itself is not an issue here: it already marks its line through the minutes.
 
 ## Privacy
 

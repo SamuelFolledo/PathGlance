@@ -1,20 +1,42 @@
 import Foundation
 
 /// One line on the lock screen, for example "33rd 7:10 :30 :50 8:00 :10".
-/// How far a line is running behind the timetable.
+/// How much is wrong on a line or at a station, and so which warning sign it gets.
+/// One sign in two weights (decided 2026-12-02; it replaced "33rd?" and "33rd!"):
+///
+/// - `minor`, the outline sign: the line is 10 to 29 minutes late, PATH's live feed has
+///   none of its trains, or PATH has posted an issue about it that is not a big one.
+/// - `major`, the filled sign: 30 minutes late or more, or an issue whose words say
+///   trains are not running as usual (`IssueWording.saysBig`).
+/// - `none`: no sign at all.
 enum DelayLevel: Int, Comparable, Sendable {
     case none, minor, major
 
-    /// Shown after the line label: "33rd?" for a small delay, "33rd!" for a big one.
-    var marker: String {
+    /// The SF Symbol drawn for this weight. `nil` when all is well.
+    var symbolName: String? {
+        switch self {
+        case .none: return nil
+        case .minor: return WarningSign.small
+        case .major: return WarningSign.big
+        }
+    }
+
+    /// The sign in words, for VoiceOver. Empty when all is well.
+    var spoken: String {
         switch self {
         case .none: return ""
-        case .minor: return "?"
-        case .major: return "!"
+        case .minor: return "small issue or short delay"
+        case .major: return "big issue or long delay"
         }
     }
 
     static func < (lhs: DelayLevel, rhs: DelayLevel) -> Bool { lhs.rawValue < rhs.rawValue }
+}
+
+/// The one warning sign every widget draws, in its two weights.
+enum WarningSign {
+    static let small = "exclamationmark.triangle"
+    static let big = "exclamationmark.triangle.fill"
 }
 
 /// Something about a whole line that the times alone do not say.
@@ -34,13 +56,12 @@ enum LineStatus: String, Hashable, Sendable {
     case suspended
     /// SIGNAL 2, inferred from PATH's live feed by `LiveGap`: the feed is answering for
     /// this station and lists none of this line's trains although the schedule has them
-    /// due. Softer than `suspended`: the times stay, marked "~" as the schedule's alone.
+    /// due. Softer than `suspended`: the times stay, and the line gets the outline
+    /// warning sign (the times were marked "~" until 2026-12-02).
     case noLive
 
     static let suspendedText = "Suspended"
     static let noLiveText = "No live trains"
-    /// Written before times that are the schedule's alone.
-    static let scheduleMark = "~"
 }
 
 struct BoardLine: Hashable, Sendable {
@@ -72,12 +93,8 @@ struct BoardLine: Hashable, Sendable {
     /// "4 min→22 min, 14". Compact text takes the spaces out: "4m→22m,14".
     var timesText: String {
         // A suspended line has no times to give. One with no live trains keeps the
-        // schedule's, marked as such: "~9:20, 9:40".
+        // schedule's; its warning sign says the rest.
         if status == .suspended { return LineStatus.suspendedText }
-        return (status == .noLive ? LineStatus.scheduleMark : "") + plainTimesText
-    }
-
-    private var plainTimesText: String {
         if let minutesFrom {
             return CompactTimes.minutes(times, from: minutesFrom, format: waitFormat, compress: isCompact, ride: ride)
         }
@@ -85,17 +102,17 @@ struct BoardLine: Hashable, Sendable {
                                    periodOnEvery: periodOnEvery)
     }
 
-    /// "33rd? 7:16 :30 :50 8:00 :10"
+    /// "33rd 7:16 :30 :50 8:00 :10". The warning sign is drawn before it, not written in it.
     var text: String {
-        label.isEmpty ? timesText : "\(label)\(delay.marker) \(timesText)"
+        label.isEmpty ? timesText : "\(label) \(timesText)"
     }
 
     /// Compact text: the hour dropped where it repeats, or the letters set closer.
     var isCompact: Bool { compress || timeFormat == .short }
 
-    /// How many characters at the start of `text` are the destination and its delay mark
-    /// ("33rd?"), which the widget draws heavier than the times. Zero on a line of times only.
-    var nameLength: Int { label.isEmpty ? 0 : (label + delay.marker).count }
+    /// How many characters at the start of `text` are the destination ("33rd"), which the
+    /// widget draws heavier than the times. Zero on a line of times only.
+    var nameLength: Int { label.count }
 }
 
 /// One destination's upcoming trains, before they are cut to what fits on a line.
@@ -126,31 +143,44 @@ struct Board: Hashable, Sendable {
     var rows: [BoardRow]
     /// How many times a line shows when nothing measures what fits.
     var perLine = 5
-    /// An open PATH alert that is not tied to one of the lines shown, or a holiday whose
-    /// schedule the app is not yet sure of.
-    var hasAlert = false
+    /// The sign for the station the trains leave from: an open PATH issue that names the
+    /// station (or names no place at all), or a day whose schedule the app is not sure of.
+    var stationSign: DelayLevel = .none
+    /// Whether anything is flagged at the station.
+    var hasAlert: Bool { stationSign != .none }
     /// The times are the schedule's alone although live ones were wanted: PATH's live
     /// feed did not answer, or this was drawn long after it last did.
     var isEstimate = false
-    /// "Show only my first line": one destination on one line, and the user's cap on how
-    /// many trains it names stands. Without it a lone destination runs on over both lines.
+    /// One line shown with "Fill the room with more trains" off: one destination on one
+    /// row, and the user's cap on how many trains it names stands. Without it a lone
+    /// destination runs on over the following rows.
     var singleLine = false
+    /// How many rows a lone destination runs on over: two, or three when one line was
+    /// asked for and the station row is hidden.
+    var fillRows = 2
+    /// The most trains a lone destination names over all its rows: the user's "Number of
+    /// trains to show" when they asked for one line. `nil` is as many as fit, which is
+    /// also what a station that only has one line gets.
+    var fillCap: Int?
 
     /// The lines at the usual number of times each.
     var lines: [BoardLine] { lines(perLine: perLine) }
 
     /// The lines with `count` times each. Two or three destinations get a line each. One
-    /// destination runs on across both lines, the second without a label.
+    /// destination runs on across the rows it has, all but the first without a label.
     func lines(perLine count: Int) -> [BoardLine] {
         if rows.count == 1, !singleLine, let row = rows.first {
-            let first = Array(row.times.prefix(count))
-            let second = Array(row.times.dropFirst(count).prefix(count))
+            var left = Array(row.times.prefix(fillCap ?? row.times.count))
+            let first = Array(left.prefix(count))
+            left.removeFirst(first.count)
             var lines = [BoardLine(label: row.label, times: first, delay: row.delay, target: row.target, arrival: row.arrival,
                                    timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, periodOnEvery: row.periodOnEvery,
                                    compress: row.compress, minutesFrom: row.minutesFrom,
                                    waitFormat: row.waitFormat, ride: row.ride, status: row.status)]
-            if !second.isEmpty, row.status != .suspended {
-                lines.append(BoardLine(label: "", times: second, target: row.target, timeFormat: row.timeFormat,
+            while !left.isEmpty, lines.count < max(fillRows, 1), row.status != .suspended {
+                let more = Array(left.prefix(count))
+                left.removeFirst(more.count)
+                lines.append(BoardLine(label: "", times: more, target: row.target, timeFormat: row.timeFormat,
                                        showsPeriod: row.showsPeriod, periodOnEvery: row.periodOnEvery, compress: row.compress,
                                        minutesFrom: row.minutesFrom, waitFormat: row.waitFormat))
             }
@@ -164,10 +194,26 @@ struct Board: Hashable, Sendable {
     }
 
     /// The numbers of times per line worth trying, most first. Two destinations stop at
-    /// the user's cap. One destination ignores it: the space is there to be filled.
+    /// the user's cap. One destination ignores it on each row: the space is there to be
+    /// filled, and `fillCap` limits the trains over all its rows instead.
     func counts(cap: Int) -> [Int] {
         let most = rows.count == 1 && !singleLine ? Board.mostPerLine : min(max(cap, 1), Board.mostPerLine)
         return Array((1...most).reversed())
+    }
+
+    /// The warning sign drawn at the left of each of `lines`, in order.
+    ///
+    /// A line carries its own sign. A suspended line carries none: the word says it. A
+    /// row that only continues the line above has none either. With the station row
+    /// hidden, the station's sign has nowhere of its own, so it goes on the first line
+    /// that can carry one, the heavier of the two when that line has its own.
+    func signs(for lines: [BoardLine], showsStation: Bool) -> [DelayLevel] {
+        var signs = lines.map { $0.label.isEmpty || $0.status == .suspended ? DelayLevel.none : $0.delay }
+        if !showsStation, stationSign != .none,
+           let first = lines.firstIndex(where: { !$0.label.isEmpty && $0.status != .suspended }) {
+            signs[first] = max(signs[first], stationSign)
+        }
+        return signs
     }
 }
 
@@ -312,7 +358,8 @@ struct WidgetStyle: Hashable, Codable, Sendable {
     var density: WidgetDensity = .compact
     var timeFormat: WidgetTimeFormat = .full
     var showArrival = false
-    /// The most times a line may show. The widget shows fewer when fewer fit.
+    /// "Number of trains to show": the most times a line may show, 1 to 8. The widget
+    /// shows fewer when fewer fit, and 8, the most, means as many as fit.
     var maxTimes = Board.mostPerLine
     /// Each line starts from its second train: for a walk too long to catch the next one.
     var skipNext = false
@@ -324,8 +371,13 @@ struct WidgetStyle: Hashable, Codable, Sendable {
     var showsHeader = true
     /// Minutes until each train ("4, 14, 24 min") instead of clock times.
     var showsMinutes = false
-    /// A third line of trains, in the room the "From" row leaves when it is hidden.
-    var thirdLine = false
+    /// "Number of lines to show", 1 to 3, as the user set it. What is drawn is
+    /// `lineCount`: three only fit while the "From" row is hidden. (Until 2026-12-02
+    /// this was two ticks, "Show only my first line" and "Show a third line of trains".)
+    var lines = 2
+    /// "Fill the room with more trains", while one line is shown: the line carries on over
+    /// the rows a second and third line would have had. Off, it stays on one row.
+    var fillsRoom = true
     /// Units after a wait: "4 min". Off, the number stands alone.
     var showsUnits = true
     /// "hr min" or "h m", while `showsUnits` is on.
@@ -336,17 +388,20 @@ struct WidgetStyle: Hashable, Codable, Sendable {
     var boldStations = true
     /// Font style: clock times and waits drawn bold too.
     var boldTimes = false
-    /// Only the first line your station has, alone on the widget, instead of two or three.
-    var onlyFirstLine = false
     /// AM or PM after every clock time, while `showsPeriod` is on: "11:50 PM, 12:10 AM".
     var periodOnEvery = false
 
     enum CodingKeys: String, CodingKey {
-        case density, timeFormat, showArrival, maxTimes, skipNext, showsPeriod, compress, showsHeader, showsMinutes, thirdLine
-        case showsUnits, unitStyle, showsRide, boldStations, boldTimes, onlyFirstLine, periodOnEvery
+        case density, timeFormat, showArrival, maxTimes, skipNext, showsPeriod, compress, showsHeader, showsMinutes
+        case showsUnits, unitStyle, showsRide, boldStations, boldTimes, periodOnEvery, lines, fillsRoom
+        /// Read from looks saved before "Number of lines to show"; never written.
+        case thirdLine, onlyFirstLine
     }
 
-    /// "Stations", "Stations and times", "Times" or "None": what the Font style section is set to.
+    /// The most lines the Rectangle ever draws.
+    static let mostLines = 3
+
+    /// "Stations", "Stations and times", "Times" or "None": what the Font Style section is set to.
     var fontStyleSummary: String { FontEmphasis.summary(stations: boldStations, times: boldTimes) }
 
     var waitFormat: WaitFormat { WaitFormat(shows: showsUnits, units: unitStyle) }
@@ -361,9 +416,25 @@ struct WidgetStyle: Hashable, Codable, Sendable {
         }
     }
 
-    /// How many lines of trains the widget draws. The third needs the room of the "From"
-    /// row, and text small enough for three lines to fit.
-    var lineCount: Int { onlyFirstLine ? 1 : (thirdLine && !showsHeader && density != .large ? 3 : 2) }
+    /// Whether there is room for a third row: it needs the room of the "From" row, and
+    /// text small enough for three rows to fit.
+    var hasRoomForThree: Bool { !showsHeader && density != .large }
+
+    /// The most lines that can be asked for as things stand.
+    var mostLinesNow: Int { hasRoomForThree ? WidgetStyle.mostLines : 2 }
+
+    /// How many lines of trains the widget draws. A stored 3 draws as 2 while the
+    /// station row is shown, and is kept, so hiding the station brings the third back.
+    var lineCount: Int { min(max(lines, 1), mostLinesNow) }
+
+    /// Whether the one line shown carries on over the other rows.
+    var fillsOneLine: Bool { lineCount == 1 && fillsRoom }
+
+    /// How many rows that one line may run on over.
+    var fillRows: Int { hasRoomForThree ? 3 : 2 }
+
+    /// The most trains it names over all its rows. `nil` at the top of the stepper: as many as fit.
+    var fillCap: Int? { maxTimes >= Board.mostPerLine ? nil : max(maxTimes, 1) }
 
     /// Train times on each line where nothing measures what fits (VoiceOver, tests).
     var timesPerLine: Int {
@@ -393,19 +464,50 @@ extension WidgetStyle {
         compress = try values.decodeIfPresent(Bool.self, forKey: .compress) ?? compress
         showsHeader = try values.decodeIfPresent(Bool.self, forKey: .showsHeader) ?? showsHeader
         showsMinutes = try values.decodeIfPresent(Bool.self, forKey: .showsMinutes) ?? showsMinutes
-        thirdLine = try values.decodeIfPresent(Bool.self, forKey: .thirdLine) ?? thirdLine
         showsUnits = try values.decodeIfPresent(Bool.self, forKey: .showsUnits) ?? showsUnits
         unitStyle = try values.decodeIfPresent(WaitUnits.self, forKey: .unitStyle) ?? unitStyle
         showsRide = try values.decodeIfPresent(Bool.self, forKey: .showsRide) ?? showsRide
         // Saved before Font style existed: names bold, times not, as it was drawn then.
         boldStations = try values.decodeIfPresent(Bool.self, forKey: .boldStations) ?? boldStations
         boldTimes = try values.decodeIfPresent(Bool.self, forKey: .boldTimes) ?? boldTimes
-        onlyFirstLine = try values.decodeIfPresent(Bool.self, forKey: .onlyFirstLine) ?? onlyFirstLine
         periodOnEvery = try values.decodeIfPresent(Bool.self, forKey: .periodOnEvery) ?? periodOnEvery
+        // Saved before "Number of lines to show": the two ticks it replaced. "Show only my
+        // first line" was one row, so such a look does not start filling the room.
+        let onlyFirst = (try? values.decodeIfPresent(Bool.self, forKey: .onlyFirstLine)) ?? false
+        let third = (try? values.decodeIfPresent(Bool.self, forKey: .thirdLine)) ?? false
+        let stored = try values.decodeIfPresent(Int.self, forKey: .lines) ?? WidgetStyle.lines(onlyFirstLine: onlyFirst, thirdLine: third)
+        lines = min(max(stored, 1), WidgetStyle.mostLines)
+        fillsRoom = try values.decodeIfPresent(Bool.self, forKey: .fillsRoom) ?? !onlyFirst
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(density, forKey: .density)
+        try values.encode(timeFormat, forKey: .timeFormat)
+        try values.encode(showArrival, forKey: .showArrival)
+        try values.encode(maxTimes, forKey: .maxTimes)
+        try values.encode(skipNext, forKey: .skipNext)
+        try values.encode(showsPeriod, forKey: .showsPeriod)
+        try values.encode(compress, forKey: .compress)
+        try values.encode(showsHeader, forKey: .showsHeader)
+        try values.encode(showsMinutes, forKey: .showsMinutes)
+        try values.encode(showsUnits, forKey: .showsUnits)
+        try values.encode(unitStyle, forKey: .unitStyle)
+        try values.encode(showsRide, forKey: .showsRide)
+        try values.encode(boldStations, forKey: .boldStations)
+        try values.encode(boldTimes, forKey: .boldTimes)
+        try values.encode(periodOnEvery, forKey: .periodOnEvery)
+        try values.encode(lines, forKey: .lines)
+        try values.encode(fillsRoom, forKey: .fillsRoom)
+    }
+
+    /// What "Number of lines to show" is for a look that only has the two older ticks.
+    static func lines(onlyFirstLine: Bool, thirdLine: Bool) -> Int {
+        onlyFirstLine ? 1 : (thirdLine ? 3 : 2)
     }
 }
 
-/// Which parts of a widget's text are drawn bold: the "Font style" section.
+/// Which parts of a widget's text are drawn bold: the "Font Style" section.
 enum FontEmphasis {
     static func summary(stations: Bool, times: Bool) -> String {
         switch (stations, times) {
@@ -555,23 +657,38 @@ struct BoardPlan: Sendable {
             if isSuspended, !trains.contains(where: \.isLive) { return .suspended }
             return hasNoLive ? .noLive : nil
         }
+
+        /// The line's warning sign: its delay or issue, and at least the outline sign
+        /// when the live feed has none of its trains.
+        var sign: DelayLevel { status == .noLive ? max(delay, .minor) : delay }
     }
 
     /// A train stays on the board for this long after its departure time.
     static let grace: TimeInterval = 60
-    /// PATH says trains may run three minutes either side of the timetable; flag beyond that.
-    static let minorDelay = 5
-    static let majorDelay = 10
+    /// Minutes behind the schedule from which a line gets the outline sign. PATH says
+    /// trains may run three minutes either side of the schedule, and on a line with a
+    /// train every ten minutes anything less reads as the next train on time. (5 until
+    /// 2026-12-02, with a second step at 10.)
+    static let smallDelay = 10
+    /// Minutes behind from which it gets the filled sign.
+    static let bigDelay = 30
+
+    /// The sign for a train `minutes` behind the schedule.
+    static func delayLevel(minutes: Int) -> DelayLevel {
+        minutes >= bigDelay ? .major : (minutes >= smallDelay ? .minor : .none)
+    }
 
     let station: Station
     var groups: [Group]
-    var hasAlert = false
+    /// The sign for the station itself: see `Board.stationSign`.
+    var stationSign: DelayLevel = .none
     var style = WidgetStyle()
     /// When PATH's live feed last answered, if it has lately.
     var liveAt: Date?
     /// Live times were wanted and none could be had.
     var liveMissing = false
-    /// Today is a holiday whose schedule is a guess.
+    /// Today is a holiday whose schedule is a guess. A major holiday taken to run the
+    /// weekend schedule is not one: see `DayResolution.Source.assumedWeekend`.
     var dayIsUnsure = false
     private let schedule: ScheduleData
 
@@ -647,10 +764,14 @@ struct BoardPlan: Sendable {
             // like the following train on time, which is why PATH's alerts count as well.
             if let scheduled = groups[index].timetable.last(where: { $0 <= firstLive.time.addingTimeInterval(3 * 60) }) {
                 let minutes = Int(firstLive.time.timeIntervalSince(scheduled) / 60)
-                // A gap of half an hour or more is a break in service, not a late train.
-                if minutes >= BoardPlan.minorDelay, minutes < 30 {
+                // Half an hour or more used to be left unmarked as "a break in service, not
+                // a late train". To a rider it is the same thing, only worse: the train the
+                // schedule promised has not come. So it gets the filled sign (2026-12-02).
+                // It can be wrong where the schedule itself has a gap this long and the
+                // live train is simply the next one, running more than three minutes early.
+                if minutes >= BoardPlan.smallDelay {
                     groups[index].delayMinutes = minutes
-                    groups[index].delay = minutes >= BoardPlan.majorDelay ? .major : .minor
+                    groups[index].delay = BoardPlan.delayLevel(minutes: minutes)
                 }
             }
 
@@ -666,9 +787,22 @@ struct BoardPlan: Sendable {
         }
     }
 
-    /// Marks the lines PATH's open alerts name, and notes any alert that names none.
-    /// Issues of a muted kind change nothing here. Muting delays also clears the delay
-    /// marks worked out from live arrivals.
+    /// Puts PATH's open issues on the lines and the station they are about. Issues of a
+    /// muted kind change nothing here. Muting delays also clears the signs worked out
+    /// from live arrivals.
+    ///
+    /// PATH's alerts are free text with no field for where they apply, so the place is
+    /// read from the wording, the same way the Issues tab sorts them (`IssueMatcher.place`):
+    ///
+    /// - a LINE issue names a line code ("JSQ-33") that runs from this station to a
+    ///   destination shown: that line gets the sign;
+    /// - a STATION issue names this station ("Grove St"): the station gets the sign.
+    ///   One issue can be both ("JSQ-33 trains bypassing Grove St");
+    /// - an issue that names no line and no station is taken to be about all of PATH,
+    ///   this station included;
+    /// - an issue that only names other lines or other stations is not shown here.
+    ///
+    /// How heavy the sign is comes from the words (`Issue.severity`).
     mutating func apply(issues: [Issue], muted: Set<IssueKind>) {
         if muted.contains(.delay) {
             for index in groups.indices {
@@ -676,13 +810,15 @@ struct BoardPlan: Sendable {
             }
         }
         for issue in issues where issue.isActive && !issue.detected && !muted.contains(issue.kind) {
-            if issue.affectedLines.isEmpty {
-                hasAlert = true
-                continue
+            let weight = issue.severity
+            let place = IssueMatcher.place(of: issue)
+            for index in groups.indices where !place.lines.isDisjoint(with: IssueMatcher.lines(from: station, to: groups[index].target)) {
+                groups[index].delay = max(groups[index].delay, weight)
+                // Only a sentence that reports the suspension itself takes the times away.
+                if issue.kind == .suspension, issue.affects(from: station, to: groups[index].target) { groups[index].isSuspended = true }
             }
-            for index in groups.indices where issue.affects(from: station, to: groups[index].target) {
-                groups[index].delay = .major
-                if issue.kind == .suspension { groups[index].isSuspended = true }
+            if place.stations.contains(station) || (place.stations.isEmpty && place.lines.isEmpty) {
+                stationSign = max(stationSign, weight)
             }
         }
     }
@@ -692,7 +828,7 @@ struct BoardPlan: Sendable {
     /// which stay true however late they are read.
     func board(at date: Date, stale: Bool = false, estimate: Bool = false) -> Board {
         var board = freshBoard(at: date)
-        board.hasAlert = board.hasAlert || dayIsUnsure
+        if dayIsUnsure { board.stationSign = max(board.stationSign, .minor) }
         board.isEstimate = liveMissing || estimate || stale
         if stale {
             for index in board.rows.indices { board.rows[index].minutesFrom = nil }
@@ -715,22 +851,26 @@ struct BoardPlan: Sendable {
             .filter { !$0.trains.isEmpty }
 
         guard let first = upcoming.first else {
-            return Board(station: station, rows: [], perLine: style.timesPerLine, hasAlert: hasAlert)
+            return Board(station: station, rows: [], perLine: style.timesPerLine, stationSign: stationSign)
         }
 
         func row(_ group: Group, label: String? = nil, delay: DelayLevel? = nil, count: Int) -> BoardRow {
-            BoardRow(label: label ?? group.target.lineLabel, target: group.target, delay: delay ?? group.delay,
+            BoardRow(label: label ?? group.target.lineLabel, target: group.target, delay: delay ?? group.sign,
                      times: group.trains.prefix(count).map(\.time), arrival: arrival(in: group), timeFormat: style.timeFormat,
                      showsPeriod: style.showsPeriod, periodOnEvery: style.periodOnEvery, compress: style.compress,
                      minutesFrom: style.showsMinutes ? date : nil,
                      waitFormat: style.waitFormat, ride: ride(in: group), status: group.status)
         }
 
-        // "Show only my first line": the first line with a train coming, alone, and
-        // capped at what the user set.
-        if style.onlyFirstLine {
+        // One line asked for: the first line with a train coming, alone. It runs on over
+        // the other rows up to the number of trains set, or stays on one row.
+        if style.lineCount == 1 {
+            if style.fillsRoom {
+                return Board(station: station, rows: [row(first, count: Board.mostPerLine * WidgetStyle.mostLines)], perLine: style.timesPerLine,
+                             stationSign: stationSign, fillRows: style.fillRows, fillCap: style.fillCap)
+            }
             return Board(station: station, rows: [row(first, count: Board.mostPerLine)], perLine: style.timesPerLine,
-                         hasAlert: hasAlert, singleLine: true)
+                         stationSign: stationSign, singleLine: true)
         }
 
         if upcoming.count >= 2 {
@@ -744,14 +884,14 @@ struct BoardPlan: Sendable {
                 && b.allSatisfy { $0.serves(first.target) }
             if sameTrains {
                 let both = row(first, label: "\(first.target.lineLabel)+\(second.target.lineLabel)",
-                               delay: max(first.delay, second.delay), count: Board.mostPerLine * 2)
-                return Board(station: station, rows: [both], perLine: style.timesPerLine, hasAlert: hasAlert)
+                               delay: max(first.sign, second.sign), count: Board.mostPerLine * 2)
+                return Board(station: station, rows: [both], perLine: style.timesPerLine, stationSign: stationSign)
             }
             let shown = upcoming.prefix(style.lineCount).map { row($0, count: Board.mostPerLine) }
-            return Board(station: station, rows: shown, perLine: style.timesPerLine, hasAlert: hasAlert)
+            return Board(station: station, rows: shown, perLine: style.timesPerLine, stationSign: stationSign)
         }
 
-        return Board(station: station, rows: [row(first, count: Board.mostPerLine * 2)], perLine: style.timesPerLine, hasAlert: hasAlert)
+        return Board(station: station, rows: [row(first, count: Board.mostPerLine * 2)], perLine: style.timesPerLine, stationSign: stationSign)
     }
 
     private func arrival(in group: Group) -> Date? {

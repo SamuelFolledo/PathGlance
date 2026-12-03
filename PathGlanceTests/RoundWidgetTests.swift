@@ -18,15 +18,15 @@ struct RoundWidgetTests {
         RoundFace.make(board: board, content: content, line: line, now: now)
     }
 
-    @Test func ninePresetsCoveringEveryContent() {
-        #expect(RoundPreset.builtIn.map(\.id) == ["minutes", "clock", "nexttwo", "twolines", "arrival", "bignumber", "badge", "thereby", "bare"])
+    @Test func sevenPresetsCoveringEveryContent() {
+        #expect(RoundPreset.builtIn.map(\.id) == ["minutes", "clock", "nexttwo", "twolines", "arrival", "bignumber", "bare"])
         #expect(Set(RoundPreset.builtIn.map(\.look.content)) == Set(RoundContent.allCases))
         // Bare is Minutes without the circle, so two presets share that content.
         let fonts = Dictionary(RoundPreset.builtIn.map { ($0.look.content, $0.look.font) }, uniquingKeysWith: { first, _ in first })
         #expect(fonts == [.minutes: .standard, .clock: .standard, .nextTwo: .rounded, .twoLines: .condensed,
-                          .arrival: .standard, .bigNumber: .standard, .badge: .standard, .thereBy: .standard])
+                          .arrival: .standard, .bigNumber: .standard])
         // From station is on wherever the preset was not made to use its room.
-        #expect(RoundPreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["twolines", "bignumber", "badge", "thereby"])
+        #expect(RoundPreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["twolines", "bignumber"])
         #expect(RoundPreset.matching(RoundLook()) == RoundPreset.builtIn[0])
         #expect(RoundPreset.matching(RoundLook(content: .minutes, font: .serif)) == nil)
     }
@@ -134,8 +134,11 @@ struct RoundWidgetTests {
         #expect(face(.minutes, board([4]), line: nil)?.label == "33rd")
     }
 
-    @Test func aLateLineKeepsItsDelayMark() {
-        #expect(face(.minutes, board([4], delay: .minor))?.label == "33rd" + DelayLevel.minor.marker)
+    @Test func aLateLineKeepsItsNameAndCarriesTheSign() {
+        #expect(face(.minutes, board([4], delay: .minor))?.label == "33rd")
+        #expect(face(.minutes, board([4], delay: .minor))?.sign == .minor)
+        #expect(face(.minutes, board([4], delay: .major))?.sign == .major)
+        #expect(face(.minutes, board([4]))?.sign == DelayLevel.none)
     }
 
     @Test func noTrainsMeansNoFace() {
@@ -380,7 +383,7 @@ struct RoundOptionTests {
         #expect(try value(.bigNumber, minutes: false).value == "7:10")
         #expect(try value(.nextTwo, minutes: false).value == "7:10 :20")
         #expect(try value(.twoLines, minutes: false).pairs.allSatisfy { $0.value.contains(":") })
-        #expect(RoundPreset.builtIn.filter { !$0.look.showsMinutes }.map(\.id) == ["clock", "arrival", "thereby"])
+        #expect(RoundPreset.builtIn.filter { !$0.look.showsMinutes }.map(\.id) == ["clock", "arrival"])
         // AM and PM goes under the time, or beside it when the station has taken that row.
         let under = try #require(RoundFace.make(board: plain, look: RoundLook(content: .clock, showsPeriod: true, showsMinutes: false, showsFrom: false), line: nil, now: now))
         #expect(under.bottom == "AM" && under.suffix == "")
@@ -462,16 +465,17 @@ struct InlineWidgetTests {
         #expect(try face(preset("three")).symbol == nil)
     }
 
-    @Test func anIssueTurnsTheSymbolIntoAWarningAndAddsAWord() throws {
+    @Test func anIssueLeadsTheLineWithTheSignAndAddsNoWord() throws {
         let marked = try face(preset("clock"), delay: .major)
-        #expect(marked.symbol == InlineFace.issueSymbol)
-        #expect(marked.candidates.first == "JSQ → 33rd 7:10, 7:20 · delays")
+        #expect(marked.symbol == WarningSign.big)
+        #expect(marked.candidates.first == "JSQ → 33rd 7:10, 7:20")
         var look = preset("clock")
         look.showsIssueMark = false
         let plain = try face(look, delay: .major)
-        #expect(plain.symbol == nil && plain.candidates.first == "JSQ → 33rd! 7:10, 7:20")
-        // A short delay keeps its "?" either way.
-        #expect(try face(preset("clock"), delay: .minor).candidates.first == "JSQ → 33rd? 7:10, 7:20")
+        #expect(plain.symbol == nil && plain.candidates.first == "JSQ → 33rd 7:10, 7:20")
+        // A short delay is the same sign in outline, and the text is the same again.
+        let short = try face(preset("clock"), delay: .minor)
+        #expect(short.symbol == WarningSign.small && short.candidates.first == "JSQ → 33rd 7:10, 7:20")
     }
 
     @Test func itFollowsItsLineAndSkipsTheNextTrain() throws {
@@ -502,9 +506,9 @@ struct HeaderlessRectangleTests {
     }
 
     @Test func aThirdLineNeedsTheStationRowGoneAndTextThatFits() {
-        #expect(WidgetStyle(thirdLine: true).lineCount == 2)
-        #expect(WidgetStyle(showsHeader: false, thirdLine: true).lineCount == 3)
-        #expect(WidgetStyle(density: .large, showsHeader: false, thirdLine: true).lineCount == 2)
+        #expect(WidgetStyle(lines: 3).lineCount == 2)
+        #expect(WidgetStyle(showsHeader: false, lines: 3).lineCount == 3)
+        #expect(WidgetStyle(density: .large, showsHeader: false, lines: 3).lineCount == 2)
         #expect(WidgetStyle(showsHeader: false).lineCount == 2)
     }
 
@@ -524,6 +528,6 @@ struct HeaderlessRectangleTests {
     @Test func extraLargeIsLargerThanRegular() {
         #expect(WidgetStyle(density: .large).timesPerLine < WidgetStyle(density: .regular).timesPerLine)
         let saved = try? JSONDecoder().decode(WidgetStyle.self, from: Data(#"{"density":"large","thirdLine":true}"#.utf8))
-        #expect(saved?.density == .large && saved?.thirdLine == true)
+        #expect(saved?.density == .large && saved?.lines == 3)
     }
 }

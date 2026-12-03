@@ -17,11 +17,12 @@ struct BoardRulesTests {
         #expect(BoardRules.targets(from: .harrison) == [.worldTradeCenter])
     }
 
-    @Test func nameLengthCoversTheLabelAndItsDelayMark() {
+    @Test func nameLengthCoversTheLabelAndNoMark() {
         let line = BoardLine(label: "33rd", times: [], delay: .none)
         #expect(line.nameLength == 4)
         let late = BoardLine(label: "33rd", times: [], delay: .minor)
-        #expect(late.nameLength == ("33rd" + DelayLevel.minor.marker).count)
+        // The warning sign is drawn before the name, never written into the text.
+        #expect(late.nameLength == 4 && late.text == "33rd ")
         #expect(late.text.hasPrefix(String(late.text.prefix(late.nameLength))))
         // The second line of one destination is times only: nothing to make heavier.
         #expect(BoardLine(label: "", times: []).nameLength == 0)
@@ -186,15 +187,16 @@ struct BoardPlanTests {
         #expect(live.groups[0].trains.first?.isLive == true)
     }
 
-    @Test(arguments: [(4, DelayLevel.none), (5, .minor), (9, .minor), (10, .major), (16, .major)])
-    func delayMarkersFollowHowLateTheTrainIs(minutes: Int, expected: DelayLevel) {
+    @Test(arguments: [(4, DelayLevel.none), (9, .none), (10, .minor), (16, .minor)])
+    func theSignFollowsHowLateTheTrainIs(minutes: Int, expected: DelayLevel) {
         // Saturdays run every 20 minutes, so a late train is not mistaken for the next one.
         let saturday = Fixture.date("2026-11-28 07:15")
         var live = plan(.journalSquare, at: saturday)
         let predicted = Fixture.date("2026-11-28 07:23").addingTimeInterval(TimeInterval(minutes * 60))
         live.apply(realtime: [Fixture.arrival(.journalSquare, "33rd Street", at: predicted)], now: saturday)
         #expect(live.groups[0].delay == expected)
-        #expect(live.board(at: saturday).lines[0].label + live.board(at: saturday).lines[0].delay.marker == "33rd" + expected.marker)
+        #expect(live.board(at: saturday).lines[0].delay == expected)
+        #expect(live.board(at: saturday).lines[0].text.hasPrefix("33rd "), "No mark is written after the name")
     }
 
     @Test func aTrainNearlyAHeadwayLateLooksLikeTheNextOne() {
@@ -206,12 +208,13 @@ struct BoardPlanTests {
         #expect(live.groups[0].delay == .none)
     }
 
-    @Test func aLongGapIsNotADelay() {
-        // Half an hour or more with no train is a break in service, not a late train.
+    @Test func aLongGapIsABigDelay() {
+        // Half an hour or more behind the schedule was left unmarked until 2026-12-02, as
+        // "a break in service". It is the filled sign now.
         let sunday = Fixture.date("2026-11-29 07:35")
         var live = plan(.hoboken, targets: [.worldTradeCenter], at: sunday)
         live.apply(realtime: [Fixture.arrival(.hoboken, "World Trade Center", at: Fixture.date("2026-11-29 08:45"))], now: sunday)
-        #expect(live.groups[0].delay == .none)
+        #expect(live.groups[0].delay == .major && live.groups[0].delayMinutes >= 30)
     }
 
     @Test func liveArrivalsElsewhereAreIgnored() {
@@ -241,7 +244,8 @@ struct BoardPlanTests {
         var board = plan(.journalSquare)
         board.apply(issues: [issue(.delay, lines: ["JSQ-33"])], muted: [])
         let lines = board.board(at: now).lines
-        #expect(lines[0].text.hasPrefix("33rd! "))
+        #expect(lines[0].text.hasPrefix("33rd ") && lines[0].delay == .minor)
+        #expect(lines[1].delay == .none)
         #expect(lines[1].text.hasPrefix("WTC "))
         #expect(!board.board(at: now).hasAlert)
     }
@@ -285,7 +289,7 @@ struct BoardPlanTests {
         let saturday = Fixture.date("2026-11-28 07:15")
         var live = plan(.journalSquare, at: saturday)
         live.apply(realtime: [Fixture.arrival(.journalSquare, "33rd Street", at: Fixture.date("2026-11-28 07:35"))], now: saturday)
-        #expect(live.groups[0].delay == .major)
+        #expect(live.groups[0].delay == .minor)
         live.apply(issues: [], muted: [.delay])
         #expect(live.board(at: saturday).lines.allSatisfy { $0.delay == .none })
     }

@@ -301,7 +301,7 @@ extension StoredState {
                 let plan = WidgetPlanner.plan(now: saturday, style: WidgetStyle(), station: .journalSquare, schedule: Fixture.schedule, arrivals: arrivals, alerts: [])
                 let line = try #require(plan.groups.first { $0.target == .thirtyThirdStreet })
                 #expect(line.trains.first?.isLive == true)
-                #expect(line.delay == .major && line.delayMinutes >= 10)
+                #expect(line.delay == .minor && line.delayMinutes >= 10)
                 let noticed = IssueLog.load(now: saturday).active
                 #expect(noticed.count == 1 && noticed.first?.detected == true)
                 // Nobody measures it again: forty minutes on it is over, without a widget saying so.

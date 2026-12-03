@@ -26,7 +26,23 @@ enum DayType: Int, Codable, CaseIterable, Sendable {
 /// Days on which PATH may not run the timetable the calendar suggests.
 enum Holiday: String, Codable, CaseIterable, Sendable {
     case newYearsDay, mlkDay, presidentsDay, memorialDay, juneteenth, independenceDay, laborDay
+    case columbusDay, veteransDay
     case thanksgiving, dayAfterThanksgiving, christmasEve, christmas, newYearsEve
+
+    /// The major US holidays. On one the app has learned nothing about, PATH is taken to
+    /// run its weekend schedule, and no warning sign is shown (the owner, 2026-12-02;
+    /// whether PATH really does is a question still to put to PATH). The days around
+    /// them (the day after Thanksgiving, Christmas Eve, New Year's Eve) are not major:
+    /// they keep the calendar's schedule and are flagged as a guess.
+    var isMajor: Bool {
+        switch self {
+        case .newYearsDay, .mlkDay, .presidentsDay, .memorialDay, .juneteenth, .independenceDay, .laborDay,
+             .columbusDay, .veteransDay, .thanksgiving, .christmas:
+            return true
+        case .dayAfterThanksgiving, .christmasEve, .newYearsEve:
+            return false
+        }
+    }
 
     var name: String {
         switch self {
@@ -37,6 +53,8 @@ enum Holiday: String, Codable, CaseIterable, Sendable {
         case .juneteenth: return "Juneteenth"
         case .independenceDay: return "Independence Day"
         case .laborDay: return "Labor Day"
+        case .columbusDay: return "Columbus Day"
+        case .veteransDay: return "Veterans Day"
         case .thanksgiving: return "Thanksgiving"
         case .dayAfterThanksgiving: return "Day after Thanksgiving"
         case .christmasEve: return "Christmas Eve"
@@ -62,6 +80,8 @@ enum Holiday: String, Codable, CaseIterable, Sendable {
         case .juneteenth: return fixed(6, 19)
         case .independenceDay: return fixed(7, 4)
         case .laborDay: return nth(1, 2, 9)
+        case .columbusDay: return nth(2, 2, 10)
+        case .veteransDay: return fixed(11, 11)
         case .thanksgiving: return nth(4, 5, 11)
         case .dayAfterThanksgiving:
             let thanksgiving = PathTime.date(fromYMD: nth(4, 5, 11)) ?? Date()
@@ -154,6 +174,22 @@ struct DayResolution: Sendable {
         case earlierYear(Int)
         /// A holiday with nothing to go on.
         case unknownHoliday
+        /// A major holiday with nothing learned about it, taken to run the weekend schedule.
+        case assumedWeekend
+    }
+
+    /// The schedule a major holiday is taken to run on a weekday. PATH publishes a
+    /// Saturday and a Sunday schedule; Sunday is the lighter of the two and the usual
+    /// choice of a transit agency for a holiday, so it is the one assumed.
+    static let holidaySchedule = DayType.sunday
+
+    /// Whether the widgets flag the day as a guess. Seen live trains are not a guess, and
+    /// a major holiday on the weekend schedule is the owner's rule, shown without a sign.
+    var isUnsure: Bool {
+        switch source {
+        case .observed, .assumedWeekend: return false
+        case .earlierYear, .unknownHoliday: return true
+        }
     }
 
     var type: DayType
@@ -170,6 +206,8 @@ struct DayResolution: Sendable {
             return "\(label): using \(year)'s schedule (\(type.name)) until live trains are seen"
         case .unknownHoliday:
             return "\(label): holiday schedule not known yet, showing \(type.name)"
+        case .assumedWeekend:
+            return "\(label): showing the \(type.name) schedule, as on most major holidays"
         }
     }
 }
@@ -303,6 +341,11 @@ struct DayTypeLog: Codable, Sendable {
                !(earlier == .weekday && normal != .weekday) {
                 return DayResolution(type: earlier, source: .earlierYear(year), holiday: holiday)
             }
+        }
+        // A major holiday nothing has been learned about: the weekend schedule, and no
+        // sign. One that falls on a Saturday or Sunday already runs it.
+        if holiday.isMajor {
+            return normal == .weekday ? DayResolution(type: DayResolution.holidaySchedule, source: .assumedWeekend, holiday: holiday) : nil
         }
         return DayResolution(type: normal, source: .unknownHoliday, holiday: holiday)
     }

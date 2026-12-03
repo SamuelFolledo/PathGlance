@@ -324,40 +324,50 @@ struct AlertEntryTests {
     }
 }
 
-@Suite("What a folded Show section says")
+@Suite("What the folded Train Format, Line Format and Layout sections say")
 struct ShowSummaryTests {
     @Test func theRectangleNamesOnlyWhatHasAnEffect() {
-        #expect(WidgetStyle().showSummary == "All that fit")
+        #expect(WidgetStyle().trainSummary == "All that fit")
         var style = WidgetStyle(timeFormat: .short, showArrival: true, maxTimes: 2)
         style.showsPeriod = true
         style.skipNext = true
         style.compress = true
-        // The Times section has its own summary, so nothing about clock times is named here.
-        #expect(style.showSummary == "Up to 2, skip next, compact")
+        // The Time Format section has its own summary, so nothing about clock times is named here.
+        #expect(style.trainSummary == "Up to 2, skip next, compact")
         style.showsMinutes = true
-        #expect(style.showSummary == "Up to 2, skip next, compact")
+        #expect(style.trainSummary == "Up to 2, skip next, compact")
+        #expect(style.layoutSummary == "Station")
+        style.showsHeader = false
+        #expect(style.layoutSummary == "No station")
     }
 
-    @Test func theRectangleNamesAThirdLineOnlyWhenItIsDrawn() {
-        var style = WidgetStyle(showsHeader: false, thirdLine: true)
-        #expect(style.showSummary == "All that fit, no station, 3 lines")
+    @Test func theRectangleNamesTheLinesItDraws() {
+        var style = WidgetStyle(showsHeader: false, lines: 3)
+        #expect(style.lineSummary == "3 lines")
         style.density = .large
-        #expect(style.showSummary == "All that fit, no station")
+        #expect(style.lineSummary == "2 lines")
         style.density = .compact
         style.showsHeader = true
-        #expect(style.showSummary == "All that fit", "The third line waits, unseen, for the station row to go")
+        #expect(style.lineSummary == "2 lines", "The third line waits, unseen, for the station row to go")
+        style.lines = 1
+        #expect(style.lineSummary == "1 line, filling the room")
+        style.fillsRoom = false
+        #expect(style.lineSummary == "1 line")
     }
 
     @Test func theRoundSummaryFollowsWhatTheFaceCanShow() {
-        #expect(RoundLook().showSummary == "1 train, station")
-        #expect(RoundLook(content: .nextTwo).showSummary == "Up to 2, station")
-        #expect(RoundLook(content: .arrival, skipNext: true, maxTrains: 2).showSummary == "1 train, skip next, station", "Arrival follows one train")
-        #expect(RoundLook(content: .twoLines, showsFrom: true).showSummary == "1 train", "Two lines has nowhere for the station")
+        #expect(RoundLook().trainSummary == "1 train" && RoundLook().layoutSummary == "Station, background")
+        #expect(RoundLook(content: .nextTwo).trainSummary == "Up to 2")
+        #expect(RoundLook(content: .arrival, skipNext: true, maxTrains: 2).trainSummary == "1 train, skip next", "Arrival follows one train")
+        #expect(RoundLook(content: .twoLines, showsFrom: true).layoutSummary == "Background", "Two lines has nowhere for the station")
+        #expect(RoundLook(showsFrom: false, showsCircle: false).layoutSummary == "No station, no background")
     }
 
     @Test func theInlineSummary() {
-        #expect(InlineLook().showSummary == "Up to 2, station, issue mark")
-        #expect(InlineLook(showsFrom: false, showsMinutes: true, skipNext: true, showsIssueMark: false, maxTrains: 1).showSummary == "1 train, skip next")
+        #expect(InlineLook().trainSummary == "Up to 2" && InlineLook().lineSummary == "1 line")
+        #expect(InlineLook().layoutSummary == "Station, warning sign")
+        let look = InlineLook(showsFrom: false, showsMinutes: true, skipNext: true, showsIssueMark: false, maxTrains: 1, lines: 2)
+        #expect(look.trainSummary == "1 train, skip next" && look.lineSummary == "2 lines" && look.layoutSummary == "No station, no warning sign")
     }
 }
 
@@ -368,9 +378,9 @@ struct RoundOptionMatrixTests {
         var look = RoundLook(content: content, showsMinutes: true, showsFrom: true)
         #expect(look.canShowFrom == (content != .twoLines))
         // The two faces that end in an arrival are clock times through and through.
-        let arrives = content == .arrival || content == .thereBy
+        let arrives = content == .arrival
         // A line's name beside its train leaves room for one letter of unit and no AM or PM.
-        let named = content == .twoLines || content == .badge
+        let named = content == .twoLines
         #expect(look.canShowMinutes == !arrives)
         #expect(look.countsMinutes == !arrives)
         // Every face that counts minutes can say so; beside a line's name it is one letter.
@@ -438,14 +448,15 @@ struct InlineEdgeTests {
         #expect(try #require(InlineFace.make(board: board([75]), look: look, line: nil, now: now)).candidates.first == "33rd in 1 hr 15 min")
     }
 
-    @Test func aShortDelayKeepsItsMarkAndOnlyALongOneBecomesTheWarning() throws {
+    @Test func aDelayLeadsTheLineWithItsSignAndAddsNoWord() throws {
         let minor = try #require(InlineFace.make(board: board([4], delay: .minor), look: InlineLook(), line: nil, now: now))
-        #expect(minor.symbol == nil && minor.candidates == ["JSQ → 33rd\(DelayLevel.minor.marker) 7:05"])
+        #expect(minor.symbol == WarningSign.small && minor.candidates == ["JSQ → 33rd 7:05"])
         let major = try #require(InlineFace.make(board: board([4], delay: .major), look: InlineLook(), line: nil, now: now))
-        #expect(major.symbol == InlineFace.issueSymbol && major.candidates == ["JSQ → 33rd 7:05 · delays"])
-        // With the issue mark off, a long delay is the "!" the other widgets write.
+        #expect(major.symbol == WarningSign.big && major.candidates == ["JSQ → 33rd 7:05"])
+        // With "Show a warning sign" off the line carries nothing: no sign, no "!".
         let plain = try #require(InlineFace.make(board: board([4], delay: .major), look: InlineLook(showsIssueMark: false), line: nil, now: now))
-        #expect(plain.symbol == nil && plain.candidates == ["JSQ → 33rd\(DelayLevel.major.marker) 7:05"])
-        #expect(major.spokenText == "JSQ to 33rd 7:05, delays")
+        #expect(plain.symbol == nil && plain.candidates == ["JSQ → 33rd 7:05"])
+        #expect(major.spokenText == "JSQ to 33rd 7:05, big issue or long delay")
+        #expect(plain.spokenText == "JSQ to 33rd 7:05")
     }
 }

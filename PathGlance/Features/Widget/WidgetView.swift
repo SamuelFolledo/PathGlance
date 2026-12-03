@@ -220,47 +220,80 @@ struct WidgetView: View {
     /// What each mark in the widgets means, all of them at once in one grey banner. Its
     /// X puts the whole legend away for good.
     private func legend(_ shape: WidgetShape) -> some View {
-        LegendBanner(items: WidgetView.legend(shape)) {
+        LegendBanner(items: WidgetView.legend(shape), tips: { WidgetView.legendTips($0.id, shape: shape) }) {
             withAnimation(Theme.Motion.sheet) { model.legendHidden = true }
         }
         .infoPopover("Legend", "What each mark in this widget means.", "The X closes it for good. Widget legend, under About in Settings, brings it back.")
     }
 
-    /// The marks each widget can show, most often seen first.
+    /// The marks each widget can show, most often seen first. The warning sign has two
+    /// entries, one for each weight; with no sign, all is well.
     static func legend(_ shape: WidgetShape) -> [IssueBannerItem] {
         func item(_ id: String, _ symbol: String, _ title: String, _ subtitle: String) -> IssueBannerItem {
             IssueBannerItem(id: "legend-\(id)", symbol: symbol, color: .gray, title: title, subtitle: subtitle, time: "")
         }
-        let short = item("short", "questionmark", "33rd?", "Short delay on this line.")
-        let long = item("long", "exclamationmark", "33rd!", "Long delay on this line.")
+        // Until 2026-12-02 these were "33rd?" and "33rd!", and a third entry for the
+        // triangle in the top row. One sign in two weights says all three now.
+        let small = item("small", WarningSign.small, "Outline warning sign", "Small issue or short delay")
+        let big = item("big", WarningSign.big, "Filled warning sign", "Big issue or long delay")
         switch shape {
         case .rectangle:
-            // Until 2026-12-02 there were nine. The owner took out the first, third,
-            // seventh and eighth: "From J Sq: 9:04 PM", "From J Sq: schedule",
-            // "33rd! Suspended" and "33rd ~9:20". The same marks left the other shapes.
             return [
                 item("refresh", "arrow.clockwise", "Refresh button", "Refreshes the times shown."),
-                short,
-                long,
-                item("alert", "exclamationmark.triangle.fill", "Warning triangle", "An issue elsewhere, or an unconfirmed holiday schedule."),
+                small,
+                big,
                 item("arrival", "arrow.right", "7:16→7:35", "Arrival time at that line's last stop."),
             ]
         case .round:
             return [
                 item("now", "clock", "Now", "Under a minute away."),
-                short,
-                long,
+                small,
+                big,
                 item("from", "arrow.up", "JSQ above the number", "The station you leave from."),
-                item("alert", "exclamationmark.triangle.fill", "Small triangle on top", "An issue elsewhere, or an unconfirmed holiday schedule."),
             ]
         case .inline:
             return [
                 item("from", "arrow.right", "JSQ → 33rd", "Your station, then the line's last stop."),
                 item("arrival", "arrow.right", "9:20 → 9:42", "Arrival time at that line's last stop."),
-                item("issue", "exclamationmark.triangle.fill", "Warning and “delays”", "Long delay or an issue on this line."),
-                item("alert", "exclamationmark.triangle", "Warning alone", "An issue elsewhere, or an unconfirmed holiday schedule."),
+                small,
+                big,
                 item("fit", "scissors", "Fewer trains than you set", "The line ran out of room."),
             ]
+        }
+    }
+
+    /// The longer explanation of one legend entry, shown when the entry is pressed and
+    /// held: a sentence or two that says plainly what the mark means on this widget.
+    static func legendTips(_ id: String, shape: WidgetShape) -> [String] {
+        let place: String
+        switch shape {
+        case .rectangle: place = "It stands left of the line's name, or left of From when it is about the station you leave from."
+        case .round: place = "It sits at the top of the circle."
+        case .inline: place = "It leads the line, after the date. Show a warning sign, under Layout, turns it off."
+        }
+        switch id {
+        case "legend-refresh":
+            return ["Tap the top row of the widget to read PATH's live times again. The time beside the symbol is when they were last read.",
+                    "It reads Schedule when only the schedule is shown. iOS ignores the tap while the phone is locked."]
+        case "legend-small":
+            return ["Something small: the line is 10 to 29 minutes late, PATH's live feed shows none of its trains, or PATH has posted an issue that does not stop trains.",
+                    place]
+        case "legend-big":
+            return ["Something big: a delay of 30 minutes or more, or a PATH issue that says trains are suspended, not running, skipping a station or sharing one track.",
+                    place + " A suspended line reads Suspended in place of its times."]
+        case "legend-arrival":
+            return ["The time after the arrow is when that train reaches the last stop of its line.", "Only the first train on a line has it."]
+        case "legend-now":
+            return ["The next train leaves in under a minute.", "It is written as a word because 0 min would read as a mistake."]
+        case "legend-from":
+            return shape == .round
+                ? ["The small code on top is the station the trains leave from.", "The line they run on moves under the number."]
+                : ["The line starts with your station's code, then an arrow, then the last stop of the line the trains run on."]
+        case "legend-fit":
+            return ["The line above the clock is short. When the trains you asked for do not fit, one is dropped at a time until the text fits.",
+                    "No text is ever cut off part way."]
+        default:
+            return []
         }
     }
 
@@ -298,7 +331,7 @@ struct WidgetView: View {
             .accessibilityIdentifier("roundPreview")
             .infoPopover("Round widget preview",
                          "This is the one-slot widget at its real proportions. Swipe, or tap a neighbour, for another preset.",
-                         "It follows one line, chosen under Trains toward.",
+                         "It follows one line, chosen under Line Format.",
                          "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.")
         case .inline:
             let cards = InlinePreset.builtIn.map {
@@ -313,7 +346,7 @@ struct WidgetView: View {
             .accessibilityIdentifier("inlinePreview")
             .infoPopover("Inline preview",
                          "This is the line above the lock screen clock. iOS keeps a short date in front and sets the line in its own font.",
-                         "It follows one line, chosen under Trains toward.",
+                         "It follows one line, chosen under Line Format.",
                          "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.")
         }
     }
@@ -402,7 +435,7 @@ struct WidgetView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(style.name)
                             .font(style.font(size: 17, weight: .semibold))
-                        Text("33rd? 7:16, 7:30, 7:50")
+                        Text("33rd 7:16, 7:30, 7:50")
                             .font(style.font(size: 15))
                             .foregroundStyle(.secondary)
                     }
@@ -419,7 +452,7 @@ struct WidgetView: View {
         } setTimes: { times in
             model.widgetStyle.boldTimes = times
         }
-        FoldCard(id: "widget-size", title: "Size", value: model.widgetStyle.density.name) {
+        FoldCard(id: "widget-size", title: "Font Size", value: model.widgetStyle.density.name) {
             ForEach(WidgetDensity.allCases) { density in
                 RadioRow(isSelected: model.widgetStyle.density == density) {
                     model.widgetStyle.density = density
@@ -454,23 +487,23 @@ struct WidgetView: View {
                     model.widgetStyle.periodOnEvery.toggle()
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Show it after every time")
+                        Text("Show AM and PM after every time")
                         Text("11:50 PM, 12:10 AM")
                             .font(.footnote.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
                 }
                 .dependent()
-                .infoPopover("Show it after every time", tips: ["AM or PM follows every time, not only the last on the line.", "Nothing is left to work out late at night, but each time is longer, so a line holds fewer trains."],
+                .infoPopover("Show AM and PM after every time", tips: ["AM or PM follows every time, not only the last on the line.", "Nothing is left to work out late at night, but each time is longer, so a line holds fewer trains."],
                              effect: effect { style, isOn in style.periodOnEvery = isOn })
                 .accessibilityIdentifier("periodOnEvery")
             }
             CheckRow(isOn: model.widgetStyle.showArrival) {
                 model.widgetStyle.showArrival.toggle()
             } label: {
-                Text("Show last stop's arrival time")
+                Text("Show the arrival at the last stop")
             }
-            .infoPopover("Show last stop's arrival time", tips: ["Adds when the first train on each line reaches its last stop.", "Shown with an arrow after the first time only: 7:16→7:35, 7:30."],
+            .infoPopover("Show the arrival at the last stop", tips: ["Adds when the first train on each line reaches its last stop.", "Shown with an arrow after the first time only: 7:16→7:35, 7:30."],
                          effect: effect { style, isOn in style.showArrival = isOn })
             .accessibilityIdentifier("showArrival")
         } minutes: {
@@ -484,10 +517,13 @@ struct WidgetView: View {
                 model.widgetStyle.showsRide.toggle()
             }
         }
-        FoldCard(id: "widget-show", title: "Line Format", value: showSummary) {
+        FoldCard(id: "widget-trains", title: "Train Format", value: model.widgetStyle.trainSummary) {
             trainsRow(id: "maxTimesStepper", count: $model.widgetStyle.maxTimes, most: Board.mostPerLine, fillsAtMost: true,
-                      note: "On each line. Fewer show when fewer fit.",
-                      tips: ["The most trains each line names.", "Fewer show when fewer fit: the text is never shrunk.",
+                      note: model.widgetStyle.fillsOneLine ? "In all, over the rows the one line fills. Fewer show when fewer fit."
+                                                           : "On each line. Fewer show when fewer fit.",
+                      tips: ["The most trains each line names, from 1 to 8. At 8, the most, the widget shows as many as fit.",
+                             "Fewer show when fewer fit: the text is never shrunk.",
+                             "With one line that fills the room, it is the most trains over all its rows.",
                              "A station with one line fills both rows with as many as fit, whatever this is set to."])
             CheckRow(isOn: model.widgetStyle.skipNext) {
                 model.widgetStyle.skipNext.toggle()
@@ -500,15 +536,33 @@ struct WidgetView: View {
             compactRow(isOn: model.widgetStyle.isCompact, id: "compress", effect: effect { style, isOn in style.isCompact = isOn }) {
                 model.widgetStyle.isCompact.toggle()
             }
-            CheckRow(isOn: model.widgetStyle.onlyFirstLine) {
-                withAnimation(Theme.Motion.sheet) { model.widgetStyle.onlyFirstLine.toggle() }
-            } label: {
-                Text("Show only my first line")
+        }
+        FoldCard(id: "widget-show", title: "Line Format", value: model.widgetStyle.lineSummary) {
+            // What is shown, not what is stored: a 3 waits unseen while the station is shown.
+            linesRow(id: "linesStepper",
+                     count: Binding { model.widgetStyle.lineCount } set: { lines in withAnimation(Theme.Motion.sheet) { model.widgetStyle.lines = lines } },
+                     most: model.widgetStyle.mostLinesNow, note: WidgetView.linesNote(model.widgetStyle),
+                     tips: ["How many of your station's lines the widget shows, each on its own row: 1, 2 or 3.",
+                            "3 is offered only while the station is hidden and the size is below Extra large: the third row needs that room.",
+                            "If you show the station again while on 3, the widget shows 2 and remembers your 3. Hide the station and the third line is back.",
+                            "The lines come in the order under Lines preferred in Settings. A station with fewer lines shows the ones it has."],
+                     effect: effect { style, isOn in style.lines = isOn ? style.mostLinesNow : 1 })
+            // Only one line leaves rows free to fill.
+            if model.widgetStyle.lineCount == 1 {
+                CheckRow(isOn: model.widgetStyle.fillsRoom) {
+                    model.widgetStyle.fillsRoom.toggle()
+                } label: {
+                    Text("Fill the room with more trains")
+                }
+                .dependent()
+                .infoPopover("Fill the room with more trains", tips: ["The one line carries on over the rows the other lines would have had, without repeating its name.",
+                                                                      "It names up to the Number of trains to show, under Train Format, at the size two lines would have.",
+                                                                      "Off, the line stays on one row. Choose a larger Font Size to use the room that leaves."],
+                             effect: effect { style, isOn in style.fillsRoom = isOn })
+                .accessibilityIdentifier("fillsRoom")
             }
-            .infoPopover("Show only my first line", tips: ["The widget shows one line instead of two: the first your station has trains to, in the order under Lines preferred in Settings.",
-                                                           "With one line there is room for larger text. Choose it under Size.", "It names as many trains as you set above, when they fit."],
-                         effect: effect { style, isOn in style.onlyFirstLine = isOn })
-            .accessibilityIdentifier("onlyFirstLine")
+        }
+        FoldCard(id: "widget-layout", title: "Layout", value: model.widgetStyle.layoutSummary) {
             CheckRow(isOn: model.widgetStyle.showsHeader) {
                 if model.widgetStyle.showsHeader {
                     model.ask(WidgetView.hideHeaderGuide { withAnimation(Theme.Motion.sheet) { model.widgetStyle.showsHeader = false } })
@@ -516,31 +570,25 @@ struct WidgetView: View {
                     withAnimation(Theme.Motion.sheet) { model.widgetStyle.showsHeader = true }
                 }
             } label: {
-                Text("Show the station")
+                Text("Show the station from")
             }
-            .infoPopover("Show the station", tips: ["The top row: the station the trains leave from and when the widget last updated.", "Tapping that row on the lock screen refreshes the widget.",
-                                                    "Off, the lines stand further apart, and a third line of trains is offered under this row."],
+            .infoPopover("Show the station from", tips: ["The top row: the station the trains leave from at the left, when the widget last updated at the right.",
+                                                         "Tapping that row on the lock screen refreshes the widget.",
+                                                         "Off, the lines stand further apart, and Number of lines to show, under Line Format, goes up to 3."],
                          effect: effect { style, isOn in style.showsHeader = isOn })
             .accessibilityIdentifier("showsHeader")
-            // Only the room the station row leaves can hold a third line.
-            if !model.widgetStyle.showsHeader, model.widgetStyle.density != .large, !model.widgetStyle.onlyFirstLine {
-                CheckRow(isOn: model.widgetStyle.thirdLine) {
-                    model.widgetStyle.thirdLine.toggle()
-                } label: {
-                    Text("Show a third line of trains")
-                }
-                .dependent()
-                .infoPopover("Show a third line of trains", tips: ["Adds one more line your station has trains to, in the room the station row leaves.",
-                                                                   "Offered with the station hidden and a size smaller than Extra large.", "A station with two lines stays at two."],
-                             effect: effect { style, isOn in style.thirdLine = isOn })
-                .accessibilityIdentifier("thirdLine")
-            }
         }
         restoreButton(.rectangle)
     }
 
-    /// What the Show section is set to, for when it is folded.
-    private var showSummary: String { model.widgetStyle.showSummary }
+    /// What sits under the Rectangle's lines stepper: when 3 is offered, and that a 3
+    /// set earlier is waiting for the station to be hidden again.
+    static func linesNote(_ style: WidgetStyle) -> String {
+        if style.lines >= WidgetStyle.mostLines, !style.hasRoomForThree {
+            return "Showing 2 while there is no room for a third. Your 3 is remembered and comes back when there is."
+        }
+        return style.hasRoomForThree ? "Up to 3 while the station is hidden." : "3 is offered while the station is hidden and the size is below Extra large."
+    }
 
     /// Asked before the top row is hidden, since more than the station's name goes with it.
     static func hideHeaderGuide(_ hide: @escaping () -> Void) -> Guide {
@@ -550,8 +598,8 @@ struct WidgetView: View {
             points: [
                 "The widget will show only its train lines, with nothing above them.",
                 "This suits you if you always ride from the same station, or only care about certain lines.",
-                "The time it last updated, the refresh tap and the issue mark are on that row, so they go too.",
-                "Tick Show the station again to bring the row back.",
+                "The time it last updated and the refresh tap are on that row, so they go too. A warning sign about your station moves to the first line.",
+                "Tick Show the station from again to bring the row back.",
             ],
             confirm: "Hide",
             action: hide
@@ -619,7 +667,7 @@ struct WidgetView: View {
         } setTimes: { times in
             model.roundLook.boldTimes = times
         }
-        FoldCard(id: "round-size", title: "Size", value: model.roundLook.usesRectangleSize ? "Same as Rectangle" : model.roundLook.density.name) {
+        FoldCard(id: "round-size", title: "Font Size", value: model.roundLook.usesRectangleSize ? "Same as Rectangle" : model.roundLook.density.name) {
             sourceRows(id: "roundSizeSource", what: "size", usesRectangle: model.roundLook.usesRectangleSize, rectangleValue: model.widgetStyle.density.name) {
                 model.roundLook.usesRectangleSize = $0
             } own: {
@@ -639,7 +687,6 @@ struct WidgetView: View {
                 }
             }
         }
-        towardCard(prefix: "round", noun: "circle", line: model.roundLine) { model.roundLine = $0 }
         // Arrival is always clock times, so it has no choice to offer.
         if model.roundLook.canShowMinutes {
             timesCard(prefix: "round", fold: "round-times", countsMinutes: model.roundLook.showsMinutes,
@@ -667,11 +714,11 @@ struct WidgetView: View {
                 roundPeriodRow
             }
         }
-        FoldCard(id: "round-show", title: "Line Format", value: roundShowSummary) {
+        FoldCard(id: "round-trains", title: "Train Format", value: model.roundLook.trainSummary) {
             trainsRow(id: "roundMaxTrains", count: $model.roundLook.trains, most: RoundLook.mostTrains, fillsAtMost: false,
                       note: model.roundLook.canChooseTrains ? "The circle holds two at most." : "This preset follows one train on each line.",
                       isEnabled: model.roundLook.canChooseTrains,
-                      tips: ["One train, or the next two: 4m, 14.", "Two is the most a circle this small can hold.", "Two lines, Arrival, Badge and There by follow one train each, so they have nothing to choose."])
+                      tips: ["One train, or the next two: 4m, 14.", "Two is the most a circle this small can hold.", "Two lines and Arrival follow one train each, so they have nothing to choose."])
             CheckRow(isOn: model.roundLook.skipNext) {
                 model.roundLook.skipNext.toggle()
             } label: {
@@ -680,25 +727,31 @@ struct WidgetView: View {
             .infoPopover("Skip the next train", tips: ["The circle follows the line's second train.", "For when the walk to the station is too long to catch the next one.", "The last train of the night still shows."],
                          effect: roundEffect { look, isOn in look.skipNext = isOn })
             .accessibilityIdentifier("roundSkipNext")
+        }
+        // No count of lines here: the circle follows one, and Two lines is the one face with two.
+        FoldCard(id: "round-show", title: "Line Format", value: model.roundLine?.name ?? "First preferred line") {
+            lineRows(prefix: "round", noun: "circle", line: model.roundLine) { model.roundLine = $0 }
+        }
+        FoldCard(id: "round-layout", title: "Layout", value: model.roundLook.layoutSummary) {
             if model.roundLook.canShowFrom {
                 CheckRow(isOn: model.roundLook.showsFrom) {
                     withAnimation(Theme.Motion.sheet) { model.roundLook.showsFrom.toggle() }
                 } label: {
-                    Text("Show the station")
+                    Text("Show the station from")
                 }
-                .infoPopover("Show the station", tips: ["The station the trains leave from, small above the number. The line moves under it.",
-                                                        "Off, the line is on top and the number has more room."],
+                .infoPopover("Show the station from", tips: ["The station the trains leave from, small above the number. The line moves under it.",
+                                                             "Off, the line is on top and the number has more room."],
                              effect: roundEffect { look, isOn in look.showsFrom = isOn })
                 .accessibilityIdentifier("roundShowsFrom")
             }
             CheckRow(isOn: model.roundLook.showsCircle) {
                 model.roundLook.showsCircle.toggle()
             } label: {
-                Text("Show the circle")
+                Text("Show a background")
             }
-            .infoPopover("Show the circle", "The dim circle iOS draws behind the widget.",
+            .infoPopover("Show a background", "The dim circle iOS draws behind the widget.",
                          "Off, the text stands straight on your wallpaper and is drawn a little larger.",
-                         "On a busy photo the circle keeps the text readable.")
+                         "On a busy photo the background keeps the text readable.")
             .accessibilityIdentifier("roundShowsCircle")
         }
         restoreButton(.round)
@@ -724,8 +777,6 @@ struct WidgetView: View {
         }
     }
 
-    private var roundShowSummary: String { model.roundLook.showSummary }
-
     // MARK: Inline
 
     /// What sits under the Inline trains stepper: the limit, or how many the preview can fit now.
@@ -740,16 +791,15 @@ struct WidgetView: View {
 
     @ViewBuilder
     private var inlineOptions: some View {
-        FoldCard(id: "inline-font", title: "Font and size", value: "Set by iOS") {
+        FoldCard(id: "inline-font", title: "Font", value: "Set by iOS") {
             Text("iOS sets the font and size of this widget")
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, Theme.Spacing.row)
                 .accessibilityIdentifier("inlineFontNote")
-                .infoPopover("Font and size", "iOS draws the line above the clock in its own font, size, weight and color, the same as the date it replaces.",
+                .infoPopover("Font", "iOS draws the line above the clock in its own font, size, weight and color, the same as the date it replaces.",
                              "An app can only say what the line reads. That is why station names are not bold here, and why there is nothing to choose.")
         }
-        towardCard(prefix: "inline", noun: "line", line: model.inlineLine) { model.inlineLine = $0 }
         timesCard(prefix: "inline", fold: "inline-times", countsMinutes: model.inlineLook.showsMinutes,
                   clockTips: ["The line lists when its trains leave: 9:20, 9:40.", "Its own options show under it while it is chosen."],
                   minutesTips: ["Counts the time until the trains: in 4 min, 24.", "A wait is never mixed with a clock time: an hour or more away is written 1 hr 5 min."],
@@ -767,9 +817,9 @@ struct WidgetView: View {
             CheckRow(isOn: model.inlineLook.showArrival) {
                 model.inlineLook.showArrival.toggle()
             } label: {
-                Text("Show last stop's arrival time")
+                Text("Show the arrival at the last stop")
             }
-            .infoPopover("Show last stop's arrival time", tips: ["Adds when the next train reaches its last stop, after the first time only: 9:20 → 9:42, 9:40."],
+            .infoPopover("Show the arrival at the last stop", tips: ["Adds when the next train reaches its last stop, after the first time only: 9:20 → 9:42, 9:40."],
                          effect: inlineEffect { look, isOn in look.showArrival = isOn })
             .accessibilityIdentifier("inlineShowArrival")
         } minutes: {
@@ -783,10 +833,10 @@ struct WidgetView: View {
                 model.inlineLook.showsRide.toggle()
             }
         }
-        FoldCard(id: "inline-show", title: "Line Format", value: inlineShowSummary) {
+        FoldCard(id: "inline-trains", title: "Train Format", value: model.inlineLook.trainSummary) {
             trainsRow(id: "inlineMaxTrains", count: $model.inlineLook.maxTrains, most: InlineLook.mostTrains, fillsAtMost: false,
                       note: inlineTrainsNote,
-                      tips: ["The most trains the line names.", "Fewer show when fewer fit: a train is dropped before any text is cut off.",
+                      tips: ["The most trains the line names, from 1 to 4.", "Fewer show when fewer fit: a train is dropped before any text is cut off.",
                              "On the lock screen iOS decides the room, so the real line may hold one more or one fewer than this preview."])
             CheckRow(isOn: model.inlineLook.skipNext) {
                 model.inlineLook.skipNext.toggle()
@@ -799,51 +849,61 @@ struct WidgetView: View {
             compactRow(isOn: model.inlineLook.isCompact, id: "inlineCompress", effect: inlineEffect { look, isOn in look.isCompact = isOn }) {
                 model.inlineLook.isCompact.toggle()
             }
+        }
+        FoldCard(id: "inline-show", title: "Line Format", value: "\(model.inlineLook.lineSummary), \(model.inlineLine?.name ?? "first preferred")") {
+            linesRow(id: "inlineLines", count: $model.inlineLook.lines, most: InlineLook.mostLines,
+                     note: "Two reads 33rd 4m · WTC 6m. It goes back to one when both do not fit.",
+                     tips: ["One line with as many trains as you set, or the next train of two lines in the one row.",
+                            "With two, the line this widget follows comes first, then your station's other line.",
+                            "When both do not fit, it falls back to the one line. At a station with one line it changes nothing."],
+                     effect: inlineEffect { look, isOn in look.lines = isOn ? 2 : 1 })
+            lineRows(prefix: "inline", noun: "line", line: model.inlineLine) { model.inlineLine = $0 }
+        }
+        FoldCard(id: "inline-layout", title: "Layout", value: model.inlineLook.layoutSummary) {
             CheckRow(isOn: model.inlineLook.showsFrom) {
                 model.inlineLook.showsFrom.toggle()
             } label: {
-                Text("Show the station")
+                Text("Show the station from")
             }
-            .infoPopover("Show the station", tips: ["Starts the line with the station the trains leave from: JSQ → 33rd.", "Off, there is room for one more train."],
+            .infoPopover("Show the station from", tips: ["Starts the line with the station the trains leave from: JSQ → 33rd.", "Off, there is room for one more train."],
                          effect: inlineEffect { look, isOn in look.showsFrom = isOn })
             .accessibilityIdentifier("inlineShowsFrom")
-            CheckRow(isOn: model.inlineLook.bothLines) {
-                model.inlineLook.bothLines.toggle()
-            } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Show two lines")
-                    Text("33rd 4m · WTC 6m")
-                        .font(.footnote.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .infoPopover("Show two lines", tips: ["Names the next train of two lines in the one row: the line this widget follows, then your station's other line.",
-                                                  "When both do not fit, it falls back to the one line with as many trains as you set.", "At a station with one line it changes nothing."],
-                         effect: inlineEffect { look, isOn in look.bothLines = isOn })
-            .accessibilityIdentifier("inlineBothLines")
             CheckRow(isOn: model.inlineLook.showsIssueMark) {
                 model.inlineLook.showsIssueMark.toggle()
             } label: {
-                Text("Show the issue mark")
+                Text("Show a warning sign")
             }
-            .infoPopover("Show the issue mark", "A warning symbol and the word “delays” when the line has a long delay or PATH has posted an issue about it.",
-                         "It only shows while there is such an issue, so most of the time this changes nothing you can see.",
-                         "Off, a ! after the line's name says the same, as on the other widgets.")
+            .infoPopover("Show a warning sign", "A warning sign leads the line while your line or your station has a delay or a PATH issue: an outline for a small one, filled for a big one.",
+                         "It only shows while there is something to warn of, so most of the time this changes nothing you can see.",
+                         "Off, the line never carries a sign.")
             .accessibilityIdentifier("inlineShowsIssueMark")
         }
         restoreButton(.inline)
     }
 
-    private var inlineShowSummary: String { model.inlineLook.showSummary }
-
     // MARK: Rows every shape shares
 
-    /// "Show up to 3 trains": the same row, worded the same, on every shape. `note` says
-    /// what the shape's limit is.
+    /// "Number of trains to show": the same row, worded the same, first in Train Format on
+    /// every shape. `note` says what the shape's limit is.
     private func trainsRow(id: String, count: Binding<Int>, most: Int, fillsAtMost: Bool, note: String, isEnabled: Bool = true, tips: [String]) -> some View {
-        Stepper(value: count, in: 1...most) {
+        countRow(id: id, title: WidgetView.trainsTitle, value: WidgetView.trainsValue(min(max(count.wrappedValue, 1), most), most: most, fills: fillsAtMost),
+                 count: count, most: most, note: note, isEnabled: isEnabled, tips: tips, effect: nil)
+    }
+
+    /// "Number of lines to show": first in Line Format on the shapes that can show more than one.
+    private func linesRow(id: String, count: Binding<Int>, most: Int, note: String, tips: [String], effect: (() -> [AttributedString])?) -> some View {
+        countRow(id: id, title: WidgetView.linesTitle, value: "\(min(max(count.wrappedValue, 1), most))", count: count, most: most, note: note, tips: tips, effect: effect)
+    }
+
+    /// A stepper with its name, what it is set to, and a note under it.
+    private func countRow(id: String, title: String, value: String, count: Binding<Int>, most: Int, note: String, isEnabled: Bool = true,
+                          tips: [String], effect: (() -> [AttributedString])?) -> some View {
+        Stepper(value: count, in: 1...max(most, 1)) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(WidgetView.trainsLabel(min(max(count.wrappedValue, 1), most), most: most, fills: fillsAtMost))
+                Text(title)
+                Text(value)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.tint)
                 Text(note)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -852,42 +912,47 @@ struct WidgetView: View {
         .disabled(!isEnabled)
         .padding(.vertical, 6)
         .overlay(alignment: .bottom) { Divider() }
+        .accessibilityValue(value)
         .accessibilityIdentifier(id)
-        .infoPopover("Trains shown", tips: tips, effect: nil)
+        .infoPopover(title, tips: tips, effect: effect)
     }
 
-    /// What the trains stepper reads at `count`. Only the Rectangle has room to say "as many as fit".
-    static func trainsLabel(_ count: Int, most: Int, fills: Bool) -> String {
-        if fills, count >= most { return "Show as many trains as fit" }
-        return count == 1 ? "Show up to 1 train" : "Show up to \(count) trains"
+    static let trainsTitle = "Number of trains to show"
+    static let linesTitle = "Number of lines to show"
+
+    /// What the trains stepper is set to, as it reads. Only the Rectangle's top value, 8,
+    /// means "as many as fit".
+    static func trainsValue(_ count: Int, most: Int, fills: Bool) -> String {
+        fills && count >= most ? "As many as fit" : "\(count)"
     }
 
-    /// Which line's trains a one-line widget (Round or Inline) follows.
-    private func towardCard(prefix: String, noun: String, line: Station?, set: @escaping (Station?) -> Void) -> some View {
-        FoldCard(id: "\(prefix)-line", title: "Trains toward", value: line?.name ?? "Lines preferred") {
-            RadioRow(isSelected: line == nil) {
-                set(nil)
+    /// Which line's trains a one-line widget (Round or Inline) follows: the rows that
+    /// were the "Trains toward" section until 2026-12-02, now in Line Format. The
+    /// Rectangle has none: it shows your lines in the order set in Settings.
+    @ViewBuilder
+    private func lineRows(prefix: String, noun: String, line: Station?, set: @escaping (Station?) -> Void) -> some View {
+        RadioRow(isSelected: line == nil) {
+            set(nil)
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Use my first preferred line")
+                Text("The first line your station has, in the order set in Settings")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .infoPopover("Use my first preferred line", "This widget follows one line's trains. Left on this, it takes the first line your station has trains to.",
+                     "It changes as you move between stations, and with the order under Lines preferred in Settings.")
+        .accessibilityIdentifier("\(prefix)Line-first")
+        ForEach(BoardRules.terminals, id: \.self) { station in
+            RadioRow(isSelected: line == station) {
+                set(station)
             } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Follow Lines preferred")
-                    Text("The first line your station has, in the order set in Settings")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
+                Text(station.name)
             }
-            .infoPopover("Follow Lines preferred", "This widget shows one line's trains. Left on this, it takes the first line your station has trains to.",
-                         "It changes as you move between stations, and with the order under Lines preferred in Settings.")
-            .accessibilityIdentifier("\(prefix)Line-first")
-            ForEach(BoardRules.terminals, id: \.self) { station in
-                RadioRow(isSelected: line == station) {
-                    set(station)
-                } label: {
-                    Text(station.name)
-                }
-                .infoPopover("Trains toward \(station.name)", "The \(noun) always shows the trains that end at \(station.name).",
-                             "At a station those trains do not leave from, it follows Lines preferred instead.")
-                .accessibilityIdentifier("\(prefix)Line-\(station.rawValue)")
-            }
+            .infoPopover("Trains toward \(station.name)", "The \(noun) always shows the trains that end at \(station.name).",
+                         "At a station those trains do not leave from, it uses your first preferred line instead.")
+            .accessibilityIdentifier("\(prefix)Line-\(station.rawValue)")
         }
     }
 
@@ -922,24 +987,24 @@ struct WidgetView: View {
 
     // MARK: Font style
 
-    /// "Font style": which parts of the text are bold. Under Font on Rectangle and Round;
+    /// "Font Style": which parts of the text are bold. Under Font on Rectangle and Round;
     /// iOS decides it for Inline.
     private func fontStyleCard(fold: String, prefix: String, summary: String, stations: Bool, times: Bool, stationsTip: String, timesTip: String,
                                setStations: @escaping (Bool) -> Void, setTimes: @escaping (Bool) -> Void) -> some View {
-        FoldCard(id: fold, title: "Font style", value: summary) {
+        FoldCard(id: fold, title: "Font Style", value: summary) {
             CheckRow(isOn: stations) {
                 setStations(!stations)
             } label: {
-                Text("Bold stations")
+                Text("Bold the stations")
             }
-            .infoPopover("Bold stations", stationsTip, "On is how the widget has always looked.")
+            .infoPopover("Bold the stations", stationsTip, "On is how the widget has always looked.")
             .accessibilityIdentifier(prefix.isEmpty ? "boldStations" : "\(prefix)BoldStations")
             CheckRow(isOn: times) {
                 setTimes(!times)
             } label: {
-                Text("Bold times")
+                Text("Bold the times")
             }
-            .infoPopover("Bold times", timesTip)
+            .infoPopover("Bold the times", timesTip)
             .accessibilityIdentifier(prefix.isEmpty ? "boldTimes" : "\(prefix)BoldTimes")
         }
     }
@@ -977,18 +1042,18 @@ struct WidgetView: View {
         }
     }
 
-    /// "Compact text": fits as many trains as the line holds. Clock times drop the hour
+    /// "Use compact text": fits as many trains as the line holds. Clock times drop the hour
     /// where it repeats, waits lose their spaces, and on the Rectangle the letters sit closer.
     private func compactRow(isOn: Bool, id: String, effect: @escaping () -> [AttributedString], toggle: @escaping () -> Void) -> some View {
         CheckRow(isOn: isOn, action: toggle) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Compact text")
+                Text("Use compact text")
                 Text("9:20 :40 :50 or 20m,50,1h20m")
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
         }
-        .infoPopover("Compact text", tips: ["Fits as many trains on a line as it can hold.", "Clock times drop the hour where it repeats: 9:20 :40 :50.",
+        .infoPopover("Use compact text", tips: ["Fits as many trains on a line as it can hold.", "Clock times drop the hour where it repeats: 9:20 :40 :50.",
                                             "Waits lose their spaces: 20m,50,1h20m."], effect: effect)
         .accessibilityIdentifier(id)
     }
@@ -997,28 +1062,28 @@ struct WidgetView: View {
     private func rideRow(isOn: Bool, id: String, effect: @escaping () -> [AttributedString], toggle: @escaping () -> Void) -> some View {
         CheckRow(isOn: isOn, action: toggle) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Show last stop's duration")
+                Text("Show the ride to the last stop")
                 Text("4 min→22 min")
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
         }
-        .infoPopover("Show last stop's duration", tips: ["Adds how long the next train takes from your station to its last stop.",
+        .infoPopover("Show the ride to the last stop", tips: ["Adds how long the next train takes from your station to its last stop.",
                                                          "Shown with an arrow after the first wait only: 4 min→22 min, 14.",
                                                          "It is the schedule's usual ride time, not a live figure."], effect: effect)
         .accessibilityIdentifier(id)
     }
 
-    /// "Show units", and under it, while it is on, how they are written.
+    /// "Show min and hr", and under it, while it is on, how they are written.
     @ViewBuilder
     private func unitRows(id: String, shows: Bool, style: WaitUnits, canChooseStyle: Bool, effect: @escaping () -> [AttributedString],
                           toggle: @escaping () -> Void, choose: @escaping (WaitUnits) -> Void) -> some View {
         CheckRow(isOn: shows) {
             withAnimation(Theme.Motion.sheet) { toggle() }
         } label: {
-            Text("Show units")
+            Text("Show min and hr")
         }
-        .infoPopover("Show units", tips: ["Says what the numbers count, on the first of each kind: 20 min, 50, 1 hr 20 min, 1 hr 50.", "Off, the numbers stand alone, which can be mistaken for something else.",
+        .infoPopover("Show min and hr", tips: ["Says what the numbers count, on the first of each kind: 20 min, 50, 1 hr 20 min, 1 hr 50.", "Off, the numbers stand alone, which can be mistaken for something else.",
                                           canChooseStyle ? "On, choose how they are written under this." : "Beside a line's name there is only room for one letter: 4m."], effect: effect)
         .accessibilityIdentifier(id)
         if shows, canChooseStyle {

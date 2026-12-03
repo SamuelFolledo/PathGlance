@@ -99,16 +99,21 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// "From J Sq" at the left, "9:16 AM ⟳" at the right: two texts with the row's spare
+    /// room between them. The station's warning sign, when it has one, leads the row.
     private var headerRow: some View {
         HStack(spacing: 4) {
-            Text("\(Text("From "))\(Text(board.station.shortName).font(fontStyle.headerNameFont(style)))\(Text(": \(fetchedAt.map(CompactTimes.clockWithPeriod) ?? BoardHeader.scheduleOnly)"))")
-            Image(systemName: "arrow.clockwise")
-            if board.hasAlert {
-                Image(systemName: "exclamationmark.triangle.fill")
+            if let sign = board.stationSign.symbolName {
+                Image(systemName: sign)
             }
+            Text("\(Text("From "))\(Text(board.station.shortName).font(fontStyle.headerNameFont(style)))")
+            Spacer(minLength: 4)
+            Text("\(BoardHeader.updated(fetchedAt)) \(Image(systemName: BoardHeader.refreshSymbol))")
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
+        // The gap between the two texts refreshes too: the whole row is the button.
+        .contentShape(.rect)
     }
 
     private var lines: some View {
@@ -136,9 +141,10 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
     }
 
     private func block(_ count: Int) -> some View {
-        var text = AttributedString()
-        for (index, line) in board.lines(perLine: count).enumerated() {
-            if index > 0 { text += AttributedString("\n") }
+        let lines = board.lines(perLine: count)
+        let signs = board.signs(for: lines, showsStation: style.showsHeader)
+        var text = Text(verbatim: "")
+        for (index, line) in lines.enumerated() {
             var styled = decorate?(index, count, line.text) ?? AttributedString(line.text)
             // The destination is heavier than its times, so the eye finds the line first.
             let name = line.nameLength
@@ -146,24 +152,28 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
                 let end = styled.index(styled.startIndex, offsetByCharacters: name)
                 styled[styled.startIndex..<end].font = fontStyle.nameFont(style)
             }
-            text += styled
+            // The line's warning sign stands at the left of its name.
+            let row = signs[index].symbolName.map { Text("\(Image(systemName: $0)) \(Text(styled))") } ?? Text(styled)
+            text = index == 0 ? row : Text("\(text)\n\(row)")
         }
-        return Text(text)
-            .lineLimit(max(board.lines(perLine: count).count, 1))
+        return text
+            .lineLimit(max(lines.count, 1))
             .multilineTextAlignment(.leading)
             .tracking(style.compress ? -0.5 : 0)
             // Without the "From" row, two lines have room to stand apart.
-            .lineSpacing(!style.showsHeader && board.lines(perLine: count).count <= 2 ? (style.density == .large ? 6 : 4) : 0)
+            .lineSpacing(!style.showsHeader && lines.count <= 2 ? (style.density == .large ? 6 : 4) : 0)
             // Where the view is animated (the app's preview), a change of text fades through.
             .contentTransition(.opacity)
     }
 }
 
 extension BoardLine {
-    /// For VoiceOver: "To 33rd Street, running late: 7:16 PM, 7:30 PM".
+    /// For VoiceOver, where the warning sign is said in words: "To 33rd Street, small
+    /// issue or short delay: 7:16 PM, 7:30 PM", or "To 33rd Street: suspended".
     var spokenText: String {
         let name = target?.name ?? label
-        let status = delay == .none ? "" : (delay == .major ? ", long delay" : ", short delay")
+        if status == .suspended { return "To \(name): suspended" }
+        let status = delay == .none ? "" : ", \(delay.spoken)"
         return "To \(name)\(status): " + times.map(CompactTimes.clockWithPeriod).joined(separator: ", ")
     }
 }
@@ -205,13 +215,13 @@ struct WidgetPreset: Identifiable, Hashable, Sendable {
         WidgetPreset(id: "headline", name: "Headline", detail: "Big serif text, up to three trains",
                      look: WidgetLook(font: .serif, style: WidgetStyle(density: .regular, timeFormat: .short, maxTimes: 3))),
         WidgetPreset(id: "threelines", name: "Three lines", detail: "No station row, a third line of trains",
-                     look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, timeFormat: .short, showsHeader: false, thirdLine: true))),
+                     look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, timeFormat: .short, showsHeader: false, lines: 3))),
         WidgetPreset(id: "countdown", name: "Countdown", detail: "Minutes until each train on both lines",
                      look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, showsMinutes: true, unitStyle: .short))),
         WidgetPreset(id: "ridetime", name: "Ride time", detail: "The wait, then how long the ride is",
                      look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, showsMinutes: true, unitStyle: .short, showsRide: true))),
         WidgetPreset(id: "myline", name: "My line", detail: "Only your first line, large",
-                     look: WidgetLook(font: .rounded, style: WidgetStyle(density: .large, timeFormat: .short, maxTimes: 3, onlyFirstLine: true))),
+                     look: WidgetLook(font: .rounded, style: WidgetStyle(density: .large, timeFormat: .short, maxTimes: 3, lines: 1, fillsRoom: false))),
         WidgetPreset(id: "nightowl", name: "Night owl", detail: "AM or PM after every time",
                      look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, timeFormat: .full, showsPeriod: true, periodOnEvery: true))),
     ]
@@ -253,5 +263,15 @@ enum AppLink {
 
 enum BoardHeader {
     /// Where the header's time goes when live times could not be read.
-    static let scheduleOnly = "schedule"
+    static let scheduleOnly = "Schedule"
+    static let refreshSymbol = "arrow.clockwise"
+
+    /// The left of the Rectangle's top row: "From J Sq", with no colon after the station.
+    static func from(_ station: Station) -> String { "From \(station.shortName)" }
+
+    /// The right of the row, before the refresh symbol: when PATH's live times were last
+    /// read ("9:16 AM"), or "Schedule" when the times are the schedule's alone.
+    static func updated(_ fetchedAt: Date?) -> String {
+        fetchedAt.map(CompactTimes.clockWithPeriod) ?? scheduleOnly
+    }
 }

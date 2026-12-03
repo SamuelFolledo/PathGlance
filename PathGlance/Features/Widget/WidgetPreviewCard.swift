@@ -65,7 +65,7 @@ extension PreviewFeed {
     /// explanations compare two of these to show what an option does.
     func lines(model: AppModel, station: Station, look: WidgetLook) -> [String] {
         guard let board = board(model: model, station: station, style: look.style) else { return [] }
-        let header = look.style.showsHeader ? ["From \(board.station.shortName): \(CompactTimes.clockWithPeriod(now))"] : []
+        let header = look.style.showsHeader ? ["\(BoardHeader.from(board.station))  \(BoardHeader.updated(now))"] : []
         return header + board.lines(perLine: min(board.perLine, max(look.style.maxTimes, 1))).map(\.text)
     }
 

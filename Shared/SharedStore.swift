@@ -136,7 +136,7 @@ enum SharedStore {
     /// Every setting kept here, for "Restore defaults".
     static let preferenceKeys = ["manualStation", "useRealtime", "mutedIssueKinds", "favoriteStops", "hiddenTargets",
                                  "widgetDensity", "widgetTimeFormat", "showArrivalOnWidget", "widgetMaxTimes", "fontStyle",
-                                 "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes", "widgetThirdLine", "widgetShowsUnits", "widgetUnitStyle", "widgetShowsRide", "widgetBoldStations", "widgetBoldTimes", "widgetOnlyFirstLine", "widgetPeriodOnEvery",
+                                 "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes", "widgetThirdLine", "widgetShowsUnits", "widgetUnitStyle", "widgetShowsRide", "widgetBoldStations", "widgetBoldTimes", "widgetOnlyFirstLine", "widgetPeriodOnEvery", "widgetLines", "widgetFillsRoom",
                                  "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundShowsFrom", "roundShowsUnit", "roundUnitStyle", "roundShowsRide", "roundMaxTrains", "roundDensity", "roundUsesRectangleFont", "roundUsesRectangleSize", "roundBoldStations", "roundBoldTimes", "roundShowsCircle", "roundLine", "inlineLook", "inlineLine", "lineOrder"]
 
     /// What "Restore defaults" can be told to leave alone.
@@ -150,7 +150,7 @@ enum SharedStore {
             case .favoriteStops: return ["favoriteStops", "lineOrder", "hiddenTargets"]
             case .mutedIssues: return ["mutedIssueKinds"]
             case .presets: return ["widgetDensity", "widgetTimeFormat", "showArrivalOnWidget", "widgetMaxTimes", "fontStyle",
-                                   "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes", "widgetThirdLine", "widgetShowsUnits", "widgetUnitStyle", "widgetShowsRide", "widgetBoldStations", "widgetBoldTimes", "widgetOnlyFirstLine", "widgetPeriodOnEvery",
+                                   "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes", "widgetThirdLine", "widgetShowsUnits", "widgetUnitStyle", "widgetShowsRide", "widgetBoldStations", "widgetBoldTimes", "widgetOnlyFirstLine", "widgetPeriodOnEvery", "widgetLines", "widgetFillsRoom",
                                    "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundShowsFrom", "roundShowsUnit", "roundUnitStyle", "roundShowsRide", "roundMaxTrains", "roundDensity", "roundUsesRectangleFont", "roundUsesRectangleSize", "roundBoldStations", "roundBoldTimes", "roundShowsCircle", "roundLine", "inlineLook", "inlineLine"]
             }
         }
@@ -193,7 +193,12 @@ enum SharedStore {
 
     static var widgetStyle: WidgetStyle {
         get {
-            WidgetStyle(
+            // Saved before "Number of lines to show": the two ticks it replaced are read
+            // once more. "Show only my first line" was one row, so it does not fill the room.
+            let onlyFirst = defaults.bool(forKey: "widgetOnlyFirstLine")
+            let lines = defaults.object(forKey: "widgetLines") as? Int
+                ?? WidgetStyle.lines(onlyFirstLine: onlyFirst, thirdLine: defaults.bool(forKey: "widgetThirdLine"))
+            return WidgetStyle(
                 density: defaults.string(forKey: "widgetDensity").flatMap(WidgetDensity.init(rawValue:)) ?? .compact,
                 timeFormat: defaults.string(forKey: "widgetTimeFormat").flatMap(WidgetTimeFormat.init(rawValue:)) ?? .full,
                 showArrival: defaults.bool(forKey: "showArrivalOnWidget"),
@@ -203,13 +208,13 @@ enum SharedStore {
                 compress: defaults.bool(forKey: "widgetCompress"),
                 showsHeader: defaults.object(forKey: "widgetShowsHeader") as? Bool ?? true,
                 showsMinutes: defaults.bool(forKey: "widgetShowsMinutes"),
-                thirdLine: defaults.bool(forKey: "widgetThirdLine"),
+                lines: min(max(lines, 1), WidgetStyle.mostLines),
+                fillsRoom: defaults.object(forKey: "widgetFillsRoom") as? Bool ?? !onlyFirst,
                 showsUnits: defaults.object(forKey: "widgetShowsUnits") as? Bool ?? true,
                 unitStyle: defaults.string(forKey: "widgetUnitStyle").flatMap(WaitUnits.init(rawValue:)) ?? .long,
                 showsRide: defaults.bool(forKey: "widgetShowsRide"),
                 boldStations: defaults.object(forKey: "widgetBoldStations") as? Bool ?? true,
                 boldTimes: defaults.bool(forKey: "widgetBoldTimes"),
-                onlyFirstLine: defaults.bool(forKey: "widgetOnlyFirstLine"),
                 periodOnEvery: defaults.bool(forKey: "widgetPeriodOnEvery")
             )
         }
@@ -219,13 +224,16 @@ enum SharedStore {
             defaults.set(newValue.compress, forKey: "widgetCompress")
             defaults.set(newValue.showsHeader, forKey: "widgetShowsHeader")
             defaults.set(newValue.showsMinutes, forKey: "widgetShowsMinutes")
-            defaults.set(newValue.thirdLine, forKey: "widgetThirdLine")
+            defaults.set(newValue.lines, forKey: "widgetLines")
+            defaults.set(newValue.fillsRoom, forKey: "widgetFillsRoom")
+            // The older keys have been read into the two above and must not be read again.
+            defaults.removeObject(forKey: "widgetThirdLine")
+            defaults.removeObject(forKey: "widgetOnlyFirstLine")
             defaults.set(newValue.showsUnits, forKey: "widgetShowsUnits")
             defaults.set(newValue.unitStyle.rawValue, forKey: "widgetUnitStyle")
             defaults.set(newValue.showsRide, forKey: "widgetShowsRide")
             defaults.set(newValue.boldStations, forKey: "widgetBoldStations")
             defaults.set(newValue.boldTimes, forKey: "widgetBoldTimes")
-            defaults.set(newValue.onlyFirstLine, forKey: "widgetOnlyFirstLine")
             defaults.set(newValue.periodOnEvery, forKey: "widgetPeriodOnEvery")
             defaults.set(newValue.density.rawValue, forKey: "widgetDensity")
             defaults.set(newValue.timeFormat.rawValue, forKey: "widgetTimeFormat")

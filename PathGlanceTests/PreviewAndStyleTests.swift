@@ -52,7 +52,7 @@ struct SampleBoardTests {
         // The third line needs the room of the station row.
         style = WidgetStyle()
         style.showsHeader = false
-        style.thirdLine = true
+        style.lines = 3
         #expect(SampleBoard.board(style: style).rows.map(\.target) == [.thirtyThirdStreet, .worldTradeCenter, .newark])
         // Every line has enough trains for the most a line is ever asked to show.
         #expect(SampleBoard.board(style: WidgetStyle()).rows.allSatisfy { $0.times.count == Board.mostPerLine })
@@ -135,9 +135,9 @@ struct FontStyleTests {
 
     @Test func withoutTheCircleTheSummarySaysSo() {
         var look = RoundLook()
-        #expect(!look.showSummary.contains("circle"))
+        #expect(!look.layoutSummary.contains("no background"))
         look.showsCircle = false
-        #expect(look.showSummary.hasSuffix("no circle"))
+        #expect(look.layoutSummary.hasSuffix("no background"))
         #expect(RoundLook.bareScale > 1 && RoundLook.bareScale <= 1.15)
     }
 }
@@ -247,7 +247,7 @@ struct RectangleFitTests {
                     for bold in [false, true] {
                         var style = WidgetStyle(density: density)
                         style.showsHeader = showsHeader
-                        style.thirdLine = !showsHeader
+                        style.lines = showsHeader ? 2 : 3
                         style.boldTimes = bold
                         style.showsMinutes = bold
                         for size in sizes {

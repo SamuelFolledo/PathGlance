@@ -108,7 +108,7 @@ struct BoardView: View {
                     // read again. Inactive while the phone is locked; works once it is unlocked.
                     Button(intent: RefreshBoardIntent()) { headerRow }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Trains from \(board.station.name), \(entry.fetchedAt.map { "updated " + CompactTimes.clockWithPeriod($0) } ?? "from the schedule"). Refresh.")
+                        .accessibilityLabel("Trains from \(board.station.name), \(entry.fetchedAt.map { "updated " + CompactTimes.clockWithPeriod($0) } ?? "from the schedule")\(board.stationSign == .none ? "" : ", \(board.stationSign.spoken) at this station"). Refresh.")
                 } tapArea: { line in
                     // Each line opens its own list of trains in the app.
                     if let target = line.target {
@@ -208,7 +208,7 @@ struct RoundView: View {
     var body: some View {
         let face = entry.board.flatMap { RoundFace.make(board: $0, look: entry.look, line: entry.line, now: entry.date) }
         ZStack {
-            // "Show the circle" off: the text stands straight on the wallpaper.
+            // "Show a background" off: the text stands straight on the wallpaper.
             if entry.look.showsCircle { AccessoryWidgetBackground() }
             RoundWidgetView(face: face, look: entry.look, emptyText: entry.message ?? "No trains")
         }

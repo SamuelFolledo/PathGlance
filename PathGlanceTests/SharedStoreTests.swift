@@ -35,7 +35,7 @@ extension StoredState {
                 #expect(SharedStore.inlineLook == preset.look, "\(preset.id)")
             }
             // And a look with every option away from its default.
-            var style = WidgetStyle(density: .regular, timeFormat: .short, showArrival: true, maxTimes: 2, showsHeader: false, thirdLine: true)
+            var style = WidgetStyle(density: .regular, timeFormat: .short, showArrival: true, maxTimes: 2, showsHeader: false, lines: 3, fillsRoom: false)
             style.skipNext = true
             style.showsPeriod = true
             style.compress = true

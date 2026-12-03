@@ -190,7 +190,7 @@ extension AppModel {
                 title: "Unmute elevator and escalator notices?",
                 points: [
                     "PATH posts these often, and several are usually open at once.",
-                    "Each will count on the Issues badge, show as a banner on Trains and put the issue mark on the lock screen widgets.",
+                    "Each will count on the Issues badge, show as a banner on Trains and put a warning sign on the lock screen widgets.",
                 ],
                 confirm: "Unmute"
             ) { self.setMuted(kind, false) })
@@ -202,7 +202,7 @@ extension AppModel {
             points: [
                 "Issues of this kind will still be listed in the Issues tab.",
                 "They will no longer count on the Issues badge or show as banners on Trains.",
-                "They will no longer show on the lock screen widgets." + (kind == .delay ? " That includes the ? and ! delay marks." : ""),
+                "They will no longer show on the lock screen widgets." + (kind == .delay ? " That includes the warning signs for late trains." : ""),
                 "Unmute here or in Settings, under Muted issues.",
             ],
             confirm: "Mute"

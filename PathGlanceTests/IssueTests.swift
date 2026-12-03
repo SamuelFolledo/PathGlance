@@ -184,7 +184,10 @@ struct DayTypeTests {
         }
         #expect(log.days["20261124"]?.matched == .weekday)
         #expect(log.resolution(forYMD: 20261124) == nil)
-        #expect(log.overrides(around: Fixture.date("2026-11-24 12:00")).isEmpty)
+        // Nothing for the day itself. Thanksgiving, two days on, is a major holiday nothing
+        // has been learned about, so it is taken to run the Sunday schedule.
+        #expect(log.overrides(around: Fixture.date("2026-11-24 12:00")) == [20261126: DayType.sunday.rawValue])
+        #expect(log.overrides(around: Fixture.date("2026-11-17 12:00")).isEmpty)
     }
 
     @Test func tooLittleDataDecidesNothing() {
@@ -192,8 +195,10 @@ struct DayTypeTests {
         let time = Fixture.date("2026-11-26 07:07")
         log.record(arrivals: Array(arrivals(following: .sunday, at: time).prefix(5)), schedule: Fixture.schedule, now: time)
         #expect(log.days["20261126"]?.matched == nil)
-        // A holiday with nothing to go on is flagged, on the calendar's timetable.
-        #expect(log.resolution(forYMD: 20261126)?.note == "Thanksgiving: holiday schedule not known yet, showing Weekday")
+        // A major holiday with nothing to go on is taken to run the weekend schedule.
+        #expect(log.resolution(forYMD: 20261126)?.note == "Thanksgiving: showing the Sunday schedule, as on most major holidays")
+        // The day after is no major holiday: flagged, on the calendar's schedule.
+        #expect(log.resolution(forYMD: 20261127)?.note == "Day after Thanksgiving: holiday schedule not known yet, showing Weekday")
     }
 
     @Test func overnightArrivalsAreNotCounted() {

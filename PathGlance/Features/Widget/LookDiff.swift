@@ -237,9 +237,12 @@ extension View {
 }
 
 /// What every mark in a widget means, all at once in one grey banner. Its X puts the
-/// whole legend away for good.
+/// whole legend away for good. Pressing and holding one entry's text explains that mark
+/// at more length.
 struct LegendBanner: View {
     let items: [IssueBannerItem]
+    /// The longer explanation of one entry, shown when its text is pressed and held.
+    var tips: (IssueBannerItem) -> [String] = { _ in [] }
     let dismiss: () -> Void
 
     var body: some View {
@@ -260,6 +263,8 @@ struct LegendBanner: View {
                                 .foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        // Each mark explains itself; the banner around it explains the legend.
+                        .infoPopover(item.title, tips: tips(item), effect: nil)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier(item.id)

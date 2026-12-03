@@ -9,7 +9,8 @@ struct InlineLook: Hashable, Codable, Sendable {
     var showsMinutes = false
     /// Follows the line's second train: for a walk too long to catch the next one.
     var skipNext = false
-    /// A warning symbol and the word "delays" when the line has a long delay or an issue.
+    /// "Show a warning sign": the sign leads the line while the line or the station has
+    /// a delay or an issue. (The name is from when it was "Show the issue mark".)
     var showsIssueMark = true
     /// "9:20 → 9:42": when the next train reaches the end of its line.
     var showArrival = false
@@ -24,14 +25,23 @@ struct InlineLook: Hashable, Codable, Sendable {
     var unitStyle: WaitUnits = .long
     /// "4 min → 22 min": how long the next train takes to its last stop, after its wait.
     var showsRide = false
-    /// Two lines in the one row, the next train of each: "33rd 4m · WTC 6m". When both
-    /// do not fit, the line falls back to the one it follows.
-    var bothLines = false
+    /// "Number of lines to show", 1 or 2. Two is the next train of each in the one row:
+    /// "33rd 4m · WTC 6m". When both do not fit, the line falls back to the one it
+    /// follows. (A tick, "Show two lines", until 2026-12-02.)
+    var lines = 1
 
     enum CodingKeys: String, CodingKey {
         case showsFrom, showsMinutes, skipNext, showsIssueMark, showArrival, timeFormat, maxTrains
-        case showsPeriod, showsUnits, unitStyle, showsRide, bothLines
+        case showsPeriod, showsUnits, unitStyle, showsRide, lines
+        /// Read from looks saved before "Number of lines to show"; never written.
+        case bothLines
     }
+
+    /// The most lines the row is ever asked to name.
+    static let mostLines = 2
+
+    /// Whether the row names two lines.
+    var showsTwoLines: Bool { lines >= 2 }
 
     /// The most trains the line above the clock is ever asked to name.
     static let mostTrains = 4
@@ -70,7 +80,25 @@ extension InlineLook {
         showsUnits = try values.decodeIfPresent(Bool.self, forKey: .showsUnits) ?? showsUnits
         unitStyle = try values.decodeIfPresent(WaitUnits.self, forKey: .unitStyle) ?? unitStyle
         showsRide = try values.decodeIfPresent(Bool.self, forKey: .showsRide) ?? showsRide
-        bothLines = try values.decodeIfPresent(Bool.self, forKey: .bothLines) ?? bothLines
+        // Saved before "Number of lines to show": the "Show two lines" tick.
+        let both = (try? values.decodeIfPresent(Bool.self, forKey: .bothLines)) ?? false
+        lines = min(max(try values.decodeIfPresent(Int.self, forKey: .lines) ?? (both ? 2 : 1), 1), InlineLook.mostLines)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(showsFrom, forKey: .showsFrom)
+        try values.encode(showsMinutes, forKey: .showsMinutes)
+        try values.encode(skipNext, forKey: .skipNext)
+        try values.encode(showsIssueMark, forKey: .showsIssueMark)
+        try values.encode(showArrival, forKey: .showArrival)
+        try values.encode(timeFormat, forKey: .timeFormat)
+        try values.encode(maxTrains, forKey: .maxTrains)
+        try values.encode(showsPeriod, forKey: .showsPeriod)
+        try values.encode(showsUnits, forKey: .showsUnits)
+        try values.encode(unitStyle, forKey: .unitStyle)
+        try values.encode(showsRide, forKey: .showsRide)
+        try values.encode(lines, forKey: .lines)
     }
 }
 
@@ -92,39 +120,47 @@ struct InlinePreset: Identifiable, Hashable, Sendable {
                      look: InlineLook(showsFrom: false, timeFormat: .short, maxTrains: 4)),
         InlinePreset(id: "three", name: "Three trains", detail: "No station, the next three trains",
                      look: InlineLook(showsFrom: false, maxTrains: 3)),
-        InlinePreset(id: "bothlines", name: "Both lines", detail: "No station, the next train of two lines",
-                     look: InlineLook(showsFrom: false, showsMinutes: true, maxTrains: 1, unitStyle: .short, bothLines: true)),
+        InlinePreset(id: "bothlines", name: "Two lines", detail: "No station, the next train of two lines",
+                     look: InlineLook(showsFrom: false, showsMinutes: true, maxTrains: 1, unitStyle: .short, lines: 2)),
     ]
 }
 
 /// What the one line says, worked out apart from drawing it.
 struct InlineFace: Hashable, Sendable {
-    /// The SF Symbol before the text: the warning triangle the other widgets use, and only
-    /// for an issue. Otherwise the line starts with its text.
+    /// The SF Symbol before the text: the warning sign the other widgets use, outline or
+    /// filled by weight, and only while there is something to warn of. Otherwise the line
+    /// starts with its text: no train symbol, no check.
     var symbol: String?
     /// The same line with fewer and fewer trains, the fullest first. The widget draws the
     /// first that fits, so a train is dropped before any text is cut off.
     var candidates: [String]
     /// How many of the first candidates are the two-line form, which is not a count of trains.
     var leading = 0
+    /// The sign in words, for VoiceOver. Empty with no sign.
+    var spokenSign = ""
 
-    static let issueSymbol = "exclamationmark.triangle.fill"
     static let noTrains = "No PATH trains"
+
+    /// The sign a row brings to the line. A suspended line is always the filled one.
+    private static func sign(of row: BoardRow) -> DelayLevel { row.status == .suspended ? .major : row.delay }
 
     /// The face following `line` if the board has it, and the board's first line
     /// otherwise. `nil` when the board has no trains.
     static func make(board: Board, look: InlineLook, line: Station?, now: Date) -> InlineFace? {
         let rows = board.rows.filter { !$0.times.isEmpty }
         guard let row = rows.first(where: { $0.target == line }) ?? rows.first else { return nil }
-        // The mark says "delays" in a word, so the "!" after the name would say it twice.
-        let marked = look.showsIssueMark && row.delay == .major
-        let name = row.label + (marked ? "" : row.delay.marker)
-        let lead = look.showsFrom ? "\(board.station.lineLabel) → \(name)" : name
+        let lead = look.showsFrom ? "\(board.station.lineLabel) → \(row.label)" : row.label
         let most = min(max(min(look.maxTrains, InlineLook.mostTrains), 1), row.times.count)
-        if row.status == .suspended {
-            return InlineFace(symbol: look.showsIssueMark ? issueSymbol : nil, candidates: ["\(lead) \(LineStatus.suspendedText)"])
+        // One sign leads the line: the heavier of the line's own and the station's. The
+        // row has no second place for one, and no word such as "delays" repeats it.
+        func face(sign: DelayLevel, candidates: [String], leading: Int = 0) -> InlineFace {
+            let shown = look.showsIssueMark ? sign : .none
+            return InlineFace(symbol: shown.symbolName, candidates: candidates, leading: leading, spokenSign: shown.spoken)
         }
-        let quiet = row.status == .noLive
+        let own = max(sign(of: row), board.stationSign)
+        if row.status == .suspended {
+            return face(sign: own, candidates: ["\(lead) \(LineStatus.suspendedText)"])
+        }
         let candidates = (1...most).reversed().map { count -> String in
             let times = Array(row.times.prefix(count))
             let text: String
@@ -132,48 +168,43 @@ struct InlineFace: Hashable, Sendable {
                 let minutes = CompactTimes.minutes(times, from: now, format: look.waitFormat, compress: look.isCompact,
                                                    ride: row.ride, arrow: look.isCompact ? "→" : " → ")
                 // "in 4 min, 24", but "Now, 10 min" stands alone.
-                // "in ~4 min, 24": the schedule's waits alone, when live times were wanted.
-                text = minutes.first?.isNumber == true ? "in \(board.isEstimate || quiet ? RoundFace.estimateMark : "")\(minutes)" : minutes
+                text = minutes.first?.isNumber == true ? "in \(minutes)" : minutes
             } else {
-                text = (quiet ? LineStatus.scheduleMark : "") + CompactTimes.string(times, arrivalOfFirst: look.showArrival ? row.arrival : nil, format: look.timeFormat,
+                text = CompactTimes.string(times, arrivalOfFirst: look.showArrival ? row.arrival : nil, format: look.timeFormat,
                                            showsPeriod: look.showsPeriod, arrow: look.isCompact ? "→" : " → ")
             }
-            return "\(lead) \(text)" + (marked ? " · delays" : "")
+            return "\(lead) \(text)"
         }
         // "33rd 4m · WTC 6m": tried first, and given up for the followed line alone when
         // the row has no room for both.
-        if look.bothLines, let both = bothLines(rows: [row] + rows.filter { $0.target != row.target }, board: board, look: look, now: now) {
-            let anyMarked = look.showsIssueMark && rows.prefix(2).contains { $0.delay == .major }
-            return InlineFace(symbol: marked || anyMarked || (look.showsIssueMark && board.hasAlert) ? issueSymbol : nil, candidates: [both] + candidates, leading: 1)
+        let ordered = [row] + rows.filter { $0.target != row.target }
+        if look.showsTwoLines, let both = twoLines(rows: ordered, board: board, look: look, now: now) {
+            return face(sign: ordered.prefix(2).reduce(board.stationSign) { max($0, sign(of: $1)) }, candidates: [both] + candidates, leading: 1)
         }
-        // The triangle alone, with no word: an issue that names no line shown, or a
-        // holiday whose schedule is a guess, as the Rectangle's top row marks them.
-        return InlineFace(symbol: marked || (look.showsIssueMark && board.hasAlert) ? issueSymbol : nil, candidates: candidates)
+        return face(sign: own, candidates: candidates)
     }
 
     /// The first two of `rows` in one row of text, each with its next train only. `nil`
     /// with fewer than two lines. A wait and a clock time are never mixed: both lines are
     /// written the way the look says.
-    private static func bothLines(rows: [BoardRow], board: Board, look: InlineLook, now: Date) -> String? {
+    private static func twoLines(rows: [BoardRow], board: Board, look: InlineLook, now: Date) -> String? {
         guard rows.count >= 2 else { return nil }
         let parts = rows.prefix(2).compactMap { row -> String? in
             guard let next = row.times.first else { return nil }
-            let name = row.label + row.delay.marker
-            if row.status == .suspended { return "\(name) Susp." }
-            let quiet = board.isEstimate || row.status == .noLive
+            if row.status == .suspended { return "\(row.label) Susp." }
             if look.showsMinutes {
-                let wait = CompactTimes.minutes([next], from: now, format: look.waitFormat, compress: look.isCompact)
-                return "\(name) \(quiet && wait.first?.isNumber == true ? RoundFace.estimateMark : "")\(wait)"
+                return "\(row.label) \(CompactTimes.minutes([next], from: now, format: look.waitFormat, compress: look.isCompact))"
             }
-            return "\(name) \(row.status == .noLive ? LineStatus.scheduleMark : "")\(CompactTimes.clock(next))"
+            return "\(row.label) \(CompactTimes.clock(next))"
         }
         guard parts.count == 2 else { return nil }
         return (look.showsFrom ? "\(board.station.lineLabel) → " : "") + parts.joined(separator: " · ")
     }
 
-    /// For VoiceOver: the fullest line, with the arrows said as words.
+    /// For VoiceOver: the fullest line, with the arrows said as words and the sign named.
     var spokenText: String {
         (candidates.first ?? "").replacingOccurrences(of: " → ", with: " to ").replacingOccurrences(of: "→", with: " to ").replacingOccurrences(of: " · ", with: ", ")
+            + (spokenSign.isEmpty ? "" : ", \(spokenSign)")
     }
 }
 

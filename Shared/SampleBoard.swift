@@ -39,10 +39,12 @@ enum SampleBoard {
     /// The sample as the board a widget with `style` would draw at `SampleBoard.now`:
     /// live times read a moment ago, no delay and no issue.
     static func board(style: WidgetStyle) -> Board {
+        // One line that fills the room needs enough trains for every row it runs on over.
+        let most = style.fillsOneLine ? Board.mostPerLine * WidgetStyle.mostLines : Board.mostPerLine
         let rows = lines.prefix(style.lineCount).map { line -> BoardRow in
             // "Skip the next train": the line starts from its second train.
             let waits = style.skipNext ? Array(line.waits.dropFirst()) : line.waits
-            let times = waits.prefix(Board.mostPerLine).map { now.addingTimeInterval(TimeInterval($0 * 60)) }
+            let times = waits.prefix(most).map { now.addingTimeInterval(TimeInterval($0 * 60)) }
             let arrival = times.first?.addingTimeInterval(TimeInterval(line.ride * 60))
             return BoardRow(label: line.target.lineLabel, target: line.target, times: Array(times),
                             // An arrival time has no place beside a count of minutes.
@@ -52,6 +54,7 @@ enum SampleBoard {
                             minutesFrom: style.showsMinutes ? now : nil, waitFormat: style.waitFormat,
                             ride: style.showsRide ? line.ride : nil)
         }
-        return Board(station: station, rows: Array(rows), perLine: style.timesPerLine, singleLine: style.onlyFirstLine)
+        return Board(station: station, rows: Array(rows), perLine: style.timesPerLine, singleLine: style.lineCount == 1 && !style.fillsRoom,
+                     fillRows: style.fillsOneLine ? style.fillRows : 2, fillCap: style.fillsOneLine ? style.fillCap : nil)
     }
 }

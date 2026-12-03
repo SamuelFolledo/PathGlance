@@ -15,7 +15,7 @@ struct MutedKindRows: View {
             }
             .infoPopover("Mute \(kind.pluralTitle.lowercased())",
                          "Checked: these stay in the Issues tab but leave its badge, the banners on Trains and the lock screen widgets.",
-                         kind == .delay ? "Muting delays also hides the ? and ! marks." : "Elevator notices start out muted.")
+                         kind == .delay ? "Muting delays also hides the warning signs for late trains." : "Elevator notices start out muted.")
             .accessibilityIdentifier("mute-\(kind.rawValue)")
         }
     }

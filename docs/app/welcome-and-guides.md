@@ -66,12 +66,12 @@ A fuller onboarding (a swipeable carousel, one page per point, each with a pictu
 **`mute-issues`**
 - "Issues of this kind will still be listed in the Issues tab."
 - "They will no longer count on the Issues badge."
-- "They will no longer show on the lock screen widget." For delays, also: "That includes the ? and ! delay marks."
+- "They will no longer show on the lock screen widget." For delays, also: "That includes the warning signs for late trains." ("the ? and ! delay marks" until 2026-12-02)
 - "Unmute here or in Settings, under Muted issues."
 
 **`unmute-elevator`**
 - "PATH posts these often, and several are usually open at once."
-- "Each will count on the Issues badge and put the alert mark on the lock screen widget."
+- "Each will count on the Issues badge, show as a banner on Trains and put a warning sign on the lock screen widgets."
 
 **`restore-defaults`**
 - Every setting goes back to how a fresh install has it (the full sentence is in `SettingsSheet.restoreGuide`).
@@ -81,8 +81,8 @@ A fuller onboarding (a swipeable carousel, one page per point, each with a pictu
 **`hide-widget-header`** (2026-11-27)
 - "The widget will show only its train lines, with nothing above them."
 - "This suits you if you always ride from the same station, or only care about certain lines."
-- "The time it last updated, the refresh tap and the alert mark are on that row, so they go too."
-- "Tick From station again to bring the row back."
+- "The time it last updated and the refresh tap are on that row, so they go too. A warning sign about your station moves to the first line." (2026-12-02; the sign used to go with the row)
+- "Tick Show the station from again to bring the row back."
 
 ## Open questions
 

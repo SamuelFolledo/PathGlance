@@ -306,12 +306,13 @@ struct TextDiffTests {
 @Suite("The Widget tab's rows")
 @MainActor struct WidgetRowTests {
     @Test func theTrainsRowReadsTheSameOnEveryShape() {
-        #expect(WidgetView.trainsLabel(1, most: 8, fills: true) == "Show up to 1 train")
-        #expect(WidgetView.trainsLabel(3, most: 8, fills: true) == "Show up to 3 trains")
-        #expect(WidgetView.trainsLabel(8, most: 8, fills: true) == "Show as many trains as fit")
-        // Round and Inline have a hard limit, so they name it.
-        #expect(WidgetView.trainsLabel(2, most: 2, fills: false) == "Show up to 2 trains")
-        #expect(WidgetView.trainsLabel(4, most: 4, fills: false) == "Show up to 4 trains")
+        #expect(WidgetView.trainsTitle == "Number of trains to show" && WidgetView.linesTitle == "Number of lines to show")
+        #expect(WidgetView.trainsValue(1, most: 8, fills: true) == "1")
+        #expect(WidgetView.trainsValue(3, most: 8, fills: true) == "3")
+        #expect(WidgetView.trainsValue(8, most: 8, fills: true) == "As many as fit")
+        // Round and Inline have a hard limit, so their top value is a number like the rest.
+        #expect(WidgetView.trainsValue(2, most: 2, fills: false) == "2")
+        #expect(WidgetView.trainsValue(4, most: 4, fills: false) == "4")
     }
 
     @Test func everyShapeHasItsLegendAllAtOnce() {

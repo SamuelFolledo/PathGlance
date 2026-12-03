@@ -65,7 +65,7 @@ struct CompactTextTests {
         #expect(squeezed.isCompact && squeezed.timeFormat == .full)
         var inline = InlineLook()
         inline.isCompact = true
-        #expect(inline.timeFormat == .short && inline.showSummary.contains("compact"))
+        #expect(inline.timeFormat == .short && inline.trainSummary.contains("compact"))
     }
 
     @Test func compactWaitsLoseTheirSpacesOnEveryShape() throws {
@@ -106,7 +106,7 @@ struct LineStatusTests {
         var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
         plan.apply(issues: [issue(.suspension, lines: ["JSQ-33"])], muted: [])
         let lines = plan.board(at: now).lines
-        #expect(lines[0].text == "33rd! Suspended")
+        #expect(lines[0].text == "33rd Suspended")
         #expect(lines[1].text.hasPrefix("WTC ") && !lines[1].text.contains("Suspended"))
         // A delay marks the line and keeps its times.
         var late = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
@@ -131,17 +131,20 @@ struct LineStatusTests {
 
     /// Scenario: signal 2 has fired for the first line (set by hand here; `LiveGapTests`
     /// covers when it fires). Why: this signal is a guess, so the schedule's times stay
-    /// and are only marked "~" as not live, on all three widget shapes.
-    @Test func noLiveTrainsKeepsTheScheduleMarked() throws {
+    /// and the line gets the outline sign on all three widget shapes. (Until 2026-12-02
+    /// the times were marked with a tilde instead.)
+    @Test func noLiveTrainsKeepsTheScheduleAndShowsTheOutlineSign() throws {
         var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
         plan.groups[0].hasNoLive = true
         let board = plan.board(at: now)
-        #expect(board.lines[0].status == .noLive && board.lines[0].timesText.hasPrefix("~"))
+        #expect(board.lines[0].status == .noLive && board.lines[0].delay == .minor && !board.lines[0].text.contains("~"))
+        #expect(board.lines[0].text.hasPrefix("33rd 7:"), "The schedule's times stay")
+        #expect(board.signs(for: board.lines, showsStation: true) == [.minor, .none])
         #expect(board.lines[1].status == nil)
         let round = try #require(RoundFace.make(board: board, look: RoundLook(showsFrom: false), line: nil, now: now))
-        #expect(round.value.hasPrefix("~"))
+        #expect(round.sign == .minor && !round.parts.joined().contains("~"))
         let inline = try #require(InlineFace.make(board: board, look: InlineLook(), line: nil, now: now))
-        #expect(inline.candidates.first?.contains(" ~") == true)
+        #expect(inline.symbol == WarningSign.small && inline.candidates.allSatisfy { !$0.contains("~") })
     }
 
     /// Scenario: the same suspension as drawn by the circle and the line above the clock.
@@ -152,11 +155,12 @@ struct LineStatusTests {
         plan.apply(issues: [issue(.suspension, lines: ["JSQ-33"])], muted: [])
         let board = plan.board(at: now)
         let round = try #require(RoundFace.make(board: board, look: RoundLook(showsFrom: false), line: nil, now: now))
-        #expect(round.value == "Suspended" && round.top == "33rd!")
+        #expect(round.parts == ["33rd", "Suspended"] && round.sign == .major && round.spokenText == "33rd, suspended")
+        // The same face whatever the look: the station gives up its row to the word.
         let withStation = try #require(RoundFace.make(board: board, look: RoundLook(), line: nil, now: now))
-        #expect(withStation.top == "JSQ" && withStation.bottom == "33rd!")
+        #expect(withStation.parts == ["33rd", "Suspended"] && withStation.sign == .major)
         let inline = try #require(InlineFace.make(board: board, look: InlineLook(), line: nil, now: now))
-        #expect(inline.candidates == ["JSQ → 33rd Suspended"] && inline.symbol == InlineFace.issueSymbol)
+        #expect(inline.candidates == ["JSQ → 33rd Suspended"] && inline.symbol == WarningSign.big)
     }
 
     /// Scenario: the strips the Trains tab puts over a line's list. Why: the two signals
@@ -271,7 +275,7 @@ struct LocationOfferTests {
 
 @Suite("The legend says each mark briefly")
 struct LegendTextTests {
-    @Test func noBoldNamesAndSeparateDelayMarks() {
+    @Test func noBoldNamesAndTheSignInItsTwoWeights() {
         for shape in WidgetShape.allCases {
             let items = WidgetView.legend(shape)
             #expect(!items.contains { $0.title.lowercased().contains("bold") })
@@ -279,16 +283,18 @@ struct LegendTextTests {
             #expect(Set(items.map(\.id)).count == items.count)
         }
         let rectangle = WidgetView.legend(.rectangle)
-        #expect(rectangle.first { $0.title == "33rd?" }?.subtitle == "Short delay on this line.")
-        #expect(rectangle.first { $0.title == "33rd!" }?.subtitle == "Long delay on this line.")
+        #expect(rectangle.first { $0.symbol == WarningSign.small }?.subtitle == "Small issue or short delay")
+        #expect(rectangle.first { $0.symbol == WarningSign.big }?.subtitle == "Big issue or long delay")
         #expect(rectangle.first { $0.id == "legend-arrival" }?.subtitle == "Arrival time at that line's last stop.")
         #expect(rectangle.first { $0.id == "legend-refresh" }?.subtitle == "Refreshes the times shown.")
         // 2026-12-02: the owner took out the first, third, seventh and eighth of the nine.
-        #expect(rectangle.map(\.id) == ["legend-refresh", "legend-short", "legend-long", "legend-alert", "legend-arrival"])
+        // The same day "33rd?", "33rd!" and the triangle's own entry gave way to the two signs.
+        #expect(rectangle.map(\.id) == ["legend-refresh", "legend-small", "legend-big", "legend-arrival"])
         for shape in WidgetShape.allCases {
             let ids = WidgetView.legend(shape).map(\.id)
             #expect(!ids.contains("legend-updated") && !ids.contains("legend-schedule") && !ids.contains("legend-estimate")
-                    && !ids.contains("legend-suspended") && !ids.contains("legend-nolive"), "\(shape)")
+                    && !ids.contains("legend-suspended") && !ids.contains("legend-nolive")
+                    && !ids.contains("legend-short") && !ids.contains("legend-long") && !ids.contains("legend-alert"), "\(shape)")
         }
     }
 }

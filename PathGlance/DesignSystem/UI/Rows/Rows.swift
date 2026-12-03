@@ -22,6 +22,8 @@ private struct InfoPopoverModifier: ViewModifier {
     let effect: (() -> [AttributedString])?
     @State private var isShowing = false
     @State private var hold = HoldMark()
+    /// The mark of an explanation this one sits inside, if any: a legend entry in the legend.
+    @Environment(\.holdMark) private var outer
 
     func body(content: Content) -> some View {
         content
@@ -35,8 +37,19 @@ private struct InfoPopoverModifier: ViewModifier {
                 guard !isShowing else { return }
                 // Marked at once, not on the next redraw: the lift can come before it.
                 hold.isOpen = true
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                isShowing = true
+                // One hold reaches every explanation under the finger. The innermost says
+                // so here, and the one around it, looking a moment later, stands down: two
+                // popovers cannot open at once.
+                outer?.innerOpened = true
+                DispatchQueue.main.async {
+                    if hold.innerOpened {
+                        hold.innerOpened = false
+                        hold.isOpen = false
+                        return
+                    }
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    isShowing = true
+                }
             })
             .onChange(of: isShowing) { _, showing in
                 // Closed again: a tap from now on is a tap.
@@ -68,6 +81,8 @@ private struct InfoPopoverModifier: ViewModifier {
 /// finger lifting on the row, which a button would take as a tap.
 final class HoldMark {
     var isOpen = false
+    /// An explanation inside this one took the hold that is being handled now.
+    var innerOpened = false
 }
 
 extension EnvironmentValues {

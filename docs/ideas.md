@@ -23,8 +23,8 @@ Things that might be worth doing and that nobody has agreed to yet. Nothing here
 - More toggles for the widget's Show section, suggested to the owner and not chosen (2026-11-27):
 	- ~~Minutes instead of clock times on the rectangle ("33rd 4, 14 min")~~ chosen and built for both shapes 2026-11-29
 	- Show the last-updated time, apart from the station's name
-	- Show the ? and ! delay marks
-	- Show the warning triangle for an open issue
+	- Show the warning sign for a late line (the "?" and "!" marks until 2026-12-02)
+	- Show the warning sign for an open issue (on Inline this is "Show a warning sign", 2026-12-02)
 	- Show the line's name on the round widget; off leaves only the number, larger
 - ~~With the station row hidden, use the freed height: larger lines, or a third line of times (2026-11-27)~~ built 2026-11-29
 - Low priority: any station as "To" on the Inline widget, not only the end of a line ("JSQ → Chris St"). Open question from the owner: when is that stop shown and when not, for example at a station past it or on a line that does not call there? (2026-11-29)

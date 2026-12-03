@@ -63,11 +63,9 @@ enum WidgetPlanner {
                 plan.groups[index].hasNoLive = true
             }
         }
-        // A holiday the app has not seen run yet: the schedule shown is a guess.
-        plan.dayIsUnsure = DayTypeLog.load().resolution(forYMD: PathTime.ymd(of: now)).map { resolution in
-            if case .observed = resolution.source { return false }
-            return true
-        } ?? false
+        // A holiday the app has not seen run yet: the schedule shown is a guess. A major
+        // holiday taken to run the weekend schedule is not flagged.
+        plan.dayIsUnsure = DayTypeLog.load().resolution(forYMD: PathTime.ymd(of: now))?.isUnsure ?? false
 
         let active: [Issue]
         if learns {
@@ -77,7 +75,7 @@ enum WidgetPlanner {
                 }
                 if usesRealtime, !arrivals.isEmpty {
                     let late = plan.groups
-                        .filter { $0.delay == .major }
+                        .filter { $0.delay != .none }
                         .map { (origin: station, target: $0.target, minutes: $0.delayMinutes) }
                     issues.noteDetectedDelays(late, at: station, checked: plan.groups.map(\.target), now: now)
                 }

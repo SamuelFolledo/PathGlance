@@ -84,6 +84,16 @@ struct Issue: Codable, Hashable, Identifiable, Sendable {
     var isActive: Bool { endedAt == nil }
     var latestMessage: String { updates.last?.message ?? "" }
 
+    /// How heavy a warning sign the issue gets on the widgets: the filled one when PATH's
+    /// latest word on it says trains are suspended, not running, bypassing a station or
+    /// single-tracking (`IssueWording.saysBig`), the outline one for anything else. Only
+    /// the latest update counts, so an issue that began as a suspension and is down to
+    /// residual delays is a small one again.
+    var severity: DelayLevel {
+        let latest = updates.last.map { "\($0.subject). \($0.message)" } ?? title
+        return IssueWording.saysBig(latest) ? .major : .minor
+    }
+
     /// Whether this issue slows or stops trains from `origin` towards `target`.
     func affects(from origin: Station, to target: Station) -> Bool {
         affectedLines.contains { code in
@@ -304,7 +314,7 @@ struct IssueLog: Codable, Sendable {
     }
 
     /// Records delays seen in live arrivals. `delays` holds every line currently running
-    /// at least `BoardPlan.majorDelay` behind. Of the lines in `checked` (the ones this
+    /// at least `BoardPlan.smallDelay` behind. Of the lines in `checked` (the ones this
     /// look at `origin` actually measured; all of them when `nil`), those no longer late
     /// are closed. A line nobody looked at this time is left as it is.
     mutating func noteDetectedDelays(_ delays: [(origin: Station, target: Station, minutes: Int)], at origin: Station,

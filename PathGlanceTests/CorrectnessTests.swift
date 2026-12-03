@@ -214,19 +214,20 @@ struct TimelineTests {
         #expect(WidgetTimeline.reloadDate(from: now, usesRealtime: false).timeIntervalSince(now) == 60 * 60)
     }
 
-    @Test func aWaitFromTheScheduleAloneIsMarked() throws {
+    /// Until 2026-12-02 such a wait was written "~2". The mark is gone from every widget.
+    @Test func aWaitFromTheScheduleAloneCarriesNoMark() throws {
         var plan = plan()
         plan.liveMissing = true
         let board = plan.board(at: now)
         #expect(board.isEstimate)
         let round = try #require(RoundFace.make(board: board, look: RoundLook(content: .minutes, showsFrom: false), line: nil, now: now))
-        #expect(round.value == "~2")
+        #expect(round.value == "2")
         let certain = try #require(RoundFace.make(board: self.plan().board(at: now), look: RoundLook(content: .minutes, showsFrom: false), line: nil, now: now))
         #expect(certain.value == "2")
         var look = InlineLook()
         look.showsMinutes = true
         let line = try #require(InlineFace.make(board: board, look: look, line: nil, now: now))
-        #expect(line.candidates.first?.contains("in ~2") == true)
+        #expect(line.candidates.first?.contains("in 2") == true && line.candidates.allSatisfy { !$0.contains("~") })
         // Clock times are what the schedule says: nothing to mark.
         look.showsMinutes = false
         #expect(InlineFace.make(board: board, look: look, line: nil, now: now)?.candidates.first?.contains("~") == false)
@@ -308,11 +309,11 @@ extension StoredState {
                     #expect(IssueLog.load(now: saturday).active.count == 2)
                     #expect(Set(IssueLog.loadActive(now: saturday).map(\.id)) == Set(IssueLog.load(now: saturday).active.map(\.id)))
                     #expect(DayTypeLog.load().days["20261128"]?.samples == 1)
-                    #expect(plan.groups.contains { $0.delay == .major })
+                    #expect(plan.groups.contains { $0.delay != .none })
                     // And one reading afterwards sees the same issues without merging anything.
                     let reader = WidgetPlanner.plan(now: saturday, style: WidgetStyle(), station: .journalSquare, schedule: Fixture.schedule,
                                                     arrivals: arrivals, alerts: nil, learns: false)
-                    #expect(reader.groups.contains { $0.delay == .major })
+                    #expect(reader.groups.contains { $0.delay != .none })
                 }
             }
         }
@@ -323,10 +324,15 @@ extension StoredState {
                     SharedStore.remove("daytypes.json")
                     SharedStore.remove("issues.json")
                     SharedStore.remove(IssueLog.activeFileName)
-                    // Christmas 2026 is a Friday. With nothing learned the weekday schedule is a guess.
+                    // Christmas Eve 2026 is a Thursday and not a major holiday. With nothing
+                    // learned the weekday schedule is a guess.
+                    let eve = Fixture.date("2026-12-24 09:00")
+                    let plan = WidgetPlanner.plan(now: eve, style: WidgetStyle(), station: .journalSquare, schedule: Fixture.schedule, arrivals: [], alerts: nil)
+                    #expect(plan.dayIsUnsure && plan.board(at: eve).stationSign == .minor)
+                    // Christmas Day, a Friday, is a major holiday: the weekend schedule, and no sign.
                     let christmas = Fixture.date("2026-12-25 09:00")
-                    let plan = WidgetPlanner.plan(now: christmas, style: WidgetStyle(), station: .journalSquare, schedule: Fixture.schedule, arrivals: [], alerts: nil)
-                    #expect(plan.dayIsUnsure && plan.board(at: christmas).hasAlert)
+                    let major = WidgetPlanner.plan(now: christmas, style: WidgetStyle(), station: .journalSquare, schedule: Fixture.schedule, arrivals: [], alerts: nil)
+                    #expect(!major.dayIsUnsure && !major.board(at: christmas).hasAlert)
                     let ordinary = Fixture.date("2026-11-24 09:00")
                     let plain = WidgetPlanner.plan(now: ordinary, style: WidgetStyle(), station: .journalSquare, schedule: Fixture.schedule, arrivals: [], alerts: nil)
                     #expect(!plain.dayIsUnsure && !plain.board(at: ordinary).hasAlert)
@@ -454,7 +460,8 @@ struct StoredLogTests {
 
         // July 4, 2026 is a Saturday that ran Saturday: nothing to carry to Sunday July 4, 2027.
         log = DayTypeLog(days: ["20260704": observed(20_260_704, fits: .saturday)])
-        #expect(log.resolution(forYMD: 20_270_704)?.type == .sunday)
+        // A major holiday on a Sunday already runs the weekend schedule: nothing to say.
+        #expect(log.resolution(forYMD: 20_270_704) == nil)
     }
 
     @Test func oneUnreadableAlertDoesNotLoseTheRest() throws {

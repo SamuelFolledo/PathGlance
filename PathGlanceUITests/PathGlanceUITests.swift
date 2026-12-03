@@ -94,6 +94,22 @@ final class PathGlanceUITests: XCTestCase {
         }
     }
 
+    /// One press on a stepper's plus or minus. SwiftUI names the two buttons after the
+    /// stepper ("linesStepper-Increment") on some systems and leaves them as plain
+    /// "Increment" and "Decrement" inside it on others.
+    private func step(_ id: String, up: Bool) {
+        let direction = up ? "Increment" : "Decrement"
+        let named = app.buttons["\(id)-\(direction)"]
+        let button = named.exists ? named : app.descendants(matching: .any)[id].firstMatch.buttons[direction].firstMatch
+        XCTAssertTrue(button.exists, "\(id) has a \(direction) button")
+        button.tap()
+    }
+
+    /// What a stepper on the Widget tab is set to, as it reads: "2", "As many as fit".
+    private func stepperValue(_ id: String) -> String {
+        app.descendants(matching: .any)[id].firstMatch.value as? String ?? ""
+    }
+
     // MARK: Trains
 
     func testTrainsTabSwitchesDestinationByTapAndSwipe() {
@@ -599,9 +615,9 @@ final class PathGlanceUITests: XCTestCase {
         // Rectangle: Three lines is the last card.
         turn(through: ["packed", "large", "arrivals", "board", "timetable", "soft", "commuter", "nexttwo", "terminal", "headline", "threelines"])
         shot("41-rectangle-three-lines")
-        let third = app.buttons["thirdLine"]
-        revealBelowPreview(third)
-        XCTAssertTrue(third.isSelected && third.isEnabled)
+        let lineCount = app.descendants(matching: .any)["linesStepper"].firstMatch
+        revealBelowPreview(lineCount)
+        XCTAssertEqual(stepperValue("linesStepper"), "3", "Three lines shows three")
         XCTAssertFalse(app.buttons["showsHeader"].isSelected, "Three lines has no station row")
         XCTAssertFalse(preset("roomy").exists, "Roomy is gone")
         cancel.tap()
@@ -652,7 +668,7 @@ final class PathGlanceUITests: XCTestCase {
         let inlineMinutes = app.buttons["inlineTimesMinutes"]
         revealBelowPreview(inlineMinutes, preview: "inlinePreview")
         XCTAssertTrue(app.buttons["inlineShowArrival"].exists)
-        XCTAssertFalse(app.buttons["inlineCompactTimes"].exists, "Compact text is one row under Line Format now")
+        XCTAssertFalse(app.buttons["inlineCompactTimes"].exists, "Use compact text is one row under Train Format now")
         XCTAssertTrue(app.buttons["inlineShowsPeriod"].exists)
         inlineMinutes.tap()
         XCTAssertTrue(app.buttons["inlineShowArrival"].waitForNonExistence(timeout: 5))
@@ -670,7 +686,7 @@ final class PathGlanceUITests: XCTestCase {
 
     /// Which line the circle follows is an edit like any other: it waits for Save, and
     /// Cancel puts it back.
-    func testTrainsTowardWaitsForSave() {
+    func testTheLineChoiceWaitsForSave() {
         launch(tab: "widget")
         let picker = app.descendants(matching: .any)["shapePicker"].firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
@@ -682,7 +698,8 @@ final class PathGlanceUITests: XCTestCase {
         let follow = app.buttons["roundLine-first"]
         let wtc = app.buttons["roundLine-worldTradeCenter"]
         if !follow.exists {
-            let fold = app.buttons["fold-round-line"]
+            // The line choice is in Line Format since "Trains toward" went.
+            let fold = app.buttons["fold-round-show"]
             revealBelowPreview(fold, preview: "roundPreview")
             fold.tap()
         }
@@ -802,11 +819,18 @@ final class PathGlanceUITests: XCTestCase {
         cancel.tap()
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
 
-        // One line instead of two.
-        let only = app.buttons["onlyFirstLine"]
-        revealBelowPreview(only)
-        only.tap()
-        XCTAssertTrue(only.isSelected)
+        // One line instead of two, filling the room; then on one row.
+        let lineCount = app.descendants(matching: .any)["linesStepper"].firstMatch
+        revealBelowPreview(lineCount)
+        XCTAssertEqual(stepperValue("linesStepper"), "2")
+        step("linesStepper", up: false)
+        XCTAssertEqual(stepperValue("linesStepper"), "1")
+        let fill = app.buttons["fillsRoom"]
+        XCTAssertTrue(fill.waitForExistence(timeout: 5), "Fill the room slides in under one line")
+        XCTAssertTrue(fill.isSelected, "It starts on")
+        revealBelowPreview(fill)
+        fill.tap()
+        XCTAssertFalse(fill.isSelected)
         pause()
         shot("71-only-first-line")
         cancel.tap()
@@ -814,11 +838,12 @@ final class PathGlanceUITests: XCTestCase {
 
         // Inline: two lines in the one row.
         app.descendants(matching: .any)["shapePicker"].firstMatch.buttons["Inline widget"].tap()
-        let both = app.buttons["inlineBothLines"]
+        let both = app.descendants(matching: .any)["inlineLines"].firstMatch
         XCTAssertTrue(both.waitForExistence(timeout: 10))
         revealBelowPreview(both, preview: "inlinePreview")
-        both.tap()
-        XCTAssertTrue(both.isSelected)
+        XCTAssertEqual(stepperValue("inlineLines"), "1")
+        step("inlineLines", up: true)
+        XCTAssertEqual(stepperValue("inlineLines"), "2")
         pause()
         shot("73-inline-both-lines")
         let inlineCompact = app.buttons["inlineCompress"]
@@ -862,7 +887,7 @@ final class PathGlanceUITests: XCTestCase {
         guard !live, size == "0" else { return }
         app.buttons["cancelLook"].tap()
         app.descendants(matching: .any)["shapePicker"].firstMatch.buttons["Round widget"].tap()
-        walk(["minutes", "clock", "nexttwo", "twolines", "arrival", "bignumber", "badge", "thereby", "bare"], prefix: "round-", tag: "1")
+        walk(["minutes", "clock", "nexttwo", "twolines", "arrival", "bignumber", "bare"], prefix: "round-", tag: "1")
         app.buttons["cancelLook"].tap()
         app.descendants(matching: .any)["shapePicker"].firstMatch.buttons["Inline widget"].tap()
         walk(["clock", "arrival", "minutes", "packed", "three", "bothlines"], prefix: "inline-", tag: "2")
@@ -875,7 +900,7 @@ final class PathGlanceUITests: XCTestCase {
         let legend = app.descendants(matching: .any)["widgetLegend"].firstMatch
         XCTAssertTrue(legend.waitForExistence(timeout: 30), "The legend sits under the preview")
         // Every mark at once, in the one banner.
-        for mark in ["legend-refresh", "legend-short", "legend-long", "legend-alert", "legend-arrival"] {
+        for mark in ["legend-refresh", "legend-small", "legend-big", "legend-arrival"] {
             XCTAssertTrue(app.descendants(matching: .any)[mark].firstMatch.exists, "\(mark) is in the legend")
         }
         XCTAssertFalse(app.descendants(matching: .any)["widgetLegendDots"].firstMatch.exists, "No pages to step through")
@@ -923,8 +948,13 @@ final class PathGlanceUITests: XCTestCase {
         }
         shot("18-show-options-on")
         // Counting minutes sets aside the options that are about clock times.
-        // The station row is hidden here, so the third line is on offer under it.
-        XCTAssertTrue(app.buttons["thirdLine"].exists, "A third line is offered once the station row is off")
+        // The station row is hidden here, so the lines stepper goes up to three.
+        let lineCount = app.descendants(matching: .any)["linesStepper"].firstMatch
+        revealBelowPreview(lineCount)
+        XCTAssertEqual(stepperValue("linesStepper"), "2")
+        step("linesStepper", up: true)
+        XCTAssertEqual(stepperValue("linesStepper"), "3", "A third line is offered once the station row is off")
+        step("linesStepper", up: false)
         // Minutes left takes the clock-time options away with it.
         let minutes = app.buttons["timesMinutes"]
         revealBelowPreview(minutes)

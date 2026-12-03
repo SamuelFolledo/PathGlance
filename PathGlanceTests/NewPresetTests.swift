@@ -26,7 +26,7 @@ struct NewPresetTests {
 
     @Test func idsAreStableAndEveryLookDiffers() {
         #expect(WidgetPreset.builtIn.suffix(4).map(\.id) == ["countdown", "ridetime", "myline", "nightowl"])
-        #expect(RoundPreset.builtIn.suffix(3).map(\.id) == ["badge", "thereby", "bare"])
+        #expect(RoundPreset.builtIn.last?.id == "bare")
         #expect(InlinePreset.builtIn.last?.id == "bothlines")
         #expect(Set(WidgetPreset.builtIn.map(\.look)).count == WidgetPreset.builtIn.count)
         #expect(Set(RoundPreset.builtIn.map(\.look)).count == RoundPreset.builtIn.count)
@@ -51,17 +51,18 @@ struct NewPresetTests {
         #expect(look.style.showsHeader && look.style.lineCount == 1)
     }
 
-    @Test func onlyFirstLineOnARealPlanTakesTheFirstLineWithATrain() {
+    @Test func oneLineOnARealPlanTakesTheFirstLineWithATrain() {
         let schedule = Fixture.schedule
         let now = Fixture.date("2026-11-24 09:16")
         var style = WidgetStyle()
-        style.onlyFirstLine = true
+        style.lines = 1
+        style.fillsRoom = false
         var plan = BoardPlan(station: .journalSquare, schedule: schedule, now: now)
         plan.style = style
         let board = plan.board(at: now)
         #expect(board.rows.count == 1 && board.singleLine)
         #expect(board.lines.count == 1)
-        style.onlyFirstLine = false
+        style.lines = 2
         plan.style = style
         #expect(plan.board(at: now).rows.count == 2)
     }
@@ -80,40 +81,6 @@ struct NewPresetTests {
                 == "11:50 PM→12:05 AM, 12:10 AM")
         // Off, the option changes nothing even when it is set.
         #expect(CompactTimes.string(times, format: .full, showsPeriod: false, periodOnEvery: true) == "11:50, 12:10")
-    }
-
-    @Test func badgeIsTheLineADotAndItsWait() {
-        let look = round("badge")
-        let made = face(look)
-        #expect(made?.parts == ["33rd · 4m"])
-        #expect(made?.spokenText == "33rd 4m")
-        // Clock times instead: still one kind of time on the face.
-        var clock = look
-        clock.showsMinutes = false
-        #expect(face(clock)?.parts == ["33rd · 9:20"])
-        // With the station it goes small above the row.
-        var from = look
-        from.showsFrom = true
-        #expect(face(from)?.parts == ["JSQ", "33rd · 4m"])
-        // One train, one letter of unit, no AM or PM: nothing else fits.
-        #expect(!look.canChooseTrains && !look.canChooseUnitStyle && !look.canShowPeriod && look.canShowMinutes)
-    }
-
-    @Test func thereByShowsOnlyTheArrival() {
-        let look = round("thereby")
-        // 9:20 leaving, 22 minutes to 33rd Street.
-        #expect(face(look)?.parts == ["33rd", "→9:42"])
-        #expect(face(look)?.spokenText == "33rd arrives 9:42")
-        #expect(!look.canShowMinutes && !look.countsMinutes, "An arrival is a clock time, so it never counts minutes")
-        var period = look
-        period.showsPeriod = true
-        #expect(face(period)?.parts == ["33rd", "→9:42", "AM"])
-        var from = look
-        from.showsFrom = true
-        #expect(face(from)?.top == "JSQ→33rd")
-        // With no arrival known it says when the train leaves, not nothing.
-        let bare = Board(station: .journalSquare, rows: [BoardRow(label: "33rd", target: .thirtyThirdStreet, times: [SampleBoard.now.addingTimeInterval(240)])])
-        #expect(RoundFace.make(board: bare, look: look, line: nil, now: SampleBoard.now)?.value == "9:20")
     }
 
     @Test func bareIsMinutesWithoutTheCircle() {
@@ -155,21 +122,11 @@ struct NewPresetTests {
         #expect(made?.candidates.first == "33rd Now · WTC 7m", "Now does not push the other line off")
     }
 
-    @Test func badgeAndThereByKeepNowAndSuspended() {
-        let soon = Board(station: .journalSquare, rows: [BoardRow(label: "33rd", target: .thirtyThirdStreet, times: [SampleBoard.now.addingTimeInterval(20)])])
-        #expect(RoundFace.make(board: soon, look: round("badge"), line: nil, now: SampleBoard.now)?.parts == ["33rd · Now"])
-        var row = BoardRow(label: "33rd", target: .thirtyThirdStreet, times: [SampleBoard.now.addingTimeInterval(240)])
-        row.status = .suspended
-        let stopped = Board(station: .journalSquare, rows: [row])
-        #expect(RoundFace.make(board: stopped, look: round("badge"), line: nil, now: SampleBoard.now)?.parts == ["33rd · Susp."])
-        #expect(RoundFace.make(board: stopped, look: round("thereby"), line: nil, now: SampleBoard.now)?.value == LineStatus.suspendedText)
-    }
-
     @Test func looksSavedBeforeTheOptionsExistedReadAsBefore() throws {
         let style = try JSONDecoder().decode(WidgetStyle.self, from: Data(#"{"density":"regular","showsPeriod":true}"#.utf8))
-        #expect(!style.onlyFirstLine && !style.periodOnEvery && style.showsPeriod && style.lineCount == 2)
+        #expect(style.lines == 2 && style.fillsRoom && !style.periodOnEvery && style.showsPeriod && style.lineCount == 2)
         let line = try JSONDecoder().decode(InlineLook.self, from: Data(#"{"showsMinutes":true}"#.utf8))
-        #expect(!line.bothLines)
+        #expect(line.lines == 1)
         for preset in WidgetPreset.builtIn {
             #expect(try JSONDecoder().decode(WidgetLook.self, from: JSONEncoder().encode(preset.look)) == preset.look, "\(preset.name)")
         }
@@ -182,9 +139,9 @@ struct NewPresetTests {
     }
 
     @Test func summariesNameTheNewOptions() {
-        #expect(rectangle("myline").style.showSummary.contains("1 line"))
-        #expect(inline("bothlines").showSummary.contains("2 lines"))
-        #expect(round("bare").showSummary.contains("no circle"))
+        #expect(rectangle("myline").style.lineSummary == "1 line")
+        #expect(inline("bothlines").lineSummary == "2 lines")
+        #expect(round("bare").layoutSummary.contains("no background"))
     }
 }
 
@@ -194,18 +151,18 @@ struct NewPresetTests {
 struct AlertMarkTests {
     private func board(alert: Bool) -> Board {
         var board = SampleBoard.board(style: WidgetStyle())
-        board.hasAlert = alert
+        board.stationSign = alert ? .minor : .none
         return board
     }
 
     @Test func roundCarriesTheMark() {
-        #expect(RoundFace.make(board: board(alert: true), look: RoundLook(), line: nil, now: SampleBoard.now)?.hasAlert == true)
-        #expect(RoundFace.make(board: board(alert: false), look: RoundLook(), line: nil, now: SampleBoard.now)?.hasAlert == false)
+        #expect(RoundFace.make(board: board(alert: true), look: RoundLook(), line: nil, now: SampleBoard.now)?.sign == .minor)
+        #expect(RoundFace.make(board: board(alert: false), look: RoundLook(), line: nil, now: SampleBoard.now)?.sign == DelayLevel.none)
     }
 
     @Test func inlineLeadsWithTheTriangleAndNoWord() {
         let marked = InlineFace.make(board: board(alert: true), look: InlineLook(), line: nil, now: SampleBoard.now)
-        #expect(marked?.symbol == InlineFace.issueSymbol)
+        #expect(marked?.symbol == WarningSign.small)
         #expect(marked?.candidates.first?.contains("delays") == false, "The word is for a delay on this line")
         #expect(InlineFace.make(board: board(alert: false), look: InlineLook(), line: nil, now: SampleBoard.now)?.symbol == nil)
         var quiet = InlineLook()
@@ -262,7 +219,7 @@ struct RectangleInkTests {
                      ride: style.showsRide ? 23 : nil)
         }
         let rows = [row("JSQ+HOB", .journalSquare, 0), row("33rd", .thirtyThirdStreet, 5), row("NWK", .newark, 9)]
-        return Board(station: .twentyThirdStreet, rows: Array(rows.prefix(style.lineCount)), perLine: style.timesPerLine, hasAlert: true, singleLine: style.onlyFirstLine)
+        return Board(station: .twentyThirdStreet, rows: Array(rows.prefix(style.lineCount)), perLine: style.timesPerLine, stationSign: .major, singleLine: style.lineCount == 1 && !style.fillsRoom)
     }
 
     @Test func everyPresetStaysInsideOnTheSampleAndOnWideTimes() {

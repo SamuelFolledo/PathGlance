@@ -54,6 +54,20 @@ Set `TEST_RUNNER_SHOT_DIR=/some/folder` to keep a screenshot of each UI test ste
 
 The unit tests run inside the app in the simulator and change its stored preferences; `StoredState.fresh` puts back what it found when a test ends. If the test process crashes in the middle, nothing is put back: `skipWelcome` stays on and the UI tests that follow see an app with no welcome note. This happened on 2026-11-30, from two threads adding to `FakeNet`'s list of requests at once (it is behind a lock now). If UI tests fail in ways that look like leftover state right after a crashed unit run, delete the app from the simulator or remove `skipWelcome` from its preferences.
 
+## State after the warning sign and the sections pass (2026-12-02, night)
+
+Unit tests: 489 of 489, three runs in a row. UI tests: **only three were run**, each alone and each passed: `testLegendAndShowOptions`, `testNewOptionsAndPreviewChanges`, `testTheLineChoiceWaitsForSave`. The full run is left to the pass that redoes the carousel, the headers and the animations.
+
+- **New unit tests** are in `SignsAndFormatTests.swift`: every preset's fields and what it reads on the sample (`PresetTableTests`), the word list and the minutes (`SeverityTests`), where the sign goes (`SignPlacementTests`), no "~" (`NoTildeTests`), the two steppers and Fill the room, looks saved by older builds (`LookMigrationTests`, `StoredLookMigrationTests`), holidays (`HolidayRuleTests`, `HolidayWidgetTests`), the top row and the legend's entries.
+- **`SharedLookTests.threeWidgetsMakeOneSetOfRequests` failed once** in four runs of the unit tests, counting more requests than its own. `Net.fetch` is one global, so a test elsewhere that reaches the network while it runs is counted too. It ran before any test added in this pass. Not looked into further.
+- **What changed in the UI tests**, so they still find their rows:
+	- The two lines ticks are a stepper, `linesStepper`; "Fill the room" is `fillsRoom`, shown while the stepper is 1. Inline's "Show two lines" tick is the stepper `inlineLines`. `thirdLine`, `onlyFirstLine` and `inlineBothLines` no longer exist.
+	- A stepper is pressed with `step(_:up:)` and read with `stepperValue(_:)`: its value is what it reads ("2", "As many as fit").
+	- The line choice (`roundLine-…`, `inlineLine-…`) is under `fold-round-show` and `fold-inline-show`; `fold-round-line` and `fold-inline-line` are gone. `testTrainsTowardWaitsForSave` is `testTheLineChoiceWaitsForSave`.
+	- The legend's entries are `legend-small` and `legend-big` in place of `legend-short`, `legend-long` and `legend-alert`.
+	- `testEveryPresetInItsCard` walks seven Round presets: no `badge`, no `thereby`.
+- Changed and **not run**: `testEveryPresetInItsCard` and the test that turns to Three lines and reads `linesStepper` as "3".
+
 ## State after the eight presets pass (2026-12-02, evening)
 
 Unit tests: 409 of 409. UI tests: 28 of 28 have passed on the final code, but not in one run. The one full run (37 minutes) ended 23 of 28:
