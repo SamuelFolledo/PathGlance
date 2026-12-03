@@ -69,8 +69,10 @@ struct Carousel<Item: Identifiable, Card: View>: View {
                             }
                     }
                 }
-                .padding(.vertical, overflow)
+                // On the row itself, before anything wraps it: wrapped, the whole row is
+                // the one target and every swipe snaps back to the start.
                 .scrollTargetLayout()
+                .padding(.vertical, overflow)
             }
             .contentMargins(.horizontal, metrics.sideMargin, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)

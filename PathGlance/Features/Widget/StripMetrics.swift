@@ -101,12 +101,12 @@ struct StripMetrics: Equatable {
     /// How see-through a whole card is: one that only peeks in at an edge is faded.
     static func opacity(isFullyVisible: Bool) -> Double { isFullyVisible ? 1 : 0.4 }
 
-    /// How solid the circle behind a Round preview is. With "Show a background" off it
-    /// thins out but never goes: the eye still needs to see where the widget ends. The
-    /// text is drawn over it at full strength either way.
-    static func circleOpacity(showsBackground: Bool) -> Double { showsBackground ? 1 : 0.15 }
+    /// How solid the grey circle behind a Round preview is: the dim circle iOS draws.
+    /// With "Show a background" off it thins out but never goes: the eye still needs to
+    /// see where the widget ends. The text is drawn over it at full strength either way.
+    static func circleOpacity(showsBackground: Bool) -> Double { showsBackground ? 0.35 : 0.15 }
 
-    /// How far a Rectangle card's backdrop reaches past the widget's own frame: a third
-    /// of the gap, so two backdrops never meet.
-    var backdropOutset: CGFloat { min(spacing / 3, 8) }
+    /// How far the chosen Rectangle card's outline stands outside the widget's own
+    /// frame: a third of the gap, so it never reaches the card beside it.
+    var outlineOutset: CGFloat { min(spacing / 3, 8) }
 }

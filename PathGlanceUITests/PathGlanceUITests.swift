@@ -99,21 +99,33 @@ final class PathGlanceUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "preset-\(id)").firstMatch
     }
 
+    /// The strip a preset's card is in: each shape has its own.
+    private func strip(of id: String) -> XCUIElement {
+        let name = id.hasPrefix("round-") ? "roundPreview" : (id.hasPrefix("inline-") ? "inlinePreview" : "lockScreenPreview")
+        return app.descendants(matching: .any)[name].firstMatch
+    }
+
+    /// One slow swipe along a preset strip, by about one Rectangle card's width; the strip
+    /// snaps to cards. The finger goes down near the strip's top, on the cards themselves.
+    private func swipeStrip(_ strip: XCUIElement, forward: Bool) {
+        let frame = strip.frame
+        let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX + (forward ? 60 : -60), dy: frame.minY + 24))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: (forward ? -1 : 1) * frame.width * 0.55, dy: 0)))
+        _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.8)
+    }
+
     /// Chooses a preset the way a person does: swipes the strip until its card is whole
     /// on screen, then taps it. Several cards show at once and the rest are off screen,
-    /// where a tap cannot land. Each swipe is one card's width, slow enough to snap.
+    /// where a tap cannot land.
     private func choosePreset(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
         let card = presetCard(id)
         XCTAssertTrue(card.waitForExistence(timeout: 5), "No card for \(id)", file: file, line: line)
         let width = app.frame.width
+        let strip = strip(of: id)
         for _ in 0..<20 {
             let frame = card.frame
             if frame.minX >= 0, frame.maxX <= width { break }
-            let y = frame.midY - 30
-            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: width / 2, dy: y))
-            let step = min(frame.width + 20, width * 0.45)
-            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: frame.minX < 0 ? step : -step, dy: 0)))
-            _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.6)
+            swipeStrip(strip, forward: frame.minX >= 0)
         }
         if !card.isSelected { card.tap() }
         // A tap that lands while the strip is still settling is lost: once more.
@@ -475,11 +487,10 @@ final class PathGlanceUITests: XCTestCase {
             app.descendants(matching: .any).matching(identifier: "preset-\(id)").firstMatch
         }
         XCTAssertTrue(preset("default").waitForExistence(timeout: 10))
-        let carousel = app.descendants(matching: .any)["lockScreenPreview"].firstMatch
         let restore = app.buttons["restorePreset"]
         // An earlier run that failed may have left another preset saved, or Default edited.
         func backToDefault() {
-            for _ in 0..<12 where !preset("default").isSelected { carousel.swipeRight() }
+            choosePreset("default")
             expectSelected(preset("default"))
             revealBelowPreview(restore)
             if restore.isEnabled { restore.tap() }
@@ -490,22 +501,33 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "preset-custom").firstMatch.exists, "There is no Custom card")
         shot("09-widget-tab")
 
-        // Tapping a neighbour in the carousel chooses it and offers Save; Cancel puts it back.
+        // Two cards are whole on screen, as two widgets are on the lock screen, the first
+        // leading with nothing peeking in at its left; the third only peeks in at the right.
+        let width = app.frame.width
+        XCTAssertTrue(preset("default").frame.minX > 0 && preset("packed").frame.maxX < width, "Default and Packed are both whole on screen")
+        XCTAssertLessThan(preset("default").frame.maxX, preset("packed").frame.minX, "side by side")
+        XCTAssertGreaterThan(preset("large").frame.maxX, width, "Large only peeks in")
+        XCTAssertGreaterThanOrEqual(preset("large").frame.minX, preset("packed").frame.maxX)
+
+        // Tapping a card in the strip chooses it and offers Save; Cancel puts it back.
         preset("packed").tap()
         XCTAssertTrue(save.waitForExistence(timeout: 5), "Choosing another preset should offer Save")
         XCTAssertTrue(preset("large").waitForExistence(timeout: 5))
-        preset("large").tap()
+        choosePreset("large")
         expectSelected(preset("large"))
         shot("10-presets")
         app.buttons["cancelLook"].tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5), "Cancel should revert to the saved look")
         expectSelected(preset("default"))
 
-        // A swipe on the carousel moves one preset on, and Save sends it to the widget.
-        carousel.swipeLeft()
-        // A swipe that lands while the carousel is still settling from Cancel is lost.
-        if !preset("packed").waitForSelected(timeout: 3), preset("default").isSelected { carousel.swipeLeft() }
+        // Swiped one card on, Default leaves the screen at the left and the leftmost card
+        // still whole on it, Packed, is chosen in its place. Save sends it to the widget.
+        let rectangles = app.descendants(matching: .any)["lockScreenPreview"].firstMatch
+        swipeStrip(rectangles, forward: true)
+        // A swipe that lands while the strip is still settling from Cancel is lost.
+        if !preset("packed").waitForSelected(timeout: 3), preset("default").isSelected, preset("default").frame.minX > 0 { swipeStrip(rectangles, forward: true) }
         expectSelected(preset("packed"))
+        XCTAssertLessThan(preset("default").frame.minX, 0, "Default has left the screen")
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         save.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
@@ -523,7 +545,7 @@ final class PathGlanceUITests: XCTestCase {
         shot("11-edited-preset")
 
         // The edit waits with its preset while another is looked at.
-        carousel.swipeRight()
+        choosePreset("default")
         expectSelected(preset("default"))
         XCTAssertTrue(preset("packed").label.contains("edited"))
         app.buttons["cancelLook"].tap()
@@ -626,15 +648,11 @@ final class PathGlanceUITests: XCTestCase {
         func preset(_ id: String) -> XCUIElement {
             app.descendants(matching: .any).matching(identifier: "preset-\(id)").firstMatch
         }
-        // Walks a carousel to `id` by tapping each neighbour in turn, as a person would.
+        // Walks a strip to `id` by choosing each card in turn, as a person would.
         func turn(through ids: [String], prefix: String = "") {
             for id in ids {
-                let card = preset(prefix + id)
-                XCTAssertTrue(card.waitForExistence(timeout: 5), "No card for \(id)")
-                if !card.isSelected { card.tap() }
-                // A tap that lands while the carousel is still settling is lost: once more.
-                if !card.waitForSelected(timeout: 3) { card.tap() }
-                expectSelected(card)
+                choosePreset(prefix + id)
+                expectSelected(preset(prefix + id))
             }
         }
         XCTAssertTrue(preset("default").waitForExistence(timeout: 10))
@@ -657,6 +675,7 @@ final class PathGlanceUITests: XCTestCase {
         shot("43a-round-minutes-with-station")
         for (number, id) in [(43, "clock"), (44, "nexttwo"), (45, "twolines"), (46, "arrival"), (47, "bignumber")] {
             turn(through: [id], prefix: "round-")
+            XCTAssertTrue(app.buttons["roundShowsFrom"].exists, "\(id) offers Show the station from")
             shot("\(number)-round-\(id)")
         }
         XCTAssertFalse(preset("round-waitandtime").exists, "Wait and time is gone")
@@ -903,7 +922,7 @@ final class PathGlanceUITests: XCTestCase {
             for (index, id) in ids.enumerated() {
                 let name = card(prefix + id)
                 XCTAssertTrue(name.waitForExistence(timeout: 5), "\(prefix)\(id) has a card")
-                if !name.isSelected { name.tap() }
+                choosePreset(prefix + id)
                 XCTAssertTrue(name.waitForSelected(timeout: 4), "\(id) can be chosen")
                 _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.8)
                 shot("8\(tag)-\(String(format: "%02d", index))-\(id)\(live ? "-live" : "")\(size == "0" ? "" : "-text\(size)")")

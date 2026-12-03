@@ -16,20 +16,32 @@
 
 ## Shape tabs
 
-"Rectangle", "Round" and "Inline" as `UnderlineTabs`, the same tabs as the lines on Trains. The three shapes are pages side by side: tap a tab, or swipe anywhere under the carousel, and the page slides across. A swipe on the carousel moves the carousel instead. (decided 2026-11-26)
+"Rectangle", "Round" and "Inline" as `UnderlineTabs`, the same tabs as the lines on Trains. The three shapes are pages side by side: tap a tab, or swipe anywhere under the preset strip, and the page slides across. A swipe on the strip moves the strip instead. (decided 2026-11-26)
 
 ## Preview and presets
 
-The preview is a carousel of the shape's presets (`Carousel`, see [UI](../shared/ui.md)): the chosen one in the middle with a blue outline and its name under it, its neighbours peeking in at both sides, dots under the row. Swipe, or tap a neighbour, to choose. It replaces the "Presets" row and its sheet. (decided 2026-11-26)
+The preview is a strip of the shape's presets, each drawn **at the size and spacing it has on the lock screen** (`Carousel` laid out by `StripMetrics`, see [UI](../shared/ui.md); the owner, 2026-12-03, replacing the one enlarged card in the middle of 2026-11-26). The preset's name is under each card and dots are under the row. It replaces the "Presets" row and its sheet.
 
-- **Each card is the widget itself**, drawn by the widget's own view at its real size and enlarged. All cards read one `PreviewFeed`. What they draw from is the [Live switch](#live-or-sample-trains)'s choice: sample trains, or this phone's trains now.
+- **Measured from the owner's lock screen photo** (2026-12-02, a 440-point-wide phone with two Rectangle widgets side by side): the first widget's text starts 43.7 points in and the second's 196 points after it. With the widget 172 points wide that is **36 points clear at each side and 24 between the two**. Other phones keep the margin's share of the width (36/440) and the widgets their real size (160 × 72 and 72 below 430 points wide), so the gap is what is left. **The 172 is iOS's documented size, not read off the photo: the photo's text block is 155 points wide, so either iOS insets the widget's content about 8 points a side or the widget is narrower than the preview draws it. Not settled.**
+- **Rectangle: two cards whole on screen**, side by side as in the photo, and only a sliver of the next (12 points on the owner's phone) at the edge. Text is never shrunk.
+- **Nothing is drawn behind a preview** (the owner, 2026-12-03, later the same day): the navy card every preview stood on is gone from all three shapes, because the lock screen has no such thing and it misled. The text stands straight on the strip in the app's own text color; the chosen item is marked only by its outline or ring and its tinted name.
+- **The room at the two sides is equal**, wherever the strip rests: the first whole card is as far from the left edge as the last whole card is from the right, so the same amount of a neighbour shows at each side (`StripMetrics.sideMargin`; with the first preset chosen nothing is there to peek in at the left, and the room stays).
+- **Round: four circles whole on screen**, in the band the two rectangles fill. Each is only the dim circle iOS draws, a plain grey (0.35), with no card behind it. The chosen one has a ring a little outside it.
+- **Inline: one line, centered,** as wide as the line above the clock (`InlineRoom`), plain text with nothing behind it and no clock under it. The date and the text are centered together as one line, as iOS does (the text was held to the left of its room until 2026-12-03). It has no outline: the one line on screen is the chosen one, and its name is in the tint color.
+- **The first preset leads**, so at the start nothing peeks in from the left.
+- **Tap a card to choose it.** A card that only peeks in is brought whole on screen. **Swiping scrolls** and snaps to cards, and does not by itself change the choice: only when the chosen card has left the screen does the choice move, to the leftmost card still whole on screen if it left at the left and the rightmost whole one (not the one peeking in) if it left at the right (`StripMetrics.chosen`), once the strip has come to rest.
+- **The chosen card** has its outline and its name in the tint color. A card that only peeks in is fainter as a whole (0.4, `StripMetrics.opacity`).
+- **A Round look with "Show a background" off** keeps a trace of its circle in the preview (0.15 against 0.35, `StripMetrics.circleOpacity`), never none, so the eye still sees where the widget ends; its text is at full strength.
+- Backdrops never take a tap (`allowsHitTesting(false)`): an earlier backdrop under the strip swallowed taps meant for the cards.
+
+- **Each card is the widget itself**, drawn by the widget's own view at its real size, not enlarged (it was enlarged 1.6 times until 2026-12-03). All cards read one `PreviewFeed`. What they draw from is the [Live switch](#live-or-sample-trains)'s choice: sample trains, or this phone's trains now.
 - **Nothing is drawn past the widget's frame:** each card clips to it, as the lock screen does. `RectangleFitTests` measures every Rectangle preset, and every font at every size with the options that add height, against both widget sizes (160 × 72 and 172 × 76). The owner saw the Large preset's text run past its card on 2026-12-02; no look measured taller than its widget, so that was not reproduced.
 - **The chosen rectangle card behaves like the widget:** the top row refreshes, a line opens that destination's trains. Neighbours are pictures.
 - **Edits stay with their preset.** An option changed while a preset is in the middle changes that preset: the card stays where it is and its name gains "· Edited". Save sends it to the widget and keeps it with the preset (`PresetBook.edits`, by preset id, one book per shape). A preset back at its built-in values has no entry. (decided 2026-11-27, replacing the Custom card of 2026-11-26)
 - **Turning to another preset drops what was not saved** on the one left behind, with no question asked. Edits that were saved wait with their preset and show again when it is turned back to.
 - **Restore preset**, the last row under each shape's settings, puts the preset in hand back to its built-in values. It is an edit like any other: the preview shows it at once, Save sends it, Cancel undoes it. It is greyed out when the preset has nothing to restore.
 - **Taking over from older builds** (`PresetBook.resolve`): a saved look that matches no preset becomes edits on the first preset of its shape (Default, Minutes). The spare custom look those builds kept does too, unless the first preset is the one in use as built: what the widget shows is kept. The old keys (`customWidgetPreset`, `customRoundPreset`) are read once and removed.
-- **Pinned:** the carousel stays under the tabs while the settings scroll beneath; a phone on its side has too little height for that, so there it scrolls with the rest. (decided 2026-11-23)
+- **Pinned:** the strip stays under the tabs while the settings scroll beneath it, in one bar with the header (see [Glass headers](../shared/ui.md#glass-headers)); a phone on its side has too little height for that, so there it scrolls with the rest. (decided 2026-11-23)
 - **Station names are heavier than times:** the station in the top row ("From **J Sq**") and each line's destination ("**33rd**") are bold; the times stay medium (`WidgetFontStyle.nameWeight`, `BoardLine.nameLength`). It applies to both widgets, the previews and every preset. The lock screen keeps weights but not colours, which is why this is done with weight. (decided 2026-11-25)
 
 ### Rectangle presets
@@ -62,7 +74,7 @@ Source: `WidgetPreset.builtIn`. Sixteen: the last four were added on 2026-12-02 
 | Minutes (`minutes`) | From station, "4 min", the line | Standard |
 | Clock time (`clock`) | the line and when its next train leaves | Standard |
 | Next two (`nexttwo`) | the station, "4, 14 min", the line | Rounded |
-| Two lines (`twolines`) | two lines, each with the minutes until its next train; no room for From station | Condensed |
+| Two lines (`twolines`) | two lines, each with the minutes until its next train; the station is off as built and, turned on, sits small above both | Condensed |
 | Arrival (`arrival`) | always clock times: when the next train leaves, and under it when it reaches the end of its line ("9:20", "→9:42") | Standard |
 | Big number (`bignumber`) | station off: the wait as large as it goes ("4 min"), the line under it | Standard |
 | Bare (`bare`) | Minutes with "Show a background" off | Standard |
@@ -168,7 +180,8 @@ Rules for every shape (2026-11-30):
 	- **Round** (`RoundLook.showsFrom`): the station's short code small above the number, the line under it; Arrival writes "JSQ→33rd" on top; Two lines has no room and no such row; Big number starts with it off.
 	- **Inline** (`InlineLook.showsFrom`): "JSQ → 33rd", on by default; off, the line starts with the line's name and there is room for one more train.
 - **Show a warning sign** (Inline; `InlineLook.showsIssueMark`, on by default; "Show the issue mark" until 2026-12-02): the [warning sign](#the-warning-sign) leads the line while there is something to warn of. Off, the line never carries a sign. Its explanation says it is usually invisible.
-- **Show a background** (Round; `RoundLook.showsCircle`, on by default; "Show the circle" until the owner named it on 2026-12-02): off, the dim circle iOS draws behind the widget (`AccessoryWidgetBackground`) is left out, the text stands on the wallpaper and is drawn a tenth larger (`RoundLook.bareScale`). The folded section then says "no background".
+- **Show a background** (Round; `RoundLook.showsCircle`, on by default; "Show the circle" until the owner named it on 2026-12-02): off, the dim circle iOS draws behind the widget (`AccessoryWidgetBackground`) is left out and the text stands on the wallpaper **at the same size** (`RoundLook.fontSize`; it was drawn a tenth larger until the owner said no on 2026-12-03). The folded section then says "no background".
+- **Show the station from is offered on every Round preset** (the owner, 2026-12-03; Two lines had no row until then). Two lines sets the station small above its two rows, which give up two points of size for it; Big number puts it on top with the line under the number, as Minutes does. Every row still shrinks to the circle before it is cut. No face is left without the row.
 
 ### Notes on each shape
 
@@ -184,17 +197,19 @@ All of this but the choice of line is part of the look (`WidgetStyle`, `RoundLoo
 
 ### How a change is shown in the preview
 
-A preview does not jump to the new look (`LookChange`, 2026-11-30; one set of timings for every shape, `PreviewMotion`, since 2026-12-02):
+A preview does not jump to the new look (`LookChange`, 2026-11-30; one set of timings for every shape, `PreviewMotion`, since 2026-12-02; quicker and with rows that slide since 2026-12-03):
 
 1. If the change takes text away, the old look stays for about 0.4 s with what is going in red.
-2. The old drawing fades out as the new one fades in (0.3 s), with what the new one added in green.
+2. The new look arrives in 0.25 s (`PreviewMotion.duration`), with what it added in green.
 3. After about 0.8 s the colors fade to the widget's own.
 
-- **Only two things ever move** (2026-12-02, after the owner called the change to compact text "bad"): a color arriving on or leaving words that stay where they are (`PreviewMotion.tint`), and one whole drawing fading into the next (`PreviewMotion.swap`, through `swapsOnChange`). Nothing slides and no line changes its width, its letter spacing or its number of trains in place: before, the text was swapped inside one view, so the line jumped to its new width while the old words were still fading.
+- **Rows slide, the rest fades** (the owner, 2026-12-03). A row that comes or goes is animated in place: the Rectangle's station row slides in from the top and its lines move down, a second or third line makes the block grow, and the Round's station slides in over the number. Any other change (`PreviewLook.styleKey` differs) is one whole drawing fading into the next (`swapsOnChange`): every change of typeface, size or weight, Use compact text, and on the Rectangle and Inline every change of words.
+- **Words do not slide along a line** on the Rectangle or Inline, though the owner asked for it: AM and PM, min and hr, the arrival and the ride time fade as before. It was built with `contentTransition(.interpolate)` on 2026-12-03 and taken back the same day. A line is the first of several candidates that fits (`ViewThatFits`), and when a change picks another candidate the two were drawn over each other half way, cut off at the card's edge. The Round's number does change in place (`numericText`).
+- **In the settings** every row that a change adds or removes slides in or out under the row it depends on and the rows below move to make room (`Theme.Motion.rows`, 0.25 s, on the whole list of a shape's options, so it does not depend on which control made the change). Ticks and radio marks fill in from their middle (`ChoiceRow`, `Theme.Motion.mark`).
 - **A change that redraws the line has no red or green** (`PreviewLook.restyles`): font, size, Bold the stations, Bold the times, Use compact text and Round's background. Every word would light up and fight the change of shape, so those are the fade alone.
 
 - What counts as changed is worked out word by word (`TextDiff.diff`: a time such as "9:20" or "7:16→7:35" is one word). The Rectangle colors words in its lines and the whole station row; Round colors the top, the number or the bottom (`RoundTint`); Inline colors words in its line.
-- With Reduce Motion on, the new look is simply drawn.
+- With Reduce Motion on, the new look is simply drawn, rows appear in place and marks swap.
 
 ## Inline room
 
@@ -263,7 +278,7 @@ Each entry is a few words, with no bold-names entry (2026-11-30, on the owner's 
 - **Round:** Now; the two signs; the station above the number.
 - **Inline:** "JSQ → 33rd"; the arrival arrow; the two signs; why fewer trains may show than were set.
 - **The two signs replaced three entries on 2026-12-02:** "33rd?" ("Short delay on this line."), "33rd!" ("Long delay on this line.") and the triangle's own ("An issue elsewhere, or an unconfirmed holiday schedule."); on Inline, "Warning and “delays”" and "Warning alone". The brief named the first two; the triangle's entries went with them, since the sign they described is now one of the two.
-- **Each entry explains itself** when its text is pressed and held (2026-12-02): a sentence or two that says the mark plainly, for example the minutes behind each weight of the sign and where the sign sits on this shape (`WidgetView.legendTips`, `LegendEntryTests`). The banner around the entries still explains the legend as a whole when it is held anywhere else. One hold reaches both explanations, so the inner one opens and the outer stands down (`HoldMark.innerOpened` in `Rows.swift`).
+- **Each entry explains itself** when its text is pressed and held (2026-12-02): a sentence or two that says the mark plainly, for example the minutes behind each weight of the sign and where the sign sits on this shape (`WidgetView.legendTips`, `LegendEntryTests`). The banner around the entries still explains the legend as a whole when it is held anywhere else. One hold reaches both explanations: the inner one says it took the hold (`HoldMark.innerHeldAt` in `Rows.swift`) and the outer, which waits 0.08 s before opening, stands down. As first built the outer looked one run-loop turn later, which was too soon whenever it heard of the hold first: holding an entry opened the legend's explanation (found and fixed 2026-12-03, `testLegendEntriesExplainThemselves`). Watching for the finger landing instead (`updating` on the long press) was tried the same day and taken back: it stopped every drag that began on an explained view, the preset strip and the sheets among them.
 - **Four entries were taken out earlier on 2026-12-02**, on the owner's word, counted in the Rectangle's order as it then stood (nine entries): the 1st "From J Sq: 9:04 PM", the 3rd "From J Sq: schedule", the 7th "33rd! Suspended" and the 8th "33rd ~9:20".
 - **The X closes the whole legend for good**, on every shape. "Widget legend" under About in Settings brings it back and returns to the Widget tab; so does Restore defaults.
 

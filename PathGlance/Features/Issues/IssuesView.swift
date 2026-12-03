@@ -306,8 +306,16 @@ private struct IssueEntry: View {
     @ScaledMetric(relativeTo: .footnote) private var timeWidth: CGFloat = 62
     @Environment(\.dynamicTypeSize) private var textSize
 
-    private func time(_ date: Date) -> String {
-        PathTime.ymd(of: date) == PathTime.ymd(of: Date()) ? CompactTimes.clockWithPeriod(date) : PathFormat.dayTime(date)
+    /// When an update was sent: the time alone today, the date above the time before then.
+    @ViewBuilder
+    private func stamp(_ date: Date) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(PathFormat.stampLines(date, now: Date()), id: \.self) { line in
+                Text(line)
+            }
+        }
+        .monospacedDigit()
+        .foregroundStyle(.secondary)
     }
 
     var body: some View {
@@ -341,16 +349,14 @@ private struct IssueEntry: View {
                         if textSize.isAccessibilitySize {
                             // Large text: the time goes above what PATH said.
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(time(update.date))
-                                    .monospacedDigit()
-                                    .foregroundStyle(.secondary)
+                                stamp(update.date)
                                 Text(update.body)
                             }
                         } else {
                             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.sm) {
-                                Text(time(update.date))
-                                    .monospacedDigit()
-                                    .foregroundStyle(.secondary)
+                                // The date over the time, not beside it: one narrow
+                                // column, and the words beside it keep their width.
+                                stamp(update.date)
                                     .frame(minWidth: timeWidth, alignment: .leading)
                                     .fixedSize()
                                 Text(update.body)

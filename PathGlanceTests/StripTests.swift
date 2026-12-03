@@ -92,14 +92,29 @@ struct StripMetricsTests {
     @Test func aPeekingCardIsFainterAndACircleNeverVanishes() {
         #expect(StripMetrics.opacity(isFullyVisible: true) == 1)
         #expect(StripMetrics.opacity(isFullyVisible: false) == 0.4)
-        #expect(StripMetrics.circleOpacity(showsBackground: true) == 1)
         #expect(StripMetrics.circleOpacity(showsBackground: false) == 0.15, "Thin, never gone")
+        #expect(StripMetrics.circleOpacity(showsBackground: true) > StripMetrics.circleOpacity(showsBackground: false))
+        #expect(StripMetrics.circleOpacity(showsBackground: true) < 0.5, "A dim circle, as iOS draws it, not a solid one")
     }
 
-    @Test func aRectanglesBackdropNeverMeetsItsNeighbours() {
+    @Test func theChosenOutlineNeverReachesTheNextCard() {
         for width in StripMetricsTests.widths {
             let metrics = StripMetrics.make(.rectangle, screenWidth: width)
-            #expect(metrics.backdropOutset > 0 && 2 * metrics.backdropOutset < metrics.spacing)
+            #expect(metrics.outlineOutset > 0 && 2 * metrics.outlineOutset < metrics.spacing)
+        }
+    }
+
+    /// The room left of the first whole card equals the room right of the last whole
+    /// one, wherever the strip rests, so the same amount peeks in at both sides.
+    @Test(arguments: WidgetShape.allCases, widths)
+    func theSamePaddingAtBothSides(shape: WidgetShape, width: CGFloat) {
+        let metrics = StripMetrics.make(shape, screenWidth: width)
+        let count = shape == .rectangle ? 16 : 7
+        for first in 0...(count - metrics.perScreen) {
+            // Resting with `first` leading: it sits at the side margin.
+            let leading = metrics.sideMargin
+            let lastTrailingEdge = leading + CGFloat(metrics.perScreen) * metrics.itemWidth + CGFloat(metrics.perScreen - 1) * metrics.spacing
+            #expect(abs((width - lastTrailingEdge) - leading) < 0.01, "\(shape) at \(width), card \(first) leading")
         }
     }
 }
@@ -185,5 +200,20 @@ struct PreviewStyleKeyTests {
 
     @Test func aChangeIsQuick() {
         #expect(PreviewMotion.duration == 0.25)
+    }
+}
+
+/// An issue update's date stands above its time, not beside it.
+@Suite("Issue update stamps")
+struct IssueStampTests {
+    @Test func todayIsTheTimeAloneAndAnotherDayIsDateOverTime() {
+        let calendar = PathTime.calendar
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 3, hour: 9, minute: 16))!
+        let earlier = calendar.date(from: DateComponents(year: 2026, month: 12, day: 3, hour: 0, minute: 7))!
+        let yesterday = calendar.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: 23, minute: 54))!
+        #expect(PathFormat.stampLines(earlier, now: now) == [CompactTimes.clockWithPeriod(earlier)])
+        let lines = PathFormat.stampLines(yesterday, now: now)
+        #expect(lines == [PathFormat.monthDay(yesterday), CompactTimes.clockWithPeriod(yesterday)], "Date first, time under it")
+        #expect(lines.count == 2 && lines[0].contains("2") && lines[1].contains("11:54"))
     }
 }

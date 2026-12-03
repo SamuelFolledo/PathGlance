@@ -28,7 +28,7 @@ Underline tabs (`UnderlineTabs`), the same as on Trains, with pages that slide s
 The line's stops on a vertical rail in its map colour (`IssueStrip`).
 
 - **A stop with nothing wrong** is one dim line. Your station carries a "You" tag.
-- **A stop with an issue** gets a filled marker in the kind's colour, and under its name each issue: icon, title, then every update PATH sent, newest first, each with its time (the day too when it is not today). PATH's own leading time is dropped, as in the sheet.
+- **A stop with an issue** gets a filled marker in the kind's colour, and under its name each issue: icon, title, then every update PATH sent, newest first, each with its time (when it is not today, the date above the time in the same narrow column, `PathFormat.stampLines`; they stood side by side until the owner's word of 2026-12-03). PATH's own leading time is dropped, as in the sheet.
 - **"Whole line"**, above the stops, holds issues that name the line and none of its stops.
 - **"Good service"** heads a card with no issues at all.
 - **A muted kind** is still written out, with a struck bell.

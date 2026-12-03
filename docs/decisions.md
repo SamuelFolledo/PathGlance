@@ -4,6 +4,26 @@ A dated log, newest first: one line per decision and a link to the doc that owns
 
 Add a line here in the same change that rewrites the owning doc. A choice made from a drawing that is not built yet is marked **drawing only**.
 
+## 2026-12-03
+
+Fourth round of feedback on the dev build. Built and seen in the simulator; not yet seen on the owner's phone.
+
+- **The preset strip is the lock screen in small.** Each card is the widget at its real size, spaced as the lock screen spaces it, measured from the owner's photo: two Rectangles whole on screen with a sliver of the next, four Rounds, one Inline line centered. The first preset leads, so nothing peeks in from the left at the start. → [Widget](app/widget.md#preview-and-presets)
+- **Tapping chooses; swiping only scrolls.** The choice moves when the chosen card has left the screen: to the leftmost card still whole on it, or the rightmost whole one (never the one peeking in). → [Widget](app/widget.md#preview-and-presets)
+- **Round cards are only the circle**, with a ring outside the chosen one. **Inline is plain text**, centered, with no background and no clock. Inline has no outline: my reading of "plain text on the strip" against "the chosen card has its outline", since the one line on screen is always the chosen one. → [Widget](app/widget.md#preview-and-presets)
+- **Nothing is drawn behind a preview.** First built with the navy card kept behind Rectangle previews and under the Round circle; the owner had it taken off all three shapes the same day: the lock screen has no such background. Text stands on the strip; the chosen item keeps its outline or ring and its tinted name. Round keeps iOS's dim circle, a plain grey at 0.35 (my number), and with "Show a background" off a trace of it at 0.15, never none, with the text at full strength. A card that only peeks in is 0.4 as a whole. → [Widget](app/widget.md#preview-and-presets)
+- **Equal room at both sides of the strip**, so the same amount peeks in left and right. → [Widget](app/widget.md#preview-and-presets)
+- **An issue update's date stands above its time**, not beside it, on the Issues tab. → [Issues](app/issues.md)
+- **About 8 points between a banner and the train list under it.** → [Trains](app/trains.md#header-design-u7)
+- **The header helper is one self-contained file**, `ScrollEdgeHeader.swift`, so it can become a package. The owner wants to agree the header's design on a wireframe before more is done to it: nothing further was changed. → [UI](shared/ui.md#glass-headers)
+- **Round text is one size with or without the background.** It was a tenth larger without, in the widget and the previews. → [Widget](app/widget.md#layout)
+- **"Show the station from" is on every Round preset.** Two lines, which had no row, sets the station small above its two rows. No face is left without it. → [Widget](app/widget.md#layout)
+- **One see-through header per tab**, from the top of the screen to the lower edge of what the tab pins (the preset strip, the column names), on Widget, Trains and Issues: the system's soft scroll edge effect over one bar, as usualspots' Calendar does it. Sheets' headers stay solid. → [UI](shared/ui.md#glass-headers)
+- **The Trains header keeps its height when the station gives way to the date.** That is what made the third attempt at this header hold: the two before fed the list's scrolling back into the header's height. → [UI](shared/ui.md#glass-headers)
+- **Motion is quick, about 0.25 s, and none under Reduce Motion.** Rows in the settings slide in and out and the rows below make room; rows in a preview do the same (the station row, a second or third line, the Round's station); ticks and radio marks fill in. → [Widget](app/widget.md#how-a-change-is-shown-in-the-preview), [UI](shared/ui.md#rows)
+- **Words in a line still fade** on the Rectangle and Inline previews, compact text included: sliding them was built and taken back the same day, because the two drawings overlapped half way. → [Widget](app/widget.md#how-a-change-is-shown-in-the-preview)
+- **The hold-to-explain popover has one width and more room above and below its text**: the first and last lines were being cut off. **Holding a legend entry opens that entry's explanation**; as built on 2026-12-02 it opened the legend's. → [UI](shared/ui.md#popovers)
+
 ## 2026-12-02
 
 Third round of feedback on the dev build after TestFlight build 2. All built; none of it seen on a lock screen.

@@ -311,18 +311,13 @@ struct WidgetView: View {
             let cards = WidgetPreset.builtIn.map {
                 PresetCard(id: $0.id, name: $0.name, look: model.look(forPreset: $0.id), isEdited: model.isEdited(preset: $0.id, shape: .rectangle))
             }
-            let outset = metrics.backdropOutset
+            let outset = metrics.outlineOutset
             Carousel(items: cards, selection: selection(.rectangle), metrics: metrics, overflow: outset + 2, noun: "Preset") { card, isSelected in
                 VStack(spacing: 6 + outset) {
+                    // The text stands straight on the strip, as it does on a wallpaper:
+                    // the lock screen puts no card behind a widget. Only the chosen one
+                    // is marked, by an outline a little outside its frame.
                     WidgetPreviewCard(look: card.look, isInteractive: isSelected, maxScale: 1)
-                        // A piece of lock screen behind the widget, a little wider than
-                        // its frame. Only a backdrop: it never takes a tap.
-                        .background {
-                            RoundedRectangle(cornerRadius: WidgetView.cardRadius)
-                                .fill(LockScreenBackdrop.gradient)
-                                .padding(-outset)
-                                .allowsHitTesting(false)
-                        }
                         .overlay {
                             if isSelected {
                                 RoundedRectangle(cornerRadius: WidgetView.cardRadius)
@@ -331,7 +326,6 @@ struct WidgetView: View {
                                     .allowsHitTesting(false)
                             }
                         }
-                        .environment(\.colorScheme, .dark)
                         .accessibilityHidden(!isSelected)
                     presetName(card.name, id: card.id, isSelected: isSelected, isEdited: card.isEdited, width: metrics.itemWidth)
                 }
@@ -349,7 +343,7 @@ struct WidgetView: View {
             }
             Carousel(items: cards, selection: selection(.round), metrics: metrics, overflow: WidgetView.ringGap + 2, noun: "Preset") { card, isSelected in
                 VStack(spacing: 6 + WidgetView.ringGap) {
-                    // Only the circle, as on the lock screen: no card behind it.
+                    // Only the dim circle iOS draws, as on the lock screen: no card behind it.
                     RoundPreviewCard(look: card.look.resolved(rectangle: model.look))
                         .overlay {
                             if isSelected {
@@ -392,8 +386,8 @@ struct WidgetView: View {
         }
     }
 
-    /// The corners of a Rectangle card's backdrop, and how far outside its circle the
-    /// chosen Round card's ring is drawn.
+    /// The corners of the chosen Rectangle card's outline, and how far outside its
+    /// circle the chosen Round card's ring is drawn.
     private static let cardRadius: CGFloat = 14
     private static let ringGap: CGFloat = 5
 

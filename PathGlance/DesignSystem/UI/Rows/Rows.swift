@@ -22,9 +22,9 @@ private struct InfoPopoverModifier: ViewModifier {
     let effect: (() -> [AttributedString])?
     @State private var isShowing = false
     @State private var hold = HoldMark()
-    @GestureState private var isPressing = false
-    /// How long a press is held before it explains.
-    static let holdTime: TimeInterval = 0.35
+    /// How long an explanation waits to hear that one inside it took the hold: too short
+    /// to notice, long enough for both to have heard of the hold.
+    static let standDownWait: TimeInterval = 0.08
     /// The mark of an explanation this one sits inside, if any: a legend entry in the legend.
     @Environment(\.holdMark) private var outer
 
@@ -36,24 +36,29 @@ private struct InfoPopoverModifier: ViewModifier {
             // Recognized alongside the row's own tap, not after it. Most rows are buttons,
             // and a hold that waits for the button to give up only fires once the finger
             // moves. (usualspots met the same thing and does the same.)
-            .simultaneousGesture(LongPressGesture(minimumDuration: InfoPopoverModifier.holdTime)
-                .updating($isPressing) { pressing, state, _ in
-                    state = pressing
-                    // One hold reaches every explanation under the finger. The innermost
-                    // tells the one around it as the finger lands, long before either
-                    // hold is up, so the outer one knows to stand down: two popovers
-                    // cannot open at once. (Telling it when the hold ended was too late
-                    // whenever the outer one's hold ended first. 2026-12-03)
-                    if pressing { outer?.innerPressedAt = Date() }
-                }
-                .onEnded { _ in
-                    guard !isShowing else { return }
-                    if let pressed = hold.innerPressedAt, Date().timeIntervalSince(pressed) < InfoPopoverModifier.holdTime + 0.3 { return }
-                    // Marked at once, not on the next redraw: the lift can come before it.
-                    hold.isOpen = true
+            .simultaneousGesture(LongPressGesture(minimumDuration: 0.35).onEnded { _ in
+                guard !isShowing else { return }
+                // Marked at once, not on the next redraw: the lift can come before it.
+                hold.isOpen = true
+                // One hold reaches every explanation under the finger, and each hears of
+                // it in its own moment, in no set order. The innermost says so here; the
+                // one around it looks a little later and, finding that, stands down: two
+                // popovers cannot open at once. (Looking one run-loop turn later, as first
+                // built, was too soon whenever the outer one heard first: holding a legend
+                // entry opened the legend's own explanation. Found 2026-12-03. Watching
+                // for the finger landing instead, with `updating`, stopped every drag that
+                // began on an explained view, the preset strip and the sheets among them.)
+                outer?.innerHeldAt = Date()
+                DispatchQueue.main.asyncAfter(deadline: .now() + InfoPopoverModifier.standDownWait) {
+                    if let held = hold.innerHeldAt, Date().timeIntervalSince(held) < 0.5 {
+                        hold.innerHeldAt = nil
+                        hold.isOpen = false
+                        return
+                    }
                     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                     isShowing = true
-                })
+                }
+            })
             .onChange(of: isShowing) { _, showing in
                 // Closed again: a tap from now on is a tap.
                 if !showing { hold.isOpen = false }
@@ -90,8 +95,8 @@ private struct InfoPopoverModifier: ViewModifier {
 /// finger lifting on the row, which a button would take as a tap.
 final class HoldMark {
     var isOpen = false
-    /// When a finger last landed on an explanation inside this one: that one takes the hold.
-    var innerPressedAt: Date?
+    /// When an explanation inside this one last took a hold: this one then stands down.
+    var innerHeldAt: Date?
 }
 
 extension EnvironmentValues {
@@ -278,97 +283,6 @@ struct OpenRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-    }
-}
-
-extension View {
-    /// Pins `bar` above this scrolling screen with nothing behind it: the content scrolls
-    /// up under the bar and fades out there, so it can still be made out around whatever
-    /// the bar holds. Put it on the scroll view or list. (As usualspots pins Month / Week.)
-    func pinnedBarTop<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
-        scrollEdgeEffectStyle(.soft, for: .top)
-            .safeAreaBar(edge: .top, spacing: 0) { bar() }
-    }
-
-    /// A screen's header (its title, its tabs) laid over the content instead of stacked
-    /// above it. The pages under it run to the very top of the screen, and each page's
-    /// scroll view takes the header's height, and whatever it pins under the header, as
-    /// one top bar (`underGlassHeader`). The system then softens what scrolls under that
-    /// bar in a single sweep from the top of the screen to the bar's lower edge: no
-    /// block behind the title or the tabs, and no seam between them and a pinned bar.
-    /// This is usualspots' Calendar header (one `safeAreaBar` with the soft scroll edge
-    /// effect), reached from a sideways pager. Put it on the view that holds the pages.
-    ///
-    /// (A pager let up under a `safeAreaBar` of its own gives its pages neither the
-    /// bar's inset nor the scroll edge effect, which is why the header is an overlay
-    /// with a measured height and the bar belongs to each page. Tried 2026-12-02.)
-    func glassHeader<Header: View>(@ViewBuilder _ header: () -> Header) -> some View {
-        modifier(GlassHeaderModifier(header: header()))
-    }
-
-    /// For a page's scroll view inside a `glassHeader` screen: starts its content clear
-    /// of the header and of `bar`, which is pinned right under the header, while what
-    /// scrolls passes up under both and shows through, softened.
-    func underGlassHeader<Bar: View>(@ViewBuilder bar: () -> Bar) -> some View {
-        modifier(UnderGlassHeaderModifier(bar: bar()))
-    }
-
-    func underGlassHeader() -> some View {
-        modifier(UnderGlassHeaderModifier(bar: EmptyView()))
-    }
-}
-
-extension EnvironmentValues {
-    /// How far down from the top of the screen a `glassHeader` ends, status bar
-    /// included, for the pages under it.
-    @Entry var glassHeaderInset: CGFloat = 0
-}
-
-private struct GlassHeaderModifier<Header: View>: ViewModifier {
-    let header: Header
-    @State private var inset: CGFloat = 0
-
-    func body(content: Content) -> some View {
-        ZStack(alignment: .top) {
-            content
-                // The pages reach the top of the screen, so rows pass under the status bar too.
-                .ignoresSafeArea(.container, edges: .top)
-                .environment(\.glassHeaderInset, inset)
-            header
-                .padding(.bottom, Theme.Spacing.sm)
-                .frame(maxWidth: .infinity)
-                // Where the header ends, measured from the top of the screen.
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY.rounded() } action: { inset = $0 }
-        }
-    }
-}
-
-private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
-    let bar: Bar
-    @Environment(\.glassHeaderInset) private var inset
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    func body(content: Content) -> some View {
-        content
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            // One bar for the header's room and the pinned bar: one effect over both.
-            .safeAreaBar(edge: .top, spacing: 0) {
-                VStack(spacing: 0) {
-                    // The header itself lies over this, in the screen's overlay.
-                    Color.clear
-                        .frame(height: inset)
-                        .allowsHitTesting(false)
-                    bar
-                }
-                .frame(maxWidth: .infinity)
-                .background {
-                    // Reduce Transparency: nothing shows through, the page's color instead.
-                    if reduceTransparency {
-                        Color(.systemGroupedBackground)
-                            .allowsHitTesting(false)
-                    }
-                }
-            }
     }
 }
 

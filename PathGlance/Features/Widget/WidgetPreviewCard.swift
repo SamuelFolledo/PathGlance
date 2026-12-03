@@ -213,7 +213,6 @@ struct RoundPreviewCard: View {
     @EnvironmentObject private var location: LocationService
     @EnvironmentObject private var feed: PreviewFeed
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
     @StateObject private var change: LookChange<RoundLook>
 
     init(look: RoundLook, scale: CGFloat = 1) {
@@ -246,17 +245,13 @@ struct RoundPreviewCard: View {
         RoundWidgetView(face: face, look: change.shown, tint: tint)
             .swapsOnChange(of: change.shown.styleKey)
             .frame(width: size, height: size)
-            // On its circle the text is white, as on a lock screen. With the circle all
-            // but gone it takes the app's own text color, so it reads on a light page too.
-            .environment(\.colorScheme, change.shown.showsCircle ? .dark : colorScheme)
-            // The dim circle iOS draws behind the widget, on a piece of night sky. A look
-            // that leaves the background out keeps a trace of it: only the circle thins,
-            // never the text.
+            // The dim circle iOS draws behind the widget, and nothing else: a grey that
+            // reads on a light page and a dark one, under text in the app's own color.
+            // A look that leaves the background out keeps a trace of it: only the circle
+            // thins, never the text.
             .background {
                 Circle()
-                    .fill(LockScreenBackdrop.gradient)
-                    .overlay { Circle().fill(.white.opacity(0.12)) }
-                    .opacity(StripMetrics.circleOpacity(showsBackground: change.shown.showsCircle))
+                    .fill(Color.gray.opacity(StripMetrics.circleOpacity(showsBackground: change.shown.showsCircle)))
                     .allowsHitTesting(false)
             }
             // What the real widget's frame would cut off is cut off here too.
@@ -358,10 +353,4 @@ struct InlinePreviewCard: View {
             }
         }
     }
-}
-
-/// The piece of night sky a preview stands on, in place of a wallpaper.
-enum LockScreenBackdrop {
-    static let gradient = LinearGradient(colors: [Color(red: 0.10, green: 0.14, blue: 0.28), Color(red: 0.04, green: 0.05, blue: 0.12)],
-                                         startPoint: .top, endPoint: .bottom)
 }

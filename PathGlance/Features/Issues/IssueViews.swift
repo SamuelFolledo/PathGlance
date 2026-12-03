@@ -47,6 +47,13 @@ enum PathFormat {
         date.formatted(style().weekday(.abbreviated).month(.abbreviated).day().year())
     }
 
+    /// When an update was sent, a line at a time: the time alone for today, the date
+    /// and under it the time for any other day.
+    static func stampLines(_ date: Date, now: Date) -> [String] {
+        let time = CompactTimes.clockWithPeriod(date)
+        return PathTime.ymd(of: date) == PathTime.ymd(of: now) ? [time] : [monthDay(date), time]
+    }
+
     /// "Nov 21, 4:12 PM"
     static func dayTime(_ date: Date) -> String {
         date.formatted(style().month(.abbreviated).day().hour().minute())

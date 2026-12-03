@@ -293,10 +293,12 @@ struct LegendBanner: View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(items) { item in
-                    HStack(alignment: .top, spacing: Theme.Spacing.md) {
+                    // The symbol sits midway between the entry's two lines, in the text's
+                    // own color: it is the mark itself, as the widget draws it.
+                    HStack(alignment: .center, spacing: Theme.Spacing.md) {
                         Image(systemName: item.symbol)
                             .font(.body.weight(.semibold))
-                            .foregroundStyle(.gray)
+                            .foregroundStyle(.primary)
                             .frame(width: 24)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
