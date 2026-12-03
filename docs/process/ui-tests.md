@@ -54,6 +54,23 @@ Set `TEST_RUNNER_SHOT_DIR=/some/folder` to keep a screenshot of each UI test ste
 
 The unit tests run inside the app in the simulator and change its stored preferences; `StoredState.fresh` puts back what it found when a test ends. If the test process crashes in the middle, nothing is put back: `skipWelcome` stays on and the UI tests that follow see an app with no welcome note. This happened on 2026-11-30, from two threads adding to `FakeNet`'s list of requests at once (it is behind a lock now). If UI tests fail in ways that look like leftover state right after a crashed unit run, delete the app from the simulator or remove `skipWelcome` from its preferences.
 
+## State after the preset strip and headers pass (2026-12-03)
+
+Unit tests: 506 of 506. UI tests: one full run, then the failures once more.
+
+- **The full run: 23 of 30 passed** (61 minutes). All seven failures had one cause, in the app: the legend's hold was first mended by watching for the finger landing (`updating` on the long press), and that stopped every drag that began on a view with an explanation. Sheets would not rise, and the strip would not scroll. It was replaced by a short wait (see [UI](../shared/ui.md)) before the rerun.
+- **The rerun: 11 of 13** (the seven, plus six the later changes touched). Passed: `testLiveSwitchFontStyleAndTheRoundCircle`, `testNewOptionsAndPreviewChanges`, `testSettingsOpensAgainAfterAGuide`, `testSettingsSheetDragsUpAndDownAndRestoresDefaults`, `testWelcomeShowsUntilSilenced`, `testEveryPresetInItsCard`, `testInlineTabAndPresetsWithoutTheStation`, `testHeadersLetContentShowThrough`, `testLegendEntriesExplainThemselves`, `testIssuesAreLaidOutByLineAndStop`, `testIssueBannersPageOpenAndDismiss`.
+- **Still failing, not rerun again:**
+	- `testLegendAndShowOptions`, at the second tap on `showsUnits` (the "short" style never appeared).
+	- `testWidgetLookIsEditedThenSaved`, at the tap on `roundFontSource-same` (Round's own fonts stayed).
+	- Both are a tap on a settings row that did nothing. The same taps work when made alone, at once or after a pause (tried by hand in a scratch test). **The cause is not known.** The likeliest is the row's place: the strip is shorter than the carousel was, so rows rest elsewhere, and `roundFontSource-same` is tapped without being revealed first, where it can lie under the pinned strip. Not proven.
+- `testHeadersLetContentShowThrough` was run again alone after the last change to the header (the Issues tab's rows were passing under it sharp) and passed.
+- **New in the UI tests:**
+	- `choosePreset(_:)` swipes a strip until the card is whole on screen, then taps it; `swipeStrip(_:forward:)` is one swipe. Several cards show at once and the rest are off screen, where a tap cannot land. **A finger must go down on the strip itself**: its frame comes from `lockScreenPreview`, `roundPreview` or `inlinePreview`. A card's own frame is no guide to where it is drawn (the name under an unchosen card reports the whole card's width).
+	- `testHeadersLetContentShowThrough` scrolls each tab and keeps the pictures (`90-` to `95-`); `testLegendEntriesExplainThemselves` holds a legend entry, the legend and a row (`96-` to `98-`).
+	- `testWidgetLookIsEditedThenSaved` checks that two Rectangle cards are whole on screen and the third only peeks in, and that swiping the chosen card off the screen hands the choice to the leftmost whole card.
+- **The preset walks are slow**: `testEveryPresetInItsCard` took over seven minutes and the Inline walk over six, most of it XCTest reading a screen that now holds every card of a strip at once.
+
 ## State after the warning sign and the sections pass (2026-12-02, night)
 
 Unit tests: 489 of 489, three runs in a row. UI tests: **only three were run**, each alone and each passed: `testLegendAndShowOptions`, `testNewOptionsAndPreviewChanges`, `testTheLineChoiceWaitsForSave`. The full run is left to the pass that redoes the carousel, the headers and the animations.

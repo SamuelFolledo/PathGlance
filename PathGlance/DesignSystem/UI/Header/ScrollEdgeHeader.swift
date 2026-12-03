@@ -100,8 +100,16 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
             .safeAreaBar(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
                     // The header itself lies over this, in the screen's overlay.
-                    Color.clear
+                    //
+                    // The system only draws the scroll edge effect over a bar that holds
+                    // a control it can see. A page with no pinned bar of its own has
+                    // none, and its rows then pass under the header sharp (seen on the
+                    // Issues tab, 2026-12-03; an empty button a point wide was not
+                    // enough). So there is one here: it does nothing, cannot be reached,
+                    // and is drawn too faintly to make out.
+                    Color.gray.opacity(0.01)
                         .frame(height: inset)
+                        .overlay { Button("Header") { }.buttonStyle(.plain).opacity(0.02).accessibilityHidden(true) }
                         .allowsHitTesting(false)
                     bar
                 }
