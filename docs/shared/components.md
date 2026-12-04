@@ -1,0 +1,517 @@
+# Shared components
+
+> **Code:** `PathGlance/App/ContentView.swift` (the shell, `AppTabBar`) · `PathGlance/DesignSystem/UI/`: `Tabs/UnderlineTabs.swift`, `Sheet/AppSheet.swift` and `SheetMetrics.swift`, `Header/HeaderFade.swift`, `Rows/Rows.swift`, `RowRules.swift`, `CountRow.swift`, `CountEntry.swift`, `Popover/PopoverMenu.swift`, `StationMenu.swift`, `StationChoice.swift`, `Alert/Guide.swift`, `GuideView.swift`, `Banner/IssueBanner.swift`, `IssueBannerItem.swift`, `Carousel/Carousel.swift`, `PageDotMetrics.swift`, `StripMetrics.swift`, `Tags/Tags.swift`, `TagFlowMath.swift`
+
+## Summary
+
+- One section per shared part, each with what it is for, what it is made of, its states, every way it is touched, what it says to a screen reader, how it moves, and the rules its unit tests pin.
+- [UI](ui.md) is the overview and holds the reasons and the history; [Design tokens](tokens.md) holds the values (colours, text styles, spacing, motion). This doc does not repeat either: it says how the parts are put together.
+- All sizes are points. "Brand" is the brand colour; `primary`, `secondary`, `tertiary` are the text levels; a "hairline" is the system's divider: see [tokens](tokens.md#colours).
+- **Identifiers** in backticks such as `tab-trains` are the accessibility identifiers the UI tests find controls by. A port should keep them as test ids.
+- Things only iOS has (Liquid Glass, system popovers, the stepper) are marked **iOS** with what the user sees, so a port can draw its own.
+
+## The shell
+
+The whole app is one screen (`ContentView`):
+
+1. **Three pages, all alive at once**, laid over each other: Trains, Issues, Widget. Only the chosen one shows: the others are at opacity 0, take no touches, are hidden from the screen reader, and sit below it in the stacking order. Nothing is torn down on a change of tab, so each keeps its scroll position, its open sheet and its state. There is no animation between tabs.
+2. **The bottom bar**, inset into the bottom safe area with no gap: the tab bar, or in its place the [count edit bar](#count-row-and-its-edit-bar). The pages are laid out above it; the keyboard pushes it up (the Trains and Issues pages ignore the keyboard themselves).
+3. **One popup for guides** over everything a tab draws: whichever tab or sheet raised a [guide](#guides), it shows here.
+4. The whole screen takes the app's brand tint and [the app's own text size](tokens.md#the-apps-own-text-size).
+
+Changing tab while a count is being typed keeps the typed number, like a touch anywhere else.
+
+The app opens on Trains. A widget line tapped on the lock screen opens `pathglance://line?from=<station>&to=<station>` (the station's raw names, such as `journalSquare`), which brings Trains forward on that line (`AppLink`, `AppModel.open`). The launch arguments `-startTab issues` and `-startTab widget` (or `settings`) open on another tab, for tests and screenshots.
+
+**Rules tested** (`AppModelTests.swift`): `tappingTheTabAlreadyShowingResetsIt`, `theStartTabArgumentOpensThatTab`.
+
+## Tab bar and station button
+
+**Purpose.** Chooses the tab; the round button at its left chooses the station to start from. It is the app's own bar, not the system's, so that the station button can sit beside it and sheets can run on underneath it while it stays in view and in reach.
+
+**Anatomy.**
+
+| Part | Size and look |
+|---|---|
+| The row | Station button, 8 gap, the pill, 8 gap, an empty space 54 wide. The empty space keeps the pill in the middle of the screen. The row has 4 at each side, 6 above, 2 below. It needs 382 points; on a narrower screen the empty space is dropped and the pair is centered. |
+| The pill | 250 wide, 54 high, a capsule, 4 of padding inside. **iOS:** Liquid Glass over the system's regular material, so rows scrolling underneath do not show through the labels. A port wants a nearly opaque blurred surface with a soft edge. |
+| A tab button | A third of the pill each. An icon (18-point symbol) over the name (`caption2`, medium), 2 apart. The names: "Trains" `tram.fill`, "Issues" `exclamationmark.triangle.fill`, "Widget" `rectangle.on.rectangle`. The name keeps one line and shrinks to 70% if it must. |
+| The badge | On Issues only: the count of open issues that are not muted, white `caption2` bold on a red capsule (5 at the sides, 1 above and below), at the icon's top right corner moved 12 right and 6 up. Not drawn at zero. |
+| The station button | A 54-point circle of the same glass, with the station's code in bold rounded letters: 17 points for a code of one or two characters, 14 for three. The codes: NWK, HAR, JSQ, GRV, EXP, WTC, NPT, HOB, CHR, 9, 14, 23, 33. |
+
+The bar does not follow the app's text size: it is fixed at the default size so it keeps its height.
+
+**States.**
+
+| State | Look |
+|---|---|
+| A tab at rest | Icon and name in `primary`, nothing behind |
+| The chosen tab | Icon and name in brand, a capsule of brand at 15% behind the whole button |
+| The station button at rest | Code in `primary` |
+| The station button with its list open | Code in brand, brand at 15% behind: the look of a chosen tab |
+| While a count is typed | The whole bar is at opacity 0, takes no touches and is hidden from the screen reader, but keeps its room |
+
+**Interactions.**
+
+- **Tap another tab:** it shows at once.
+- **Tap the tab already showing:** it resets (`AppModel.select`). A counter for that tab (`resetCount`) goes up by one, and the tab, watching it, closes whatever it has open and goes back to its start: Trains closes its sheet and its calendar, leaves a station a widget sent it to and carries its lists back to now; Issues closes an open issue and the archive and scrolls to its top; Widget closes Settings and scrolls to its top.
+- **Tap the station button:** opens the [station menu](#station-menu) as a popover pointing at it; a second tap closes it. Tapped from Issues or Widget, Trains comes forward first and the menu opens over it, because choosing a station is about the trains. Closing the menu changes no tab.
+- "Favorite stops" in a train's menu opens this same menu (the stars are in it).
+
+**Accessibility.** A tab: label its name, or "Issues, 3 open" with a count; a button, selected when chosen; `tab-trains`, `tab-issues`, `tab-widget`. The station button: "From Journal Square. Change station", selected while its list is open; `stationButton`.
+
+**Rules tested** (`PreviewAndMenuTests.swift`, suite "The station menu and the tab bar"): `onlyTheIssuesTabCountsAndSaysSo` (3 issues: Issues counts 3, the others 0; "Issues, 3 open", and "Issues" at 0), `theStationButtonBringsTrainsForwardOnlyWhenItsMenuOpensOverAnotherTab`, `aThreeLetterBadgeIsSetSmallerToKeepToItsCircle` ("33" is 17 points, "JSQ" 14; no code is longer than three).
+
+## Tab title and round buttons
+
+**`TabTitle`.** A tab's name, centered, `title3` bold, a heading for the screen reader. The row is at least 32 high, with 16 at the sides and 8 above. One round button may sit at its right edge, laid over the row so the title stays centered on the screen. Issues and Widget use it; Trains draws its station name in the same room so the three line up.
+
+**`RoundButton`.** The small round button: the one at a tab's top right, the X on a sheet, the arrows between trains.
+
+- A symbol at `subheadline` bold in a 32 × 32 frame. **iOS:** a Liquid Glass button with a circular border shape, which adds its own padding around the frame. **Not verified:** the drawn diameter (the system's, about 44). A port wants a round translucent button with a soft shadow.
+- States: symbol in `primary`; in brand while what it opens is open (`isOn`); the system's dimmed look when disabled.
+- It is a [`HoldSafeButton`](#explanations-on-a-press-and-hold), so one that explains itself on a hold does not also act.
+- Label: what it does ("Close", "Settings", "Look of the list"), never the symbol's name.
+
+The symbol at a tab's top right comes from `HeaderSymbol`: `rectangle.grid.1x2` for a button that changes how its tab looks (Trains, Issues), `gearshape` for the Widget tab's, which opens Settings. Tested in `DesignSystemRulesTests.swift`, `theTabsThatChangeTheirLookShareOneSymbolAndSettingsIsAGear`.
+
+## Underline tabs
+
+**Purpose.** Tabs inside a screen (`UnderlineTabs`): the lines on Trains, the lines on Issues, the three widget shapes. Plain text on a hairline, not a segmented control and not pills.
+
+**Anatomy.** The tabs share the width equally. Each is a name (`body`, bold) and optionally a second line under it (`footnote`, monospaced digits), 1 apart, with 4 above and 8 below. A hairline runs under the whole row. Under the chosen tab, on the hairline, lies a bar of brand 3 high and as wide as the tab. Text keeps one line and shrinks to 70% if it must.
+
+**States.** Chosen: name in `primary`, underline, second line at full strength. Not chosen: name in `secondary`, no underline, second line in its own colour at 60% saturation and 60% opacity (it keeps its hue: a green wait stays green, only quieter).
+
+**Interactions.** A tap anywhere in a tab's rectangle chooses it; the screen turns its pager to that page (`Theme.Motion.page`). The pages can also be swiped, and the tabs follow.
+
+**Motion.** The underline slides from the old tab to the new one in 0.25 s (`mark`); a changing second line rolls its digits (a numeric text transition). Neither with Reduce Motion.
+
+**Accessibility.** Each tab is a button whose label is its spoken name (the station's full name, "Rectangle widget"), whose value is the second line, and which is selected when chosen.
+
+## Sheet
+
+**Purpose.** `appSheet` is the app's one way of showing something over a screen. It has two styles (`AppSheetStyle`): a **sheet** that rises from the bottom edge, and a **popup**, a small card in the middle for one quick choice (a guide, a date). It is attached to one tab's screen and covers that screen only: the tab bar stays in view and in reach. Guides are attached to the whole screen, above the tabs.
+
+### Anatomy
+
+| Part | Sheet | Popup |
+|---|---|---|
+| Dim | Black at 35% over the whole screen, edge to edge. A tap on it closes. | The same |
+| Card | At most 560 wide, centered; the two top corners rounded 28; `secondarySystemBackground`; a shadow of black at 25%, blur 24, 4 up | At most 420 wide with 24 clear at each side of the screen; centered both ways; as high as its content; all corners 28; shadow 8 down |
+| Grabber | A capsule 36 × 5 in `secondary`, 8 from the top | None |
+| Header | 6 under the grabber: the title (`headline`, a heading) and under it an optional subtitle (`footnote`, `secondary`), 2 apart, at the left; then an optional accessory and the X ([`RoundButton`](#tab-title-and-round-buttons), "Close") at the right. 16 at the sides, 8 below. | The same without the grabber, 14 above |
+| Content | In a vertical scroll view with no scroll bar, 16 at the sides | Laid out as it is, 16 at the sides and below |
+
+**The header is solid**: it is a block above the content, and rows do not pass under it. Why is in [UI](ui.md#glass-headers).
+
+### Rests
+
+A sheet has three places to be: **full**, **half** and **closed**. It opens at half. A phone on its side (little height) has no half: it opens full.
+
+`SheetMetrics` works them out from the height of the area the sheet is given (`height`, the screen less the status bar and whatever is at the bottom) and what is at the bottom (`bottomInset`: the tab bar and the home indicator):
+
+| Value | Formula | With height 874, bottom inset 34 |
+|---|---|---|
+| `full`, the card's height | height + bottomInset − 8 | 900 |
+| `halfRest`, how far below full it rests at half | full − (0.56 × height + bottomInset); 0 with no half | 376.56 |
+| Where the card is drawn | 8 from the top, plus the rest (0 or `halfRest`), plus the drag; never higher than the top edge itself | |
+| Room under the content | bottomInset + 24 + the rest | 58 at full, 434.56 at half |
+
+So at half the card's top is 44% of the way down and 56% of the height shows. **The card is always laid out at full height and only moved, never resized**; the part that hangs below the screen at half is made up for by the room under the content, so everything can be scrolled into view, clear of the tab bar, at either height. (The tests build it with 32 of spare room where the app passes 24: `theContentEndsClearOfTheTabBarAtEitherHeight` expects 66.)
+
+### Dragging
+
+There is one gesture: the content's own scroll (`SheetScrollBridge`, `SheetDragTracker`). The content scrolls until it reaches an edge in the drag's direction; from then on the content is held at that edge and the card moves with the finger.
+
+| The drag | What happens |
+|---|---|
+| Down, with the content at its top | The card follows the finger down (lowers or closes) |
+| Up, with the content at its end, at half | The card follows the finger up (raises to full) |
+| Up at full, or up while the content can still scroll | The content scrolls |
+| Down while the content is not at its top | The content scrolls |
+| Content that fits without scrolling | It is at both edges, so every vertical drag moves the card |
+| Sideways (the first movement is more across than down) | Never moves the card, for the whole drag: it turns a page inside the sheet |
+
+- "At an edge" is within 0.5 of it. Once the card has a drag it keeps it until the finger lifts; how far it has moved is counted from the point it took over.
+- The grabber and header drag the card too, after 8 points of travel.
+- Short content still bounces, so that a drag on it produces movement at all.
+- A drag never also taps what it began on.
+- The card cannot be pulled above full height by more than the 8-point gap.
+
+### Letting go
+
+`SheetRest.target` decides from where the card is and how fast it was moving. Position is counted down from full height.
+
+| Condition, tried in this order | Goes to |
+|---|---|
+| Moving down faster than 500 points a second (a flick) | One step down: full to half, half to closed. With no half: closed. |
+| Moving up faster than 500 | Full, wherever the card is |
+| No half (a phone on its side) | Closed if it is more than 35% of its height down, else full |
+| Less than half of `halfRest` down | Full |
+| Less than `halfRest` + 40% of (full − `halfRest`) down | Half |
+| Otherwise | Closed |
+
+Exactly 500 is not a flick. With the numbers above: half way to half is 188.28; closing starts 209.38 below half (585.94 below full). The card then settles with the `sheet` spring (0.3 s).
+
+### Closing, and one over another
+
+- **Closes on:** the X, a tap on the dim, the screen reader's escape gesture, a drag or flick down. Closing closes that sheet and nothing under it.
+- **One over another** is a second sheet with its own state, applied after the first so it lies on top (an archived issue over the archive). The one underneath is told it is covered (`isCovered`): it stops hiding the screen from the screen reader and stops being modal, so the reader stays in the top one. It is still drawn.
+- While a sheet fades out it no longer takes touches meant for what is under it.
+
+**Motion.** Arriving and leaving: the dim fades; a sheet slides from the bottom edge while fading; a popup grows from 92% while fading. All 0.3 s (`sheet`), none with Reduce Motion.
+
+**Accessibility.** The card is a modal container with an escape action. A sheet hides the screen under it from the screen reader; a popup does not (its card being modal is enough). The dim is hidden from the reader.
+
+**Rules tested** (`DesignSystemRulesTests.swift`): suite "Where a sheet comes to rest": `aFlickGoesOneStepDownOrAllTheWayUp`, `aSlowReleaseGoesToTheNearestRest`, `aPhoneOnItsSideHasNoHalfHeight` (height 402, inset 21: full 415, no half; closes past 145.25), `theCardIsFullHeightAndRestsBelowItAtHalf`, `theContentEndsClearOfTheTabBarAtEitherHeight`, `onlyAHalfHeightCardCanGrow`. Suite "A drag on a sheet's content": `contentThatFitsIsAtBothEdges`, `longContentIsAtOneEdgeOrNeither`, `aPullDownAtTheTopMovesTheCardFromWhereItTookOver`, `aPushUpAtTheEndRaisesAHalfHeightCardOnly`, `pushingUpAtTheTopAndPullingDownAtTheEndScrollTheContent`, `aSidewaysDragNeverMovesTheCard`, `theDirectionIsJudgedByTheFirstMovementNotAStillFinger`.
+
+## Header fade
+
+**Purpose.** On the three tabs nothing that stays put has a solid block behind it: what scrolls passes up under the header and still shows, blurred more the higher it goes. The reasons and what was tried are in [UI](ui.md#glass-headers); this is what to draw.
+
+### Layout
+
+- **The header** (title row, tabs, anything else that stays) is laid over the pages, with nothing behind it and 8 kept under its last thing. Its lower edge is measured from the very top of the screen, status bar included, and rounded to a whole point: that is the **inset**.
+- **Each page** runs to the top of the screen. Its scroll view starts its content below the inset plus the page's own **pinned bar** (the Trains column names, the Widget tab's preset strip; Issues has none), whose height is measured and rounded the same way. The bar is pinned right under the header.
+- **The fade** is drawn behind the header and the bar and over what scrolls, from the top of the screen down to its lower edge. It takes no touches and is hidden from the screen reader. Each page has its own; side by side they meet edge to edge.
+- **The header must keep one height however far a page is scrolled**, since the pages are inset by it (see the Trains header in [UI](ui.md#glass-headers)).
+
+The fade's height (`HeaderFadeStyle.height`) is inset + bar + `reach`, less the 8 kept under the header when the page has no bar, so the reach is always counted from the last thing pinned. With a 150-point inset: 284 with a 120-point bar, 156 with none.
+
+### The numbers
+
+`HeaderFadeStyle.standard`, used by Trains and Issues:
+
+| Name | Value | Meaning |
+|---|---|---|
+| `reach` | 14 | How far the fade runs below the last pinned thing |
+| `rise` | 24 | How far up from its lower edge the fade is fully on |
+| `maxBlur` | 0.5 | The blur at the top, as a share of the system's blur |
+| `steps` | 4 | How many blurs are stacked |
+| `tint` | 0.5 | The page's colour over the blur at the top |
+| `tintAtRise` | 0.2 | The page's colour over the blur where the fade is first fully on |
+
+### The blurs
+
+Four backdrop blurs, each covering the whole fade and each showing only through a mask that is solid at the top and clear at the bottom. Measure upward from the fade's lower edge, with H the fade's height:
+
+| Layer | Clear at and below | Solid at and above | With H = 300 |
+|---|---|---|---|
+| 1 (lowest) | 0 | 24 (`rise`, or H if the fade is shorter) | 0 to 24 |
+| 2 | 12 | the lesser of H and 12 + 1.5 × s | 12 to 150 |
+| 3 | 12 + s | the lesser of H and 12 + 2.5 × s | 104 to 242 |
+| 4 | 12 + 2 × s | the lesser of H and 12 + 3.5 × s | 196 to 300 |
+
+where s = (H − 24) / 3. In general, with `first` = `rise` held between 1 and H, s = (H − `first`) / (`steps` − 1), layer i (counting the lowest as 0) starts at `first` / 2 + (i − 1) × s and is solid by start + 1.5 × s, never before `first` and never past H. Each starts before the one under it has finished, so no step stands out.
+
+- **The mask's ramp** between "clear" and "solid" is eased, not straight: the mask's strength at a share x of the way down the ramp is 1 − ease(x), with ease(t) = t²(3 − 2t), slow at both ends. It is drawn as a gradient with nine stops, at x = 0, 1/8 … 1.
+- **Every layer blurs by the same amount**: `maxBlur` / √`steps` = 0.25 of the system's blur. Blurs laid over each other add like the sides of a right triangle, so four of them make 0.5 at the top, the lowest alone is already half of that, and each step up adds less than the one before.
+- **iOS:** each layer is a system backdrop blur (the "ultra-thin material" effect) taken a quarter of the way from no effect to its full strength and held there. Besides blurring, a part-way material lifts a black page a little: about `#0B0B0B` at the top against `#000000`. **Not verified:** the blur radius of the full material, so a port has no exact pixel radius. On the web each layer is a `backdrop-filter: blur()` under a `mask-image` gradient; start near 5 px a layer (which stacks to about 10 at the top) and tune by eye against a screenshot.
+
+### The tint
+
+Over the blurs, a vertical gradient of the page's own colour (`systemGroupedBackground`), with these strengths upward from the lower edge:
+
+| Up from the lower edge | Opacity |
+|---|---|
+| 0 | 0 |
+| 6 | 0.031 |
+| 12 | 0.1 |
+| 18 | 0.169 |
+| 24 (`rise`) | 0.2 (`tintAtRise`) |
+| H (the top of the screen) | 0.5 (`tint`) |
+
+Up to the rise it follows `tintAtRise` × ease(up / `rise`); above, a straight line to `tint` at the top. It is never solid: what scrolls still shows at the very top.
+
+**The result.** Rows are sharp just below the pinned part, clearly blurred and a fifth washed out behind the lowest pinned thing, and most blurred and half washed out under the status bar, with no line anywhere.
+
+### The Widget tab's strip
+
+The preset strip passes its own style, `StripMetrics.fade`: the standard with `rise` 14 and `reach` −6. The strip's lower edge is 24 below its page dots (room for a touch on a dot), so a reach counted from that edge of −6 ends the fade 18 below the dots; with a rise of 14 it is fully on from 4 below the dots upward. Nothing that scrolls can be read across the dots or the names. See [Widget](../app/widget.md#preview-and-presets). Tested in `StripTests.swift`, suite "The fade under a strip".
+
+### Reduce Transparency
+
+With the system's Reduce Transparency on there is no fade: the page's colour stands behind the header and the pinned bar, solid, to the bar's lower edge. Nothing shows through.
+
+**Rules tested** (`HeaderFadeTests.swift`, suite "The header fade"): `theFadeEndsALittleBelowTheLastPinnedThing`, `theBlursStackFromTheLowerEdgeToTheTop` (at heights 40, 120, 180, 290 and 400), `theBlursAddUpToTheMostAtTheTop`, `aStrongerSettingBlursMoreAndNoneBlursNothing`, `theTintIsNothingAtTheEdgeAndStrongestAtTheTopButNeverSolid`, `theRampHasNoEdgeAtEitherEnd` (ease(0.5) = 0.5, ease(0.1) < 0.1), `aFadeShorterThanItsRiseStillRampsAndNeverPassesItsTop` (a 10-point fade: every blur whole at 10, the tint stops at 0.2), `settingsThatMakeNoSenseAreHeldToOnesThatDo`.
+
+## Explanations on a press and hold
+
+**Purpose.** `infoPopover` explains a row, title or control when it is pressed and held. It replaces grey footer text under rows. Almost every row in Settings and on the Widget tab has one.
+
+**Timing.**
+
+1. The finger rests on the view for **0.35 s**. The hold is recognized alongside the view's own tap, not after it, so it works on a row that is a button.
+2. At that moment the view is marked as held (`HoldMark.isOpen`), so the lift that ends the hold is not taken as a tap.
+3. **0.08 s** later, unless it has to stand down (below), the phone gives a medium tap and the popover opens.
+4. The popover closes on a touch outside it. The mark is cleared when it closes: a tap is a tap again.
+
+**Nesting.** An explanation can sit inside another: each entry of the Widget legend has one, and so does the legend around it. One hold reaches both, in no set order. The inner one notes the time on the outer one's mark as it hears of the hold (`innerHeldAt`); each waits its 0.08 s; the outer one, finding that something inside it took a hold less than 0.5 s ago, stands down and clears its mark. Only the innermost opens. An inner hold from 0.5 s ago or more was another hold and is ignored.
+
+**Anatomy.** **iOS:** a system popover with an arrow pointing at the view, also on a phone. Inside: 16 at the sides, 22 above and below, and a column exactly 288 wide, its parts 10 apart:
+
+- the title (`headline`);
+- optionally a **preview strip** of what the option does (below);
+- one paragraph per tip (`callout`).
+
+**The preview strip** (`effect`, used by the ticks and radios on the Widget tab): one or more lines of widget text on a fixed dark-blue gradient with 12-point corners (12 at the sides, 10 above and below; white, 15-point medium, monospaced digits, at most two lines each, 2 apart). It shows the widget's line with the option off and on merged into one: **what the option adds is green; what it takes away is red and struck through**; the rest is white. The texts are compared piece by piece, a piece being a time ("9:20", ":40", "9:20→9:43"), a word or a number; everything else (a space, a comma) is a piece of its own (`TextDiff`). It is worked out when the popover opens, from how things stand then. Empty lines are left out, and with none left there is no strip. A radio that is the "off" side of a pair shows the same picture read backwards.
+
+**`HoldSafeButton`.** A button that does nothing while its own explanation is marked as held. Every row that explains itself is built on it (`RadioRow`, `CheckRow`, `DetailRow`, `OpenRow`, `LinkRow`, `RoundButton`). A port needs the same guard wherever a long press and a tap share a target: the tap must not fire when the press ends.
+
+**Accessibility.** The tips, joined by spaces, are the view's hint. A custom action named "More information" opens the popover without a hold. The preview strip reads "Preview: " and its lines joined by full stops, and is `effectPreview`.
+
+**Rules tested** (`DesignSystemRulesTests.swift`, suite "Rows: holds, marks and words"): `anExplanationStandsDownWhenOneInsideItTookTheSameHold` (an inner hold 0.08 s ago: stand down and clear; 0.5 s ago: open), `anExplanationsPreviewLeavesOutEmptyLinesAndGoesWhenNoneAreLeft` ("Preview: 33rd 4 12 22. WTC 2 8").
+
+## Popover menu
+
+**Purpose.** `PopoverMenu` is a short list that points at what opened it: the station list, the Trains tab's menu of looks.
+
+**Anatomy.** **iOS:** a system popover with an arrow. Inside, a column 240 to 300 wide and at most 480 high, scrolling when it is longer (it bounces only then), with 8 above and below.
+
+| Row | Look | Behaviour |
+|---|---|---|
+| Section title (`PopoverSectionTitle`) | `footnote` semibold, `secondary`; 16 at the sides, 12 above, 4 below; a heading. Only when the menu has more than one section. | None |
+| Radio row (`PopoverRadioRow`) | A radio mark (`largecircle.fill.circle` in brand when on, `circle` in `secondary` when off), 12, the title, and at the end an optional detail (`footnote`, `secondary`). 16 at the sides, 10 above and below. | A choice that stays picked. The whole row is the button. Selected when on. |
+| Its accessory (`PopoverAccessory`) | A symbol in a 44 × 40 touch area at the row's end, yellow when on, `tertiary` when off | A separate button: it does not pick the row and does not close the menu |
+| Action row (`PopoverActionRow`) | The title, then its symbol at the end. `primary`, or red when destructive. Same padding. | Something that happens once |
+| Divider | A hairline with 4 above and below | Between sections |
+
+## Station menu
+
+**Purpose.** `StationMenu` chooses the station to start from, and stars favorite stops. It is the same wherever it opens: the Trains title, the station button, the From row in Settings.
+
+**Rows, top to bottom.**
+
+1. **"Nearest to you"**, by location access (`StationChoice.nearest`):
+
+	| Access | Row |
+	|---|---|
+	| Allowed (while using or always) | A radio row: the nearest station's name ("Nearest station" before one is known), detail "Follows you". On when no station was picked and none is being visited from a widget's line. `station-nearest` |
+	| Never asked | An action row "Use my location" (`location`): closes the menu and raises the system's question |
+	| Refused | An action row "Turn on location in Settings" (`arrow.up.right`): closes the menu and opens the app's page in the Settings app. `station-openSettings` |
+	| Restricted on this phone | No section at all |
+
+2. A divider (when there was a first section), then the list's title: **"Always from"** with location allowed, **"From"** without.
+3. **All thirteen stations**, always in this order: Newark, Harrison, Journal Square, Grove Street, Exchange Place, World Trade Center, Newport, Hoboken, Christopher Street, 9th Street, 14th Street, 23rd Street, 33rd Street. Each is a radio row, on for the station in use (whether it was picked or is the nearest), with a star as its accessory. `station-<name>`, `star-<name>`, the name as in the app link (`journalSquare`).
+4. Only when there is at least one favorite stop: a divider and a destructive action row **"Clear favorite stops"** (`star.slash`), `menuClearFavorites`.
+
+**Interactions.**
+
+- **Tap a station, or the nearest row:** the menu closes and the `change-station` [guide](../app/welcome-and-guides.md#guides-before-an-action) asks first (unless silenced), since the widgets change with it. On Change the station is remembered; the nearest row makes it follow the phone again.
+- **Tap a star:** that station becomes a favorite stop (it gets its own column of arrival times on Trains) or stops being one. The menu stays open and the station in use does not change. `star` when off, `star.fill` in yellow when on. Its label says what a tap will do: "Add Newport to favorite stops", "Remove Newport from favorite stops". Unstarring also un-hides that stop's column.
+- **Clear favorite stops:** the menu closes and the `clear-favorites` guide asks.
+
+**Rules tested** (`PreviewAndMenuTests.swift`, suite "The station menu and the tab bar"): `theNearestSectionDependsOnLocationAccess`, `theStationFollowsThePhoneOnlyWithNothingPickedOrVisited`, `changingTheStationSaysHowLongItStays`, `theStarSaysWhatATapWillDo`.
+
+## Guides
+
+**Purpose.** A `Guide` explains before an action that matters and waits for a yes. Every guide, with its exact words and when it shows, is in [Welcome note and guides](../app/welcome-and-guides.md); this is the part they share.
+
+**Anatomy.** A [popup](#sheet) whose title is the guide's title, with the X at its right. Inside, a column with 12 between its parts:
+
+1. **The points**, one paragraph each (`callout`). In a numbered guide (only the welcome note) each has its number before it, "1." in `secondary`, semibold, monospaced digits, 8 from the text, on the first line's baseline.
+2. **Boxes to tick** (`options`), if the guide has any: square [check rows](#check-and-radio-rows), all unticked every time it opens. `guideOption-<id>`.
+3. **"Don't show this again"**, a square check row, unless the guide cannot be silenced. `guideDontShowAgain`.
+4. **The buttons**, 4 further down, side by side and 12 apart: the cancel button (when the guide has one) and the confirming button. Each is a `WideButton`: as wide as the room it is given, so one spans the popup and two split it evenly.
+
+**`WideButton`.** A label (semibold, one line, shrinking to 80%) at least 30 high, optionally with a symbol before it. **iOS:** a Liquid Glass button; the confirming one is the prominent kind, filled with brand, or with red when the guide is destructive. A port wants a filled button for the confirm and a quiet translucent one for cancel.
+
+**Behaviour.**
+
+- **Raised** with `AppModel.ask`: if the guide can be silenced and has been, its action just runs; otherwise it is shown and waits. One guide shows at a time.
+- **Confirm:** the popup leaves the screen first (what it does may open the next guide), then the guide is silenced if the box was ticked, then its action runs, with the ticked boxes when it has any (`Guide.confirmed`).
+- **Cancel:** the popup closes, and the guide's cancel action runs if it has one. Nothing is silenced.
+- **The X, a tap on the dim, the escape gesture:** the popup closes and nothing else happens. The tick is not kept.
+- **Silenced guides** are a list of ids kept under `silencedGuides` in the app's own settings ([storage](storage.md)). Restore defaults empties it.
+
+**Accessibility.** Each point is one element, read with its number in a numbered guide ("2. The next train…"). `guideCancel`, `guideConfirm`.
+
+**Rules tested.** `GuideTests.swift`: `welcomeShowsAtLaunchUntilSilenced`, `welcomeOnlyInformsAndCanBeSilenced`, `onlyTheWelcomeNoteIsNumbered`, `otherGuidesKeepTheirCancelButton`, `silencingOneGuideLeavesTheOthers`. `AppModelTests.swift`: `aSilencedGuideJustRunsAndOneThatCannotBeSilencedAlwaysAsks`.
+
+## Banners
+
+**Purpose.** `IssueBanner` is one strip that says something is up; `IssueBannerStack` shows several, one at a time. It knows nothing about issues: the screen hands it items (`IssueBannerItem`: an id, a symbol, a colour, a title, a subtitle, a time). Trains uses it for issues, a suspended or quiet line, the day note and an old schedule ([Trains](../app/trains.md#banners)).
+
+**Anatomy of one banner.** A rounded rectangle (corners 14) filled with the item's colour at 14% and outlined, 1 point, with the same colour at 45%.
+
+- At the left, 12 in and 10 from the top: the symbol (`body` semibold, in the colour, in a 24-wide column).
+- 12 further: the title (`subheadline` bold, at most two lines) with the time at the end of its first line (`caption`, monospaced digits, `secondary`; left out when empty), and 2 below it the subtitle (`footnote`, `secondary`, at most two lines; left out when empty).
+- At the right: the X (`caption` bold, `secondary`) in a 40 × 40 touch area at the top.
+
+**The stack.** The banners lie side by side, each exactly as wide as the stack, in a strip that scrolls sideways one whole banner at a time. The strip is as tall as the tallest banner and every banner fills that height. 6 below it are the [page dots](#carousel-and-page-dots), which here only show where things stand (they are not buttons) and are not drawn for a single banner. With no banners nothing is drawn at all. With one, the strip does not scroll.
+
+**Interactions.**
+
+- **Tap a banner** (anywhere but the X): opens what it is about, when the screen gave it something to open. Otherwise the banner is text, not a button.
+- **Swipe sideways:** the next or previous banner.
+- **Tap the X:** the banner is put away. The one after it takes its place, or the one before when it was the last (`BannerPaging.page(afterDismissing:)`). What "put away" means is the screen's business (on Trains: until tomorrow, or until PATH posts something new).
+- **The banners change under the stack:** it stays on its page while that banner is still there, and otherwise goes to the first (`BannerPaging.page(keeping:)`).
+
+**Motion.** A banner leaving or arriving animates with `content` (0.35 s).
+
+**Accessibility.** A banner's text is one element, with the hint "Shows the details" when it opens something; its identifier is the stack's `name` (default `issueBanner`). The X is labelled with what it does (default "Hide until tomorrow") and is `<name>Dismiss`. The dots read "Notice 2 of 3" (the noun is the stack's) and are `<name>Dots`.
+
+**The Widget tab's legend** looks like a banner in grey but is its own view (`LegendBanner`): every entry in one strip, one X that puts the whole legend away. See [Widget](../app/widget.md#legend).
+
+**Rules tested** (`DesignSystemRulesTests.swift`, suite "Which banner of a stack shows"): with banners a, b, c: dismissing a shows b, b shows c, c shows b; the only banner leaves nothing; a stack on a banner that went returns to a.
+
+## Carousel and page dots
+
+**Purpose.** `Carousel` is a row of cards, several whole on screen and a sliver of the next at each edge; one card is the chosen one. It is used for the widget presets of all three shapes. `PageDots` are the dots under anything that pages.
+
+### Carousel
+
+**Anatomy.** A sideways scroll view with no scroll bar. Cards are `itemWidth` wide and `spacing` apart, with `sideMargin` clear at each side at rest; `perScreen` of them are whole on screen. All four numbers come from a `StripMetrics`, made from the screen's width so that the cards sit where the widgets do on the lock screen: [Widget](../app/widget.md#preview-and-presets) has the arithmetic and the values per phone. 8 below the cards are the page dots.
+
+**States.** A card that is whole on screen is at full strength; one that only peeks in is at opacity 0.4, as a whole. The chosen card is marked by whoever draws the cards (on the Widget tab, an outline in brand).
+
+**Interactions.**
+
+- **Tap a card that is not chosen:** it is chosen, and if it was only peeking in, the strip scrolls just far enough to bring it whole on screen. The chosen card keeps its own controls; any other is one tap target.
+- **Tap a dot:** the same, for that card.
+- **Swipe:** the strip scrolls and snaps to cards. **The choice does not follow the scrolling.** Only when the strip has come to rest and the chosen card is no longer whole on screen does the choice pass on, to the nearest card that is: gone off the left, the leftmost whole card; off the right, the rightmost whole one, never the one peeking in (`StripMetrics.chosen`, `handover`).
+
+**Arithmetic** (`StripMetrics`), with pitch = `itemWidth` + `spacing`:
+
+- The first whole card at a scroll offset: offset / pitch, rounded, held between 0 and count − `perScreen`.
+- The offset that makes a card the first whole one: card × pitch − `sideMargin`.
+- To show card i when card f leads: if i < f the new leader is i; if i ≥ f + `perScreen` it is i − `perScreen` + 1; otherwise nothing moves.
+
+**Motion.** Scrolling to a tapped card or dot: `page` (0.35 s). A card fading as it comes whole on screen or leaves: `mark` (0.25 s). Neither with Reduce Motion.
+
+**Rules tested** (`DesignSystemRulesTests.swift`, suite "Page dots and the strip, coming to rest", on a 440-point screen with two Rectangle cards a screen and 16 cards): `theStripMovesOnlyWhenTheCardIsNotWholeOnScreen` (showing the second of two whole cards moves nothing; showing the third makes the second lead), `theChoicePassesOnOnlyWhenTheChosenCardLeftTheScreen` (chosen 0 with card 3 leading: the choice passes to 3; chosen 9: to 4). More in `StripTests.swift`.
+
+### Page dots
+
+**Anatomy.** One dot per page, 6 across and 6 apart. The current one is `primary`, the others `tertiary`. Not drawn when there is one page.
+
+**Two kinds.**
+
+- **Showing only** (the banner stack): the row is one element for the screen reader, "Notice 2 of 3".
+- **Buttons** (the carousel, given `onSelect`): each dot goes to its page. The dots look the same. Each takes touches in a column 12 wide (half the gap to each neighbour; the first and last reach 16 past the row's ends) and **44 tall: 14 above the dot, 24 below**. Sideways and upward that room stands out past the row's own frame, so nothing beside or above moves. Downward it is real room, 24 points laid out under the dots, which whoever pins the row must count as part of the pinned bar (a touch below a pinned bar's frame goes to what scrolls under it).
+
+**Accessibility.** A dot's label is "Preset 2 of 17, Packed" (the noun, the place, and the page's own name when it has one); selected when current; `pageDot-<index>` inside `pageDots`.
+
+**Rules tested:** `dotsThatAreNotButtonsSayWhereThingsStand`, `theEndDotsReachPastTheRowAndTheOthersHalfWayToTheirNeighbours` (of three dots: 16 and 3, 3 and 3, 3 and 16; a single dot 16 and 16); `DefaultPresetAndDotsTests.swift`.
+
+## Rows
+
+Every list of settings is built from these (`Rows.swift`). Two rules hold for all of them: **the whole row is the button**, not only its label or mark; and **a chevron points right** on a row that opens something.
+
+### Fold card
+
+**Purpose.** `FoldCard` is a titled group in its own card that folds away.
+
+**Anatomy.** A [card](tokens.md#surfaces) (corners 22) with 16 at its sides. The title bar: the title (`title3` bold) at the left; at the right, when folded, the group's current value (`secondary`, one line) and a chevron (`chevron.down`, `footnote` bold, `secondary`); 12 above and below. Open, the rows follow and the card has 8 under them.
+
+**States.** Open: chevron pointing down. Folded: chevron turned 90° to point right, the value showing, no rows.
+
+**Interactions.** A tap anywhere on the title bar folds or unfolds, in 0.5 s (`section`); the cards below make room.
+
+**What is kept.** The ids of the folded groups, under `foldedSections` in the app's own settings ([storage](storage.md)), so a group is as you left it at the next launch. Every group starts open except Lines preferred in Settings (`settings-lines`). A group added in a later version starts folded once, even for someone who already has a saved set. Restore defaults puts the set back to that start.
+
+**Accessibility.** The title bar is a button and a heading; its value is "Expanded" or "Collapsed"; `fold-<id>`.
+
+**Rules tested:** `AppModelTests.swift`, `newSectionsStartFoldedOnceEvenForSomeoneWithASavedSet`; `DesignSystemRulesTests.swift`, `aSwitchAndAFoldSayTheirState`.
+
+### Check and radio rows
+
+**Purpose.** `RadioRow` is one of several; `CheckRow` is any number of several. They differ only in the mark, so every list of choices looks alike.
+
+**Anatomy.** The mark (`title3`), 12, then the label, which is whatever the screen gives (a line of text, or a title with an example and a note under it). 11 above and below. A hairline under the row.
+
+| Mark | Off | On |
+|---|---|---|
+| Radio | `circle`, `secondary` | `largecircle.fill.circle`, brand |
+| Round check (the default: a list of choices) | `circle`, `secondary` | `checkmark.circle.fill`, brand |
+| Square check (a check that stands alone: in a guide, beside a section title) | `square`, `secondary` | `checkmark.square.fill`, brand |
+
+Radios and checks never share a section.
+
+**Interactions.** A tap anywhere on the row chooses it (radio) or toggles it (check). A press and hold explains it, where the row has an explanation, and does not also tap.
+
+**Motion.** The mark fills in from its middle: the filled symbol grows from 40% to full size while fading in as the outline fades out, 0.25 s (`mark`); emptying is the reverse. With Reduce Motion it swaps.
+
+**Accessibility.** One button, selected when on. The mark is hidden from the reader.
+
+**Rules tested:** `aCheckIsRoundInAListAndSquareOnItsOwn`.
+
+### Dependent rows
+
+A row that belongs to the row above it (an option that only matters while the one above is on, or the choices under a radio) sits directly under it, **set in by 34 points at its leading edge** (`dependent()` in `WidgetView`). It is never greyed out and it keeps what it is set to. Since 2026-12-03 it is always listed, whatever the row above is set to, and says in a note under its name when it waits for the other choice; before that it slid in and out. Which rows these are is in [Widget](../app/widget.md#look-settings). The rows that open under Muted issues in Settings are set in by 12 instead, and do slide in and out with the row that opens them.
+
+### Count row and its edit bar
+
+**Purpose.** `CountRow` sets a small whole number, from 1 to a most, two ways: a stepper, and beside it a field to type into, as the system's Print sheet sets copies. The Widget tab's "Number of trains to show" and "Number of lines to show" are these.
+
+**Anatomy.** The name (and optionally a note under it, `footnote`, `secondary`) at the left, taking what room is left. At the right, 8 apart: the **field**, then the **stepper**. 6 above and below, a hairline under the row. Nothing in it is tinted.
+
+- **The field** is an outline (1 point, `separator`, corners 8) at least 32 wide and as high as the stepper, holding the number centered in the `body` font with monospaced digits. It is sized for the largest number, so nothing moves as the value changes. It takes touches 6 further out at each side, 44 in all.
+- **The stepper** is **iOS**'s own: a capsule with − and + halves, 94 wide; the half that would leave the range is dimmed.
+- **The name keeps one line** at the default text size on a 402-point phone: the field, the stepper and the two gaps leave it 196 points of a card's 338, and "Number of trains to show" is 192.
+
+**The stepper.** − and + move the number by one, within 1 to the most. If the field is open it shows the new number.
+
+**Typing.**
+
+1. **A tap on the field** opens a numbers-only keypad. The field shows the row's number; the first digit typed takes the place of the whole number (as if it had been selected), and later digits go where the caret is. Deleting deletes.
+2. **Only digits get in**, whatever is typed, pasted or dictated: letters, spaces, signs and a decimal point are dropped, digits of other scripts become 0 to 9, and anything past three digits is cut (`CountEntry.digits`, `maxDigits`). Something with no digit in it at all changes nothing; it does not even clear what it was pasted over.
+3. **Each change is put right as it is made** (`CountEntry.typed`), and the widget's preview follows the number as it is typed:
+
+	| Typed | Field then reads | With a warning tap |
+	|---|---|---|
+	| A number from 1 to the most | That number | No |
+	| A number over the most (most 8: "9", "12", "999") | The most ("8") | Yes |
+	| Something that would leave zero ("0", "00") | What it held before: the change is refused | Yes |
+	| A zero in front of a digit ("05") | The digit ("5") | No |
+	| Everything deleted | Empty, until typing ends | No |
+
+4. **Typing ends** one of four ways:
+	- **Save** on the edit bar, or **a touch anywhere else**, or **another tab**, or **another count's field**: the typed number is kept, held to 1 through the most. An empty field keeps the number from before.
+	- **Cancel** on the edit bar: the number from before typing began is put back. It is the only way back.
+
+**A touch anywhere else** puts the keypad away and then does what it would have done anyway: a tap taps, a scroll scrolls. Nothing lies over the screen to catch it. While the keypad is up the field watches every touch on the window without taking any (`OutsideTouch`): a touch that travels more than 10 points is a scroll or a swipe, and the keypad goes as it starts; a touch that lifts where it landed is a tap, and the keypad goes as it lifts. A touch on the field itself, or on the edit bar while it shows, is not "elsewhere". A second finger is not followed.
+
+**The edit bar** (`CountEditBar`). While any count is being typed, the tab bar gives up its place (it stays there, unseen, so the bottom edge keeps one height) and the bar's room rides up on the keypad. In it, centered, **Cancel** and **Save** appear only once the field reads another number than the row had (an emptied field counts); until then the room is empty and a touch there is the page's. They fade in and out in 0.25 s.
+
+**`SaveCancelButtons`.** Side by side, 8 apart, each 40 high: "Cancel" with `arrow.uturn.backward` (a quiet glass button, 8 of padding at the sides) and "Save" with `checkmark` (the prominent, brand-filled one, 12 at the sides), both `headline`. The same pair floats over the bottom of the Widget tab while a look has unsaved changes (`LookSaveBar`, 12 above the tab bar, sliding up from the bottom edge), except while a count is typed.
+
+**A row writes its count only when it is another number**, so a keypad that closes with nothing changed redraws nothing.
+
+**Accessibility.** The row is a container with the number as its value and the row's id as its identifier; the field is labelled with the row's name and is `<id>-field`. Over the keypad: Cancel is labelled "Cancel typing", `countCancel`; Save is `countSave`. On the Widget tab: "Cancel changes", `cancelLook`, `saveLook`.
+
+**Rules tested.** `CountEntryTests.swift`, suite "A typed count": `onlyDigitsGetIn` ("a1b2" is "12", "-3" is "3", "2.5" is "25", "٣" and "３" are "3", "½" and "²" are nothing), `aPasteWithNoDigitInItChangesNothing`, `aNumberOverTheMostBecomesTheMostAndSaysSo`, `anEmptyFieldWaitsUntilTypingEnds`, `zeroIsRefusedAtOnceAndTheFieldGoesBackToWhatItHeld`, `aZeroInFrontOfADigitIsDroppedAndAZeroAfterOneIsPartOfTheNumber`, `whatIsKeptWhenTypingEndsIsHeldToTheRange`, `theRowAlwaysReadsItsNumber`, `cancelAndSaveAreOfferedOnceTheFieldReadsAnotherNumber`. Suite "A touch elsewhere while typing": `aTapPutsTheKeypadAwayAsItLifts`, `aTouchThatTravelsIsASwipeAndPutsItAwayOnce`, `aTouchOnTheFieldOrOnTheBarIsNotElsewhere`, `aSecondFingerIsNotFollowed`. `CountEditSessionTests`: `saveAndCancelEachRunOnceAndEndTheEdit`, `openingAnotherRowKeepsTheNumberOfTheOneBeingTyped`, `cancelAndSaveShowOnlyWhileTheFieldDiffers`. `DesignSystemRulesTests.swift`, suite "Typing a count: what the keyboard proposes": `theFirstDigitIntoAFieldJustOpenedReplacesTheNumber` ("3" then "5" is "5", then "35"), `theFieldFollowsTheStepperWhileItIsOpen`.
+
+### Other rows
+
+| Row | Anatomy | Behaviour |
+|---|---|---|
+| `DetailRow` | The title and, 2 under it, what it is set to or what a tap will do (`footnote`, `secondary`); at the end a symbol (`footnote` semibold, `tertiary`): `chevron.right` by default, another when the row does something else, none when it has nothing to do. 11 above and below. | The whole row acts. A fact that would be a line of text on its own goes on the second line instead. |
+| `OpenRow` | The title; at the end the current value (`secondary`, one line) and `chevron.right` | Opens a sheet or popup |
+| `LinkRow` | A coloured symbol (`title3`, in a 28-wide column), 12, the title; at the end `arrow.up.right` when it leaves the app, `chevron.right` when it does not. 11 above and below. | Leaves the sheet for mail, a web page, the share sheet |
+| `ToggleRow` | The title; at the end **iOS**'s switch, which takes no touches itself | The whole row toggles it. One element: the title, value "On" or "Off", a button. |
+| `StationBadge` | A circle 44 across filled with brand, the station's code in white bold rounded letters | Label: the station's name |
+| `StatusDot` | A dot 8 across in a colour, or 18 across with a character inside ("!", white, 12-point heavy rounded) | Not a control. Its label says what it means ("Live", "Live, running late", "Counted on the Issues badge"). |
+| `Shake` | Not a row: an effect. The view swings 5 points each way, three times there and back, in 0.4 s. | For "that cannot be done", with the error haptic. Used when a column of the train list cannot be hidden. |
+
+## Tags
+
+**Purpose.** A `Tag` is a small rounded label: why something is shown, which line, whether it is still open.
+
+**Anatomy.** A capsule with 9 at the sides and 4 above and below, holding, 5 apart: optionally a dot 8 across in a colour (a line's colour), optionally a symbol (`caption2` semibold, in the tag's colour), and the text (`caption` semibold, one line).
+
+**Two looks.** Quiet (the default): text in `primary` on `tertiarySystemFill`. Strong: text in the tag's colour on that colour at 16% ("Your station" and "You" in brand, "Still open" in orange).
+
+**Accessibility.** One element reading its text.
+
+### Tag flow
+
+`TagFlow` lays tags out in rows, 6 apart both ways, starting a new row when the next tag does not fit (`TagFlowMath`):
+
+1. Take the tags in order. A tag with no size takes no place.
+2. A tag joins the current row when the row's width + 6 + the tag's width is no more than the width given (exactly fitting fits). Otherwise it starts a new row. A tag wider than the whole width has a row to itself.
+3. A row is as high as its tallest tag. The flow is as high as its rows plus 6 between each two, and as wide as the width given (or, when none is given, as its widest row).
+4. Tags are placed from the top left corner, each row's tags at the row's top edge.
+
+**Worked example** (`DesignSystemRulesTests.swift`, suite "Tags in rows"): four tags 80 × 20, 60 × 24, 100 × 20 and 40 × 20 in a width of 200 make two rows, [1, 2] and [3, 4], each 146 wide, 24 and 20 high; the flow is 200 × 50. Placed in a box whose corner is at (16, 100) they start at (16, 100), (102, 100), (16, 130) and (122, 130). In a width of 146 the rows are the same; in 145 every tag has its own row. With no width given all four are on one row, 298 × 24.
