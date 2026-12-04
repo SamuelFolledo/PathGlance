@@ -19,6 +19,9 @@ struct StripMetricsTests {
         // Four circles share the band the two rectangles fill.
         let round = StripMetrics.make(.round, screenWidth: 440)
         #expect(round.itemWidth == 76 && round.perScreen == 4 && round.sideMargin == 36)
+        // In the photo the circle is 180 pixels across at 3x: 60 points in its 76-point slot.
+        #expect(StripMetrics.roundContentSize(screenWidth: 440) == 60 && round.itemHeight == 60)
+        #expect(StripMetrics.roundContentSize(screenWidth: 393) == 56)
         #expect(abs(round.spacing - 64.0 / 3) < 0.01)
         // One line, centered, as wide as the line above the clock.
         let inline = StripMetrics.make(.inline, screenWidth: 440)
@@ -40,7 +43,10 @@ struct StripMetricsTests {
         // Cards are the widgets' real size, never scaled.
         switch shape {
         case .rectangle: #expect(CGSize(width: metrics.itemWidth, height: metrics.itemHeight) == StripMetrics.rectangleSize(screenWidth: width))
-        case .round: #expect(metrics.itemWidth == StripMetrics.roundSize(screenWidth: width) && metrics.itemHeight == metrics.itemWidth)
+        case .round:
+            // The slot is the documented size; the circle drawn in it is the slot less the margin.
+            #expect(metrics.itemWidth == StripMetrics.roundSize(screenWidth: width))
+            #expect(metrics.itemHeight == StripMetrics.roundContentSize(screenWidth: width) && metrics.itemHeight == metrics.itemWidth - 16)
         case .inline: #expect(metrics.itemWidth == InlineRoom.lineWidth(screenWidth: width))
         }
     }
@@ -179,20 +185,28 @@ struct RoundBackgroundAndStationTests {
 /// What makes a preview fade into the next one instead of changing in place.
 @MainActor @Suite("Preview changes in place")
 struct PreviewStyleKeyTests {
-    @Test func rowsComeAndGoInPlaceAndTheRestFades() {
+    @Test func rowsAndWordsComeAndGoInPlaceAndOnlyTheTypefaceFades() {
         let base = WidgetLook()
-        var font = base, size = base, bold = base, compact = base, words = base, header = base, lines = base, fills = base
+        var font = base, size = base, bold = base, stations = base
         font.font = .serif
         size.style.density = .large
         bold.style.boldTimes = true
-        compact.style.isCompact.toggle()
-        words.style.showsPeriod.toggle()
-        header.style.showsHeader.toggle()
-        lines.style.lines = 1
-        fills.style.fillsRoom.toggle()
-        #expect(font.styleKey != base.styleKey && size.styleKey != base.styleKey && bold.styleKey != base.styleKey)
-        #expect(compact.styleKey != base.styleKey && words.styleKey != base.styleKey, "A change of words fades on the Rectangle")
-        #expect(header.styleKey == base.styleKey && lines.styleKey == base.styleKey && fills.styleKey == base.styleKey, "Rows come and go in place")
+        stations.style.boldStations = false
+        #expect(font.styleKey != base.styleKey && size.styleKey != base.styleKey && bold.styleKey != base.styleKey && stations.styleKey != base.styleKey)
+        // Everything that adds or removes a word, a train or a row is animated in place.
+        let inPlace: [(String, (inout WidgetStyle) -> Void)] = [
+            ("AM and PM", { $0.showsPeriod.toggle() }), ("after every time", { $0.showsPeriod = true; $0.periodOnEvery = true }),
+            ("the arrival", { $0.showArrival.toggle() }), ("minutes", { $0.showsMinutes.toggle() }),
+            ("units", { $0.showsMinutes = true; $0.showsUnits = false }), ("unit style", { $0.showsMinutes = true; $0.unitStyle = .short }),
+            ("the ride", { $0.showsMinutes = true; $0.showsRide = true }), ("compact text", { $0.isCompact.toggle() }),
+            ("trains", { $0.maxTimes = 2 }), ("skip", { $0.skipNext.toggle() }), ("the station", { $0.showsHeader.toggle() }),
+            ("lines", { $0.lines = 1 }), ("fill", { $0.fillsRoom.toggle() }),
+        ]
+        for (name, change) in inPlace {
+            var look = base
+            change(&look.style)
+            #expect(look != base && look.styleKey == base.styleKey, "\(name) changes in place")
+        }
 
         var circle = RoundLook(), from = RoundLook(), roundFont = RoundLook()
         circle.showsCircle = false
@@ -200,9 +214,10 @@ struct PreviewStyleKeyTests {
         roundFont.font = .rounded
         #expect(circle.styleKey == RoundLook().styleKey && from.styleKey == RoundLook().styleKey)
         #expect(roundFont.styleKey != RoundLook().styleKey)
-        var line = InlineLook()
-        line.isCompact.toggle()
-        #expect(line.styleKey != InlineLook().styleKey, "Inline is one line of words: every change fades")
+        // Inline is drawn in the system's font: nothing fades the whole line.
+        for preset in InlinePreset.builtIn {
+            #expect(preset.look.styleKey == InlineLook().styleKey, "\(preset.name)")
+        }
     }
 
     @Test func aChangeIsQuick() {

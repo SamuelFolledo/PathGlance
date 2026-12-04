@@ -388,7 +388,7 @@ struct WidgetView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("inlinePreview")
             .infoPopover("Inline preview",
-                         "This is the line above the lock screen clock, at its real size. iOS keeps a short date in front and sets the line in its own font.",
+                         "This is the line above the lock screen clock, at its real size. iOS keeps a short date in front and sets the line in its own font, size and weight, so this widget has no font settings.",
                          "Swipe for another preset. It follows one line, chosen under Line Format.",
                          "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.")
         }
@@ -836,15 +836,9 @@ struct WidgetView: View {
 
     @ViewBuilder
     private var inlineOptions: some View {
-        FoldCard(id: "inline-font", title: "Font", value: "Set by iOS") {
-            Text("iOS sets the font and size of this widget")
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, Theme.Spacing.row)
-                .accessibilityIdentifier("inlineFontNote")
-                .infoPopover("Font", "iOS draws the line above the clock in its own font, size, weight and color, the same as the date it replaces.",
-                             "An app can only say what the line reads. That is why station names are not bold here, and why there is nothing to choose.")
-        }
+        // No Font section: iOS draws the line above the clock in its own font, size,
+        // weight and color, so there is nothing to choose and a section that said so
+        // misled (the owner, 2026-12-03). `InlineLook` never stored a font.
         timesCard(prefix: "inline", fold: "inline-times", countsMinutes: model.inlineLook.showsMinutes,
                   clockTips: ["The line lists when its trains leave: 9:20, 9:40.", "Its own options show under it while it is chosen."],
                   minutesTips: ["Counts the time until the trains: in 4 min, 24.", "A wait is never mixed with a clock time: an hour or more away is written 1 hr 5 min."],
@@ -1069,8 +1063,8 @@ struct WidgetView: View {
 
     // MARK: Font style
 
-    /// "Font Style": which parts of the text are bold. Under Font on Rectangle and Round;
-    /// iOS decides it for Inline.
+    /// "Font Style": which parts of the text are bold. Under Font on Rectangle and Round.
+    /// Inline has no font sections at all: iOS draws it.
     private func fontStyleCard(fold: String, prefix: String, summary: String, stations: Bool, times: Bool, stationsTip: String, timesTip: String,
                                setStations: @escaping (Bool) -> Void, setTimes: @escaping (Bool) -> Void) -> some View {
         FoldCard(id: fold, title: "Font Style", value: summary) {

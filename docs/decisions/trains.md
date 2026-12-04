@@ -1,0 +1,61 @@
+# Decisions: Trains
+
+Decisions about the Trains tab: its header, banners, train list and rows, the station list, and the schedule and live times as that tab shows them.
+
+Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
+
+## 2026-12-03
+
+*Fifth round, after the owner saw the fourth on their phone. Built and seen in the simulator, dark and light.*
+
+- <a id="d-20261203-02"></a>**The Trains card scrolls with its rows**, under the header's fade; it no longer stands still while rows leave it. → [Trains](../app/trains.md#title-from-journal-square)
+- <a id="d-20261203-03"></a>**Every time in a train row is semibold and in the primary color**, not only the first column. What marks a train that has left, a live train and a late one is unchanged. → [Trains](../app/trains.md#train-rows)
+- <a id="d-20261203-08"></a>**The Trains date bar keeps sliding away as it does** (the owner confirmed). → [Trains](../app/trains.md#title-from-journal-square)
+
+*Fourth round of feedback on the dev build. Built and seen in the simulator; not yet seen on the owner's phone.*
+
+- <a id="d-20261203-15"></a>**About 8 points between a banner and the train list under it.** → [Trains](../app/trains.md#header-design-u7)
+
+## 2026-11-29 (evening)
+
+### Faults found by reading the code (third pass)
+
+*Two reviews of the code (a lead engineer's and a tester's who tries to break things) listed faults. These are the ones that were bugs and not choices. All fixed with a test each; none seen on a real lock screen.*
+
+- <a id="d-20261129-15"></a>A scheduled time is a time on the clock, not minutes after midnight, so the two days a year the clocks change are right. → [Trains](../app/trains.md#train-rows)
+- <a id="d-20261129-16"></a>A live train takes the place of one scheduled train, the one it is, and no longer wipes every scheduled train up to four minutes after the last live one. A prediction more than 90 minutes out is not believed. → [Trains](../app/trains.md#train-rows)
+- <a id="d-20261129-17"></a>A live message counts down from when PATH wrote it, and one written more than three minutes ago is left out. → [Trains](../app/trains.md#train-rows)
+- <a id="d-20261129-26"></a>A location fix has to be good enough to name a station: recent, within 1 km of accuracy, and within 30 km of PATH. Otherwise the last station stays. → [Trains](../app/trains.md#title-from-journal-square)
+- <a id="d-20261129-27"></a>A day's schedule is only changed from live trains seen in at least three looks over half an hour, each train counted once. The app learns it too, not only a widget. Last year's holiday is carried forward only if it ran something unusual, and never a weekday schedule onto a weekend. → [Trains](../app/trains.md#banners)
+- <a id="d-20261129-30"></a>The Trains tab says so when the schedule is over three days old or the last check failed. The background check reads issues first and leaves a schedule under 20 hours old alone. → [Trains](../app/trains.md#banners)
+- <a id="d-20261129-31"></a>The schedule page is refused when a line is missing in one direction, or a train appears to take over three hours. → [Trains](../app/trains.md#train-rows)
+- <a id="d-20261129-33"></a>A train list resting at the present stays there when live times change its rows. Before, the next train could land above the top of the list, and the station title would give way to the date as if the list had been scrolled. → [Trains](../app/trains.md#title-from-journal-square)
+
+### Settings, schedules and wording (same feedback, second pass)
+
+- <a id="d-20261129-43"></a>"Favorite stops" in a train's menu opens the station list, where the stars are. The older sheet of check rows is removed. → [Trains](../app/trains.md)
+- <a id="d-20261129-47"></a>The calendar has "Stay on <day>" beside "Back to now": the system calendar does not report a tap on the day it already shows. The floating button on Trains also reads "Back to now". → [Trains](../app/trains.md)
+- <a id="d-20261129-48"></a>The route divider in the train list reads "From here: to 33rd via Hob", not the bare route name. → [Trains](../app/trains.md)
+
+## 2026-11-29
+
+- <a id="d-20261129-78"></a>A closed banner comes back the same day when PATH posts something new about that issue, unless the new update only says it is over (`BannerRules`). Built. → [Trains](../app/trains.md#banners)
+- <a id="d-20261129-81"></a>Confirmed by the owner: the quieter green or yellow of a tab's wait when the tab is not selected is fine as it is. → [Trains](../app/trains.md)
+
+## 2026-11-27
+
+- <a id="d-20261127-02"></a>Every child of the train list is one fixed height, late trains included. A shorter heading or taller late row made the lazy list misjudge the rows above and jump hours back on the first scroll. → [Trains](../app/trains.md)
+- <a id="d-20261127-03"></a>The train list always shows at least two columns: your station and one more. A tap that would hide the last other column is refused with a shake and an error tap. Built. → [Trains](../app/trains.md)
+- <a id="d-20261127-04"></a>The station list is one popover, the same from the Trains title, the station button and Settings. Each station has a star that makes it a favorite stop without closing the list. Favorite stops leave the Widget tab. Built. → [Trains](../app/trains.md), [UI](../shared/ui.md)
+
+## 2026-11-26
+
+- <a id="d-20261126-05"></a>Trains tab shows banners (design IN) for issues at your station or on the line on screen, plus the holiday note: one at a time, swipe for the next, dots, an X that hides one until tomorrow, tap for details. Also at the top of the stops sheet. Built. → [Trains](../app/trains.md#banners)
+- <a id="d-20261126-07"></a>The live dot sits in the row's left margin so times line up. Built. → [Trains](../app/trains.md)
+- <a id="d-20261126-08"></a>A tab's wait keeps its green or yellow when the tab is not selected, only quieter; tab names are bigger and bold, the line under them smaller and not bold, everywhere the tabs are used. Built. → [Trains](../app/trains.md), [UI](../shared/ui.md)
+- <a id="d-20261126-09"></a>Tapping a column's name hides that stop's column; hidden names wait above and a tap brings one back. Built. → [Trains](../app/trains.md)
+
+## 2026-11-25
+
+- <a id="d-20261125-01"></a>Trains header is U7: the date is the title's subtitle and takes its place when scrolled; underline tabs with the next train stacked under each. Built. → [Trains](../app/trains.md)
+- <a id="d-20261125-06"></a>IN (issue strip on the Trains tab) is liked. **Drawing only**, not yet agreed to build. → [`ideas.md`](../ideas.md) **Replaced** by [The Trains tab shows banners for issues and the holiday note](trains.md#d-20261126-05) (2026-11-26).

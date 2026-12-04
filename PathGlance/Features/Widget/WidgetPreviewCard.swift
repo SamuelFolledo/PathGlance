@@ -137,8 +137,9 @@ struct WidgetPreviewCard: View {
             let size = WidgetPreviewCard.widgetSize
             let scale = min(proxy.size.width / size.width, maxScale)
             content(board, look: shown)
-                // A row that comes or goes slides in place and the others make room;
-                // any other change fades the old drawing into the new one.
+                // A row or a word that comes or goes is animated in place and the others
+                // slide to make room; a change of typeface, size or weight fades the old
+                // drawing into the new one.
                 .swapsOnChange(of: shown.styleKey)
                 // Being chosen or not changes nothing that is drawn, so nothing moves for it.
                 .transaction(value: isInteractive) { $0.animation = nil }
@@ -172,7 +173,7 @@ struct WidgetPreviewCard: View {
                     let lines = other?.lines(perLine: perLine) ?? []
                     return TextDiff.attributed(text, comparedTo: index < lines.count ? lines[index].text : "", color: compared.color)
                 }
-            }, headerTint: headerTint) { headerRow in
+            }, headerTint: headerTint, slides: reduceMotion ? nil : PreviewMotion.swap) { headerRow in
                 // One structure whether or not this card is the chosen one: only whether
                 // it takes touches changes. As two branches (a button when chosen, the
                 // bare row when not), choosing a card by a tap or by swiping the strip
@@ -206,9 +207,11 @@ struct WidgetPreviewCard: View {
     }
 }
 
-/// The round lock screen widget, drawn by the widget's own view at its real size, on the
-/// circle iOS draws behind it and nothing else. A change is shown the way the rectangle
-/// shows it.
+/// The round lock screen widget, drawn by the widget's own view at the size it really
+/// has: the circle iOS draws it in, which is its slot less 8 points at each side
+/// (`StripMetrics.roundContentSize`), and nothing else. Until 2026-12-03 it was drawn in
+/// the whole 76-point slot, so its text had 8 points more room at every side than on the
+/// lock screen. A change is shown the way the rectangle shows it.
 struct RoundPreviewCard: View {
     /// The look with whatever it takes from the Rectangle widget already filled in.
     let look: RoundLook
@@ -226,9 +229,10 @@ struct RoundPreviewCard: View {
         _change = StateObject(wrappedValue: LookChange(look))
     }
 
-    /// The round lock screen widget's width in points: a little larger on the widest phones.
+    /// The width of the circle the round lock screen widget draws in, in points: a
+    /// little larger on the widest phones.
     static var widgetSize: CGFloat {
-        StripMetrics.roundSize(screenWidth: PhoneScreen.bounds.width)
+        StripMetrics.roundContentSize(screenWidth: PhoneScreen.bounds.width)
     }
 
     private func face(_ look: RoundLook) -> RoundFace? {
@@ -352,7 +356,7 @@ struct InlinePreviewCard: View {
                 .accessibilityHidden(true)
             InlineWidgetView(face: face, decorate: compared.map { compared in
                 { TextDiff.attributed($0, comparedTo: compared.text, color: compared.color) }
-            })
+            }, slides: reduceMotion ? nil : PreviewMotion.swap)
                 .swapsOnChange(of: change.shown.styleKey)
         }
         .font(.system(size: InlinePreviewCard.fontSize, weight: .regular))

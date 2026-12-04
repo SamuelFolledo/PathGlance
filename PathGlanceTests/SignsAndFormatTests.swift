@@ -218,6 +218,9 @@ struct SeverityTests {
         "JSQ-33 is single-tracking between Newport and Christopher Street.",
         "Expect single tracking overnight.",
         "Trains are single-tracked through the tunnel.",
+        "Journal Square station is closed due to police activity.",
+        "Christopher Street station closed until further notice.",
+        "Grove Street station remains closed.",
     ])
     func theseWordsMakeABigIssue(text: String) {
         #expect(IssueWording.saysBig(text))
@@ -231,6 +234,8 @@ struct SeverityTests {
         "JSQ-33 service has resumed after an earlier suspension.",
         "The suspension has ended. Trains are operating normally.",
         "An unsuspended, bypassless sentence about trackwork.",
+        "The elevator at Journal Square station is out of service. The Grove Street entrance is closed.",
+        "The 9th Street stairway is closed for repairs.",
         "",
     ])
     func theseDoNot(text: String) {
@@ -238,7 +243,8 @@ struct SeverityTests {
     }
 
     @Test func theWordListIsInOnePlace() {
-        #expect(IssueWording.bigWords.map(\.word) == ["suspend", "suspension", "no service", "not running", "bypass", "single[- ]track"])
+        #expect(IssueWording.bigWords.map(\.word) == ["suspend", "suspension", "no service", "not running", "bypass", "single[- ]track",
+                                                     "station (is |are |remains |remain |has been |will be )?closed"])
     }
 
     private func issue(_ messages: [String], title: String = "PATH alert") -> PathGlance.Issue {

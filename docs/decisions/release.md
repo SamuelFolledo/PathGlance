@@ -1,0 +1,40 @@
+# Decisions: Release
+
+Decisions about getting the app out: releases, TestFlight, the site and landing page, the App Store listing, and how the tests are run.
+
+Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
+
+## 2026-12-02
+
+### Later the same day: the owner's answers, eight presets, the rest of the headers
+
+- <a id="d-20261202-15"></a>**The lock screen pictures are from the owner's second photo** (2026-12-02, no notifications). → [Listing](../process/app-store-listing.md#screenshots)
+
+## 2026-11-30
+
+*Second round of feedback on TestFlight build 2, after the owner saw the three widgets on a real lock screen. All built; none of it seen on a lock screen yet.*
+
+- <a id="d-20261130-13"></a>No terms of service page: a free app with no accounts is covered by Apple's standard licence, which the support page now says. **My recommendation, not asked for by the owner.** → [Releases](../process/releases.md)
+- <a id="d-20261130-14"></a>An App Store listing is drafted: name, subtitle, description, keywords, review notes. → [App Store listing](../process/app-store-listing.md)
+
+## 2026-11-29 (evening)
+
+### Faults found by reading the code (third pass)
+
+*Two reviews of the code (a lead engineer's and a tester's who tries to break things) listed faults. These are the ones that were bugs and not choices. All fixed with a test each; none seen on a real lock screen.*
+
+- <a id="d-20261129-32"></a>The release script stops on uncommitted changes or a branch other than main, runs the unit tests before archiving, and keeps the build number once Apple has the build. → [Releases](../process/releases.md#running-it)
+
+### Settings, schedules and wording (same feedback, second pass)
+
+- <a id="d-20261129-50"></a>The landing page shows the build with the version ("1.0 (2)"), set by the release script, and Settings reads both from the app itself. → [Releases](../process/releases.md)
+- <a id="d-20261129-51"></a>The site says what the app does today: location is asked for from the station list, there are three widgets, and Inline sits above the clock. The privacy page says the widgets read location and what "Always" adds, and names Apple's opt-in statistics. → [Releases](../process/releases.md)
+
+## 2026-11-29
+
+- <a id="d-20261129-55"></a>Tests that change stored preferences or App Group files run one at a time under one suite (`StoredState`) and put back what they found. → [Running the tests](../process/ui-tests.md)
+- <a id="d-20261129-62"></a>The site folder is `pathglance`, no dash: `samuelfolledo.com/apps/pathglance/` and `/projects/pathglance/`. → [Releases](../process/releases.md#the-site)
+- <a id="d-20261129-63"></a>In-page links on the landing page stop below the sticky header (`scroll-padding-top`), the fix the site and the LT Pickleball Helper page have. → [Releases](../process/releases.md#the-site)
+- <a id="d-20261129-66"></a>First TestFlight build, 1.0 (1), uploaded and tagged `v1.0-build.1`; the landing page is live at `samuelfolledo.com/apps/pathglance/`. → [Releases](../process/releases.md)
+- <a id="d-20261129-72"></a>Who changes what on samuelfolledo.com, confirmed by the owner. This repo owns `/apps/pathglance/` (`landing/`, uploaded by `build_release.sh`); the site repo owns everything else, including the project card at `/projects/pathglance/`. This repo never edits the site repo: `scripts/site_handoff.sh` prints the command for it. → [Releases](../process/releases.md#who-changes-what-on-the-site)
+- <a id="d-20261129-73"></a>The landing page is restyled to the site's theme, as the LT Pickleball Helper page was: same fonts and tokens, the site's header, the shared light and dark switch, a link back to the project page. PATH blue stays as the app's own colour on buttons and marks; the header keeps the site's accent. Not deployed. → [Releases](../process/releases.md#the-site)

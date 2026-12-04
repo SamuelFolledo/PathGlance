@@ -633,7 +633,7 @@ struct SameSettingsMigrationTests {
 
     /// What each preset's look was as an older build stored it, and the preset it must
     /// still equal, so no preset reads "Edited" and no widget changes.
-    static let olderRound: [(id: String, json: String)] = [
+    nonisolated static let olderRound: [(id: String, json: String)] = [
         ("minutes", #"{"content":"minutes","font":"standard","skipNext":false,"showsPeriod":false,"showsMinutes":true,"showsFrom":true,"showsUnit":true,"unitStyle":"long","showsRide":false,"density":"regular","usesRectangleFont":false,"usesRectangleSize":false,"boldStations":true,"boldTimes":false,"showsCircle":true}"#),
         ("clock", #"{"content":"clock","font":"standard","showsMinutes":false,"showsFrom":true,"showsUnit":true}"#),
         ("nexttwo", #"{"content":"nextTwo","font":"rounded","showsMinutes":true,"showsFrom":true,"showsUnit":true}"#),
@@ -823,12 +823,43 @@ struct StationAndLineIssueTests {
         }
     }
 
-    /// How heavy it is follows PATH's words: "bypassing" is in the list of big words and
-    /// "closed" is not, so a station said to be closed gets the outline sign. Reported to
-    /// the owner on 2026-12-03, not changed.
-    @Test func aStationSaidToBeClosedGetsTheOutlineSignAndOneBypassedTheFilled() {
-        #expect(board([stationClosed]).stationSign == .minor)
+    /// The owner's rule (2026-12-03): a station said to be closed gets the filled sign at
+    /// From, as one that trains bypass does. (Until then "closed" was not in the list of
+    /// big words and it got the outline sign.)
+    @Test func aStationSaidToBeClosedOrBypassedGetsTheFilledSign() {
+        #expect(board([stationClosed]).stationSign == .major)
         #expect(board([stationBypassed]).stationSign == .major)
+        // A closed entrance or elevator at the station is still a small issue.
+        #expect(board([issue("The Journal Square elevator is closed for repairs.")]).stationSign == .minor)
+    }
+
+    /// The owner's rule (2026-12-03): with their own station closed, the other lines KEEP
+    /// showing their times ("I want to see what else I could take"), with the filled sign
+    /// at From. Nothing reads Suspended, on any shape.
+    @Test func withTheStationClosedEveryLineKeepsItsTimes() throws {
+        let board = board([stationClosed])
+        #expect(board.stationSign == .major)
+        #expect(board.lines.count == 2 && board.lines.allSatisfy { $0.status == nil && !$0.times.isEmpty })
+        #expect(board.lines.allSatisfy { !$0.text.contains("Suspended") })
+        #expect(signs(board, showsStation: true) == [.none, .none], "The sign is at From, not on a line")
+        // Station row hidden: the lines still show their times, the sign left of the first.
+        let headless = self.board([stationClosed], style: hidden)
+        #expect(headless.lines.allSatisfy { !$0.times.isEmpty } && signs(headless, showsStation: false) == [.major, .none])
+        // Three lines too.
+        let three = self.board([stationClosed], style: WidgetStyle(showsHeader: false, lines: 3))
+        #expect(three.lines.allSatisfy { !$0.times.isEmpty && $0.status == nil })
+        // Round: the wait as usual under the filled sign, on either line and with two lines.
+        for line in [Station.thirtyThirdStreet, .worldTradeCenter] {
+            let face = try #require(round(board, line: line))
+            #expect(face.sign == .major && !face.isSuspended && face.value.first?.isNumber == true)
+            let text = try #require(inline(board, line: line))
+            #expect(text.symbol == WarningSign.big && text.candidates.allSatisfy { !$0.contains("Suspended") })
+            #expect(text.candidates.first?.contains(":") == true, "Clock times, as set")
+        }
+        let two = try #require(round(board, twoRound))
+        #expect(two.pairs.count == 2 && two.sign == .major && two.pairs.allSatisfy { $0.value != "Susp." })
+        let both = try #require(inline(board, twoInline))
+        #expect(both.leading == 1 && both.symbol == WarningSign.big && both.candidates.first?.contains("Susp") == false)
     }
 
     @Test func stationClosedWithTheStationRowHidden() {
@@ -856,12 +887,18 @@ struct StationAndLineIssueTests {
         #expect(round(onlyTheStop)?.sign == DelayLevel.none && inline(onlyTheStop)?.symbol == nil)
 
         let withTheLine = board([issue("JSQ-33 trains are terminating at 23rd Street. 33rd Street station is closed.")])
-        #expect(withTheLine.stationSign == .none && signs(withTheLine, showsStation: true) == [.minor, .none])
-        #expect(round(withTheLine)?.sign == .minor && round(withTheLine, line: .worldTradeCenter)?.sign == DelayLevel.none)
-        #expect(inline(withTheLine)?.symbol == WarningSign.small && inline(withTheLine, line: .worldTradeCenter)?.symbol == nil)
+        // The sign is the filled one: the text says a station is closed. The line keeps its times.
+        #expect(withTheLine.stationSign == .none && signs(withTheLine, showsStation: true) == [.major, .none])
+        #expect(withTheLine.lines[0].status == nil && !withTheLine.lines[0].times.isEmpty)
+        #expect(signs(board([issue("JSQ-33 trains are terminating at 23rd Street. 33rd Street station is closed.")], style: hidden), showsStation: false) == [.major, .none])
+        #expect(round(withTheLine)?.sign == .major && round(withTheLine, line: .worldTradeCenter)?.sign == DelayLevel.none)
+        #expect(inline(withTheLine)?.symbol == WarningSign.big && inline(withTheLine, line: .worldTradeCenter)?.symbol == nil)
         // Two lines in view: the one sign stands for both.
-        #expect(round(withTheLine, twoRound, line: .worldTradeCenter)?.sign == .minor)
-        #expect(inline(withTheLine, twoInline, line: .worldTradeCenter)?.symbol == WarningSign.small)
+        #expect(round(withTheLine, twoRound, line: .worldTradeCenter)?.sign == .major)
+        #expect(inline(withTheLine, twoInline, line: .worldTradeCenter)?.symbol == WarningSign.big)
+        // A line issue that closes nothing is the outline sign, left of that line only.
+        let small = board([lineDelay])
+        #expect(signs(small, showsStation: true) == [.minor, .none] && round(small)?.sign == .minor && inline(small)?.symbol == WarningSign.small)
     }
 
     // 3. Both at once.
@@ -872,10 +909,12 @@ struct StationAndLineIssueTests {
         #expect(shown.stationSign == .major && signs(shown, showsStation: true) == [.minor, .none])
         // Station row hidden: they share the first line's place, and the heavier shows.
         #expect(signs(board([stationBypassed, lineDelay], style: hidden), showsStation: false) == [.major, .none])
-        #expect(signs(board([stationClosed, lineDelay], style: hidden), showsStation: false) == [.minor, .none])
+        #expect(signs(board([stationClosed, lineDelay], style: hidden), showsStation: false) == [.major, .none])
         // Round and Inline: one sign, the heavier of the two.
         #expect(round(shown)?.sign == .major && inline(shown)?.symbol == WarningSign.big)
-        let light = board([stationClosed, issue("JSQ-33 is single-tracking.")])
+        // A small station issue with a big line issue: each keeps its own weight in its place.
+        let elevator = issue("The Journal Square elevator is closed for repairs.")
+        let light = board([elevator, issue("JSQ-33 is single-tracking.")])
         #expect(light.stationSign == .minor && signs(light, showsStation: true) == [.major, .none])
         #expect(round(light)?.sign == .major && inline(light)?.symbol == WarningSign.big)
         // Following the other line, only the station's.

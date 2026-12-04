@@ -1,0 +1,262 @@
+# Decisions
+
+Every decision made about PathGlance, one file per screen, with this page as the index.
+
+- **One file per screen.** [Trains](trains.md), [Issues](issues.md), [Widget](widget.md), [Settings](settings.md), [Shared](shared.md) (anything that reaches more than one screen) and [Release](release.md).
+- **Every decision is dated**, recorded as one bullet in its screen's file and listed as one row here, in the same change that rewrites the owning doc.
+- **The owning doc wins.** The doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and why; these files only say what was decided and when. When they disagree, the owning doc is right.
+- **Status** is `built`, `decided, not built` (this includes a choice made from a drawing, marked **drawing only**, and anything proposed and awaiting the owner), or `replaced`, with a link to the decision that took its place.
+
+## Trains
+
+26 decisions, in [`trains.md`](trains.md).
+
+| Date | Decision | Status |
+|---|---|---|
+| 2026-12-03 | [The Trains card scrolls with its rows under the header's fade](trains.md#d-20261203-02) | built |
+| 2026-12-03 | [Every time in a train row is semibold and in the primary color](trains.md#d-20261203-03) | built |
+| 2026-12-03 | [The Trains date bar keeps sliding away as it does](trains.md#d-20261203-08) | built |
+| 2026-12-03 | [About 8 points between a banner and the train list](trains.md#d-20261203-15) | built |
+| 2026-11-29 (evening) | [A scheduled time is a time on the clock, so clock-change days are right](trains.md#d-20261129-15) | built |
+| 2026-11-29 (evening) | [A live train takes the place of the one scheduled train it is](trains.md#d-20261129-16) | built |
+| 2026-11-29 (evening) | [A live message counts down from when PATH wrote it](trains.md#d-20261129-17) | built |
+| 2026-11-29 (evening) | [A location fix has to be good enough to name a station](trains.md#d-20261129-26) | built |
+| 2026-11-29 (evening) | [A day's schedule is only changed from live trains seen in three looks](trains.md#d-20261129-27) | built |
+| 2026-11-29 (evening) | [The Trains tab says when the schedule is old or the last check failed](trains.md#d-20261129-30) | built |
+| 2026-11-29 (evening) | [The schedule page is refused when a line is missing or a ride is too long](trains.md#d-20261129-31) | built |
+| 2026-11-29 (evening) | [A train list resting at the present stays there when live times change](trains.md#d-20261129-33) | built |
+| 2026-11-29 (evening) | ["Favorite stops" in a train's menu opens the station list](trains.md#d-20261129-43) | built |
+| 2026-11-29 (evening) | [The calendar has "Stay on (day)" beside "Back to now"](trains.md#d-20261129-47) | built |
+| 2026-11-29 (evening) | [The route divider reads "From here: to 33rd via Hob"](trains.md#d-20261129-48) | built |
+| 2026-11-29 | [A closed banner comes back when PATH posts something new](trains.md#d-20261129-78) | built |
+| 2026-11-29 | [Confirmed: the quieter wait color on an unselected tab is fine](trains.md#d-20261129-81) | built |
+| 2026-11-27 | [Every child of the train list is one fixed height](trains.md#d-20261127-02) | built |
+| 2026-11-27 | [The train list always shows at least two columns](trains.md#d-20261127-03) | built |
+| 2026-11-27 | [The station list is one popover, with a star for favorite stops](trains.md#d-20261127-04) | built |
+| 2026-11-26 | [The Trains tab shows banners for issues and the holiday note](trains.md#d-20261126-05) | built |
+| 2026-11-26 | [The live dot sits in the row's left margin](trains.md#d-20261126-07) | built |
+| 2026-11-26 | [A tab's wait keeps its color when unselected, only quieter](trains.md#d-20261126-08) | built |
+| 2026-11-26 | [Tapping a column's name hides that stop's column](trains.md#d-20261126-09) | built |
+| 2026-11-25 | [Trains header is U7: date as subtitle, underline tabs with the next train](trains.md#d-20261125-01) | built |
+| 2026-11-25 | [IN, the issue strip on the Trains tab, is liked (drawing only)](trains.md#d-20261125-06) | replaced by [The Trains tab shows banners for issues and the holiday note](trains.md#d-20261126-05) (2026-11-26) |
+
+## Issues
+
+12 decisions, in [`issues.md`](issues.md).
+
+| Date | Decision | Status |
+|---|---|---|
+| 2026-12-03 | [An issue update's date stands above its time](issues.md#d-20261203-14) | built |
+| 2026-11-29 (evening) | [A delay the app measured itself ends after 40 minutes unmeasured](issues.md#d-20261129-22) | built |
+| 2026-11-29 (evening) | [The issue and day-type logs change under a file lock; the archive keeps 90 days](issues.md#d-20261129-23) | built |
+| 2026-11-29 (evening) | [Issue kinds are read by whole words](issues.md#d-20261129-24) | built |
+| 2026-11-29 (evening) | [One unreadable alert no longer loses the whole feed](issues.md#d-20261129-25) | built |
+| 2026-11-29 (evening) | [An issue opened from the Issues tab can be tagged "Your line"](issues.md#d-20261129-49) | built |
+| 2026-11-29 | [The Issues tab has a second view, a plain list](issues.md#d-20261129-79) | built |
+| 2026-11-29 | [Confirmed: an issue naming two stops is written out at both](issues.md#d-20261129-82) | built |
+| 2026-11-27 | [The Issues tab is a tab per line with the line as its stops](issues.md#d-20261127-01) | built |
+| 2026-11-27 | [The issue sheet is brought to the DA drawing](issues.md#d-20261127-11) | built |
+| 2026-11-26 | [An issue opens as design DA: tags, a time rail, mute at the bottom](issues.md#d-20261126-06) | built |
+| 2026-11-25 | [Issues detail sheet is DA, the timeline (drawing only)](issues.md#d-20261125-05) | replaced by [An issue opens as design DA: tags, a time rail, mute at the bottom](issues.md#d-20261126-06) (2026-11-26) |
+
+## Widget
+
+105 decisions, in [`widget.md`](widget.md).
+
+| Date | Decision | Status |
+|---|---|---|
+| 2026-12-04 | [Words slide on the Rectangle and Inline previews](widget.md#d-20261204-01) | built |
+| 2026-12-04 | [Inline has no Font section](widget.md#d-20261204-02) | built |
+| 2026-12-04 | [The Round preview draws the circle at its real size, 60 points in a 76-point slot](widget.md#d-20261204-03) | built |
+| 2026-12-04 | [A station said to be closed gets the filled sign; every line keeps its times](widget.md#d-20261204-04) | built |
+| 2026-12-03 | [Every preset of a shape shows the same settings with the same ranges](widget.md#d-20261203-23) | built |
+| 2026-12-03 | [Number of lines to show: 1 to 3 on Rectangle, 1 to 2 on Round and Inline, on every preset](widget.md#d-20261203-24) | built |
+| 2026-12-03 | [A Round look is plain settings with no kind of face](widget.md#d-20261203-25) | built |
+| 2026-12-03 | [Free rows are filled where a station has fewer lines than asked for](widget.md#d-20261203-26) | built |
+| 2026-12-03 | [A stepper row is laid out as the system's Settings does it](widget.md#d-20261203-06) | built |
+| 2026-12-03 | [Choosing a preset moves nothing under or in it](widget.md#d-20261203-07) | built |
+| 2026-12-03 | [The preset strip is the lock screen in small, widgets at real size](widget.md#d-20261203-09) | built |
+| 2026-12-03 | [Tapping chooses a preset; swiping only scrolls](widget.md#d-20261203-10) | built |
+| 2026-12-03 | [Round cards are only the circle; Inline is plain centered text](widget.md#d-20261203-11) | built |
+| 2026-12-03 | [Nothing is drawn behind a preview; the navy card is gone](widget.md#d-20261203-12) | built |
+| 2026-12-03 | [Equal room at both sides of the preset strip](widget.md#d-20261203-13) | built |
+| 2026-12-03 | [Round text is one size with or without the background](widget.md#d-20261203-17) | built |
+| 2026-12-03 | ["Show the station from" is on every Round preset](widget.md#d-20261203-18) | built |
+| 2026-12-03 | [Words in a line still fade on the Rectangle and Inline previews](widget.md#d-20261203-22) | replaced by [Words slide](widget.md#d-20261204-01) |
+| 2026-12-02 | [A "Live" switch chooses live or sample previews, and starts off](widget.md#d-20261202-01) | built |
+| 2026-12-02 | ["Now" hides nothing; the previews' clock moves on](widget.md#d-20261202-02) | built |
+| 2026-12-02 | [Font style section: "Bold stations" and "Bold times" on Rectangle and Round](widget.md#d-20261202-04) | built |
+| 2026-12-02 | [The Inline preview's room comes from the phone's screen, not 320 points](widget.md#d-20261202-05) | built |
+| 2026-12-02 | [Nothing is drawn past a widget's frame in the previews](widget.md#d-20261202-06) | built |
+| 2026-12-02 | [Eight more presets under working names, with three new options](widget.md#d-20261202-07) | replaced in part by ["Number of lines to show" leads Line Format and replaces three ticks](widget.md#d-20261202-31) (2026-12-02) and [Round loses Badge and There by; Inline's "Both lines" is "Two lines"](widget.md#d-20261202-33) (2026-12-02) |
+| 2026-12-02 | [Both signals that a line is not running stay as built](widget.md#d-20261202-08) | built |
+| 2026-12-02 | [Live stays off by default and the choice is remembered](widget.md#d-20261202-09) | built |
+| 2026-12-02 | [The Live switch is the word over the switch, one control](widget.md#d-20261202-10) | built |
+| 2026-12-02 | [The legend lost four entries; the marks are still drawn](widget.md#d-20261202-11) | built |
+| 2026-12-02 | [One animation for every change in a preview (`PreviewMotion`)](widget.md#d-20261202-12) | built |
+| 2026-12-02 | [An alert triangle on Round and Inline for other issues and guessed holidays](widget.md#d-20261202-14) | replaced by [One warning sign in two weights replaces "33rd?" and "33rd!"](widget.md#d-20261202-16) (2026-12-02) |
+| 2026-12-02 | [One warning sign in two weights replaces "33rd?" and "33rd!"](widget.md#d-20261202-16) | built |
+| 2026-12-02 | [Small sign is 10 to 29 minutes late; big is 30 or more](widget.md#d-20261202-17) | built |
+| 2026-12-02 | ["No live trains" shows the outline sign, and "~" is gone everywhere](widget.md#d-20261202-19) | built |
+| 2026-12-02 | [Where the warning sign goes on the Rectangle](widget.md#d-20261202-20) | built |
+| 2026-12-02 | [Round: the sign sits on top; a suspended line shows its name and "Suspended"](widget.md#d-20261202-22) | built |
+| 2026-12-02 | [Inline: the sign leads the line; "Show the issue mark" is "Show a warning sign"](widget.md#d-20261202-23) | built |
+| 2026-12-02 | [The legend gained the two warning signs; each entry explains itself when held](widget.md#d-20261202-24) | built |
+| 2026-12-02 | [The Rectangle's top row: "From J Sq" left, time and refresh right](widget.md#d-20261202-25) | built |
+| 2026-12-02 | [The sections come in one order on every shape](widget.md#d-20261202-26) | built |
+| 2026-12-02 | [Ordering rule: shared sections and rows first, in the same order](widget.md#d-20261202-27) | built |
+| 2026-12-02 | ["Trains toward" is gone as a section; its rows are in Line Format](widget.md#d-20261202-28) | built |
+| 2026-12-02 | [Rows renamed to start with a verb, such as "Show a background"](widget.md#d-20261202-29) | built |
+| 2026-12-02 | ["Number of trains to show" leads Train Format on every shape](widget.md#d-20261202-30) | built |
+| 2026-12-02 | ["Number of lines to show" leads Line Format and replaces three ticks](widget.md#d-20261202-31) | built |
+| 2026-12-02 | ["Fill the room with more trains" under the lines stepper, on by default](widget.md#d-20261202-32) | built |
+| 2026-12-02 | [Round loses Badge and There by; Inline's "Both lines" is "Two lines"](widget.md#d-20261202-33) | built |
+| 2026-11-30 | [The legend has no "Bold names" entry; "?" and "!" are separate entries](widget.md#d-20261130-01) | replaced in part by [One warning sign in two weights replaces "33rd?" and "33rd!"](widget.md#d-20261202-16) (2026-12-02) |
+| 2026-11-30 | [Widget tab sections are named "Time Format" and "Line Format"](widget.md#d-20261130-02) | replaced in part by [The sections come in one order on every shape](widget.md#d-20261202-26) (2026-12-02) |
+| 2026-11-30 | [Like options come first and are named alike under clock times and minutes left](widget.md#d-20261130-03) | built |
+| 2026-11-30 | [Units keep both styles, "hr min" and "h m"](widget.md#d-20261130-04) | built |
+| 2026-11-30 | [The unit is written once for each kind of wait, on the first](widget.md#d-20261130-05) | built |
+| 2026-11-30 | [Arrival time and duration belong to the first train, joined by an arrow](widget.md#d-20261130-06) | built |
+| 2026-11-30 | ["Compact text" is the one switch for fitting more](widget.md#d-20261130-07) | built |
+| 2026-11-30 | [Round keeps "4 min" for a single wait; two waits read "4m, 14"](widget.md#d-20261130-08) | built |
+| 2026-11-30 | [Presets are "Large" and "Schedule" again; the largest size is "Extra large"](widget.md#d-20261130-09) | built |
+| 2026-11-30 | [The Inline preview is drawn as a real lock screen draws it](widget.md#d-20261130-12) | replaced in part by [The Inline preview's room comes from the phone's screen, not 320 points](widget.md#d-20261202-05) (2026-12-02) |
+| 2026-11-29 (evening) | [Inline changes do apply; the trains row says how many fit](widget.md#d-20261129-01) | built |
+| 2026-11-29 (evening) | [AM and PM follow the last time on the line](widget.md#d-20261129-02) | built |
+| 2026-11-29 (evening) | [A wait always says what it counts; Round shows its unit on every preset](widget.md#d-20261129-03) | built |
+| 2026-11-29 (evening) | [Units are a tick, "Show units", with two radio rows under it](widget.md#d-20261129-04) | built |
+| 2026-11-29 (evening) | ["Show ride time to the last stop", off by default, on all three shapes](widget.md#d-20261129-05) | built |
+| 2026-11-29 (evening) | [A wait is never written as a clock time, with no exception](widget.md#d-20261129-06) | built |
+| 2026-11-29 (evening) | [Radios and ticks never share a section; rows start with a verb](widget.md#d-20261129-07) | built |
+| 2026-11-29 (evening) | [Each shape owns its settings; Round has a Size for the first time](widget.md#d-20261129-08) | built |
+| 2026-11-29 (evening) | ["Line" is "Trains toward", with "Follow Lines preferred" first](widget.md#d-20261129-09) | replaced by ["Trains toward" is gone as a section; its rows are in Line Format](widget.md#d-20261202-28) (2026-12-02) |
+| 2026-11-29 (evening) | ["Show up to N trains" is one row on every shape](widget.md#d-20261129-10) | replaced by ["Number of trains to show" leads Train Format on every shape](widget.md#d-20261202-30) (2026-12-02) |
+| 2026-11-29 (evening) | [A preview shows a change as it happens, in red and green](widget.md#d-20261129-13) | built |
+| 2026-11-29 (evening) | [The legend shows every mark at once in one banner, no pages](widget.md#d-20261129-14) | built |
+| 2026-11-29 (evening) | [The widgets and the app share one look at PATH's feeds (`SharedFeed`)](widget.md#d-20261129-18) | built |
+| 2026-11-29 (evening) | [A widget timeline stays true when read late](widget.md#d-20261129-19) | built |
+| 2026-11-29 (evening) | [When live times cannot be read: "schedule" on the Rectangle, "~" on Round and Inline](widget.md#d-20261129-20) | replaced in part by ["No live trains" shows the outline sign, and "~" is gone everywhere](widget.md#d-20261202-19) (2026-12-02) |
+| 2026-11-29 (evening) | ["Skip the next train" skips the next one still to leave](widget.md#d-20261129-21) | built |
+| 2026-11-29 (evening) | [A holiday whose schedule is a guess shows the warning triangle on the Rectangle](widget.md#d-20261129-28) | built |
+| 2026-11-29 (evening) | [Round and Inline say "Open app" before the app has a schedule](widget.md#d-20261129-29) | built |
+| 2026-11-29 (evening) | [The home screen (medium) size is no longer offered](widget.md#d-20261129-34) | built |
+| 2026-11-29 (evening) | [The Save bar reads Save and Cancel; one Save sends all three widgets](widget.md#d-20261129-40) | built |
+| 2026-11-29 (evening) | [Trains toward waits for Save like every other change](widget.md#d-20261129-41) | built |
+| 2026-11-29 (evening) | [Sizes are Compact, Regular and Large; presets renamed Easy read and Print](widget.md#d-20261129-46) | replaced by [Presets are "Large" and "Schedule" again; the largest size is "Extra large"](widget.md#d-20261130-09) (2026-11-30) |
+| 2026-11-29 | [AM and PM with an arrival time: each side of noon gets its own](widget.md#d-20261129-54) | built |
+| 2026-11-29 | [Round: a single wait reads "4 min", with an option to turn "min" off](widget.md#d-20261129-56) | built |
+| 2026-11-29 | [A face never mixes a wait with a clock time; Round "Wait and time" removed](widget.md#d-20261129-57) | replaced in part by [A wait is never written as a clock time, with no exception](widget.md#d-20261129-06) (2026-11-29) |
+| 2026-11-29 | [Rectangle "Roomy" is removed; Extra large stays as a size](widget.md#d-20261129-58) | built |
+| 2026-11-29 | [The One line widget never shows a train symbol](widget.md#d-20261129-59) | built |
+| 2026-11-29 | [Big number shrinks to the circle's width](widget.md#d-20261129-60) | built |
+| 2026-11-29 | [The preset row pairings across the three shapes are confirmed](widget.md#d-20261129-61) | built |
+| 2026-11-29 | [Dependent options appear under their radio row; nothing is greyed out](widget.md#d-20261129-64) | built |
+| 2026-11-29 | [The one-line widget is named Inline](widget.md#d-20261129-65) | built |
+| 2026-11-29 | ["From station" is a toggle on all three shapes, on by default](widget.md#d-20261129-67) | built |
+| 2026-11-29 | [A third lock screen widget, One line, with its own tab](widget.md#d-20261129-68) | built |
+| 2026-11-29 | [Round "Countdown ring" removed; Arrival, Big number, Wait and time added](widget.md#d-20261129-69) | replaced in part by [A face never mixes a wait with a clock time; Round "Wait and time" removed](widget.md#d-20261129-57) (2026-11-29) |
+| 2026-11-29 | [Rectangle presets Three lines and Roomy added, with Extra large and a third line](widget.md#d-20261129-70) | replaced in part by [Rectangle "Roomy" is removed; Extra large stays as a size](widget.md#d-20261129-58) (2026-11-29) |
+| 2026-11-29 | [Any station as "To" on the One line widget is an idea, low priority](widget.md#d-20261129-71) | decided, not built |
+| 2026-11-29 | ["Minutes instead of clock times" is a Show option on both widgets](widget.md#d-20261129-77) | built |
+| 2026-11-29 | [Confirmed: AM and PM once per line](widget.md#d-20261129-80) | built |
+| 2026-11-27 | [The Widget tab's "Both widgets" group is gone](widget.md#d-20261127-07) | built |
+| 2026-11-27 | [No Custom preset: an edit stays with the preset, which reads "Edited"](widget.md#d-20261127-12) | built |
+| 2026-11-27 | [Widget tab sections: "Time format" and a new "Show" section](widget.md#d-20261127-13) | replaced by [The sections come in one order on every shape](widget.md#d-20261202-26) (2026-12-02) |
+| 2026-11-27 | [A grey legend under the preview, one mark per page](widget.md#d-20261127-15) | replaced by [The legend shows every mark at once in one banner, no pages](widget.md#d-20261129-14) (2026-11-29) |
+| 2026-11-26 | [Two lock screen widgets, Rectangle and Round; Round has five presets](widget.md#d-20261126-01) | replaced in part by [Round "Countdown ring" removed; Arrival, Big number, Wait and time added](widget.md#d-20261129-69) (2026-11-29) |
+| 2026-11-26 | [The preview is a carousel of presets with underline tabs for the shape](widget.md#d-20261126-02) | replaced by [The preset strip is the lock screen in small, widgets at real size](widget.md#d-20261203-09) (2026-12-03) |
+| 2026-11-26 | [Each shape remembers one custom look](widget.md#d-20261126-03) | replaced by [No Custom preset: an edit stays with the preset, which reads "Edited"](widget.md#d-20261127-12) (2026-11-27) |
+| 2026-11-26 | [Defaults awaiting the owner: shared settings last, and the round presets' fonts](widget.md#d-20261126-04) | replaced in part by [The Widget tab's "Both widgets" group is gone](widget.md#d-20261127-07) (2026-11-27) |
+| 2026-11-26 | [Station names heavier than times is confirmed for every widget](widget.md#d-20261126-12) | built |
+| 2026-11-25 | [Station names are bold and times medium on the widget](widget.md#d-20261125-03) | built |
+| 2026-11-23 | [Eleven built-in widget presets](widget.md#d-20261123-09) | built |
+
+## Settings
+
+16 decisions, in [`settings.md`](settings.md).
+
+| Date | Decision | Status |
+|---|---|---|
+| 2026-12-03 | [Where a copy came from is asked of StoreKit, not the receipt's name](settings.md#d-20261203-05) | built |
+| 2026-11-30 | ["Support the app" shows in debug and TestFlight copies, not the App Store copy](settings.md#d-20261130-11) | replaced in part by [Where a copy came from is asked of StoreKit, not the receipt's name](settings.md#d-20261203-05) (2026-12-03) |
+| 2026-11-30 | ["Support the app" only outside the App Store copy is confirmed](settings.md#d-20261130-18) | built |
+| 2026-11-29 (evening) | [A schedule is listed once in Settings, under "Earlier schedules"](settings.md#d-20261129-36) | built |
+| 2026-11-29 (evening) | [Debug builds only: a stored schedule opens to show what it holds](settings.md#d-20261129-37) | built |
+| 2026-11-29 (evening) | [A learned day opens to show how its schedule differs](settings.md#d-20261129-38) | built |
+| 2026-11-29 (evening) | [Muting a kind from Settings asks first, with a guide](settings.md#d-20261129-42) | built |
+| 2026-11-29 (evening) | [Restore defaults: the first box reads "Keep favorite stops, line order and hidden lines"](settings.md#d-20261129-45) | built |
+| 2026-11-29 | [Text size zero is exactly the phone's text size](settings.md#d-20261129-75) | built |
+| 2026-11-29 | [Restore defaults: the favorite stops box also keeps the line order](settings.md#d-20261129-76) | built |
+| 2026-11-27 | [Settings sheet reworked: Preferences, Lines preferred, no text-only rows](settings.md#d-20261127-05) | built |
+| 2026-11-27 | ["Lines preferred" moved to Settings and its rows can be dragged](settings.md#d-20261127-06) | built |
+| 2026-11-27 | [Text size follows the phone; the slider adds or takes steps](settings.md#d-20261127-08) | built |
+| 2026-11-27 | [Restore defaults asks what to keep, with three boxes](settings.md#d-20261127-09) | built |
+| 2026-11-27 | ["Learned day types" is hidden until used; Schedule's rows simplified](settings.md#d-20261127-10) | built |
+| 2026-11-27 | ["Standard" text size still draws one step above the phone's](settings.md#d-20261127-17) | replaced by [Text size zero is exactly the phone's text size](settings.md#d-20261129-75) (2026-11-29) |
+
+## Shared
+
+41 decisions, in [`shared.md`](shared.md).
+
+| Date | Decision | Status |
+|---|---|---|
+| 2026-12-04 | [The decisions log is one file per screen with an index](shared.md#d-20261204-05) | built |
+| 2026-12-03 | [The header's fade is our own layer, not the system's scroll edge effect](shared.md#d-20261203-01) | built |
+| 2026-12-03 | [An animation lasts 0.25 to 0.5 s by how much changes](shared.md#d-20261203-04) | built |
+| 2026-12-03 | [The header helper is one self-contained file, `ScrollEdgeHeader.swift`](shared.md#d-20261203-16) | built |
+| 2026-12-03 | [One see-through header per tab, using the system's scroll edge effect](shared.md#d-20261203-19) | replaced by [The header's fade is our own layer, not the system's scroll edge effect](shared.md#d-20261203-01) (2026-12-03) |
+| 2026-12-03 | [The Trains header keeps its height when the station gives way to the date](shared.md#d-20261203-20) | built |
+| 2026-12-03 | [Motion is quick, about 0.25 s, and none under Reduce Motion](shared.md#d-20261203-21) | replaced by [An animation lasts 0.25 to 0.5 s by how much changes](shared.md#d-20261203-04) (2026-12-03) |
+| 2026-12-03 | [The hold-to-explain popover has one width; holding a legend entry explains that entry](shared.md#d-20261203-23) | built |
+| 2026-12-02 | [Headers let the content show through; sheets' headers stay solid](shared.md#d-20261202-03) | replaced by [One see-through header per tab, using the system's scroll edge effect](shared.md#d-20261203-19) (2026-12-03) |
+| 2026-12-02 | [Sheets' headers and the Trains tab's header stay solid after a second attempt](shared.md#d-20261202-13) | replaced in part by [One see-through header per tab, using the system's scroll edge effect](shared.md#d-20261203-19) (2026-12-03) |
+| 2026-12-02 | [A PATH issue is big when its latest words say suspended and the like](shared.md#d-20261202-18) | built |
+| 2026-12-02 | [Station or line issue is read from PATH's wording](shared.md#d-20261202-21) | built |
+| 2026-12-02 | [Major US holidays run the weekend schedule and show no sign](shared.md#d-20261202-34) | built |
+| 2026-11-30 | [The welcome note is followed by a location step](shared.md#d-20261130-10) | built |
+| 2026-11-30 | [A suspended line reads "Suspended" on the widget and the Trains tab](shared.md#d-20261130-15) | built |
+| 2026-11-30 | ["No live trains" is inferred when the feed is silent about a line](shared.md#d-20261130-16) | replaced in part by ["No live trains" shows the outline sign, and "~" is gone everywhere](widget.md#d-20261202-19) (2026-12-02) |
+| 2026-11-30 | [Why there are two signals and two wordings for a line not running](shared.md#d-20261130-17) | built |
+| 2026-11-29 (evening) | [Pressing and holding a tick or radio row opens its explanation](shared.md#d-20261129-11) | built |
+| 2026-11-29 (evening) | [A hold explanation can carry a picture: added text green, removed red](shared.md#d-20261129-12) | built |
+| 2026-11-29 (evening) | [One word, "schedule", not "timetable"; "issues", not "alerts"](shared.md#d-20261129-35) | built |
+| 2026-11-29 (evening) | [The drag handle is at the end of a row](shared.md#d-20261129-39) | built |
+| 2026-11-29 (evening) | [The welcome note no longer says "(yet)"](shared.md#d-20261129-44) | built |
+| 2026-11-29 (evening) | [All network goes through `Net.fetch` and location through `LocationManaging`](shared.md#d-20261129-52) | built |
+| 2026-11-29 (evening) | [Left for the owner: donation rows, data source, first-launch location, suspended line](shared.md#d-20261129-53) | decided, not built |
+| 2026-11-29 | [Closing a sheet closes only that sheet](shared.md#d-20261129-74) | built |
+| 2026-11-27 | [Turning "From station" off is explained first by a guide](shared.md#d-20261127-14) | built |
+| 2026-11-27 | [Fixed: Settings can be opened again after a guide shown inside it](shared.md#d-20261127-16) | built |
+| 2026-11-26 | [The app icon is G5](shared.md#d-20261126-10) | built |
+| 2026-11-26 | [Everything is named PathGlance: project, targets, bundle IDs, repo](shared.md#d-20261126-11) | built |
+| 2026-11-26 | [Checks in a list stay round; a lone box stays a rounded square](shared.md#d-20261126-13) | built |
+| 2026-11-25 | [The station button brings the Trains tab forward first](shared.md#d-20261125-02) | built |
+| 2026-11-25 | [The welcome note's points are a numbered list](shared.md#d-20261125-04) | built |
+| 2026-11-23 | [The app is named PathGlance](shared.md#d-20261123-01) | built |
+| 2026-11-23 | [Three tabs, the app's own tab bar, Settings as a sheet](shared.md#d-20261123-02) | built |
+| 2026-11-23 | [The welcome note is the first thing a new user sees](shared.md#d-20261123-03) | built |
+| 2026-11-23 | [Popup buttons fill the width](shared.md#d-20261123-04) | built |
+| 2026-11-23 | [Check boxes are rounded squares; checks in a list stay round](shared.md#d-20261123-05) | built |
+| 2026-11-23 | [The brand colour is PATH's logo blue](shared.md#d-20261123-06) | built |
+| 2026-11-23 | [Press-and-hold popovers replace footer text; whole rows are the button](shared.md#d-20261123-07) | built |
+| 2026-11-23 | [The welcome note says "the next train or two"](shared.md#d-20261123-08) | built |
+| 2026-11-23 | [Docs live in `docs/`, modelled on usualspots without tickets](shared.md#d-20261123-10) | built |
+
+## Release
+
+12 decisions, in [`release.md`](release.md).
+
+| Date | Decision | Status |
+|---|---|---|
+| 2026-12-02 | [The lock screen pictures are from the owner's second photo](release.md#d-20261202-15) | built |
+| 2026-11-30 | [No terms of service page; Apple's standard licence covers the app](release.md#d-20261130-13) | built |
+| 2026-11-30 | [An App Store listing is drafted](release.md#d-20261130-14) | built |
+| 2026-11-29 (evening) | [The release script stops on uncommitted changes and runs the unit tests first](release.md#d-20261129-32) | built |
+| 2026-11-29 (evening) | [The landing page shows the build with the version](release.md#d-20261129-50) | built |
+| 2026-11-29 (evening) | [The site and privacy page say what the app does today](release.md#d-20261129-51) | built |
+| 2026-11-29 | [Tests that change stored state run one at a time (`StoredState`)](release.md#d-20261129-55) | built |
+| 2026-11-29 | [The site folder is `pathglance`, no dash](release.md#d-20261129-62) | built |
+| 2026-11-29 | [In-page links on the landing page stop below the sticky header](release.md#d-20261129-63) | built |
+| 2026-11-29 | [First TestFlight build, 1.0 (1), uploaded; the landing page is live](release.md#d-20261129-66) | built |
+| 2026-11-29 | [Who changes what on samuelfolledo.com](release.md#d-20261129-72) | built |
+| 2026-11-29 | [The landing page is restyled to the site's theme](release.md#d-20261129-73) | built |

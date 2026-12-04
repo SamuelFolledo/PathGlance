@@ -183,15 +183,19 @@ final class LookChange<Look: Equatable>: ObservableObject {
 ///
 /// A preview changes in three ways, all on the one quick ease (`swap`):
 /// - a color comes or goes on words that stay where they are (`tint`);
-/// - a row is added or taken away (the Rectangle's station row, its second or third
-///   line, the Round's station): the drawing stays the same view, the row slides in or
-///   out and the rows under it move to make room (since 2026-12-03);
-/// - anything else (`styleKey` changes): the old drawing fades out as the new one fades
-///   in. That is every change of typeface, size or weight, and on the Rectangle and
-///   Inline every change of words too. Sliding the words of a line was tried on
-///   2026-12-03 (`contentTransition(.interpolate)`) and taken back: a line is the first
-///   of several candidates that fits, and when the change picks another candidate the
-///   two are drawn over each other half way.
+/// - a row or a word is added or taken away (the Rectangle's station row, a second or
+///   third line, the Round's station; AM and PM, units, an arrival, a ride time, a
+///   train, the station on Inline, a warning sign): the drawing stays the same view,
+///   the new part fades in and what is beside or under it slides to make room. On the
+///   Rectangle and Inline a line is drawn for this as separate parts (`LineParts`,
+///   `SlidingFit`; since 2026-12-04);
+/// - a change of typeface, size or weight (`styleKey` changes): the old drawing fades
+///   out as the new one fades in.
+///
+/// Sliding the words of a line was first tried on 2026-12-03 with
+/// `contentTransition(.interpolate)` and taken back: a line is the first of several
+/// candidates that fits, and when the change picked another candidate the two were
+/// drawn over each other half way. The parts are one view whatever fits, so they move.
 enum PreviewMotion {
     /// How long one change takes, in seconds.
     static let duration: Double = Theme.Motion.shortest
@@ -233,13 +237,11 @@ extension WidgetLook: PreviewLook {
 }
 
 extension WidgetLook {
-    /// Only whole rows come and go in place: the station row, and how many lines there are.
+    /// Rows and words come and go in place, each line being drawn as parts that slide
+    /// (`LineParts`). Only what changes the shape of every letter fades one drawing
+    /// into the next: the typeface, its size and its weights.
     var styleKey: AnyHashable {
-        var look = self
-        look.style.showsHeader = true
-        look.style.lines = 1
-        look.style.fillsRoom = true
-        return AnyHashable(look)
+        AnyHashable([font.rawValue, style.density.rawValue, "\(style.boldStations)", "\(style.boldTimes)"])
     }
 }
 
@@ -249,8 +251,9 @@ extension RoundLook {
 }
 
 extension InlineLook {
-    /// One line of words: every change fades.
-    var styleKey: AnyHashable { AnyHashable(self) }
+    /// One line in the system's font, drawn as parts that slide: nothing about an
+    /// Inline look redraws every letter, so no change fades the whole line.
+    var styleKey: AnyHashable { AnyHashable(0) }
 }
 
 extension RoundLook: PreviewLook {

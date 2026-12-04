@@ -15,7 +15,7 @@ Open work, in one list. No tickets, no board.
 - `[ ]` open, `[x]` done. A parent is checked only when everything under it is.
 - Every line ends with the date it was added. When something is done or decided later, add a new dated bullet; do not rewrite old ones.
 - Indent with tabs, one per level.
-- A decision goes in the doc that owns it ([`app/`](app/README.md), [`shared/`](shared/README.md)) and gets a line in [`decisions.md`](decisions.md); this file only says what is left.
+- A decision goes in the doc that owns it ([`app/`](app/README.md), [`shared/`](shared/README.md)) and gets a line in [`decisions/`](decisions/README.md); this file only says what is left.
 - **Progress** is this file: ticked lines are what is done, with the date under each. An idea nobody has agreed to goes in [`ideas.md`](ideas.md) until it becomes a TODO.
 
 ## Design, waiting on a choice
@@ -117,8 +117,11 @@ Open work, in one list. No tickets, no board.
 - [ ] Owner to say whether Round and Inline should show anything when PATH's live times cannot be read, now that "~" is gone; the Rectangle says "Schedule" (2026-12-02)
 - [ ] Owner to confirm two readings of "an issue about the line or station": an issue that names no place shows at the station, and one that only names other lines or stations is not shown on the widget (2026-12-02)
 - [x] The preset strip at lock screen size, one see-through header on all three tabs, rows that slide and marks that fill (2026-12-03)
-- [ ] Words sliding along a line in the Rectangle and Inline previews (AM, units, arrival): tried and taken back, they still fade. Needs each line drawn as words, not as the first candidate that fits (2026-12-03)
+- [x] Words sliding along a line in the Rectangle and Inline previews (AM, units, arrival): tried and taken back, they still fade. Needs each line drawn as words, not as the first candidate that fits (2026-12-03)
+	- Built: each line is drawn as parts with stable identities over the widget's own text, which still decides what fits; see [Widget](app/widget.md#how-a-change-is-shown-in-the-preview) (2026-12-04)
 - [ ] Settle how wide the Rectangle widget's text really is on the lock screen: the photo shows 155 points where the preview draws 172 (2026-12-03)
+	- Settled from the lock screen crops: iOS keeps 8 points clear inside each widget's slot, so the Rectangle's room is 156 × 60 on the widest phones and the Round circle is 60. The Round preview now draws that (2026-12-04)
+	- [ ] Owner to choose for the Rectangle: draw its preview and measure its fit in the smaller room, ask iOS for the whole slot (`contentMarginsDisabled()`), or leave the preview a little generous (2026-12-04)
 - [ ] See the new strip and headers on the owner's phone, in light mode, and with Reduce Transparency on (2026-12-03)
 	- Seen on the phone by the owner: the system's effect did not blur the Issues tabs and blurred too little behind the Widget tab's dots. Replaced by our own fade; light mode seen in the simulator (2026-12-03)
 - [x] Our own header fade on all three tabs in place of the system's scroll edge effect; the Trains card scrolls with its rows; every time in a train row semibold; animation durations by how much changes (2026-12-03)
@@ -138,6 +141,24 @@ Open work, in one list. No tickets, no board.
 - [x] Live switch stacked; legend down to five entries on the Rectangle; one fade for every preview change (2026-12-02)
 - [ ] Watch each kind of preview change on the phone; only Compact text and a few others were stepped through frame by frame in the simulator (2026-12-02)
 - [ ] TestFlight build 1.0 (1) was approved for the Public group on or before 2026-12-02, so the public link is live with it. App Privacy was published 2026-12-02. No new build and no site deploy until the owner says everything is addressed (2026-12-02)
+
+## Feedback of 2026-12-03, evening
+
+- [x] The same settings and ranges on every preset of a shape; Number of lines 1 to 3, 1 to 2 and 1 to 2; the station takes the row it needs and a note says why; a Round look is plain settings (2026-12-03)
+- [x] Inline: the Font section removed (2026-12-04)
+- [x] The Round preview draws the circle at its real size, 60 points in its 76-point slot (2026-12-04)
+- [x] A unit test for every station and line issue case on Rectangle, Round and Inline; a station said to be closed gets the filled sign and every line keeps its times (2026-12-04)
+- [x] The decisions log split into one file per screen with an index (2026-12-04)
+- [ ] See the words slide on the owner's phone, and the Round strip beside the real lock screen (2026-12-04)
+- [ ] With every line suspended and the station row hidden, the Rectangle has nowhere to put a sign about the station and shows none. Decide whether it should lead the first row anyway (2026-12-04)
+- [ ] A line's last stop closed shows on the widget only when PATH's text names the line too; an issue naming only the far station is on the Issues tab alone. Decide whether the widget should work out which lines end there (2026-12-04)
+
+## Later, not now
+
+- [ ] Landscape: the app looks bad on its side, and on the Widget tab the neighbouring tab's page peeks in at the edge, which must never show. Decide between fixing the layout and locking the app to portrait (2026-12-04)
+- [ ] A tool or plugin that reviews UI screenshots for inconsistencies by itself (misaligned, clipped, off-colour). The owner hoped one exists; nice to have (2026-12-04)
+- [x] A "Learned schedules" list: the owner chose not to add one (2026-12-04)
+	- [ ] PATH to be asked by email how holiday schedules work (2026-12-04)
 
 ## From the code reviews of 2026-11-30
 

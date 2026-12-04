@@ -36,9 +36,23 @@ struct StripMetrics: Equatable {
         screenWidth >= 430 ? CGSize(width: 172, height: 76) : CGSize(width: 160, height: 72)
     }
 
-    /// The round lock screen widget's width: a little larger on the widest phones.
+    /// The round lock screen widget's slot: a little larger on the widest phones. This
+    /// is the size iOS documents, and what the four slots across the screen are spaced by.
     static func roundSize(screenWidth: CGFloat) -> CGFloat {
         screenWidth >= 430 ? 76 : 72
+    }
+
+    /// What iOS keeps clear inside a lock screen widget's slot, at every side: the
+    /// widget's own view, its dim circle included, is drawn in what is left. Measured on
+    /// the owner's lock screen (`marketing/lockscreen/lock-round.png`, 3x, 2026-12-02):
+    /// the Round widget's circle is 180 pixels across, 60 points in a 76-point slot. The
+    /// Rectangle in the same photo starts its text 7.7 points inside its slot.
+    static let contentMargin: CGFloat = 8
+
+    /// The circle the Round widget really draws in: its slot less the margin at each side.
+    /// The widget's text is laid out in this, which is why it fills the circle.
+    static func roundContentSize(screenWidth: CGFloat) -> CGFloat {
+        roundSize(screenWidth: screenWidth) - 2 * contentMargin
     }
 
     static func make(_ shape: WidgetShape, screenWidth: CGFloat) -> StripMetrics {
@@ -47,8 +61,11 @@ struct StripMetrics: Equatable {
             let size = rectangleSize(screenWidth: screenWidth)
             return row(width: size.width, height: size.height, perScreen: 2, screenWidth: screenWidth)
         case .round:
+            // Four slots across, as on the lock screen; the circle drawn in each is smaller.
             let size = roundSize(screenWidth: screenWidth)
-            return row(width: size, height: size, perScreen: 4, screenWidth: screenWidth)
+            var metrics = row(width: size, height: size, perScreen: 4, screenWidth: screenWidth)
+            metrics.itemHeight = roundContentSize(screenWidth: screenWidth)
+            return metrics
         case .inline:
             // The line above the clock: one, centered, nearly as wide as the screen.
             let width = InlineRoom.lineWidth(screenWidth: screenWidth)

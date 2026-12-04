@@ -91,7 +91,7 @@ Start at [`docs/README.md`](docs/README.md).
 - [Glossary](docs/glossary.md)
 - How we work: [Releases](docs/process/releases.md) · [Tests](docs/process/ui-tests.md)
 - [Pictures](docs/visuals/README.md): icons, header options, tab ideas, wireframes
-- [What is left to do, and what is done](docs/todos.md) · [Decisions](docs/decisions.md) · [Ideas](docs/ideas.md)
+- [What is left to do, and what is done](docs/todos.md) · [Decisions](docs/decisions/README.md) · [Ideas](docs/ideas.md)
 
 ## Tests
 

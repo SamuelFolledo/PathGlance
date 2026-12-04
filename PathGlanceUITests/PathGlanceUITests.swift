@@ -576,7 +576,8 @@ final class PathGlanceUITests: XCTestCase {
         picker.buttons["Round widget"].tap()
         XCTAssertTrue(preset("round-minutes").waitForExistence(timeout: 5))
         shot("12-round-tab")
-        XCTAssertFalse(app.buttons["roundShowsPeriod"].exists, "Minutes have no AM or PM to show")
+        // Every preset has every row: AM and PM is here on Minutes too, waiting for clock times.
+        XCTAssertTrue(app.buttons["roundShowsPeriod"].exists, "Show AM and PM is on every preset")
         preset("round-clock").tap()
         expectSelected(preset("round-clock"))
         XCTAssertTrue(save.waitForExistence(timeout: 5))
@@ -595,12 +596,11 @@ final class PathGlanceUITests: XCTestCase {
         revealBelowPreview(roundMinutes, preview: "roundPreview")
         XCTAssertFalse(roundMinutes.isSelected, "Clock time starts with clock times")
         XCTAssertTrue(roundClock.isSelected)
-        XCTAssertFalse(app.buttons["roundShowsUnit"].exists, "“min” belongs to minutes")
+        XCTAssertTrue(app.buttons["roundShowsUnit"].exists, "The options for minutes stay in view under clock times")
         roundMinutes.tap()
-        XCTAssertTrue(roundMinutes.isSelected)
-        XCTAssertTrue(app.buttons["roundShowsPeriod"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["roundShowsUnit"].waitForExistence(timeout: 5), "Minutes left brings its own option")
-        // Units are on, so how they are written shows under them; off takes that away.
+        XCTAssertTrue(roundMinutes.waitForSelected())
+        XCTAssertTrue(app.buttons["roundShowsPeriod"].exists && app.buttons["roundShowsArrival"].exists, "and those for clock times under minutes")
+        // How the units are written is listed under them whether they are on or off.
         let roundUnits = app.buttons["roundShowsUnit"]
         XCTAssertTrue(roundUnits.isSelected, "A wait says what it counts")
         XCTAssertTrue(app.buttons["roundShowsUnit-long"].isSelected && app.buttons["roundShowsUnit-short"].exists)
@@ -609,11 +609,14 @@ final class PathGlanceUITests: XCTestCase {
         shot("13b-round-clock-as-minutes")
         revealBelowPreview(roundUnits, preview: "roundPreview")
         roundUnits.tap()
-        XCTAssertTrue(app.buttons["roundShowsUnit-long"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(roundUnits.isSelected)
+        XCTAssertTrue(app.buttons["roundShowsUnit-long"].exists && app.buttons["roundShowsUnit-short"].exists, "The two ways stay while units are off")
+        revealBelowPreview(roundUnits, preview: "roundPreview")
         roundUnits.tap()
-        XCTAssertTrue(app.buttons["roundShowsUnit-short"].waitForExistence(timeout: 5))
+        XCTAssertTrue(roundUnits.waitForSelected(), "The second tap on roundShowsUnit turns it back on")
+        revealBelowPreview(roundClock, preview: "roundPreview")
         roundClock.tap()
-        XCTAssertTrue(app.buttons["roundShowsPeriod"].waitForExistence(timeout: 5))
+        XCTAssertTrue(roundClock.waitForSelected())
         // Round keeps its own font unless told to follow the Rectangle's.
         let sameFont = app.buttons["roundFontSource-same"]
         let ownFont = app.buttons["roundFontSource-own"]
@@ -625,11 +628,13 @@ final class PathGlanceUITests: XCTestCase {
         revealBelowPreview(sameFont, preview: "roundPreview")
         XCTAssertTrue(clearOfPreview(sameFont, preview: "roundPreview"), "roundFontSource-same is in the clear at \(sameFont.frame)")
         sameFont.tap()
-        XCTAssertTrue(roundSerif.waitForNonExistence(timeout: 5), "Its own fonts go while it follows the Rectangle")
+        XCTAssertTrue(sameFont.waitForSelected(), "The tap on roundFontSource-same took")
+        XCTAssertTrue(roundSerif.exists, "Its own fonts stay listed while it follows the Rectangle")
+        XCTAssertFalse(app.buttons["roundFont-standard"].isSelected, "and none of them is marked")
         shot("14a-round-font-same-as-rectangle")
         revealBelowPreview(ownFont, preview: "roundPreview")
         ownFont.tap()
-        XCTAssertTrue(roundSerif.waitForExistence(timeout: 5))
+        XCTAssertTrue(ownFont.waitForSelected())
         XCTAssertTrue(app.buttons["roundSizeSource-own"].exists && app.buttons["roundLine-first"].exists && app.descendants(matching: .any)["roundMaxTrains"].firstMatch.exists)
         revealBelowPreview(roundSerif, preview: "roundPreview")
         roundSerif.tap()
@@ -713,7 +718,8 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'font-' OR identifier BEGINSWITH 'roundFont-'")).allElementsBoundByIndex
             .contains { $0.exists && screen.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }, "No font can be chosen for Inline")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'inlineFont'")).firstMatch.exists)
-        XCTAssertTrue(app.staticTexts["inlineFontNote"].exists, "iOS sets the Inline widget's font, and the tab says so")
+        XCTAssertFalse(app.staticTexts["inlineFontNote"].exists, "Inline has no Font section: iOS sets its font")
+        XCTAssertFalse(app.descendants(matching: .any)["fold-inline-font"].firstMatch.exists)
         XCTAssertTrue(app.descendants(matching: .any)["inlineMaxTrains"].firstMatch.exists && app.buttons["inlineLine-first"].exists)
         for (number, id) in [(50, "arrival"), (51, "minutes"), (52, "packed"), (53, "three")] {
             turn(through: [id], prefix: "inline-")
@@ -731,9 +737,11 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["inlineShowArrival"].exists)
         XCTAssertFalse(app.buttons["inlineCompactTimes"].exists, "Use compact text is one row under Train Format now")
         XCTAssertTrue(app.buttons["inlineShowsPeriod"].exists)
+        XCTAssertTrue(app.buttons["inlineShowsRide"].exists && app.buttons["inlineShowsUnits"].exists, "The options for minutes are in view under clock times too")
         inlineMinutes.tap()
-        XCTAssertTrue(app.buttons["inlineShowArrival"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["inlineShowsRide"].exists && app.buttons["inlineShowsUnits"].isSelected, "Minutes left brings the ride time and the units")
+        XCTAssertTrue(inlineMinutes.waitForSelected())
+        XCTAssertTrue(app.buttons["inlineShowArrival"].exists, "The arrival stays in view, waiting for clock times")
+        XCTAssertTrue(app.buttons["inlineShowsRide"].exists && app.buttons["inlineShowsUnits"].isSelected)
         shot("54-inline-edited")
         let restore = app.buttons["restoreInlinePreset"]
         revealBelowPreview(restore, preview: "inlinePreview")
@@ -865,13 +873,13 @@ final class PathGlanceUITests: XCTestCase {
         arrival.tap()
         pause()
 
-        // AM and PM brings "after every time" in under it.
+        // "After every time" is under AM and PM whether that is on or off.
         let period = app.buttons["showsPeriod"]
         revealBelowPreview(period)
-        XCTAssertFalse(app.buttons["periodOnEvery"].exists, "Offered only while AM and PM is on")
-        period.tap()
         let every = app.buttons["periodOnEvery"]
-        XCTAssertTrue(every.waitForExistence(timeout: 3))
+        XCTAssertTrue(every.exists && !every.isSelected, "In view while AM and PM is off")
+        period.tap()
+        XCTAssertTrue(period.waitForSelected())
         revealBelowPreview(every)
         every.tap()
         XCTAssertTrue(every.isSelected)
@@ -883,11 +891,11 @@ final class PathGlanceUITests: XCTestCase {
         // One line instead of two, filling the room; then on one row.
         let lineCount = app.descendants(matching: .any)["linesStepper"].firstMatch
         revealBelowPreview(lineCount)
+        let fill = app.buttons["fillsRoom"]
+        XCTAssertTrue(fill.exists, "Fill the room is under the stepper at every number")
         XCTAssertEqual(stepperValue("linesStepper"), "2")
         step("linesStepper", up: false)
         XCTAssertEqual(stepperValue("linesStepper"), "1")
-        let fill = app.buttons["fillsRoom"]
-        XCTAssertTrue(fill.waitForExistence(timeout: 5), "Fill the room slides in under one line")
         XCTAssertTrue(fill.isSelected, "It starts on")
         revealBelowPreview(fill)
         fill.tap()
@@ -1068,6 +1076,180 @@ final class PathGlanceUITests: XCTestCase {
         }
     }
 
+    /// Every identifier on screen, from one look at it: asking for each row by itself
+    /// reads the whole screen every time, and the strips hold every preset's card.
+    private func identifiersOnScreen() -> Set<String> {
+        var found = Set<String>()
+        func walk(_ element: XCUIElementSnapshot) {
+            if !element.identifier.isEmpty { found.insert(element.identifier) }
+            element.children.forEach(walk)
+        }
+        if let snapshot = try? app.snapshot() { walk(snapshot) }
+        return found
+    }
+
+    /// Every preset of a shape shows the same rows, and Number of lines to show has the
+    /// same range on each: 1 to 3 on Rectangle, 1 to 2 on Round and Inline. The station
+    /// takes the row it needs, the stepper keeps the number set, and a note says why
+    /// fewer are shown. Keeps a picture of each shape's Line Format (`A1-` to `A3-`).
+    func testEveryPresetOfAShapeHasTheSameRows() {
+        launch(tab: "widget", extra: ["-sampleWidgetData", "YES", "-resetWidgetLooks", "YES", "-widgetLegendHidden", "YES", "-foldedSections", "()"])
+        let shapes = app.descendants(matching: .any)["shapePicker"].firstMatch
+        XCTAssertTrue(shapes.waitForExistence(timeout: 30))
+        let cancel = app.buttons["cancelLook"]
+        func pause(_ seconds: TimeInterval = 0.8) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
+        func note(_ text: String) -> XCUIElement { app.staticTexts[text].firstMatch }
+        func expectRows(_ rows: [String], presets: [String], prefix: String) {
+            for id in presets {
+                choosePreset(prefix + id)
+                pause(0.6)
+                let found = identifiersOnScreen()
+                let missing = rows.filter { !found.contains($0) }
+                XCTAssertTrue(missing.isEmpty, "\(prefix)\(id) is missing \(missing)")
+            }
+        }
+        func stepToTop(_ id: String, most: Int) {
+            for _ in 0..<most + 1 { step(id, up: true) }
+            XCTAssertEqual(stepperValue(id), "\(most)", "\(id) stops at \(most)")
+        }
+        func stepToOne(_ id: String, most: Int) {
+            for _ in 0..<most + 1 { step(id, up: false) }
+            XCTAssertEqual(stepperValue(id), "1", "\(id) starts at 1")
+        }
+
+        // Rectangle.
+        let rectangleRows = ["font-standard", "font-rounded", "font-monospaced", "font-condensed", "font-serif", "boldStations", "boldTimes",
+                             "size-compact", "size-regular", "size-large", "timesClock", "showsPeriod", "periodOnEvery", "showArrival",
+                             "timesMinutes", "showsUnits", "showsUnits-long", "showsUnits-short", "showsRide",
+                             "maxTimesStepper", "skipNext", "compress", "linesStepper", "fillsRoom", "showsHeader", "restorePreset"]
+        expectRows(rectangleRows, presets: ["default", "countdown", "threelines", "myline", "nightowl"], prefix: "")
+        // My line is Extra large with the station shown, one line: still 1 to 3.
+        let lines = app.descendants(matching: .any)["linesStepper"].firstMatch
+        revealBelowPreview(lines)
+        XCTAssertEqual(stepperValue("linesStepper"), "1")
+        stepToTop("linesStepper", most: 3)
+        XCTAssertTrue(note("Showing 2: the station takes a row.").waitForExistence(timeout: 5), "The note says why two are shown")
+        shot("A1b-rectangle-line-format-myline-3-set-2-shown")
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+        choosePreset("default")
+        revealBelowPreview(lines)
+        XCTAssertEqual(stepperValue("linesStepper"), "2")
+        shot("A1-rectangle-line-format")
+        stepToTop("linesStepper", most: 3)
+        XCTAssertTrue(note("Showing 2: the station takes a row.").waitForExistence(timeout: 5))
+        shot("A1a-rectangle-line-format-3-set-2-shown")
+        stepToOne("linesStepper", most: 3)
+        XCTAssertTrue(note("Your one line carries on over the 2 rows there are.").waitForExistence(timeout: 5))
+        shot("A1c-rectangle-line-format-1")
+        if cancel.exists { cancel.tap() }
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+
+        // Round.
+        shapes.buttons["Round widget"].tap()
+        XCTAssertTrue(presetCard("round-minutes").waitForExistence(timeout: 10))
+        let roundRows = ["roundFontSource-same", "roundFontSource-own", "roundFont-standard", "roundFont-serif", "roundBoldStations", "roundBoldTimes",
+                         "roundSizeSource-same", "roundSizeSource-own", "roundSize-compact", "roundSize-regular", "roundSize-large",
+                         "roundTimesClock", "roundShowsPeriod", "roundShowsArrival", "roundTimesMinutes", "roundShowsUnit", "roundShowsUnit-long",
+                         "roundShowsUnit-short", "roundShowsRide", "roundMaxTrains", "roundSkipNext", "roundLines", "roundLine-first",
+                         "roundShowsFrom", "roundLineBelow", "roundShowsCircle", "restoreRoundPreset"]
+        expectRows(roundRows, presets: ["minutes", "twolines", "arrival", "bignumber"], prefix: "round-")
+        choosePreset("round-minutes")
+        let roundLines = app.descendants(matching: .any)["roundLines"].firstMatch
+        revealBelowPreview(roundLines, preview: "roundPreview")
+        XCTAssertEqual(stepperValue("roundLines"), "1")
+        shot("A2-round-line-format")
+        stepToTop("roundLines", most: 2)
+        XCTAssertTrue(note("Showing 1: the station takes a row.").waitForExistence(timeout: 5), "With the station shown the circle stays at one line")
+        shot("A2a-round-line-format-2-set-1-shown")
+        // Hide the station: the second line shows and the note has nothing to say.
+        let roundFrom = app.buttons["roundShowsFrom"]
+        revealBelowPreview(roundFrom, preview: "roundPreview")
+        roundFrom.tap()
+        XCTAssertFalse(roundFrom.isSelected)
+        XCTAssertTrue(note("Showing 1: the station takes a row.").waitForNonExistence(timeout: 5))
+        XCTAssertEqual(stepperValue("roundLines"), "2", "The number set is kept")
+        revealBelowPreview(roundLines, preview: "roundPreview")
+        pause(1.5)
+        shot("A2b-round-line-format-2-shown")
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+
+        // Inline.
+        shapes.buttons["Inline widget"].tap()
+        XCTAssertTrue(presetCard("inline-clock").waitForExistence(timeout: 10))
+        let inlineRows = ["inlineTimesClock", "inlineShowsPeriod", "inlineShowArrival", "inlineTimesMinutes", "inlineShowsUnits",
+                          "inlineShowsUnits-long", "inlineShowsUnits-short", "inlineShowsRide", "inlineMaxTrains", "inlineSkipNext", "inlineCompress",
+                          "inlineLines", "inlineLine-first", "inlineShowsFrom", "inlineShowsIssueMark", "restoreInlinePreset"]
+        expectRows(inlineRows, presets: ["clock", "minutes", "bothlines"], prefix: "inline-")
+        choosePreset("inline-clock")
+        let inlineLines = app.descendants(matching: .any)["inlineLines"].firstMatch
+        revealBelowPreview(inlineLines, preview: "inlinePreview")
+        XCTAssertEqual(stepperValue("inlineLines"), "1")
+        shot("A3-inline-line-format")
+        stepToTop("inlineLines", most: 2)
+        pause(1.5)
+        shot("A3a-inline-line-format-2")
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+    }
+
+    /// Words slide: on the Rectangle and Inline previews a setting that adds or removes
+    /// a word makes the rest of the line slide and the new word fade in. Run eight times
+    /// slower (`-motionScale 8`) so the pictures catch each change part way (`B1-` to
+    /// `B2-`, five of each, half a second apart). The Round strip is `B4-`.
+    func testWordsSlideInThePreviews() {
+        launch(tab: "widget", extra: ["-sampleWidgetData", "YES", "-resetWidgetLooks", "YES", "-widgetLegendHidden", "YES", "-foldedSections", "()",
+                                      "-motionScale", "8"])
+        let shapes = app.descendants(matching: .any)["shapePicker"].firstMatch
+        XCTAssertTrue(shapes.waitForExistence(timeout: 30))
+        func pause(_ seconds: TimeInterval) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
+        func burst(_ name: String) {
+            // Plain sleeps: asking the app anything waits for its animations to end first.
+            for frame in 0..<5 {
+                Thread.sleep(forTimeInterval: frame == 0 ? 0.3 : 0.5)
+                shot("\(name)-\(frame)")
+            }
+            pause(2.5)
+        }
+        func change(_ id: String, preview: String = "lockScreenPreview", name: String) {
+            let row = app.buttons[id]
+            revealBelowPreview(row, preview: preview)
+            let was = row.isSelected
+            row.tap()
+            burst(name)
+            XCTAssertNotEqual(row.isSelected, was, "\(id) changed")
+        }
+        change("showsPeriod", name: "B1a-rectangle-am-pm-on")
+        change("showArrival", name: "B1b-rectangle-arrival-on")
+        change("showArrival", name: "B1c-rectangle-arrival-off")
+        change("compress", name: "B1d-rectangle-compact-on")
+        change("compress", name: "B1e-rectangle-compact-off")
+        change("timesMinutes", name: "B1f-rectangle-minutes")
+        change("showsUnits", name: "B1g-rectangle-units-off")
+        change("showsRide", name: "B1h-rectangle-ride-on")
+        change("skipNext", name: "B1i-rectangle-skip-on")
+        let cancel = app.buttons["cancelLook"]
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 10))
+
+        shapes.buttons["Inline widget"].tap()
+        XCTAssertTrue(presetCard("inline-clock").waitForExistence(timeout: 10))
+        pause(3)
+        change("inlineShowsPeriod", preview: "inlinePreview", name: "B2a-inline-am-pm-on")
+        change("inlineShowsFrom", preview: "inlinePreview", name: "B2b-inline-station-off")
+        change("inlineShowArrival", preview: "inlinePreview", name: "B2c-inline-arrival-on")
+        change("inlineCompress", preview: "inlinePreview", name: "B2d-inline-compact-on")
+        change("inlineTimesMinutes", preview: "inlinePreview", name: "B2e-inline-minutes")
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 10))
+
+        shapes.buttons["Round widget"].tap()
+        XCTAssertTrue(presetCard("round-minutes").waitForExistence(timeout: 10))
+        pause(3)
+        shot("B4-round-strip")
+    }
+
     /// "Number of trains to show": the value stands before the stepper, and neither the
     /// row nor the stepper moves when the value turns from a digit into "As many as fit".
     func testACountRowKeepsItsShapeWhateverItsValue() {
@@ -1196,40 +1378,39 @@ final class PathGlanceUITests: XCTestCase {
             XCTAssertTrue(box.isSelected)
         }
         shot("18-show-options-on")
-        // Counting minutes sets aside the options that are about clock times.
-        // The station row is hidden here, so the lines stepper goes up to three.
+        // The lines stepper goes to three whether or not the station row is shown; here
+        // it is hidden, so the third line is drawn.
         let lineCount = app.descendants(matching: .any)["linesStepper"].firstMatch
         revealBelowPreview(lineCount)
         XCTAssertEqual(stepperValue("linesStepper"), "2")
         step("linesStepper", up: true)
-        XCTAssertEqual(stepperValue("linesStepper"), "3", "A third line is offered once the station row is off")
+        XCTAssertEqual(stepperValue("linesStepper"), "3")
         step("linesStepper", up: false)
-        // Minutes left takes the clock-time options away with it.
+        // Minutes left leaves the clock-time options where they are, waiting.
         let minutes = app.buttons["timesMinutes"]
         revealBelowPreview(minutes)
         XCTAssertFalse(minutes.isSelected)
         XCTAssertTrue(app.buttons["timesClock"].isSelected)
-        XCTAssertTrue(app.buttons["showArrival"].exists)
-        minutes.tap()
-        XCTAssertTrue(minutes.isSelected)
-        for gone in ["showsPeriod", "showArrival"] {
-            XCTAssertTrue(app.buttons[gone].waitForNonExistence(timeout: 5), "\(gone) belongs to clock times")
-        }
-        // Its own options slide in: the ride time, and the units with how they are written.
         let units = app.buttons["showsUnits"]
-        XCTAssertTrue(app.buttons["showsRide"].waitForExistence(timeout: 5) && units.isSelected)
+        XCTAssertTrue(app.buttons["showArrival"].exists && app.buttons["showsRide"].exists && units.exists, "Both sets of options are in view")
+        minutes.tap()
+        XCTAssertTrue(minutes.waitForSelected())
+        for kept in ["showsPeriod", "showArrival"] {
+            XCTAssertTrue(app.buttons[kept].exists, "\(kept) stays in view under minutes")
+        }
+        XCTAssertTrue(units.isSelected)
         XCTAssertFalse(app.buttons["showsRide"].isSelected, "The ride time starts off")
         XCTAssertTrue(app.buttons["showsUnits-long"].isSelected && app.buttons["showsUnits-short"].exists)
         shot("19-show-minutes")
         revealBelowPreview(units)
         units.tap()
-        XCTAssertTrue(app.buttons["showsUnits-long"].waitForNonExistence(timeout: 5), "Units off takes their style away")
-        // The rows under it have just gone and the list may have moved: in the clear
-        // again, and at rest, before the second tap.
+        XCTAssertFalse(units.isSelected)
+        XCTAssertTrue(app.buttons["showsUnits-long"].exists && app.buttons["showsUnits-short"].exists, "Units off leaves their two ways in view")
+        // Nothing moves when it is ticked now, but in the clear, and at rest, before the second tap.
         revealBelowPreview(units)
         XCTAssertTrue(clearOfPreview(units), "showsUnits is in the clear at \(units.frame)")
         units.tap()
-        XCTAssertTrue(app.buttons["showsUnits-short"].waitForExistence(timeout: 5))
+        XCTAssertTrue(units.waitForSelected(), "The second tap on showsUnits turns it back on")
         // Pressing and holding an option shows what it does to the widget.
         let skip = app.buttons["skipNext"]
         revealBelowPreview(skip)
@@ -1245,8 +1426,8 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertEqual(skip.isSelected, wasSkipping)
         revealBelowPreview(app.buttons["timesClock"])
         app.buttons["timesClock"].tap()
-        XCTAssertTrue(app.buttons["showsPeriod"].waitForExistence(timeout: 5), "Clock times brings its options back")
-        XCTAssertTrue(app.buttons["showsPeriod"].isSelected, "and they kept what they were set to")
+        XCTAssertTrue(app.buttons["timesClock"].waitForSelected())
+        XCTAssertTrue(app.buttons["showsPeriod"].isSelected, "Its options kept what they were set to")
         XCTAssertTrue(app.buttons["saveLook"].exists)
         app.buttons["cancelLook"].tap()
         XCTAssertTrue(app.buttons["saveLook"].waitForNonExistence(timeout: 5))

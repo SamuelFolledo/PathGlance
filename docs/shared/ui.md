@@ -49,6 +49,7 @@ How long a change takes depends on how much changes (the owner, 2026-12-03): **0
 - On the Widget tab a change to a look moves rows in 0.25 s unless the control that made it asked for longer (`transaction(value:)` on the page; before, every change took the one 0.25 s whatever it moved).
 - **Reduce Motion:** none of these run. Changes made in code go through `withMotion`, which is `withAnimation` unless Reduce Motion is on; animation modifiers check the environment. Until 2026-12-03 only the Widget tab's rows, the marks and the previews checked.
 - The previews' own timings (`PreviewMotion`) take `Theme.Motion.shortest`, slowed by `-motionScale` in debug builds.
+- **In a widget preview a word that comes or goes makes the rest of its line slide** (Rectangle and Inline, 2026-12-04), in that same 0.25 s: see [Widget](../app/widget.md#how-a-change-is-shown-in-the-preview).
 
 ## Sheet
 

@@ -4,6 +4,22 @@ Everything written down about PathGlance lives in this folder: how each screen b
 
 The app is small, so there are no tickets and no board: open work is one checklist, [`todos.md`](todos.md).
 
+## How to use these docs (for an AI agent)
+
+Start with the doc that owns the thing you are about to touch, then read why it is that way.
+
+| Your task | Read first | Then |
+|---|---|---|
+| Changing a screen | that tab's doc, `app/<tab>.md` ([Trains](app/trains.md), [Issues](app/issues.md), [Widget and Settings](app/widget.md)) | that screen's decisions, `decisions/<screen>.md` |
+| Changing shared UI or data (headers, sheets, popovers, rows, colours, the live feed, the schedule) | [`shared/ui.md`](shared/ui.md) or [`shared/data.md`](shared/data.md) | [`decisions/shared.md`](decisions/shared.md) |
+| Wording or naming something | [`glossary.md`](glossary.md): the docs and the app say "schedule" and "issues" | |
+| Testing | [`process/ui-tests.md`](process/ui-tests.md) | |
+| Releasing | [`process/releases.md`](process/releases.md) | [`decisions/release.md`](decisions/release.md) |
+| Finding what is open | [`todos.md`](todos.md) | |
+| Finding why something is the way it is | the index, [`decisions/README.md`](decisions/README.md) | the entry it links to; a row marked `replaced` links to the decision that took its place |
+
+**The rule for a decision.** Every decision is dated and recorded twice: as one bullet in the screen's file under `decisions/`, and as one row in the index, `decisions/README.md`. Both go in the same change that rewrites the owning doc under `app/` or `shared/`. The owning doc says how it works now and wins when the two disagree.
+
 ## What's where
 
 | Folder or file | What's in it | Read it when… | Changes when… |
@@ -14,7 +30,7 @@ The app is small, so there are no tickets and no board: open work is one checkli
 | [`process/`](process/README.md) | How a build reaches TestFlight and the site, and how the tests are run | you are about to release or test | the way we work changes |
 | [`visuals/`](visuals/README.md) | Where the pictures are: icons, header options, tab ideas, wireframes | you would rather see it than read it | a design round is published |
 | [`todos.md`](todos.md) | Open work and progress, as one dated checklist: open lines are what is left, ticked lines are what is done | you want to know what is left or what was finished | work starts, is decided, or is done |
-| [`decisions.md`](decisions.md) | A dated log of every decision, one line each, linking to the doc that owns it | you want to know what was decided and when | a decision is made |
+| [`decisions/`](decisions/README.md) | Every decision, dated: one file per screen (Trains, Issues, Widget, Settings, Shared, Release) and an index, `decisions/README.md`, with one row per decision and its status | you want to know what was decided, when, and whether it still stands | a decision is made |
 | [`ideas.md`](ideas.md) | Ideas nobody has agreed to yet | you have an idea, or want to see what has been floated | an idea is raised, agreed or turned down |
 
 ## Where does it go?
@@ -25,7 +41,7 @@ The app is small, so there are no tickets and no board: open work is one checkli
 | A rule used on more than one screen | `shared/ui.md` or `shared/data.md` | same |
 | Something to do | `todos.md` | one dated checkbox line |
 | An idea not agreed yet | `ideas.md` | one dated line |
-| Any decision, once made | its owning doc, plus one line in `decisions.md` | dated, with a link |
+| Any decision, once made | its owning doc, plus an entry in the screen's file under `decisions/` and one row in `decisions/README.md` | dated, with a link |
 | Something not decided yet | "Open questions" at the end of the doc that will own it, and a line in `todos.md` | the options, and the pick if there is one |
 | A new word, or two words for one thing | `glossary.md` | one row |
 | A step in releasing or testing | `process/` | numbered steps |
@@ -46,4 +62,5 @@ The app is small, so there are no tickets and no board: open work is one checkli
 - [Glossary](glossary.md)
 - **[Process](process/README.md)**: [Releases](process/releases.md) · [UI tests](process/ui-tests.md) · [App Store listing](process/app-store-listing.md)
 - [Visuals](visuals/README.md)
-- [TODOs and progress](todos.md) · [Decisions](decisions.md) · [Ideas](ideas.md)
+- [TODOs and progress](todos.md) · [Ideas](ideas.md)
+- **[Decisions](decisions/README.md)**: [Trains](decisions/trains.md) · [Issues](decisions/issues.md) · [Widget](decisions/widget.md) · [Settings](decisions/settings.md) · [Shared](decisions/shared.md) · [Release](decisions/release.md)

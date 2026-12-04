@@ -1,0 +1,45 @@
+# Decisions: Settings
+
+Decisions about the Settings sheet: Preferences, Lines preferred, Text size, Schedule, Learned day types, Muted issues, Restore defaults and Support the app.
+
+Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
+
+## 2026-12-03
+
+*Fifth round, after the owner saw the fourth on their phone. Built and seen in the simulator, dark and light.*
+
+- <a id="d-20261203-05"></a>**Where a copy came from is asked of StoreKit** (`AppTransaction`: sandbox is TestFlight, production the App Store, xcode development), once at launch, in place of the receipt's file name, which iOS 18 deprecated. Until StoreKit answers, a release copy behaves as the App Store's: tip links hidden. → [Widget and Settings](../app/widget.md)
+
+## 2026-11-30
+
+*Second round of feedback on TestFlight build 2, after the owner saw the three widgets on a real lock screen. All built; none of it seen on a lock screen yet.*
+
+- <a id="d-20261130-11"></a>"Support the app" (the tip links) shows in debug and TestFlight copies and is hidden in the App Store copy; the website keeps the links. A TestFlight copy is told by its receipt's name. → [Widget](../app/widget.md#settings) **Replaced** in part by [Where a copy came from is asked of StoreKit, not the receipt's name](settings.md#d-20261203-05) (2026-12-03).
+
+### Proposed, awaiting the owner's confirmation
+
+- <a id="d-20261130-18"></a>"Support the app" only outside the App Store copy is **confirmed** by the owner (2026-12-02).
+
+## 2026-11-29 (evening)
+
+### Settings, schedules and wording (same feedback, second pass)
+
+- <a id="d-20261129-36"></a>A schedule is listed once in Settings. PATH's page was read in no fixed order, so the same schedule was filed again at every download; trains are now put in one order first, and the duplicates already on a phone are folded together. The list is headed "Earlier schedules". → [Widget](../app/widget.md#settings-sheet)
+- <a id="d-20261129-37"></a>Debug builds only: a stored schedule opens to show what it holds, line by line. → [Widget](../app/widget.md#settings-sheet)
+- <a id="d-20261129-38"></a>A learned day opens to show how the schedule it ran differs from its usual one. → [Widget](../app/widget.md#settings-sheet)
+- <a id="d-20261129-42"></a>Muting a kind from Settings asks first, with the same guide as an issue's sheet. → [Guides](../app/welcome-and-guides.md)
+- <a id="d-20261129-45"></a>Restore defaults: the first box reads "Keep favorite stops, line order and hidden lines", which is what it always kept. → [Guides](../app/welcome-and-guides.md)
+
+## 2026-11-29
+
+- <a id="d-20261129-75"></a>Text size zero is exactly the phone's text size; the one-step boost is gone and zero reads "Phone size". Built. → [Widget](../app/widget.md#settings-sheet)
+- <a id="d-20261129-76"></a>Restore defaults: the favorite stops box also keeps the lines preferred, their order and which are hidden. Still three boxes; it reads "Keep favorite stops and line order". Built. → [Welcome note and guides](../app/welcome-and-guides.md)
+
+## 2026-11-27
+
+- <a id="d-20261127-05"></a>Settings sheet reworked: no subtitle under its title; "Station" is "Preferences" and holds From, Location access and Muted issues; a new "Lines preferred" group follows it; no row is only text. Built. → [Widget](../app/widget.md#settings-sheet)
+- <a id="d-20261127-06"></a>"Lines shown" is "Lines preferred": it moved from the Widget tab to Settings, starts folded, and its rows can be dragged into the order you want. The order leads the Trains tabs, the rectangle widget's rows and the round widget's first line. Built. → [Widget](../app/widget.md#settings-sheet)
+- <a id="d-20261127-08"></a>Text size follows the phone: the slider adds steps to, or takes them from, the phone's own text size. Built. → [Widget](../app/widget.md#settings-sheet)
+- <a id="d-20261127-09"></a>Restore defaults asks what to keep: favorite stops, muted issues, lock screen presets. All three boxes start unticked every time. Built. → [Welcome note and guides](../app/welcome-and-guides.md)
+- <a id="d-20261127-10"></a>"Learned day types" is hidden until there is something in it. "Timetables" is folded into Schedule and only listed when there is more than one. Schedule's rows are "Last updated" and "Schedule". Built. → [Widget](../app/widget.md#settings-sheet)
+- <a id="d-20261127-17"></a>**The owner has not seen this one yet:** the app still draws one step above the phone's text size at "Standard", because that is the size every screen was designed and approved at. → [Widget](../app/widget.md#open-questions) **Replaced** by [Text size zero is exactly the phone's text size](settings.md#d-20261129-75) (2026-11-29).

@@ -38,6 +38,10 @@ enum IssueWording {
         ("not running", []),
         ("bypass", ["es", "ed", "ing"]),
         ("single[- ]track", ["s", "ed", "ing"]),
+        // A station said to be closed: no train stops there (the owner, 2026-12-03: the
+        // filled sign at From). Only with the word "station" before it, so a closed
+        // elevator or entrance stays a small issue.
+        ("station (is |are |remains |remain |has been |will be )?closed", []),
     ]
 
     /// Whether `text` says something big is wrong. A sentence that only says it is over
