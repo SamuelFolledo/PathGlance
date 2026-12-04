@@ -9,7 +9,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-30 decisions, in [`trains.md`](trains.md).
+31 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
@@ -17,6 +17,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-04 | [The mark stays until its list is left behind](trains.md#d-20261204-12) | built |
 | 2026-12-04 | [The list has seven looks, chosen from a button at the header's top right](trains.md#d-20261204-13) | built |
 | 2026-12-04 | [A look is one case and one row view, drawing the same slots](trains.md#d-20261204-14) | built |
+| 2026-12-04 | [The train list's page hides its rows from accessibility while another tab shows](trains.md#d-20261204-15) | built |
 | 2026-12-03 | [The Trains card scrolls with its rows under the header's fade](trains.md#d-20261203-02) | built |
 | 2026-12-03 | [Every time in a train row is semibold and in the primary color](trains.md#d-20261203-03) | built |
 | 2026-12-03 | [The Trains date bar keeps sliding away as it does](trains.md#d-20261203-08) | built |

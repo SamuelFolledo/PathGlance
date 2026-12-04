@@ -127,6 +127,10 @@ The menu behind the [look button](#look-button) lists seven looks as radio rows;
 - **"Wait" is said for an hour.** "Now" under a minute, "in 4 min" up to 59; from an hour on, and for a train that has left, nothing: the clock time says it.
 - `testEveryLookOfTheTrainList` goes through all seven, opens a train in each, and keeps a picture of each at rest, with a train marked and scrolled, in dark mode, and at rest and scrolled in light (`F1-` to `F7-`).
 
+## Accessibility
+
+- **The rows of a tab that is not showing are hidden from VoiceOver by the list's own page** (`TrainListPage`, 2026-12-04). All three tabs stay alive under the one showing (`ContentView.page`), which marks the others hidden; that did not reach the train rows, which stayed in the accessibility tree at their places on screen while the Widget or Issues tab showed. Seen in a UI test's element tree, where they are the likely reason a preset card under them counted as not hittable; the build before had the same.
+
 ## Row heights
 
 Every child of the list (a train, a late train with its two lines, a day heading, an hour heading, a route note) is one fixed height that grows with the text size (`TrainRows.rowHeight`, from the look's `rowHeight`). This is not a look choice: the list is lazy, and unequal heights made it jump hours back on the first scroll. (decided 2026-11-27)

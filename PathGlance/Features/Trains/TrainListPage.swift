@@ -102,6 +102,11 @@ struct TrainListPage: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        // Said here as well as on the tab's page (`ContentView.page`): from there it did
+        // not reach these rows, which stayed in the accessibility tree, at their places
+        // on screen, while another tab was showing (seen in a UI test's element tree,
+        // 2026-12-04, and the same on the build before).
+        .accessibilityHidden(model.tab != .trains)
         .onChange(of: header, initial: true) { _, header in
             if let header { onHeader(header) }
         }

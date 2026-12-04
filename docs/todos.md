@@ -166,6 +166,10 @@ Open work, in one list. No tickets, no board.
 	- [ ] Owner to try the seven looks and say which to keep; each is one case of `TrainsLook` and one view to remove (2026-12-04)
 	- [ ] The looks have not been seen with a favorite stop's column, a late train or large text; `TrainTimesLine` is the same code as before in five of them (2026-12-04)
 
+- [x] The Trains tab's rows were in the accessibility tree while another tab showed, so VoiceOver and the UI tests could reach rows that are not on screen; the list's page now hides them itself (2026-12-04)
+	- [ ] The same is not checked for the Issues and Widget tabs' content while another tab shows (2026-12-04)
+- [ ] The owner's phone was not reachable from the Mac during this pass ("unavailable"): install and see all of the above on it (2026-12-04)
+
 ## Later, not now
 
 - [ ] Landscape: the app looks bad on its side, and on the Widget tab the neighbouring tab's page peeks in at the edge, which must never show. Decide between fixing the layout and locking the app to portrait (2026-12-04)

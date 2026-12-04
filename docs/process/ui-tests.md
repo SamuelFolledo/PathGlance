@@ -47,7 +47,7 @@ Set `TEST_RUNNER_SHOT_DIR=/some/folder` to keep a screenshot of each UI test ste
 	- a carousel tap or swipe landed while it was settling (retried once);
 	- **`testLegendAndShowOptions` assumes the Rectangle widget is on its Default preset.** In the fifth run it found "Packed", left saved when `testWidgetLookIsEditedThenSaved` failed in the fourth. It should put the preset back itself; see [todos](../todos.md).
 - A sixth run of the same code, started with nothing changed once the preset was back on Default, passed 24 of 24.
-- **A full run takes over an hour** (34 tests, 67 minutes on 2026-12-04; about half an hour when there were 24).
+- **A full run takes about an hour and a half** (39 tests, 87 minutes on 2026-12-04; 34 took 67 minutes that morning; about half an hour when there were 24).
 - **`testDateJumpAndBackToNow`** has failed and passed on the same code in the past. Since 2026-11-30 it picks a day in the calendar and checks the day bar, so it also depends on the calendar cell's spoken label ("Monday, November 30").
 - **Rows behind pinned bars** count as hittable to XCTest. Scroll the row clear first (`revealBelowPreview`, `reveal`) and filter by frame before asking `isHittable`.
 - **Leftover state** from an earlier run (a custom preset, folded sections) can move rows. Tests that depend on position reveal the row first.
@@ -55,6 +55,27 @@ Set `TEST_RUNNER_SHOT_DIR=/some/folder` to keep a screenshot of each UI test ste
 ## When a unit run crashes
 
 The unit tests run inside the app in the simulator and change its stored preferences; `StoredState.fresh` puts back what it found when a test ends. If the test process crashes in the middle, nothing is put back: `skipWelcome` stays on and the UI tests that follow see an app with no welcome note. This happened on 2026-11-30, from two threads adding to `FakeNet`'s list of requests at once (it is behind a lock now). If UI tests fail in ways that look like leftover state right after a crashed unit run, delete the app from the simulator or remove `skipWelcome` from its preferences.
+
+## State after the typed count, strips, marked train and looks pass (2026-12-04, later)
+
+Unit tests: 642 of 642. UI tests: one full run of 39, then the three failures once more, then two diagnostic runs that are not part of the count. App and widget targets: no warnings in a clean build (Debug, generic iOS device).
+
+- **The full run: 36 of 39 passed** (87 minutes; five tests are new).
+- **The rerun of the three: 1 of 3.**
+	- `testWelcomeShowsUntilSilenced`: **the simulator's state.** `skipWelcome` was stored as true in the app's preferences, as a unit run that ends in the middle of `StoredState.fresh` leaves it (see "When a unit run crashes"); which run left it is not known, and a unit run made afterwards did not leave it. Removed from the simulator's preferences; the test then passed.
+	- `testEveryPresetInItsCard`: failed in the full run and again in the rerun, at the same card (`preset-commuter`, whole on screen and "not hittable"), then once more at a Round card after a change to the tests that did not help. **Passed once, alone, after the app change below.** Seen in the element tree: the Trains tab's rows, on a page that is not showing, were in the accessibility tree at their places on screen, under the Widget tab's cards. `accessibilityHidden` on the tab's page (`ContentView.page`) does not reach them; the build before this pass has the same. The rows' page now says it itself (`TrainListPage`), and they are gone from the tree while another tab shows. That this was the cause is likely, not proven: one passing run.
+	- `testSettingsSheetDragsUpAndDownAndRestoresDefaults`: **not known**, as on five earlier days (`mutedIssues` not found after scrolling). This time it failed in the small rerun too. Run once more after the accessibility change: see the last line of this section.
+- **`xcodebuild` did not exit once** after a run of two tests with one failure; it was killed by hand eight minutes later. Not seen again.
+- **New in the UI tests:**
+	- `testDefaultLeadsEveryStripAndDotsChooseAPreset` (`C1-` to `C3-`): Default first on Round and Inline, the Inline outline and the strip's height, dots that choose a preset, a tap just under a dot.
+	- `testACountCanBeTypedAndIsHeldToItsRange` (`D1-` to `D3-`): the field on every shape with the keypad and the bar up, letters left out, the most, zero, an empty field, Cancel three ways, the row clear of the strip and the bar. It takes five minutes: every `typeText` waits for the app.
+	- `testTheChosenTrainStaysMarkedAndComesIntoView` (`E1-` to `E4-`).
+	- `testEveryLookOfTheTrainList` (`F0-`, `F1-` to `F7-`: rest, a train marked, scrolled, in dark; rest and scrolled in light) and `testEveryLookWhereADayBegins` (`G1-` to `G7-`). The first takes eleven minutes. It sets the simulator to light and back to dark (`XCUIDevice.shared.appearance`); if it stops half way the simulator stays light.
+	- `launch()` passes `-trainsLook standard`, so a test that stops half way through the looks does not leave the others a list in another look.
+	- `swipeStrip` closes the strip's own explanation if a swipe opened it (`closeStripExplanationIfOpen`). It was added on a guess that turned out wrong for the failure above, and never fired; it is harmless and stays.
+- **A count's field** is `app.textFields["<row id>-field"]`; the bar over the keypad is `countCancel` and `countSave`. A dot under a strip is `pageDot-<index>` inside the strip (`lockScreenPreview`, `roundPreview`, `inlinePreview`).
+- **A row of the train list on another page of the pager** matches `label BEGINSWITH 'Depart'` too, at an x off the screen: filter by frame before using one.
+- **A live train's row changes its time** with each look at PATH's feed: a test that opens a row and finds it again by its label can miss it.
 
 ## State after the words slide and same settings pass (2026-12-04)
 

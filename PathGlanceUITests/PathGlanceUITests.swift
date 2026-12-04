@@ -125,6 +125,21 @@ final class PathGlanceUITests: XCTestCase {
         let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX + (forward ? 60 : -60), dy: frame.minY + 24))
         from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: (forward ? -1 : 1) * frame.width * 0.55, dy: 0)))
         _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.8)
+        closeStripExplanationIfOpen()
+    }
+
+    /// A strip explains itself when pressed and held. When the app is busy as the finger
+    /// lands (the lists are rebuilt every minute), the press before a drag can last long
+    /// enough to count as a hold: the explanation then opens over the strip and the next
+    /// tap only closes it. Suspected on 2026-12-04, when `testEveryPresetInItsCard`
+    /// twice found a card whole on screen that could not be tapped; not proven.
+    private func closeStripExplanationIfOpen() {
+        for title in ["Lock screen preview", "Round widget preview", "Inline preview"] where app.staticTexts[title].exists {
+            XCTContext.runActivity(named: "The strip's explanation opened during a swipe: closing it") { _ in
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).tap()
+                _ = app.staticTexts[title].waitForNonExistence(timeout: 3)
+            }
+        }
     }
 
     /// Chooses a preset the way a person does: swipes the strip until its card is whole
