@@ -317,7 +317,7 @@ struct NowHidesNothingTests {
         for preset in RoundPreset.builtIn {
             for trains in 1...RoundLook.mostTrains {
                 var look = preset.look
-                if look.canChooseTrains { look.trains = trains }
+                look.trains = trains
                 guard let face = face(look) else {
                     Issue.record("\(preset.name) drew nothing")
                     continue
@@ -327,7 +327,7 @@ struct NowHidesNothingTests {
                 if look.countsMinutes, look.trainCount == 2 {
                     #expect(face.value.contains("Now") && face.value.contains("14"), "\(preset.name): \(face.value)")
                 }
-                if look.content == .twoLines {
+                if look.lineCount == 2 {
                     #expect(face.pairs.count == 2 && face.pairs.allSatisfy { $0.value == "Now" }, "\(preset.name)")
                 }
                 // The line's name is always somewhere on it.

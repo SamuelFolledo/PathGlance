@@ -151,53 +151,64 @@ struct Board: Hashable, Sendable {
     /// The times are the schedule's alone although live ones were wanted: PATH's live
     /// feed did not answer, or this was drawn long after it last did.
     var isEstimate = false
-    /// One line shown with "Fill the room with more trains" off: one destination on one
-    /// row, and the user's cap on how many trains it names stands. Without it a lone
-    /// destination runs on over the following rows.
+    /// "Fill the room with more trains" is off: every line stays on its own row and the
+    /// user's cap on how many trains it names stands. Without it, rows left free are
+    /// filled by the first line carrying on (`fillRows`).
     var singleLine = false
-    /// How many rows a lone destination runs on over: two, or three when one line was
-    /// asked for and the station row is hidden.
+    /// How many rows the lines may take in all. With fewer lines than that, the first
+    /// line carries on over the rows left free: one line asked for runs on over every
+    /// row there is (two, or three with the station row hidden), and at a station with
+    /// fewer lines than were asked for, over the rows the missing lines would have had.
     var fillRows = 2
-    /// The most trains a lone destination names over all its rows: the user's "Number of
-    /// trains to show" when they asked for one line. `nil` is as many as fit, which is
-    /// also what a station that only has one line gets.
+    /// The most trains the line that carries on names over all its rows: the user's
+    /// "Number of trains to show" when they asked for one line. `nil` is as many as fit,
+    /// which is what a station with fewer lines than were asked for gets.
     var fillCap: Int?
+    /// The most trains a line that stays on its one row names while another line
+    /// carries on beside it. `nil` leaves it to `counts(cap:)`.
+    var lineCap: Int?
 
     /// The lines at the usual number of times each.
     var lines: [BoardLine] { lines(perLine: perLine) }
 
-    /// The lines with `count` times each. Two or three destinations get a line each. One
-    /// destination runs on across the rows it has, all but the first without a label.
+    /// How many rows are free for the first line to carry on over.
+    var freeRows: Int { singleLine || rows.isEmpty ? 0 : max(fillRows - rows.count, 0) }
+
+    /// The lines with `count` times each: every destination gets a line. While rows are
+    /// free, the first destination runs on across them, all but its first row without a
+    /// label. A suspended line has no trains to carry on with.
     func lines(perLine count: Int) -> [BoardLine] {
-        if rows.count == 1, !singleLine, let row = rows.first {
-            var left = Array(row.times.prefix(fillCap ?? row.times.count))
-            let first = Array(left.prefix(count))
+        let free = freeRows
+        var result: [BoardLine] = []
+        for (index, row) in rows.enumerated() {
+            let carriesOn = index == 0 && free > 0
+            var left = carriesOn ? Array(row.times.prefix(fillCap ?? row.times.count)) : row.times
+            let most = carriesOn || free == 0 ? count : min(count, lineCap ?? count)
+            let first = Array(left.prefix(most))
             left.removeFirst(first.count)
-            var lines = [BoardLine(label: row.label, times: first, delay: row.delay, target: row.target, arrival: row.arrival,
-                                   timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, periodOnEvery: row.periodOnEvery,
-                                   compress: row.compress, minutesFrom: row.minutesFrom,
-                                   waitFormat: row.waitFormat, ride: row.ride, status: row.status)]
-            while !left.isEmpty, lines.count < max(fillRows, 1), row.status != .suspended {
+            result.append(BoardLine(label: row.label, times: first, delay: row.delay, target: row.target, arrival: row.arrival,
+                                    timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, periodOnEvery: row.periodOnEvery,
+                                    compress: row.compress, minutesFrom: row.minutesFrom,
+                                    waitFormat: row.waitFormat, ride: row.ride, status: row.status))
+            guard carriesOn, row.status != .suspended else { continue }
+            var extra = 0
+            while !left.isEmpty, extra < free {
                 let more = Array(left.prefix(count))
                 left.removeFirst(more.count)
-                lines.append(BoardLine(label: "", times: more, target: row.target, timeFormat: row.timeFormat,
-                                       showsPeriod: row.showsPeriod, periodOnEvery: row.periodOnEvery, compress: row.compress,
-                                       minutesFrom: row.minutesFrom, waitFormat: row.waitFormat))
+                extra += 1
+                result.append(BoardLine(label: "", times: more, target: row.target, timeFormat: row.timeFormat,
+                                        showsPeriod: row.showsPeriod, periodOnEvery: row.periodOnEvery, compress: row.compress,
+                                        minutesFrom: row.minutesFrom, waitFormat: row.waitFormat))
             }
-            return lines
         }
-        return rows.map { row in
-            BoardLine(label: row.label, times: Array(row.times.prefix(count)), delay: row.delay, target: row.target,
-                      arrival: row.arrival, timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, periodOnEvery: row.periodOnEvery,
-                      compress: row.compress, minutesFrom: row.minutesFrom, waitFormat: row.waitFormat, ride: row.ride, status: row.status)
-        }
+        return result
     }
 
-    /// The numbers of times per line worth trying, most first. Two destinations stop at
-    /// the user's cap. One destination ignores it on each row: the space is there to be
-    /// filled, and `fillCap` limits the trains over all its rows instead.
+    /// The numbers of times per line worth trying, most first. Lines on a row each stop
+    /// at the user's cap. While a line carries on over free rows the cap is not per row:
+    /// the space is there to be filled, and `fillCap` and `lineCap` limit the trains.
     func counts(cap: Int) -> [Int] {
-        let most = rows.count == 1 && !singleLine ? Board.mostPerLine : min(max(cap, 1), Board.mostPerLine)
+        let most = freeRows > 0 ? Board.mostPerLine : min(max(cap, 1), Board.mostPerLine)
         return Array((1...most).reversed())
     }
 
@@ -371,12 +382,16 @@ struct WidgetStyle: Hashable, Codable, Sendable {
     var showsHeader = true
     /// Minutes until each train ("4, 14, 24 min") instead of clock times.
     var showsMinutes = false
-    /// "Number of lines to show", 1 to 3, as the user set it. What is drawn is
-    /// `lineCount`: three only fit while the "From" row is hidden. (Until 2026-12-02
-    /// this was two ticks, "Show only my first line" and "Show a third line of trains".)
+    /// "Number of lines to show", 1 to 3 on every preset, as the user set it. What is
+    /// drawn is `lineCount`: the station row takes priority for the room it needs, so
+    /// three only fit while it is hidden. The number set is kept either way. (Until
+    /// 2026-12-02 this was two ticks, "Show only my first line" and "Show a third line
+    /// of trains".)
     var lines = 2
-    /// "Fill the room with more trains", while one line is shown: the line carries on over
-    /// the rows a second and third line would have had. Off, it stays on one row.
+    /// "Fill the room with more trains": rows left free are filled by the first line
+    /// carrying on. One line asked for runs on over every row there is; at a station with
+    /// fewer lines than were asked for, over the rows those would have had. Off, every
+    /// line stays on one row.
     var fillsRoom = true
     /// Units after a wait: "4 min". Off, the number stands alone.
     var showsUnits = true
@@ -420,12 +435,26 @@ struct WidgetStyle: Hashable, Codable, Sendable {
     /// text small enough for three rows to fit.
     var hasRoomForThree: Bool { !showsHeader && density != .large }
 
-    /// The most lines that can be asked for as things stand.
+    /// The most lines there is room to draw as things stand: the rows there are. Any
+    /// number up to `mostLines` can be asked for whatever this is.
     var mostLinesNow: Int { hasRoomForThree ? WidgetStyle.mostLines : 2 }
 
     /// How many lines of trains the widget draws. A stored 3 draws as 2 while the
     /// station row is shown, and is kept, so hiding the station brings the third back.
     var lineCount: Int { min(max(lines, 1), mostLinesNow) }
+
+    /// Why fewer lines are drawn than were asked for, when that is so.
+    enum LinesLimit: Hashable, Sendable {
+        /// The station row takes the room the third line needs.
+        case station
+        /// Extra large text leaves room for two rows.
+        case size
+    }
+
+    var linesLimit: LinesLimit? {
+        guard lineCount < min(max(lines, 1), WidgetStyle.mostLines) else { return nil }
+        return showsHeader ? .station : .size
+    }
 
     /// Whether the one line shown carries on over the other rows.
     var fillsOneLine: Bool { lineCount == 1 && fillsRoom }
@@ -885,13 +914,22 @@ struct BoardPlan: Sendable {
             if sameTrains {
                 let both = row(first, label: "\(first.target.lineLabel)+\(second.target.lineLabel)",
                                delay: max(first.sign, second.sign), count: Board.mostPerLine * 2)
-                return Board(station: station, rows: [both], perLine: style.timesPerLine, stationSign: stationSign)
+                return Board(station: station, rows: [both], perLine: style.timesPerLine, stationSign: stationSign, singleLine: !style.fillsRoom)
             }
-            let shown = upcoming.prefix(style.lineCount).map { row($0, count: Board.mostPerLine) }
-            return Board(station: station, rows: shown, perLine: style.timesPerLine, stationSign: stationSign)
+            // A station with fewer lines than were asked for: the first line carries on
+            // over the rows the missing ones would have had, while "Fill the room" is on.
+            let shown = upcoming.prefix(style.lineCount).enumerated().map { index, group in
+                row(group, count: index == 0 ? Board.mostPerLine * WidgetStyle.mostLines : Board.mostPerLine)
+            }
+            return Board(station: station, rows: shown, perLine: style.timesPerLine, stationSign: stationSign,
+                         singleLine: !style.fillsRoom, fillRows: style.lineCount,
+                         lineCap: style.maxTimes >= Board.mostPerLine ? nil : max(style.maxTimes, 1))
         }
 
-        return Board(station: station, rows: [row(first, count: Board.mostPerLine * 2)], perLine: style.timesPerLine, stationSign: stationSign)
+        // The station has one line with a train coming and more were asked for: it runs
+        // on over the rows asked for with as many as fit, or stays on its row.
+        return Board(station: station, rows: [row(first, count: Board.mostPerLine * WidgetStyle.mostLines)], perLine: style.timesPerLine,
+                     stationSign: stationSign, singleLine: !style.fillsRoom, fillRows: style.lineCount)
     }
 
     private func arrival(in group: Group) -> Date? {

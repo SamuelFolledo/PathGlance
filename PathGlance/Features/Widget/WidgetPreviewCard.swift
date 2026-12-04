@@ -320,6 +320,12 @@ struct InlinePreviewCard: View {
         return InlineRoom.fittedTrains(widths: face.candidates.dropFirst(face.leading).map { InlineRoom.width(of: $0) }, room: room)
     }
 
+    /// Whether the preview has room for the two-line form of `face`, and so draws it.
+    static func showsBothLines(_ face: InlineFace?, date: Date = Date()) -> Bool {
+        guard let face, face.leading > 0, let both = face.candidates.first else { return false }
+        return InlineRoom.width(of: both) <= textRoom(date: date) - (face.symbol == nil ? 0 : InlineRoom.symbolWidth)
+    }
+
     private func face(_ look: InlineLook) -> InlineFace? {
         feed.board(model: model, station: model.station(nearest: location.station), style: look.boardStyle)
             .flatMap { InlineFace.make(board: $0, look: look, line: model.inlineLine, now: feed.now) }

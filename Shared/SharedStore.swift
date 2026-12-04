@@ -137,7 +137,7 @@ enum SharedStore {
     static let preferenceKeys = ["manualStation", "useRealtime", "mutedIssueKinds", "favoriteStops", "hiddenTargets",
                                  "widgetDensity", "widgetTimeFormat", "showArrivalOnWidget", "widgetMaxTimes", "fontStyle",
                                  "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes", "widgetThirdLine", "widgetShowsUnits", "widgetUnitStyle", "widgetShowsRide", "widgetBoldStations", "widgetBoldTimes", "widgetOnlyFirstLine", "widgetPeriodOnEvery", "widgetLines", "widgetFillsRoom",
-                                 "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundShowsFrom", "roundShowsUnit", "roundUnitStyle", "roundShowsRide", "roundMaxTrains", "roundDensity", "roundUsesRectangleFont", "roundUsesRectangleSize", "roundBoldStations", "roundBoldTimes", "roundShowsCircle", "roundLine", "inlineLook", "inlineLine", "lineOrder"]
+                                 "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundShowsFrom", "roundShowsUnit", "roundUnitStyle", "roundShowsRide", "roundMaxTrains", "roundLines", "roundShowsArrival", "roundLineBelow", "roundDensity", "roundUsesRectangleFont", "roundUsesRectangleSize", "roundBoldStations", "roundBoldTimes", "roundShowsCircle", "roundLine", "inlineLook", "inlineLine", "lineOrder"]
 
     /// What "Restore defaults" can be told to leave alone.
     enum Kept: String, CaseIterable, Sendable {
@@ -151,7 +151,7 @@ enum SharedStore {
             case .mutedIssues: return ["mutedIssueKinds"]
             case .presets: return ["widgetDensity", "widgetTimeFormat", "showArrivalOnWidget", "widgetMaxTimes", "fontStyle",
                                    "widgetSkipNext", "widgetShowsPeriod", "widgetCompress", "widgetShowsHeader", "widgetShowsMinutes", "widgetThirdLine", "widgetShowsUnits", "widgetUnitStyle", "widgetShowsRide", "widgetBoldStations", "widgetBoldTimes", "widgetOnlyFirstLine", "widgetPeriodOnEvery", "widgetLines", "widgetFillsRoom",
-                                   "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundShowsFrom", "roundShowsUnit", "roundUnitStyle", "roundShowsRide", "roundMaxTrains", "roundDensity", "roundUsesRectangleFont", "roundUsesRectangleSize", "roundBoldStations", "roundBoldTimes", "roundShowsCircle", "roundLine", "inlineLook", "inlineLine"]
+                                   "roundContent", "roundFont", "roundSkipNext", "roundShowsPeriod", "roundShowsMinutes", "roundShowsFrom", "roundShowsUnit", "roundUnitStyle", "roundShowsRide", "roundMaxTrains", "roundLines", "roundShowsArrival", "roundLineBelow", "roundDensity", "roundUsesRectangleFont", "roundUsesRectangleSize", "roundBoldStations", "roundBoldTimes", "roundShowsCircle", "roundLine", "inlineLook", "inlineLine"]
             }
         }
     }
@@ -250,26 +250,35 @@ enum SharedStore {
     // MARK: Round widget
 
     /// The look the round widget draws with: what was last saved in the app.
+    ///
+    /// Builds before 2026-12-03 stored a kind of face (`roundContent`) beside the
+    /// settings. It is read as the settings that face stood for (two lines, the arrival,
+    /// the line under the number, two trains), so the widget draws as it did, and the key
+    /// is removed the next time a look is saved.
     static var roundLook: RoundLook {
         get {
             let content = defaults.string(forKey: "roundContent").flatMap(RoundContent.init(rawValue:)) ?? .minutes
-            return RoundLook(content: content,
-                             font: defaults.string(forKey: "roundFont").flatMap(WidgetFontStyle.init(rawValue:)) ?? .standard,
-                             skipNext: defaults.bool(forKey: "roundSkipNext"),
-                             showsPeriod: defaults.bool(forKey: "roundShowsPeriod"),
-                             // A look saved before the option existed: only "Clock time" wrote clock times.
-                             showsMinutes: defaults.object(forKey: "roundShowsMinutes") as? Bool ?? (content != .clock),
-                             showsFrom: defaults.object(forKey: "roundShowsFrom") as? Bool ?? RoundLook.fromDefault(content),
-                             showsUnit: defaults.object(forKey: "roundShowsUnit") as? Bool ?? (content != .bigNumber),
-                             unitStyle: defaults.string(forKey: "roundUnitStyle").flatMap(WaitUnits.init(rawValue:)) ?? .long,
-                             showsRide: defaults.bool(forKey: "roundShowsRide"),
-                             maxTrains: defaults.object(forKey: "roundMaxTrains") as? Int,
-                             density: defaults.string(forKey: "roundDensity").flatMap(WidgetDensity.init(rawValue:)) ?? .regular,
-                             usesRectangleFont: defaults.bool(forKey: "roundUsesRectangleFont"),
-                             usesRectangleSize: defaults.bool(forKey: "roundUsesRectangleSize"),
-                             boldStations: defaults.object(forKey: "roundBoldStations") as? Bool ?? true,
-                             boldTimes: defaults.bool(forKey: "roundBoldTimes"),
-                             showsCircle: defaults.object(forKey: "roundShowsCircle") as? Bool ?? true)
+            var look = RoundLook(font: defaults.string(forKey: "roundFont").flatMap(WidgetFontStyle.init(rawValue:)) ?? .standard,
+                                 skipNext: defaults.bool(forKey: "roundSkipNext"),
+                                 showsPeriod: defaults.bool(forKey: "roundShowsPeriod"),
+                                 // A look saved before the option existed: only "Clock time" wrote clock
+                                 // times. "Arrival" always did, whatever was stored.
+                                 showsMinutes: content != .arrival && (defaults.object(forKey: "roundShowsMinutes") as? Bool ?? (content != .clock)),
+                                 showsFrom: defaults.object(forKey: "roundShowsFrom") as? Bool ?? RoundLook.fromDefault(content),
+                                 showsUnit: defaults.object(forKey: "roundShowsUnit") as? Bool ?? (content != .bigNumber),
+                                 unitStyle: defaults.string(forKey: "roundUnitStyle").flatMap(WaitUnits.init(rawValue:)) ?? .long,
+                                 showsRide: defaults.bool(forKey: "roundShowsRide"),
+                                 lines: min(max(defaults.object(forKey: "roundLines") as? Int ?? (content == .twoLines ? 2 : 1), 1), RoundLook.mostLines),
+                                 showsArrival: defaults.object(forKey: "roundShowsArrival") as? Bool ?? (content == .arrival),
+                                 lineBelow: defaults.object(forKey: "roundLineBelow") as? Bool ?? (content == .bigNumber),
+                                 density: defaults.string(forKey: "roundDensity").flatMap(WidgetDensity.init(rawValue:)) ?? .regular,
+                                 usesRectangleFont: defaults.bool(forKey: "roundUsesRectangleFont"),
+                                 usesRectangleSize: defaults.bool(forKey: "roundUsesRectangleSize"),
+                                 boldStations: defaults.object(forKey: "roundBoldStations") as? Bool ?? true,
+                                 boldTimes: defaults.bool(forKey: "roundBoldTimes"),
+                                 showsCircle: defaults.object(forKey: "roundShowsCircle") as? Bool ?? true)
+            look.trains = defaults.object(forKey: "roundMaxTrains") as? Int ?? RoundLook.trainsDefault(content)
+            return look
         }
         set {
             defaults.set(newValue.skipNext, forKey: "roundSkipNext")
@@ -280,13 +289,17 @@ enum SharedStore {
             defaults.set(newValue.unitStyle.rawValue, forKey: "roundUnitStyle")
             defaults.set(newValue.showsRide, forKey: "roundShowsRide")
             defaults.set(newValue.maxTrains, forKey: "roundMaxTrains")
+            defaults.set(newValue.lines, forKey: "roundLines")
+            defaults.set(newValue.showsArrival, forKey: "roundShowsArrival")
+            defaults.set(newValue.lineBelow, forKey: "roundLineBelow")
             defaults.set(newValue.density.rawValue, forKey: "roundDensity")
             defaults.set(newValue.usesRectangleFont, forKey: "roundUsesRectangleFont")
             defaults.set(newValue.usesRectangleSize, forKey: "roundUsesRectangleSize")
             defaults.set(newValue.boldStations, forKey: "roundBoldStations")
             defaults.set(newValue.boldTimes, forKey: "roundBoldTimes")
             defaults.set(newValue.showsCircle, forKey: "roundShowsCircle")
-            defaults.set(newValue.content.rawValue, forKey: "roundContent")
+            // The kind of face has been read into the settings above and must not be read again.
+            defaults.removeObject(forKey: "roundContent")
             defaults.set(newValue.font.rawValue, forKey: "roundFont")
         }
     }

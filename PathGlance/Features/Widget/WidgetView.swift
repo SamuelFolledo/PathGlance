@@ -509,54 +509,50 @@ struct WidgetView: View {
             CheckRow(isOn: model.widgetStyle.showsPeriod) {
                 model.widgetStyle.showsPeriod.toggle()
             } label: {
-                Text("Show AM and PM")
+                rowLabel("Show AM and PM", note: SettingNotes.timeFormat(needsClock: true, countsMinutes: model.widgetStyle.showsMinutes))
             }
             .infoPopover("Show AM and PM", tips: ["Adds AM or PM after each line's last time.", "Where the times cross noon or midnight, each side ends with its own."],
                          effect: effect { style, isOn in style.showsPeriod = isOn })
             .accessibilityIdentifier("showsPeriod")
-            if model.widgetStyle.showsPeriod {
-                CheckRow(isOn: model.widgetStyle.periodOnEvery) {
-                    model.widgetStyle.periodOnEvery.toggle()
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Show AM and PM after every time")
-                        Text("11:50 PM, 12:10 AM")
-                            .font(.footnote.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .dependent()
-                .infoPopover("Show AM and PM after every time", tips: ["AM or PM follows every time, not only the last on the line.", "Nothing is left to work out late at night, but each time is longer, so a line holds fewer trains."],
-                             effect: effect { style, isOn in style.periodOnEvery = isOn })
-                .accessibilityIdentifier("periodOnEvery")
+            CheckRow(isOn: model.widgetStyle.periodOnEvery) {
+                model.widgetStyle.periodOnEvery.toggle()
+            } label: {
+                rowLabel("Show AM and PM after every time", example: "11:50 PM, 12:10 AM", note: SettingNotes.periodOnEvery(model.widgetStyle))
             }
+            .dependent()
+            .infoPopover("Show AM and PM after every time", tips: ["AM or PM follows every time, not only the last on the line.", "Nothing is left to work out late at night, but each time is longer, so a line holds fewer trains.",
+                                                                 "It is used while Show AM and PM is on."],
+                         effect: effect { style, isOn in style.periodOnEvery = isOn })
+            .accessibilityIdentifier("periodOnEvery")
             CheckRow(isOn: model.widgetStyle.showArrival) {
                 model.widgetStyle.showArrival.toggle()
             } label: {
-                Text("Show the arrival at the last stop")
+                rowLabel("Show the arrival at the last stop", note: SettingNotes.timeFormat(needsClock: true, countsMinutes: model.widgetStyle.showsMinutes))
             }
             .infoPopover("Show the arrival at the last stop", tips: ["Adds when the first train on each line reaches its last stop.", "Shown with an arrow after the first time only: 7:16→7:35, 7:30."],
                          effect: effect { style, isOn in style.showArrival = isOn })
             .accessibilityIdentifier("showArrival")
         } minutes: {
-            unitRows(id: "showsUnits", shows: model.widgetStyle.showsUnits, style: model.widgetStyle.unitStyle, canChooseStyle: true,
+            unitRows(id: "showsUnits", shows: model.widgetStyle.showsUnits, style: model.widgetStyle.unitStyle,
+                     note: SettingNotes.timeFormat(needsClock: false, countsMinutes: model.widgetStyle.showsMinutes),
+                     styleNote: SettingNotes.unitStyle(countsMinutes: model.widgetStyle.showsMinutes, showsUnits: model.widgetStyle.showsUnits),
                      effect: effect { style, isOn in style.showsUnits = isOn }) {
                 model.widgetStyle.showsUnits.toggle()
             } choose: {
                 model.widgetStyle.unitStyle = $0
             }
-            rideRow(isOn: model.widgetStyle.showsRide, id: "showsRide", effect: effect { style, isOn in style.showsRide = isOn }) {
+            rideRow(isOn: model.widgetStyle.showsRide, id: "showsRide", note: SettingNotes.timeFormat(needsClock: false, countsMinutes: model.widgetStyle.showsMinutes),
+                    effect: effect { style, isOn in style.showsRide = isOn }) {
                 model.widgetStyle.showsRide.toggle()
             }
         }
         FoldCard(id: "widget-trains", title: "Train Format", value: model.widgetStyle.trainSummary) {
             trainsRow(id: "maxTimesStepper", count: $model.widgetStyle.maxTimes, most: Board.mostPerLine, fillsAtMost: true,
-                      note: model.widgetStyle.fillsOneLine ? "In all, over the rows the one line fills. Fewer show when fewer fit."
-                                                           : "On each line. Fewer show when fewer fit.",
+                      note: SettingNotes.trains(model.widgetStyle),
                       tips: ["The most trains each line names, from 1 to 8. At 8, the most, the widget shows as many as fit.",
                              "Fewer show when fewer fit: the text is never shrunk.",
                              "With one line that fills the room, it is the most trains over all its rows.",
-                             "A station with one line fills both rows with as many as fit, whatever this is set to."])
+                             "Where your station has fewer lines than you asked for, the first fills the free rows with as many as fit, whatever this is set to."])
             CheckRow(isOn: model.widgetStyle.skipNext) {
                 model.widgetStyle.skipNext.toggle()
             } label: {
@@ -570,56 +566,46 @@ struct WidgetView: View {
             }
         }
         FoldCard(id: "widget-show", title: "Line Format", value: model.widgetStyle.lineSummary) {
-            // What is shown, not what is stored: a 3 waits unseen while the station is shown.
+            // 1 to 3 on every preset, and the number set, not the number drawn: the
+            // station takes priority for the room it needs, and the note says so.
             linesRow(id: "linesStepper",
-                     count: Binding { model.widgetStyle.lineCount } set: { lines in withMotion(Theme.Motion.row) { model.widgetStyle.lines = lines } },
-                     most: model.widgetStyle.mostLinesNow, note: WidgetView.linesNote(model.widgetStyle),
+                     count: Binding { min(max(model.widgetStyle.lines, 1), WidgetStyle.mostLines) } set: { lines in model.widgetStyle.lines = lines },
+                     most: WidgetStyle.mostLines, note: SettingNotes.lines(model.widgetStyle),
                      tips: ["How many of your station's lines the widget shows, each on its own row: 1, 2 or 3.",
-                            "3 is offered only while the station is hidden and the size is below Extra large: the third row needs that room.",
-                            "If you show the station again while on 3, the widget shows 2 and remembers your 3. Hide the station and the third line is back.",
-                            "The lines come in the order under Lines preferred in Settings. A station with fewer lines shows the ones it has."],
-                     effect: effect { style, isOn in style.lines = isOn ? style.mostLinesNow : 1 })
-            // Only one line leaves rows free to fill.
-            if model.widgetStyle.lineCount == 1 {
-                CheckRow(isOn: model.widgetStyle.fillsRoom) {
-                    model.widgetStyle.fillsRoom.toggle()
-                } label: {
-                    Text("Fill the room with more trains")
-                }
-                .dependent()
-                .infoPopover("Fill the room with more trains", tips: ["The one line carries on over the rows the other lines would have had, without repeating its name.",
-                                                                      "It names up to the Number of trains to show, under Train Format, at the size two lines would have.",
-                                                                      "Off, the line stays on one row. Choose a larger Font Size to use the room that leaves."],
-                             effect: effect { style, isOn in style.fillsRoom = isOn })
-                .accessibilityIdentifier("fillsRoom")
+                            "The station row takes priority for the room it needs: while it is shown, two lines fit. So does Extra large text.",
+                            "The number you set is kept. The widget shows what fits, and shows the rest as soon as there is room.",
+                            "The lines come in the order under Lines preferred in Settings. With 1, it is the first of them."],
+                     effect: effect { style, isOn in style.lines = isOn ? WidgetStyle.mostLines : 1 })
+            CheckRow(isOn: model.widgetStyle.fillsRoom) {
+                model.widgetStyle.fillsRoom.toggle()
+            } label: {
+                rowLabel("Fill the room with more trains", note: SettingNotes.fill(model.widgetStyle))
             }
+            .infoPopover("Fill the room with more trains", tips: ["Rows left free are filled by the first line carrying on with its later trains, without repeating its name.",
+                                                                  "With Number of lines to show at 1, that line runs on over every row there is: two with the station shown, three with it hidden. It names up to the Number of trains to show, under Train Format.",
+                                                                  "Where your station has fewer lines than you asked for, the first line carries on over the rows the others would have had.",
+                                                                  "Off, every line stays on one row. Choose a larger Font Size to use the room that leaves."],
+                         effect: effect { style, isOn in style.fillsRoom = isOn })
+            .accessibilityIdentifier("fillsRoom")
         }
         FoldCard(id: "widget-layout", title: "Layout", value: model.widgetStyle.layoutSummary) {
             CheckRow(isOn: model.widgetStyle.showsHeader) {
                 if model.widgetStyle.showsHeader {
-                    model.ask(WidgetView.hideHeaderGuide { withMotion(Theme.Motion.rows(2)) { model.widgetStyle.showsHeader = false } })
+                    model.ask(WidgetView.hideHeaderGuide { model.widgetStyle.showsHeader = false })
                 } else {
-                    withMotion(Theme.Motion.rows(2)) { model.widgetStyle.showsHeader = true }
+                    model.widgetStyle.showsHeader = true
                 }
             } label: {
                 Text("Show the station from")
             }
             .infoPopover("Show the station from", tips: ["The top row: the station the trains leave from at the left, when the widget last updated at the right.",
                                                          "Tapping that row on the lock screen refreshes the widget.",
-                                                         "Off, the lines stand further apart, and Number of lines to show, under Line Format, goes up to 3."],
+                                                         "It takes priority for the room it needs: while it is shown the widget has two rows of trains, and three with it hidden.",
+                                                         "Off, two lines stand further apart."],
                          effect: effect { style, isOn in style.showsHeader = isOn })
             .accessibilityIdentifier("showsHeader")
         }
         restoreButton(.rectangle)
-    }
-
-    /// What sits under the Rectangle's lines stepper: when 3 is offered, and that a 3
-    /// set earlier is waiting for the station to be hidden again.
-    static func linesNote(_ style: WidgetStyle) -> String {
-        if style.lines >= WidgetStyle.mostLines, !style.hasRoomForThree {
-            return "Showing 2 while there is no room for a third. Your 3 is remembered and comes back when there is."
-        }
-        return style.hasRoomForThree ? "Up to 3 while the station is hidden." : "3 is offered while the station is hidden and the size is below Extra large."
     }
 
     /// Asked before the top row is hidden, since more than the station's name goes with it.
@@ -675,8 +661,10 @@ struct WidgetView: View {
                 model.roundLook.usesRectangleFont = $0
             } own: {
                 ForEach(WidgetFontStyle.allCases) { style in
-                    RadioRow(isSelected: model.roundLook.font == style) {
+                    // Choosing one of its own is choosing its own.
+                    RadioRow(isSelected: !model.roundLook.usesRectangleFont && model.roundLook.font == style) {
                         model.roundLook.font = style
+                        model.roundLook.usesRectangleFont = false
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(style.name)
@@ -704,8 +692,9 @@ struct WidgetView: View {
                 model.roundLook.usesRectangleSize = $0
             } own: {
                 ForEach(WidgetDensity.allCases) { density in
-                    RadioRow(isSelected: model.roundLook.density == density) {
+                    RadioRow(isSelected: !model.roundLook.usesRectangleSize && model.roundLook.density == density) {
                         model.roundLook.density = density
+                        model.roundLook.usesRectangleSize = false
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(density.name)
@@ -719,38 +708,50 @@ struct WidgetView: View {
                 }
             }
         }
-        // Arrival is always clock times, so it has no choice to offer.
-        if model.roundLook.canShowMinutes {
-            timesCard(prefix: "round", fold: "round-times", countsMinutes: model.roundLook.showsMinutes,
-                      clockTips: ["When the train leaves: 9:20.", "Show AM and PM belongs to clock times, so it shows under this."],
-                      minutesTips: ["The time until the train: 4 min.", "A wait is never mixed with a clock time: an hour or more away is written 1h 5m."],
-                      effect: roundEffect { look, minutes in look.showsMinutes = minutes }) { minutes in
-                model.roundLook.showsMinutes = minutes
-            } clock: {
-                roundPeriodRow
-            } minutes: {
-                unitRows(id: "roundShowsUnit", shows: model.roundLook.showsUnit, style: model.roundLook.unitStyle, canChooseStyle: model.roundLook.canChooseUnitStyle,
-                         effect: roundEffect { look, isOn in look.showsUnit = isOn }) {
-                    model.roundLook.showsUnit.toggle()
-                } choose: {
-                    model.roundLook.unitStyle = $0
-                }
-                if model.roundLook.canShowRide {
-                    rideRow(isOn: model.roundLook.showsRide, id: "roundShowsRide", effect: roundEffect { look, isOn in look.showsRide = isOn }) {
-                        model.roundLook.showsRide.toggle()
-                    }
-                }
+        timesCard(prefix: "round", fold: "round-times", countsMinutes: model.roundLook.showsMinutes,
+                  clockTips: ["When the train leaves: 9:20.", "Show AM and PM and the arrival belong to clock times, so they are under this."],
+                  minutesTips: ["The time until the train: 4 min.", "A wait is never mixed with a clock time: an hour or more away is written 1h 5m."],
+                  effect: roundEffect { look, minutes in look.showsMinutes = minutes }) { minutes in
+            model.roundLook.showsMinutes = minutes
+        } clock: {
+            CheckRow(isOn: model.roundLook.showsPeriod) {
+                model.roundLook.showsPeriod.toggle()
+            } label: {
+                rowLabel("Show AM and PM", note: SettingNotes.period(model.roundLook))
             }
-        } else {
-            FoldCard(id: "round-times", title: "Time Format", value: "Clock times") {
-                roundPeriodRow
+            .infoPopover("Show AM and PM", tips: ["Adds AM or PM to the time.", "It sits under the time when that row is free, and small beside it otherwise.",
+                                                  "Beside a line's name, with two lines, there is no room for it."],
+                         effect: roundEffect { look, isOn in look.showsPeriod = isOn })
+            .accessibilityIdentifier("roundShowsPeriod")
+            CheckRow(isOn: model.roundLook.showsArrival) {
+                model.roundLook.showsArrival.toggle()
+            } label: {
+                rowLabel("Show the arrival at the last stop", example: "9:20 over →9:42", note: SettingNotes.arrival(model.roundLook))
+            }
+            .infoPopover("Show the arrival at the last stop", tips: ["Under when the train leaves, when it reaches the last stop of its line: 9:20, then →9:42.",
+                                                                    "It takes a row and follows one train, so the circle then holds one line and one train.",
+                                                                    "The Arrival preset starts with it on."],
+                         effect: roundEffect { look, isOn in look.showsArrival = isOn })
+            .accessibilityIdentifier("roundShowsArrival")
+        } minutes: {
+            unitRows(id: "roundShowsUnit", shows: model.roundLook.showsUnit, style: model.roundLook.unitStyle,
+                     note: SettingNotes.timeFormat(needsClock: false, countsMinutes: model.roundLook.showsMinutes),
+                     styleNote: SettingNotes.unitStyle(model.roundLook),
+                     effect: roundEffect { look, isOn in look.showsUnit = isOn }) {
+                model.roundLook.showsUnit.toggle()
+            } choose: {
+                model.roundLook.unitStyle = $0
+            }
+            rideRow(isOn: model.roundLook.showsRide, id: "roundShowsRide", note: SettingNotes.ride(model.roundLook),
+                    effect: roundEffect { look, isOn in look.showsRide = isOn }) {
+                model.roundLook.showsRide.toggle()
             }
         }
         FoldCard(id: "round-trains", title: "Train Format", value: model.roundLook.trainSummary) {
             trainsRow(id: "roundMaxTrains", count: $model.roundLook.trains, most: RoundLook.mostTrains, fillsAtMost: false,
-                      note: model.roundLook.canChooseTrains ? "The circle holds two at most." : "This preset follows one train on each line.",
-                      isEnabled: model.roundLook.canChooseTrains,
-                      tips: ["One train, or the next two: 4m, 14.", "Two is the most a circle this small can hold.", "Two lines and Arrival follow one train each, so they have nothing to choose."])
+                      note: SettingNotes.trains(model.roundLook),
+                      tips: ["One train, or the next two: 4m, 14.", "Two is the most a circle this small can hold.",
+                             "With two lines each line has room for one train, and the arrival follows one train. The number you set is kept."])
             CheckRow(isOn: model.roundLook.skipNext) {
                 model.roundLook.skipNext.toggle()
             } label: {
@@ -760,22 +761,38 @@ struct WidgetView: View {
                          effect: roundEffect { look, isOn in look.skipNext = isOn })
             .accessibilityIdentifier("roundSkipNext")
         }
-        // No count of lines here: the circle follows one, and Two lines is the one face with two.
-        FoldCard(id: "round-show", title: "Line Format", value: model.roundLine?.name ?? "First preferred line") {
+        FoldCard(id: "round-show", title: "Line Format", value: "\(model.roundLook.lineSummary), \(model.roundLine?.name ?? "first preferred")") {
+            // 1 or 2 on every preset. Two lines is only the preset that starts on 2.
+            linesRow(id: "roundLines", count: Binding { model.roundLook.linesSet } set: { model.roundLook.lines = $0 },
+                     most: RoundLook.mostLines, note: SettingNotes.lines(model.roundLook),
+                     tips: ["One line, or two: each line's name beside its next train, 33rd 4m over WTC 7m.",
+                            "Two lines take both rows of the circle. The station takes priority for the row it needs, so with it shown the circle holds one line. So do the arrival and the ride to the last stop.",
+                            "The number you set is kept, and the second line shows as soon as there is room.",
+                            "The line this widget follows comes first, then your station's other line."],
+                     effect: roundEffect { look, isOn in look.lines = isOn ? 2 : 1 })
             lineRows(prefix: "round", noun: "circle", line: model.roundLine) { model.roundLine = $0 }
         }
         FoldCard(id: "round-layout", title: "Layout", value: model.roundLook.layoutSummary) {
-            // Offered on every preset: each face has a place for the station.
             CheckRow(isOn: model.roundLook.showsFrom) {
-                withMotion(Theme.Motion.row) { model.roundLook.showsFrom.toggle() }
+                model.roundLook.showsFrom.toggle()
             } label: {
                 Text("Show the station from")
             }
             .infoPopover("Show the station from", tips: ["The station the trains leave from, small on top. The line moves under the number.",
-                                                         "On Two lines it sits small above both lines, which give up a little size for it.",
+                                                         "It takes priority for the row it needs: with it shown the circle holds one line, whatever Number of lines to show is set to.",
                                                          "Off, the line is on top and the number has more room."],
                          effect: roundEffect { look, isOn in look.showsFrom = isOn })
             .accessibilityIdentifier("roundShowsFrom")
+            CheckRow(isOn: model.roundLook.lineBelow) {
+                model.roundLook.lineBelow.toggle()
+            } label: {
+                rowLabel("Show the line under the number", note: SettingNotes.lineBelow(model.roundLook))
+            }
+            .infoPopover("Show the line under the number", tips: ["Nothing stands above the number, so it is as large as it goes. The line's name is under it.",
+                                                                 "The Big number preset starts with it on.",
+                                                                 "With the station shown the line is under the number already."],
+                         effect: roundEffect { look, isOn in look.lineBelow = isOn })
+            .accessibilityIdentifier("roundLineBelow")
             CheckRow(isOn: model.roundLook.showsCircle) {
                 model.roundLook.showsCircle.toggle()
             } label: {
@@ -789,32 +806,28 @@ struct WidgetView: View {
         restoreButton(.round)
     }
 
-    /// AM or PM, on every round face that writes clock times and has room for it.
-    @ViewBuilder
-    private var roundPeriodRow: some View {
-        if model.roundLook.canShowPeriod {
-            CheckRow(isOn: model.roundLook.showsPeriod) {
-                model.roundLook.showsPeriod.toggle()
-            } label: {
-                Text("Show AM and PM")
-            }
-            .infoPopover("Show AM and PM", tips: ["Adds AM or PM to the time.", "It sits under the time when that row is free, and small beside it otherwise."],
-                         effect: roundEffect { look, isOn in look.showsPeriod = isOn })
-            .accessibilityIdentifier("roundShowsPeriod")
-        } else {
-            Text("This preset has no room for AM or PM.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .padding(.vertical, Theme.Spacing.row)
-        }
+    // MARK: Inline
+
+    /// The Inline preview's line as things stand.
+    private var inlineFace: InlineFace? {
+        feed.board(model: model, station: station, style: model.inlineLook.boardStyle)
+            .flatMap { InlineFace.make(board: $0, look: model.inlineLook, line: model.inlineLine, now: feed.now) }
     }
 
-    // MARK: Inline
+    /// Whether the preview is drawing the two-line form.
+    private var inlineShowsBoth: Bool { InlinePreviewCard.showsBothLines(inlineFace, date: feed.now) }
+
+    /// What sits under Inline's lines stepper: why one line shows although two are set.
+    private var inlineLinesNote: String {
+        let face = inlineFace
+        return SettingNotes.lines(model.inlineLook, stationLines: face.map { $0.leading > 0 || !model.inlineLook.showsTwoLines ? 2 : 1 } ?? 2,
+                                  bothFit: InlinePreviewCard.showsBothLines(face, date: feed.now))
+    }
 
     /// What sits under the Inline trains stepper: the limit, or how many the preview can fit now.
     private var inlineTrainsNote: String {
-        let face = feed.board(model: model, station: station, style: model.inlineLook.boardStyle)
-            .flatMap { InlineFace.make(board: $0, look: model.inlineLook, line: model.inlineLine, now: feed.now) }
+        let face = inlineFace
+        if inlineShowsBoth, model.inlineLook.maxTrains > 1 { return SettingNotes.inlineTrainsWithTwoLines }
         if let fitted = InlinePreviewCard.fittedTrains(face, date: feed.now), fitted < min(model.inlineLook.maxTrains, InlineLook.mostTrains) {
             return "The line has room for \(fitted) now. A train is dropped before any text is cut off."
         }
@@ -841,7 +854,7 @@ struct WidgetView: View {
             CheckRow(isOn: model.inlineLook.showsPeriod) {
                 model.inlineLook.showsPeriod.toggle()
             } label: {
-                Text("Show AM and PM")
+                rowLabel("Show AM and PM", note: SettingNotes.inline(needsClock: true, look: model.inlineLook, showsBoth: inlineShowsBoth))
             }
             .infoPopover("Show AM and PM", tips: ["Adds AM or PM after the last time.", "Where the times cross noon or midnight, each side ends with its own."],
                          effect: inlineEffect { look, isOn in look.showsPeriod = isOn })
@@ -849,19 +862,22 @@ struct WidgetView: View {
             CheckRow(isOn: model.inlineLook.showArrival) {
                 model.inlineLook.showArrival.toggle()
             } label: {
-                Text("Show the arrival at the last stop")
+                rowLabel("Show the arrival at the last stop", note: SettingNotes.inline(needsClock: true, look: model.inlineLook, showsBoth: inlineShowsBoth))
             }
             .infoPopover("Show the arrival at the last stop", tips: ["Adds when the next train reaches its last stop, after the first time only: 9:20 → 9:42, 9:40."],
                          effect: inlineEffect { look, isOn in look.showArrival = isOn })
             .accessibilityIdentifier("inlineShowArrival")
         } minutes: {
-            unitRows(id: "inlineShowsUnits", shows: model.inlineLook.showsUnits, style: model.inlineLook.unitStyle, canChooseStyle: true,
+            unitRows(id: "inlineShowsUnits", shows: model.inlineLook.showsUnits, style: model.inlineLook.unitStyle,
+                     note: SettingNotes.timeFormat(needsClock: false, countsMinutes: model.inlineLook.showsMinutes),
+                     styleNote: SettingNotes.unitStyle(countsMinutes: model.inlineLook.showsMinutes, showsUnits: model.inlineLook.showsUnits),
                      effect: inlineEffect { look, isOn in look.showsUnits = isOn }) {
                 model.inlineLook.showsUnits.toggle()
             } choose: {
                 model.inlineLook.unitStyle = $0
             }
-            rideRow(isOn: model.inlineLook.showsRide, id: "inlineShowsRide", effect: inlineEffect { look, isOn in look.showsRide = isOn }) {
+            rideRow(isOn: model.inlineLook.showsRide, id: "inlineShowsRide", note: SettingNotes.inline(needsClock: false, look: model.inlineLook, showsBoth: inlineShowsBoth),
+                    effect: inlineEffect { look, isOn in look.showsRide = isOn }) {
                 model.inlineLook.showsRide.toggle()
             }
         }
@@ -884,10 +900,11 @@ struct WidgetView: View {
         }
         FoldCard(id: "inline-show", title: "Line Format", value: "\(model.inlineLook.lineSummary), \(model.inlineLine?.name ?? "first preferred")") {
             linesRow(id: "inlineLines", count: $model.inlineLook.lines, most: InlineLook.mostLines,
-                     note: "Two reads 33rd 4m · WTC 6m. It goes back to one when both do not fit.",
+                     note: inlineLinesNote,
                      tips: ["One line with as many trains as you set, or the next train of two lines in the one row.",
                             "With two, the line this widget follows comes first, then your station's other line.",
-                            "When both do not fit, it falls back to the one line. At a station with one line it changes nothing."],
+                            "The station takes priority for the room it needs: when both lines do not fit, the row shows the one line, and your 2 is kept.",
+                            "At a station with one line it changes nothing."],
                      effect: inlineEffect { look, isOn in look.lines = isOn ? 2 : 1 })
             lineRows(prefix: "inline", noun: "line", line: model.inlineLine) { model.inlineLine = $0 }
         }
@@ -1022,12 +1039,12 @@ struct WidgetView: View {
     }
 
     /// A setting Round can take from the Rectangle widget or keep for itself. Its own
-    /// choices show under "Choose your own" while that is picked.
+    /// choices are listed under "Choose your own" on every preset.
     @ViewBuilder
     private func sourceRows<Own: View>(id: String, what: String, usesRectangle: Bool, rectangleValue: String,
                                        set: @escaping (Bool) -> Void, @ViewBuilder own: () -> Own) -> some View {
         RadioRow(isSelected: usesRectangle) {
-            withMotion(Theme.Motion.rows(4)) { set(true) }
+            set(true)
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Use the same as Rectangle")
@@ -1039,15 +1056,15 @@ struct WidgetView: View {
         .infoPopover("Use the same as Rectangle", "This widget takes its \(what) from the Rectangle widget, and changes whenever that does.")
         .accessibilityIdentifier("\(id)-same")
         RadioRow(isSelected: !usesRectangle) {
-            withMotion(Theme.Motion.rows(4)) { set(false) }
+            set(false)
         } label: {
             Text("Choose your own")
         }
         .infoPopover("Choose your own", "This widget keeps its own \(what), whatever the Rectangle widget is set to.")
         .accessibilityIdentifier("\(id)-own")
-        if !usesRectangle {
-            own().dependent()
-        }
+        // Always listed. While it follows the Rectangle none is marked, and choosing
+        // one is choosing its own.
+        own().dependent()
     }
 
     // MARK: Font style
@@ -1079,30 +1096,48 @@ struct WidgetView: View {
     /// The one choice the other time options hang from, in a section of its own: clock
     /// times or minutes left. The options that only make sense for the chosen one slide in
     /// directly under it, set in, the way Muted issues opens in Settings.
+    ///
+    /// Every option is on every preset (the owner, 2026-12-03): the ones under the radio
+    /// that is not chosen stay where they are, keep what they are set to, and say in a
+    /// note that they wait for the other choice. Until then they slid away.
     private func timesCard<Clock: View, Minutes: View>(prefix: String, fold: String, countsMinutes: Bool, clockTips: [String], minutesTips: [String],
                                                        effect: @escaping () -> [AttributedString], set: @escaping (Bool) -> Void,
                                                        @ViewBuilder clock: () -> Clock, @ViewBuilder minutes: () -> Minutes) -> some View {
         FoldCard(id: fold, title: "Time Format", value: countsMinutes ? "Minutes left" : "Clock times") {
             RadioRow(isSelected: !countsMinutes) {
-                withMotion(Theme.Motion.rows(4)) { set(false) }
+                set(false)
             } label: {
                 Text("Show clock times")
             }
             // Read backwards: what choosing clock times takes away and puts in its place.
             .infoPopover("Show clock times", tips: clockTips, effect: { effect().map(TextDiff.reversed) })
             .accessibilityIdentifier(prefix.isEmpty ? "timesClock" : "\(prefix)TimesClock")
-            if !countsMinutes {
-                clock().dependent()
-            }
+            clock().dependent()
             RadioRow(isSelected: countsMinutes) {
-                withMotion(Theme.Motion.rows(4)) { set(true) }
+                set(true)
             } label: {
                 Text("Show minutes left")
             }
             .infoPopover("Show minutes left", tips: minutesTips, effect: effect)
             .accessibilityIdentifier(prefix.isEmpty ? "timesMinutes" : "\(prefix)TimesMinutes")
-            if countsMinutes {
-                minutes().dependent()
+            minutes().dependent()
+        }
+    }
+
+    /// A row's name, with an example of what it writes and a note under it when it has
+    /// one: why the widget shows less than the row says, or what the row waits for.
+    private func rowLabel(_ title: String, example: String? = nil, note: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            if let example {
+                Text(example)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            if let note {
+                Text(note)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -1124,14 +1159,9 @@ struct WidgetView: View {
     }
 
     /// "4 min→22 min": how long the next train takes to the end of its line.
-    private func rideRow(isOn: Bool, id: String, effect: @escaping () -> [AttributedString], toggle: @escaping () -> Void) -> some View {
+    private func rideRow(isOn: Bool, id: String, note: String?, effect: @escaping () -> [AttributedString], toggle: @escaping () -> Void) -> some View {
         CheckRow(isOn: isOn, action: toggle) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Show the ride to the last stop")
-                Text("4 min→22 min")
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
+            rowLabel("Show the ride to the last stop", example: "4 min→22 min", note: note)
         }
         .infoPopover("Show the ride to the last stop", tips: ["Adds how long the next train takes from your station to its last stop.",
                                                          "Shown with an arrow after the first wait only: 4 min→22 min, 14.",
@@ -1139,43 +1169,34 @@ struct WidgetView: View {
         .accessibilityIdentifier(id)
     }
 
-    /// "Show min and hr", and under it, while it is on, how they are written.
+    /// "Show min and hr", and under it how they are written. The two ways stay in view
+    /// while the tick is off, with `styleNote` saying what they wait for.
     @ViewBuilder
-    private func unitRows(id: String, shows: Bool, style: WaitUnits, canChooseStyle: Bool, effect: @escaping () -> [AttributedString],
+    private func unitRows(id: String, shows: Bool, style: WaitUnits, note: String?, styleNote: String?, effect: @escaping () -> [AttributedString],
                           toggle: @escaping () -> Void, choose: @escaping (WaitUnits) -> Void) -> some View {
-        CheckRow(isOn: shows) {
-            withMotion(Theme.Motion.rows(2)) { toggle() }
-        } label: {
-            Text("Show min and hr")
+        CheckRow(isOn: shows, action: toggle) {
+            rowLabel("Show min and hr", note: note)
         }
         .infoPopover("Show min and hr", tips: ["Says what the numbers count, on the first of each kind: 20 min, 50, 1 hr 20 min, 1 hr 50.", "Off, the numbers stand alone, which can be mistaken for something else.",
-                                          canChooseStyle ? "On, choose how they are written under this." : "Beside a line's name there is only room for one letter: 4m."], effect: effect)
+                                          "On, choose how they are written under this."], effect: effect)
         .accessibilityIdentifier(id)
-        if shows, canChooseStyle {
-            ForEach(WaitUnits.allCases) { units in
-                RadioRow(isSelected: style == units) {
-                    choose(units)
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(units.name)
-                        Text(units.example)
-                            .font(.footnote.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .dependent()
-                .infoPopover(units.name, units == .long ? "Units written out: 20 min, 50, 1 hr 20 min." : "Units as one letter: 20m, 50, 1h 20m. It fits more trains.")
-                .accessibilityIdentifier("\(id)-\(units.rawValue)")
+        ForEach(WaitUnits.allCases) { units in
+            RadioRow(isSelected: style == units) {
+                choose(units)
+            } label: {
+                rowLabel(units.name, example: units.example, note: styleNote)
             }
+            .dependent()
+            .infoPopover(units.name, units == .long ? "Units written out: 20 min, 50, 1 hr 20 min." : "Units as one letter: 20m, 50, 1h 20m. It fits more trains.")
+            .accessibilityIdentifier("\(id)-\(units.rawValue)")
         }
     }
 }
 
 private extension View {
-    /// A row that only exists because the row above it is chosen: set in under it, and
-    /// slid in and out as that choice changes.
+    /// A row that belongs to the row above it: set in under it. It is always there,
+    /// whatever the row above is set to (until 2026-12-03 it slid in and out).
     func dependent() -> some View {
         padding(.leading, 34)
-            .transition(.opacity.combined(with: .move(edge: .top)))
     }
 }

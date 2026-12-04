@@ -359,7 +359,9 @@ struct ShowSummaryTests {
         #expect(RoundLook().trainSummary == "1 train" && RoundLook().layoutSummary == "Station, background")
         #expect(RoundLook(content: .nextTwo).trainSummary == "Up to 2")
         #expect(RoundLook(content: .arrival, skipNext: true, maxTrains: 2).trainSummary == "1 train, skip next", "Arrival follows one train")
-        #expect(RoundLook(content: .twoLines, showsFrom: true).layoutSummary == "Station, background", "Two lines shows the station too, since 2026-12-03")
+        #expect(RoundLook(content: .twoLines, showsFrom: true).layoutSummary == "Station, background")
+        // The lines drawn, not the number set: the station keeps the circle at one.
+        #expect(RoundLook(content: .twoLines, showsFrom: true).lineSummary == "1 line" && RoundLook(content: .twoLines, showsFrom: false).lineSummary == "2 lines")
         #expect(RoundLook(showsFrom: false, showsCircle: false).layoutSummary == "No station, no background")
     }
 
@@ -373,38 +375,39 @@ struct ShowSummaryTests {
 
 @Suite("Which round options apply")
 struct RoundOptionMatrixTests {
+    /// Every kind of face older builds had is now a set of ordinary settings, and what
+    /// each draws is worked out from them alone.
     @Test(arguments: RoundContent.allCases)
-    func eachFaceOffersOnlyTheOptionsItCanDraw(content: RoundContent) {
+    func whatIsDrawnFollowsFromTheSettingsAlone(content: RoundContent) {
         var look = RoundLook(content: content, showsMinutes: true, showsFrom: true)
-        // Every face has a place for the station since 2026-12-03, Two lines included.
-        #expect(look.canShowFrom)
-        // The two faces that end in an arrival are clock times through and through.
+        // "Arrival" was clock times through and through, and reads that way.
         let arrives = content == .arrival
-        // A line's name beside its train leaves room for one letter of unit and no AM or PM.
-        let named = content == .twoLines
-        #expect(look.canShowMinutes == !arrives)
-        #expect(look.countsMinutes == !arrives)
-        // Every face that counts minutes can say so; beside a line's name it is one letter.
-        #expect(look.hasUnit == !arrives)
-        #expect(look.canChooseUnitStyle == (!arrives && !named))
-        #expect(look.canShowPeriod == arrives, "No AM/PM while minutes are counted")
-        #expect(!look.canShowRide, "The station takes the row a ride time needs")
-        #expect(look.canChooseTrains == (!arrives && !named))
+        #expect(look.countsMinutes == !arrives && look.drawsArrival == arrives)
+        // The station takes priority: one line, and no row for a ride.
+        #expect(look.lineCount == 1 && !look.drawsRide && !look.drawsLineBelow)
+        #expect(look.drawsPeriod == false, "AM and PM waits for the tick")
+        look.showsPeriod = true
+        #expect(look.drawsPeriod == arrives, "No AM or PM while minutes are counted")
 
         look.showsFrom = false
+        let named = content == .twoLines
+        #expect(look.lineCount == (named ? 2 : 1))
+        #expect(look.drawsUnitStyle == (!arrives && !named), "Beside a line's name the unit is one letter")
+        #expect(look.drawsLineBelow == (content == .bigNumber))
+        look.showsRide = true
         look.maxTrains = 1
-        #expect(look.canShowRide == (content == .minutes || content == .clock || content == .nextTwo))
+        #expect(look.drawsRide == (content == .minutes || content == .clock || content == .nextTwo || content == .twoLines))
         look.maxTrains = 2
-        #expect(!look.canShowRide, "A ride time belongs to one train")
-        #expect(look.trainCount == (look.canChooseTrains ? 2 : 1))
+        #expect(!look.drawsRide, "A ride time belongs to one train")
+        #expect(look.trainCount == (arrives || named ? 1 : 2))
         look.maxTrains = 9
-        #expect(look.trainCount <= RoundLook.mostTrains)
+        #expect(look.trains == RoundLook.mostTrains && look.trainCount <= RoundLook.mostTrains)
 
         look.showsMinutes = false
-        #expect(!look.hasUnit && !look.canShowRide)
-        #expect(look.canShowPeriod == !named, "Every face with clock times has room for AM/PM, but the two with a name beside the time")
+        #expect(!look.drawsRide && !look.drawsUnitStyle)
+        #expect(look.drawsPeriod == !named, "Clock times have room for AM or PM, except beside a line's name")
         look.showsFrom = true
-        #expect(look.canShowPeriod == !named, "With the station shown it sits beside the time")
+        #expect(look.drawsPeriod, "With the station shown there is one line, and it sits beside the time")
     }
 
     @Test func aRoundLooksBoardSkipsAndAddsArrivalOnlyWhenAsked() {

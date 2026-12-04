@@ -141,10 +141,11 @@ struct RoundBackgroundAndStationTests {
     @Test(arguments: RoundPreset.builtIn)
     func everyPresetOffersTheStationAndDrawsIt(preset: RoundPreset) throws {
         var look = preset.look
-        #expect(look.canShowFrom, "\(preset.name) has the row")
         look.showsFrom = true
         let shown = try #require(face(look))
         #expect(shown.from == "JSQ" && shown.top.contains("JSQ"), "\(preset.name): the station is on top, \(shown.parts)")
+        // The station takes priority for the row it needs: one line, whatever is set.
+        #expect(shown.pairs.isEmpty && look.lineCount == 1 && look.lines == preset.look.lines, "\(preset.name)")
         #expect(shown.parts.contains { $0.contains("33rd") }, "\(preset.name) keeps the line's name")
         look.showsFrom = false
         let hidden = try #require(face(look))
@@ -160,12 +161,18 @@ struct RoundBackgroundAndStationTests {
         #expect(face.top == "JSQ" && face.value == "4" && face.suffix == "min" && face.bottom == "33rd")
     }
 
-    @Test func twoLinesKeepsBothLinesUnderTheStation() throws {
+    /// The station takes priority for the row it needs (the owner, 2026-12-03, reversing
+    /// that morning's station small above both rows): one line is drawn, the 2 is kept.
+    @Test func twoLinesGivesWayToTheStation() throws {
         var look = RoundPreset.builtIn.first { $0.id == "twolines" }!.look
+        #expect(try #require(face(look)).parts == ["33rd 4m", "WTC 7m"])
         look.showsFrom = true
         let face = try #require(face(look))
-        #expect(face.parts == ["JSQ", "33rd 4m", "WTC 7m"])
+        #expect(face.parts == ["JSQ", "4 min", "33rd"] && face.pairs.isEmpty)
         #expect(face.spokenText.hasPrefix("From JSQ"))
+        #expect(look.lines == 2 && look.lineCount == 1 && look.linesLimit == .station)
+        look.showsFrom = false
+        #expect(try #require(self.face(look)).parts == ["33rd 4m", "WTC 7m"], "Hiding the station brings the second line back")
     }
 }
 

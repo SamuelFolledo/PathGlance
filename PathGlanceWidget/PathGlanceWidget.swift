@@ -190,8 +190,7 @@ struct RoundProvider: TimelineProvider {
             return ([RoundEntry(date: now, board: nil, look: look, line: line, message: WidgetTimeline.openAppShort)], now.addingTimeInterval(30 * 60))
         }
         // Past the horizon a count would be a guess: the circle writes the clock time.
-        var clockLook = look
-        clockLook.showsMinutes = false
+        let clockLook = look.stale
         let entries = WidgetTimeline.moments(plan: plan, now: now, everyMinute: look.countsMinutes).map { moment in
             moment.isLast
                 ? RoundEntry(date: moment.date, board: nil, look: look, line: line, message: WidgetTimeline.openAppShort)
@@ -283,6 +282,8 @@ struct InlineProvider: TimelineProvider {
             return ([InlineEntry(date: now, board: nil, look: look, line: line, message: WidgetTimeline.openAppInline)], now.addingTimeInterval(30 * 60))
         }
         var clockLook = look
+        // An arrival that was waiting for clock times does not appear because the entry is old.
+        clockLook.showArrival = look.showArrival && !look.showsMinutes
         clockLook.showsMinutes = false
         let entries = WidgetTimeline.moments(plan: plan, now: now, everyMinute: look.showsMinutes).map { moment in
             moment.isLast

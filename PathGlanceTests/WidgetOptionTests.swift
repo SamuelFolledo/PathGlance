@@ -68,7 +68,7 @@ struct ShapeOptionTests {
         let inline = try JSONDecoder().decode(InlineLook.self, from: Data(#"{"maxTrains":3}"#.utf8))
         #expect(inline.showsUnits && inline.unitStyle == .long && !inline.showsRide && !inline.showsPeriod)
         let round = try JSONDecoder().decode(RoundLook.self, from: Data(#"{"content":"nextTwo"}"#.utf8))
-        #expect(round.unitStyle == .long && !round.showsRide && round.maxTrains == nil && round.trainCount == 2)
+        #expect(round.unitStyle == .long && !round.showsRide && round.maxTrains == 2 && round.trainCount == 2)
         #expect(round.density == .regular && !round.usesRectangleFont && !round.usesRectangleSize)
         // And each survives a round trip with everything set.
         var full = RoundLook(content: .minutes, showsFrom: false)
@@ -140,9 +140,9 @@ struct ShapeOptionTests {
         look.trains = 2
         #expect(look.maxTrains == 2)
         #expect(try roundFace(look).value == "9m, 19" && roundFace(look).bottom == "")
-        // Back to what the face starts with: the look is as built again.
+        // Back to one: the look is as built again.
         look.trains = 1
-        #expect(look.maxTrains == nil && look == RoundLook(showsFrom: false))
+        #expect(look.maxTrains == 1 && look == RoundLook(showsFrom: false))
         var two = RoundLook(content: .nextTwo)
         two.trains = 1
         #expect(try roundFace(two).value == "9")
@@ -168,7 +168,7 @@ struct ShapeOptionTests {
 
     @Test func theRoundArrivalSaysWhichHalfOfTheDay() throws {
         var look = RoundLook(content: .arrival, showsPeriod: true, showsMinutes: false)
-        #expect(look.canShowPeriod)
+        #expect(look.drawsPeriod && look.drawsArrival)
         let face = try roundFace(look)
         #expect(face.value == "7:10" && face.bottom == "→7:33 AM" && face.suffix == "", "Both in the morning share one AM")
         look.showsPeriod = false
@@ -207,9 +207,12 @@ struct ShapeOptionTests {
             round.usesRectangleSize = true
             SharedStore.roundLook = round
             #expect(SharedStore.roundLook == round)
-            round.maxTrains = nil
+            round.maxTrains = 1
+            round.lines = 2
+            round.showsArrival = true
+            round.lineBelow = true
             SharedStore.roundLook = round
-            #expect(SharedStore.roundLook.maxTrains == nil)
+            #expect(SharedStore.roundLook == round && SharedStore.roundLook.maxTrains == 1)
             let inline = InlineLook(showsMinutes: true, showsPeriod: true, showsUnits: false, unitStyle: .short, showsRide: true)
             SharedStore.inlineLook = inline
             #expect(SharedStore.inlineLook == inline)

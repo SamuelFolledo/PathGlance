@@ -27,9 +27,12 @@ extension RoundLook {
         return parts.joined(separator: ", ")
     }
 
+    /// The lines drawn, not the number set.
+    var lineSummary: String { lineCount == 2 ? "2 lines" : "1 line" }
+
     var layoutSummary: String {
         var parts: [String] = []
-        if canShowFrom { parts.append(showsFrom ? "station" : "no station") }
+        parts.append(showsFrom ? "station" : "no station")
         parts.append(showsCircle ? "background" : "no background")
         let text = parts.joined(separator: ", ")
         return text.prefix(1).uppercased() + text.dropFirst()

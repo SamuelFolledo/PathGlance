@@ -390,7 +390,7 @@ extension StoredState {
             model.saveLook()
             model.restoreDefaults(keeping: [.presets])
             #expect(model.inlinePresetID == "packed" && model.inlineLook.skipNext)
-            #expect(model.roundPresetID == "bignumber" && model.roundLook.content == .bigNumber)
+            #expect(model.roundPresetID == "bignumber" && model.roundLook.lineBelow)
             #expect(model.roundLine == .worldTradeCenter && model.inlineLine == .worldTradeCenter)
             #expect(!model.hasUnsavedLook)
             #expect(model.favoriteStops.isEmpty, "Only the presets were kept")

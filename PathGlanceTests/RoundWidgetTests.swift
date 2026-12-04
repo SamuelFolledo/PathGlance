@@ -20,11 +20,15 @@ struct RoundWidgetTests {
 
     @Test func sevenPresetsCoveringEveryContent() {
         #expect(RoundPreset.builtIn.map(\.id) == ["minutes", "clock", "nexttwo", "twolines", "arrival", "bignumber", "bare"])
-        #expect(Set(RoundPreset.builtIn.map(\.look.content)) == Set(RoundContent.allCases))
-        // Bare is Minutes without the circle, so two presets share that content.
-        let fonts = Dictionary(RoundPreset.builtIn.map { ($0.look.content, $0.look.font) }, uniquingKeysWith: { first, _ in first })
-        #expect(fonts == [.minutes: .standard, .clock: .standard, .nextTwo: .rounded, .twoLines: .condensed,
-                          .arrival: .standard, .bigNumber: .standard])
+        // Each kind of face older builds had is a preset that is only a set of values.
+        let presets = Dictionary(uniqueKeysWithValues: RoundPreset.builtIn.map { ($0.id, $0.look) })
+        #expect(presets["minutes"] == RoundLook(content: .minutes))
+        #expect(presets["clock"] == RoundLook(content: .clock, showsMinutes: false))
+        #expect(presets["nexttwo"] == RoundLook(content: .nextTwo, font: .rounded))
+        #expect(presets["twolines"] == RoundLook(content: .twoLines, font: .condensed, showsFrom: false))
+        #expect(presets["arrival"] == RoundLook(content: .arrival))
+        #expect(presets["bignumber"] == RoundLook(content: .bigNumber, showsFrom: false))
+        #expect(Set(RoundPreset.builtIn.map(\.look)).count == RoundPreset.builtIn.count, "No two presets are the same values")
         // From station is on wherever the preset was not made to use its room.
         #expect(RoundPreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["twolines", "bignumber"])
         #expect(RoundPreset.matching(RoundLook()) == RoundPreset.builtIn[0])
@@ -69,9 +73,10 @@ struct RoundWidgetTests {
         // Two waits keep it too, on the first, as one letter: the circle has no room for more.
         let pair = RoundFace.make(board: board([4, 14]), content: .nextTwo, line: nil, now: now, showsFrom: true)
         #expect(pair?.value == "4m, 14" && pair?.suffix == "")
-        // Two lines sets it small above its two rows (it had no place for it until 2026-12-03).
+        // The station takes priority: with it shown the circle holds one line, though two are set.
+        // (For one day, 2026-12-03, it was drawn small above both rows.)
         let two = RoundFace.make(board: board([4, 14]), look: RoundLook(content: .twoLines, showsFrom: true), line: nil, now: now)
-        #expect(two?.from == "JSQ" && two?.top == "JSQ" && two?.pairs.count == 2)
+        #expect(two?.from == "JSQ" && two?.top == "JSQ" && two?.pairs.isEmpty == true && two?.bottom == "33rd" && two?.value == "4")
         let without = RoundFace.make(board: board([4, 14]), look: RoundLook(content: .twoLines, showsFrom: false), line: nil, now: now)
         #expect(without?.top == "" && without?.pairs.count == 2)
     }
@@ -83,17 +88,18 @@ struct RoundWidgetTests {
 
     @Test func waitAndTimeOfTheLastBuildBecomesMinutes() throws {
         let old = try JSONDecoder().decode(RoundLook.self, from: Data(#"{"content":"waitAndTime","font":"standard"}"#.utf8))
-        #expect(old.content == .minutes)
+        #expect(old == RoundLook())
     }
 
     @Test func aWaitIsNeverMixedWithAClockTime() {
         // Arrival ends in a clock time, so it leaves as one whatever the option says.
         var look = RoundLook(content: .arrival, showsMinutes: true)
-        #expect(!look.canShowMinutes && !look.countsMinutes && !look.hasUnit)
+        #expect(!look.countsMinutes && look.drawsArrival)
         let face = RoundFace.make(board: board([4, 14]), look: look, line: nil, now: now)
         #expect(face?.value == CompactTimes.clock(now.addingTimeInterval(4 * 60)))
-        look.content = .bigNumber
-        #expect(look.hasUnit)
+        // Minutes left chosen: the arrival waits, and the face counts.
+        look.showsMinutes = true
+        #expect(look.countsMinutes && !look.drawsArrival && look.showsArrival)
         #expect(RoundFace.make(board: board([4, 14]), look: look, line: nil, now: now)?.suffix == "min")
         #expect(RoundPreset.builtIn.filter { !$0.look.showsUnit }.isEmpty, "Every preset that counts minutes says so")
     }
@@ -123,7 +129,7 @@ struct RoundWidgetTests {
         let face = face(.twoLines, board([4, 14]))
         // Beside a line's name the unit is one letter, so a bare 4 is not mistaken for something else.
         #expect(face?.pairs == [RoundFace.Pair(label: "33rd", value: "4m"), RoundFace.Pair(label: "WTC", value: "6m")])
-        let bare = RoundFace.make(board: board([4, 14]), look: RoundLook(content: .twoLines, showsUnit: false), line: nil, now: now)
+        let bare = RoundFace.make(board: board([4, 14]), look: RoundLook(content: .twoLines, showsFrom: false, showsUnit: false), line: nil, now: now)
         #expect(bare?.pairs.map(\.value) == ["4", "6"])
         // The followed line comes first.
         let other = self.face(.twoLines, board([4, 14]), line: .worldTradeCenter)
@@ -367,7 +373,7 @@ struct RoundOptionTests {
     @Test func onlyAClockTimeHasAPeriod() throws {
         var look = RoundLook(content: .clock, showsMinutes: false, showsFrom: false)
         look.showsPeriod = true
-        #expect(look.canShowPeriod && !RoundLook().canShowPeriod)
+        #expect(look.drawsPeriod && !RoundLook(showsPeriod: true).drawsPeriod)
         let clock = try #require(RoundFace.make(board: board(look), content: .clock, line: nil, now: now, showsPeriod: true))
         #expect(clock.value == "7:10" && clock.unit == "AM")
         let minutes = try #require(RoundFace.make(board: board(look), content: .minutes, line: nil, now: now, showsPeriod: true))
@@ -377,14 +383,14 @@ struct RoundOptionTests {
     @Test func minutesOrClockTimesOnEveryRoundPreset() throws {
         let plain = board(RoundLook())
         func value(_ content: RoundContent, minutes: Bool) throws -> RoundFace {
-            try #require(RoundFace.make(board: plain, look: RoundLook(content: content, showsMinutes: minutes), line: nil, now: now))
+            try #require(RoundFace.make(board: plain, look: RoundLook(content: content, showsMinutes: minutes, showsFrom: content != .twoLines), line: nil, now: now))
         }
         // Minutes and Clock time are one layout: the option says which it writes.
         #expect(try value(.minutes, minutes: false).value == "7:10")
         #expect(try value(.clock, minutes: true).value == "9" && value(.clock, minutes: true).unit == "min")
         #expect(try value(.bigNumber, minutes: false).value == "7:10")
         #expect(try value(.nextTwo, minutes: false).value == "7:10 :20")
-        #expect(try value(.twoLines, minutes: false).pairs.allSatisfy { $0.value.contains(":") })
+        #expect(try value(.twoLines, minutes: false).pairs.count == 2 && value(.twoLines, minutes: false).pairs.allSatisfy { $0.value.contains(":") })
         #expect(RoundPreset.builtIn.filter { !$0.look.showsMinutes }.map(\.id) == ["clock", "arrival"])
         // AM and PM goes under the time, or beside it when the station has taken that row.
         let under = try #require(RoundFace.make(board: plain, look: RoundLook(content: .clock, showsPeriod: true, showsMinutes: false, showsFrom: false), line: nil, now: now))
@@ -393,7 +399,7 @@ struct RoundOptionTests {
         #expect(beside.top == "JSQ" && beside.bottom == "33rd" && beside.suffix == "AM" && beside.valueText == "7:10 AM")
         let two = try #require(RoundFace.make(board: plain, look: RoundLook(content: .nextTwo, showsPeriod: true, showsMinutes: false, showsFrom: false), line: nil, now: now))
         #expect(two.value == "7:10 :20" && two.bottom == "AM")
-        #expect(!RoundLook(content: .twoLines, showsMinutes: false).canShowPeriod)
+        #expect(!RoundLook(content: .twoLines, showsPeriod: true, showsMinutes: false, showsFrom: false).drawsPeriod)
     }
 
     @Test func arrivalShowsWhenTheTrainLeavesAndArrives() throws {

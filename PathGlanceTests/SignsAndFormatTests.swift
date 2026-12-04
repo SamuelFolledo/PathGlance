@@ -110,18 +110,19 @@ struct PresetTableTests {
     // MARK: Round
 
     static let roundDefaults = [
-        "content=minutes", "font=standard", "skipNext=false", "showsPeriod=false", "showsMinutes=true", "showsFrom=true", "showsUnit=true",
-        "unitStyle=long", "showsRide=false", "maxTrains=nil", "density=regular", "usesRectangleFont=false", "usesRectangleSize=false",
+        "font=standard", "skipNext=false", "showsPeriod=false", "showsMinutes=true", "showsFrom=true", "showsUnit=true",
+        "unitStyle=long", "showsRide=false", "maxTrains=1", "lines=1", "showsArrival=false", "lineBelow=false",
+        "density=regular", "usesRectangleFont=false", "usesRectangleSize=false",
         "boldStations=true", "boldTimes=false", "showsCircle=true",
     ]
 
     static let rounds: [(id: String, name: String, changes: [String: String], reads: [String])] = [
         ("minutes", "Minutes", [:], ["JSQ", "4 min", "33rd"]),
-        ("clock", "Clock time", ["content": "clock", "showsMinutes": "false"], ["JSQ", "9:20", "33rd"]),
-        ("nexttwo", "Next two", ["content": "nextTwo", "font": "rounded"], ["JSQ", "4m, 14", "33rd"]),
-        ("twolines", "Two lines", ["content": "twoLines", "font": "condensed", "showsFrom": "false"], ["33rd 4m", "WTC 7m"]),
-        ("arrival", "Arrival", ["content": "arrival", "showsMinutes": "false"], ["JSQ→33rd", "9:20", "→9:42"]),
-        ("bignumber", "Big number", ["content": "bigNumber", "showsFrom": "false"], ["4 min", "33rd"]),
+        ("clock", "Clock time", ["showsMinutes": "false"], ["JSQ", "9:20", "33rd"]),
+        ("nexttwo", "Next two", ["font": "rounded", "maxTrains": "2"], ["JSQ", "4m, 14", "33rd"]),
+        ("twolines", "Two lines", ["font": "condensed", "showsFrom": "false", "lines": "2"], ["33rd 4m", "WTC 7m"]),
+        ("arrival", "Arrival", ["showsMinutes": "false", "showsArrival": "true"], ["JSQ→33rd", "9:20", "→9:42"]),
+        ("bignumber", "Big number", ["showsFrom": "false", "lineBelow": "true"], ["4 min", "33rd"]),
         ("bare", "Bare", ["showsCircle": "false"], ["JSQ", "4 min", "33rd"]),
     ]
 
@@ -566,10 +567,9 @@ struct TrainCountTests {
         #expect(round.trainCount == 2)
         round.maxTrains = 9
         #expect(round.trainCount == 2)
-        // Fixed where the preset follows one train.
-        for content in [RoundContent.twoLines, .arrival] {
-            let look = RoundLook(content: content, maxTrains: 2)
-            #expect(!look.canChooseTrains && look.trainCount == 1)
+        // Two lines hold one train each and the arrival follows one train: the 2 is kept.
+        for look in [RoundLook(content: .twoLines, showsFrom: false, maxTrains: 2), RoundLook(content: .arrival, maxTrains: 2)] {
+            #expect(look.trains == 2 && look.trainCount == 1 && look.trainsLimit != nil)
         }
         for asked in 1...6 {
             let look = InlineLook(showsFrom: false, maxTrains: asked)
@@ -596,7 +596,7 @@ struct LineCountTests {
         #expect(SampleBoard.board(style: style).rows.map(\.label) == ["33rd", "WTC", "NWK"])
     }
 
-    @Test func threeIsOfferedOnlyWithTheStationHiddenAndBelowExtraLarge() {
+    @Test func threeIsDrawnOnlyWithTheStationHiddenAndBelowExtraLarge() {
         for density in WidgetDensity.allCases {
             for showsHeader in [true, false] {
                 let style = WidgetStyle(density: density, showsHeader: showsHeader, lines: 3)
@@ -611,11 +611,11 @@ struct LineCountTests {
         #expect(style.lineCount == 3)
         style.showsHeader = true
         #expect(style.lineCount == 2 && style.lines == 3, "Shows 2, keeps the 3")
-        #expect(WidgetView.linesNote(style).contains("remembered"))
+        #expect(SettingNotes.lines(style) == "Showing 2: the station takes a row.")
         #expect(style.lineSummary == "2 lines")
         style.showsHeader = false
         #expect(style.lineCount == 3, "Hiding the station brings it back")
-        #expect(WidgetView.linesNote(style) == "Up to 3 while the station is hidden.")
+        #expect(style.linesLimit == nil && !SettingNotes.lines(style).hasPrefix("Showing"))
         // The same through Extra large and back.
         style.density = .large
         #expect(style.lineCount == 2 && style.lines == 3)
@@ -663,10 +663,9 @@ struct LineCountTests {
         #expect(InlineLook.mostLines == 2 && many.lines == 2)
     }
 
-    @Test func theCircleHasNoCountOfLines() {
-        // "Two lines" is the one face with two; no field of the look counts them.
-        #expect(!Mirror(reflecting: RoundLook()).children.contains { $0.label == "lines" })
-        #expect(RoundPreset.builtIn.filter { $0.look.content == .twoLines }.map(\.id) == ["twolines"])
+    @Test func theCircleCountsItsLinesAndTwoLinesIsThePresetThatStartsOnTwo() {
+        #expect(RoundLook.mostLines == 2 && RoundLook().lines == 1)
+        #expect(RoundPreset.builtIn.filter { $0.look.lines == 2 }.map(\.id) == ["twolines"])
     }
 }
 
@@ -812,7 +811,7 @@ struct LookMigrationTests {
     @Test func theRemovedRoundFacesReadAsMinutes() throws {
         for removed in ["badge", "thereBy", "ring", "waitAndTime"] {
             let look = try JSONDecoder().decode(RoundLook.self, from: Data(#"{"content":"\#(removed)","font":"serif","showsFrom":false}"#.utf8))
-            #expect(look.content == .minutes && look.font == .serif && !look.showsFrom, "\(removed)")
+            #expect(look == RoundLook(font: .serif, showsFrom: false), "\(removed)")
             // And it draws.
             #expect(RoundFace.make(board: SampleBoard.board(style: look.boardStyle), look: look, line: nil, now: SampleBoard.now)?.parts == ["33rd", "4", "min"])
         }
@@ -860,7 +859,7 @@ extension StoredState {
             for removed in ["badge", "thereBy"] {
                 SharedStore.defaults.set(removed, forKey: "roundContent")
                 SharedStore.defaults.set(false, forKey: "roundShowsFrom")
-                #expect(SharedStore.roundLook.content == .minutes && !SharedStore.roundLook.showsFrom, "\(removed)")
+                #expect(SharedStore.roundLook == RoundLook(showsFrom: false), "\(removed)")
             }
         }
     }
