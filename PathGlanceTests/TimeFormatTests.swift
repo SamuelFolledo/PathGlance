@@ -167,8 +167,8 @@ struct LineStatusTests {
     /// must read differently ("Suspended" is PATH's word, "No live trains" is ours) and
     /// both must say the times under them are the schedule.
     @Test func theTrainsTabHasAStripForEach() {
-        let suspended = TrainsView.statusBanner(.suspended, target: .thirtyThirdStreet, day: 20261124)
-        let quiet = TrainsView.statusBanner(.noLive, target: .thirtyThirdStreet, day: 20261124)
+        let suspended = TrainBanners.status(.suspended, target: .thirtyThirdStreet, day: 20261124)
+        let quiet = TrainBanners.status(.noLive, target: .thirtyThirdStreet, day: 20261124)
         #expect(suspended.title == "Suspended" && quiet.title == "No live trains" && suspended.id != quiet.id)
         #expect(suspended.subtitle.contains("33rd Street") && quiet.subtitle.contains("schedule"))
     }

@@ -45,7 +45,7 @@ struct TrainRows: View, Equatable {
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 100
 
     /// Every child of the list is this high: room for a late train's two lines.
-    private var rowHeight: CGFloat { (look.rowHeight * scale / 100).rounded() }
+    private var rowHeight: CGFloat { look.rowHeight(scale: scale) }
 
     static func == (lhs: TrainRows, rhs: TrainRows) -> Bool {
         lhs.list.version == rhs.list.version && lhs.skipped == rhs.skipped && lhs.hidesTarget == rhs.hidesTarget && lhs.moves == rhs.moves
@@ -184,7 +184,7 @@ struct TrainRows: View, Equatable {
         rowHigh(alignment: .center) {
             HStack(spacing: Theme.Spacing.sm) {
                 Rectangle().fill(.tint).frame(height: 1)
-                Text("From here: to \(name)")
+                Text(TrainRowWords.routeNote(name).text)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tint)
                     .fixedSize()
@@ -195,7 +195,7 @@ struct TrainRows: View, Equatable {
         }
         .background(alignment: .leading) { rail(dot: nil) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("From here, trains run to \(name)")
+        .accessibilityLabel(TrainRowWords.routeNote(name).spoken)
     }
 
     /// Gives `content` exactly the height of a train row. The stack is lazy and guesses
@@ -212,11 +212,11 @@ struct TrainRows: View, Equatable {
     // MARK: A train
 
     private func trainRow(_ slot: TrainList.Slot, train: TrainTime, allCells: [Date?], ride: Int?, route: String) -> some View {
-        let cells = Array((hidesTarget ? Array(allCells.dropLast()) : allCells).dropFirst(skipped))
-        let stops = Array((hidesTarget ? Array(list.columns.dropLast()) : list.columns).dropFirst(skipped))
+        let cells = ColumnFit.shown(allCells, hidesTarget: hidesTarget, skipped: skipped)
+        let stops = ColumnFit.shown(list.columns, hidesTarget: hidesTarget, skipped: skipped)
         let isChosen = TrainChoice.key(train) == chosenID
         let context = TrainRowContext(look: look, train: train, cells: cells, stops: stops, origin: origin,
-                                      sample: TrainColumn<Text>.sampleTime(showsPeriod: showsPeriod), clock: clock,
+                                      sample: TrainList.sampleTime(showsPeriod: showsPeriod), clock: clock,
                                       wait: slot.isPast ? nil : TrainList.waitChip(until: train.time, now: list.now),
                                       ride: ride, route: route, isChosen: isChosen)
         let isCard = look == .cards
@@ -234,14 +234,14 @@ struct TrainRows: View, Equatable {
                 .overlay(alignment: .leading) {
                     if train.isLive, look != .timeline {
                         // Green: a live time, on schedule. Yellow: a live time, running late.
-                        StatusDot(color: train.isLate ? .yellow : .green, label: train.isLate ? "Live, running late" : "Live")
+                        StatusDot(color: train.isLate ? .yellow : .green, label: train.liveLabel)
                             .padding(.leading, (look.leading - Theme.Size.dot) / 2)
                     }
                 }
-                .background(alignment: .leading) { rail(dot: RailDot(train: train, isPast: slot.isPast)) }
+                .background(alignment: .leading) { rail(dot: TrainRowWords.railMark(train: train, isPast: slot.isPast), label: train.liveLabel) }
                 .contentShape(.rect)
                 // A train that has gone is still there to look at, a little greyed.
-                .opacity(slot.isPast || (dimsScheduled && !train.isLive) ? 0.45 : 1)
+                .opacity(TrainRowWords.isDimmed(isPast: slot.isPast, dimsScheduled: dimsScheduled, isLive: train.isLive) ? 0.45 : 1)
                 .background { rowBackground(isChosen: isChosen) }
                 .frame(height: rowHeight)
         }
@@ -251,7 +251,7 @@ struct TrainRows: View, Equatable {
         }
         .contextMenu { menu(train) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken(train, cells: allCells, isPast: slot.isPast))
+        .accessibilityLabel(TrainRowWords.spoken(train, columns: list.columns, cells: allCells, isPast: slot.isPast))
         .accessibilityHint("Shows every stop")
         .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
     }
@@ -289,12 +289,6 @@ struct TrainRows: View, Equatable {
 
     // MARK: The timeline's rail
 
-    /// A train's dot on the rail.
-    private struct RailDot {
-        let train: TrainTime
-        let isPast: Bool
-    }
-
     /// Where the rail runs, from a row's leading edge.
     private static let railX: CGFloat = 17
 
@@ -302,29 +296,30 @@ struct TrainRows: View, Equatable {
     /// train is. Filled green or yellow for a live train (it is the live dot), a ring in
     /// the brand color for one still to come, grey for one that has left.
     @ViewBuilder
-    private func rail(dot: RailDot?) -> some View {
+    private func rail(dot: TrainRowWords.RailMark?, label: String = "") -> some View {
         if look == .timeline {
             ZStack {
                 Rectangle()
                     .fill(Color(.systemGray3))
                     .frame(width: 2)
-                if let dot {
-                    if dot.train.isLive {
-                        Circle()
-                            .fill(dot.train.isLate ? Color.yellow : Color.green)
-                            .frame(width: 12, height: 12)
-                            .overlay { Circle().strokeBorder(Color(.secondarySystemGroupedBackground), lineWidth: 2) }
-                            .accessibilityLabel(dot.train.isLate ? "Live, running late" : "Live")
-                    } else if dot.isPast {
-                        Circle()
-                            .fill(Color(.systemGray3))
-                            .frame(width: 8, height: 8)
-                    } else {
-                        Circle()
-                            .fill(Color(.secondarySystemGroupedBackground))
-                            .frame(width: 12, height: 12)
-                            .overlay { Circle().strokeBorder(Theme.Colors.brand, lineWidth: 2) }
-                    }
+                switch dot {
+                case .live(let isLate):
+                    Circle()
+                        .fill(isLate ? Color.yellow : Color.green)
+                        .frame(width: 12, height: 12)
+                        .overlay { Circle().strokeBorder(Color(.secondarySystemGroupedBackground), lineWidth: 2) }
+                        .accessibilityLabel(label)
+                case .past:
+                    Circle()
+                        .fill(Color(.systemGray3))
+                        .frame(width: 8, height: 8)
+                case .upcoming:
+                    Circle()
+                        .fill(Color(.secondarySystemGroupedBackground))
+                        .frame(width: 12, height: 12)
+                        .overlay { Circle().strokeBorder(Theme.Colors.brand, lineWidth: 2) }
+                case nil:
+                    EmptyView()
                 }
             }
             .frame(width: 12)
@@ -343,7 +338,7 @@ struct TrainRows: View, Equatable {
         } label: {
             Label("Show every stop", systemImage: "list.bullet")
         }
-        let stops = list.columns.filter { $0 != target }
+        let stops = TrainList.menuColumns(list.columns, target: target)
         if !stops.isEmpty {
             Section("Columns") {
                 ForEach(stops) { stop in
@@ -373,7 +368,7 @@ struct TrainRows: View, Equatable {
             Button {
                 onMenu(.togglePeriod)
             } label: {
-                Label(showsPeriod ? "Hide AM and PM" : "Show AM and PM", systemImage: "clock")
+                Label(TrainStops.periodAction(showsPeriod: showsPeriod), systemImage: "clock")
             }
             Button {
                 onMenu(.editFavorites)
@@ -388,14 +383,5 @@ struct TrainRows: View, Equatable {
                 Label("Report a wrong time", systemImage: "envelope")
             }
         }
-    }
-
-    private func spoken(_ train: TrainTime, cells: [Date?], isPast: Bool) -> String {
-        var parts = [(isPast ? "Departed " : "Departs ") + CompactTimes.clockWithPeriod(train.time)
-                     + (train.isLive ? (train.isLate ? ", live, \(train.delayMinutes) minutes late" : ", live") : "")]
-        for (stop, arrival) in zip(list.columns, cells) {
-            if let arrival { parts.append("\(stop.name) \(CompactTimes.clockWithPeriod(arrival))") }
-        }
-        return parts.joined(separator: ", ")
     }
 }

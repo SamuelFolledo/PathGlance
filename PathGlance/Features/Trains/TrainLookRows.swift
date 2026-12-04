@@ -2,33 +2,8 @@ import SwiftUI
 
 // One train's row, as each look of the Trains tab draws it. A look is one case of
 // `TrainsLook` and one view here, chosen in `TrainsLook.row`. Everything a row shows is
-// handed to it in a `TrainRowContext`, worked out once by the list: no look works out a
-// time, a wait or a ride for itself.
-
-/// What a look is given to draw one train.
-struct TrainRowContext {
-    let look: TrainsLook
-    let train: TrainTime
-    /// The arrival at each column's stop after the first, `nil` where the train does not call.
-    let cells: [Date?]
-    /// Those columns' stops.
-    let stops: [Station]
-    let origin: Station
-    /// The widest a time gets, for sizing the columns.
-    let sample: String
-    let clock: (Date) -> String
-    /// "in 4 min" or "Now", while the train is under an hour away.
-    let wait: String?
-    /// Minutes to the destination, by the schedule.
-    let ride: Int?
-    /// Where the train ends: "33rd", "J Sq via Hob".
-    let route: String
-    /// Its stops were the last opened: the row is marked.
-    let isChosen: Bool
-
-    /// How far behind the schedule the train runs, in seconds.
-    var delay: TimeInterval { TimeInterval(train.isLate ? train.delayMinutes * 60 : 0) }
-}
+// handed to it in a `TrainRowContext` (its own file), worked out once by the list: no
+// look works out a time, a wait or a ride for itself.
 
 extension TrainsLook {
     /// The font of the times in a row, and of the first column where it differs.
@@ -64,9 +39,9 @@ struct TrainTimesLine: View {
             }
             ForEach(Array(context.cells.enumerated()), id: \.offset) { index, arrival in
                 // The last column is pushed to the right edge.
-                let isLast = index == context.cells.count - 1
+                let isLast = context.isLast(index)
                 Spacer(minLength: 4)
-                TrainColumn(header: index < context.stops.count ? context.stops[index].shortName : "", sample: context.sample,
+                TrainColumn(header: context.header(at: index), sample: context.sample,
                             place: isLast ? .last : .middle, font: look.timeFont, overflows: look.keepsTimesOnOneLine) {
                     if let arrival {
                         TrainTimeText(time: arrival, lateBy: context.delay, clock: context.clock, isTrailing: isLast, font: look.timeFont, inline: look.keepsTimesOnOneLine)
@@ -116,17 +91,17 @@ struct CountdownTrainRow: View {
                         .font(context.look.firstTimeFont)
                         .foregroundStyle(late ? .yellow : .primary)
                     HStack(spacing: Theme.Spacing.xs) {
-                        if late {
+                        if let scheduled = context.scheduled(context.train.time) {
                             // The schedule's time, struck through, as in every look.
-                            Text(context.clock(context.train.time.addingTimeInterval(-context.delay)))
+                            Text(context.clock(scheduled))
                                 .font(.caption)
                                 .strikethrough()
                                 .foregroundStyle(.secondary)
                         }
                         if let wait = context.wait {
                             WaitChip(text: wait, isLate: late)
-                        } else if !late {
-                            Text(context.route.isEmpty ? " " : "To \(context.route)")
+                        } else if let route = context.countdownRoute {
+                            Text(route)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -135,22 +110,22 @@ struct CountdownTrainRow: View {
                 }
             }
             ForEach(Array(context.cells.enumerated()), id: \.offset) { index, arrival in
-                let isLast = index == context.cells.count - 1
+                let isLast = context.isLast(index)
                 Spacer(minLength: 4)
-                TrainColumn(header: index < context.stops.count ? context.stops[index].shortName : "", sample: context.sample,
+                TrainColumn(header: context.header(at: index), sample: context.sample,
                             place: isLast ? .last : .middle, font: context.look.timeFont, overflows: false) {
                     VStack(alignment: isLast ? .trailing : .center, spacing: 1) {
                         if let arrival {
                             Text(context.clock(arrival))
                                 .font(context.look.timeFont)
                                 .foregroundStyle(late ? .yellow : .primary)
-                            if late {
-                                Text(context.clock(arrival.addingTimeInterval(-context.delay)))
+                            if let scheduled = context.scheduled(arrival) {
+                                Text(context.clock(scheduled))
                                     .font(.caption)
                                     .strikethrough()
                                     .foregroundStyle(.secondary)
                             } else {
-                                Text(TrainList.rideText(TrainList.rideMinutes(from: context.train.time, to: arrival)) ?? " ")
+                                Text(context.rideNote(to: arrival))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -176,13 +151,7 @@ struct CountdownTrainRow: View {
 struct CardTrainRow: View {
     let context: TrainRowContext
 
-    private var detail: String {
-        var parts: [String] = []
-        if !context.route.isEmpty { parts.append("To \(context.route)") }
-        if let ride = TrainList.rideText(context.ride) { parts.append("\(ride) ride") }
-        if context.train.isLate { parts.append("\(TrainTime.delayText(context.train.delayMinutes)) late") }
-        return parts.joined(separator: " · ")
-    }
+    private var detail: String { context.cardDetail }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {

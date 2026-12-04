@@ -40,8 +40,8 @@ struct TrainListPage: View {
 
     /// What the tab's header should show, while this is the list on screen.
     private var header: TrainListHeader? {
-        guard isSelected, let list, let day = list.day(containing: topID) else { return nil }
-        return TrainListHeader(title: day.title, isAhead: list.isAhead(top: topID, now: now), day: day.id, note: day.note)
+        guard isSelected else { return nil }
+        return list?.header(top: topID, now: now)
     }
 
     /// What the rows are built from; a change rebuilds them.
@@ -72,16 +72,13 @@ struct TrainListPage: View {
                 // the destination (the last one).
                 // A hidden destination column is simply not drawn; hidden favorites are
                 // already left out of the list's columns.
-                let hidesTarget = model.hiddenColumns.contains(target)
-                let visible = hidesTarget ? Array(list.columns.dropLast()) : list.columns
-                // The page is the screen's width: a margin each side, then the card's own.
-                let fit = max(1, Int((proxy.size.width - 2 * look.margin - look.leading - look.trailing) / columnWidth) - 1)
-                let skipped = max(0, visible.count - fit)
+                let fit = ColumnFit(columns: list.columns, hidesTarget: model.hiddenColumns.contains(target), width: proxy.size.width,
+                                    look: look, columnWidth: columnWidth)
 
                 VStack(spacing: 0) {
                     // Equatable: scrolling changes `topID` many times a second, and the
                     // rows must not be laid out again for that.
-                    TrainRows(list: list, origin: origin, target: target, look: look, skipped: skipped, hidesTarget: hidesTarget, moves: moves,
+                    TrainRows(list: list, origin: origin, target: target, look: look, skipped: fit.skipped, hidesTarget: fit.hidesTarget, moves: moves,
                               showsPeriod: model.showsPeriod, hasHiddenColumns: !model.hiddenColumns.isEmpty, dimsScheduled: dimsScheduled,
                               chosenID: chosenID, topID: $topID, window: window,
                               onSelectTrain: { onSelectTrain($0, list.trains) },
@@ -94,7 +91,7 @@ struct TrainListPage: View {
                         // up under the names, the tabs, the date and the status bar, and
                         // show through the header's fade.
                         .underGlassHeader {
-                            columnNames(columns: Array(visible.dropFirst(skipped)), canHide: AppModel.canHideColumn(visible: visible.count))
+                            columnNames(columns: fit.shown, canHide: fit.canHide)
                         }
                 }
             } else {
@@ -112,22 +109,15 @@ struct TrainListPage: View {
         }
         .task(id: buildKey) {
             guard let schedule = model.schedule else { return }
-            let isFirst = list == nil
+            let old = list
             let built = await model.trainLists.list(schedule: schedule, origin: origin, target: target, favorites: model.columnStops,
                                                     arrivals: arrivals, issues: model.issues.active, dayTypes: dayTypes, now: now)
             guard !Task.isCancelled else { return }
-            // Live times arriving change which rows there are. A list resting at the
-            // present stays at the present, and one whose top row has gone takes the row
-            // that stands where it was; otherwise the next train could end up above the
-            // top of the list and the header would say it had been scrolled past.
-            let restedAtNow = list.map { $0.rowID(for: now) == topID } ?? false
+            // Live times arriving change which rows there are: where the list then has
+            // to go is `TrainList.move`.
             list = built
-            if isFirst {
-                move(to: model.listAnchor, in: built)
-            } else if restedAtNow {
-                if built.rowID(for: now) != topID { move(to: now, in: built) }
-            } else if let top = topID, !built.hasRow(top), !(look.groupsByHour && built.hasSlot(top, byHour: true)) {
-                move(to: Date(timeIntervalSince1970: top), in: built)
+            if let time = TrainList.move(from: old, to: built, top: topID, anchor: model.listAnchor, now: now, byHour: look.groupsByHour) {
+                move(to: time, in: built)
             }
         }
         .onChange(of: model.listAnchor) { _, anchor in
@@ -145,15 +135,9 @@ struct TrainListPage: View {
     /// under the header, its fade, the column names or the tab bar, or off screen. In
     /// view already, nothing moves (`ListWindow.reveal`).
     private func revealChosen() {
-        guard let list, let chosenID else { return }
-        let slots = list.slots(byHour: look.groupsByHour)
-        guard let index = slots.firstIndex(where: { slot in
-            if case .train(let train, _, _, _) = slot.kind { return TrainChoice.key(train) == chosenID }
-            return false
-        }),
-              let top = window.window.reveal(index: index, rowHeight: window.rowHeight), slots.indices.contains(top) else { return }
+        guard let top = list?.reveal(chosen: chosenID, byHour: look.groupsByHour, window: window.window, rowHeight: window.rowHeight) else { return }
         withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : Theme.Motion.scroll) {
-            topID = slots[top].id
+            topID = top
             moves += 1
         }
     }
@@ -171,9 +155,7 @@ struct TrainListPage: View {
     /// Hides a stop's column, unless that would leave your station's column on its own:
     /// one column of times says where a train leaves and nothing about where it gets to.
     private func hide(_ stop: Station) {
-        let hidesTarget = model.hiddenColumns.contains(target)
-        let visible = (list?.columns.count ?? 0) - (hidesTarget ? 1 : 0)
-        if AppModel.canHideColumn(visible: visible) {
+        if ColumnFit.canHide(columns: list?.columns.count ?? 0, hidesTarget: model.hiddenColumns.contains(target)) {
             model.hiddenColumns.insert(stop)
         } else {
             refuse(stop)
@@ -201,25 +183,16 @@ struct TrainListPage: View {
 
     /// An email to the developer, filled in with which train it is about.
     private func reportURL(_ train: TrainTime) -> URL? {
-        let when = "\(PathFormat.dayWithYear(train.time)) \(CompactTimes.clockWithPeriod(train.time))"
-        return AppInfo.email(
-            subject: "\(AppInfo.name): wrong time, \(origin.name) to \(target.name)",
-            body: "What was wrong:\n",
-            details: [
-                "Train: \(when) from \(origin.name) to \(target.name)\(train.isLive ? " (live time)" : "")",
-                "Schedule: \(model.schedule?.feedVersion ?? "unknown")",
-            ]
-        )
+        let report = TrainRowWords.report(train: train, origin: origin, target: target, feedVersion: model.schedule?.feedVersion)
+        return AppInfo.email(subject: report.subject, body: "What was wrong:\n", details: report.details)
     }
 
     /// The widest a time gets, for sizing the columns.
-    private var sampleTime: String { TrainColumn<Text>.sampleTime(showsPeriod: model.showsPeriod) }
+    private var sampleTime: String { TrainList.sampleTime(showsPeriod: model.showsPeriod) }
 
     /// Columns hidden with a tap on their name that this list would otherwise show.
     private var hiddenStops: [Station] {
-        guard !model.hiddenColumns.isEmpty, let schedule = model.schedule else { return [] }
-        return TrainList.columns(schedule: schedule, origin: origin, target: target, favorites: model.favoriteStops)
-            .filter(model.hiddenColumns.contains)
+        TrainList.hiddenColumns(schedule: model.schedule, origin: origin, target: target, favorites: model.favoriteStops, hidden: model.hiddenColumns)
     }
 
     /// Fixed above the list: the column names as plain text. Tapping a name hides that
@@ -292,28 +265,6 @@ struct TrainListPage: View {
     }
 }
 
-/// What the Trains header shows for the list on screen.
-struct TrainListHeader: Equatable {
-    /// "Today · Sun, Nov 22"
-    var title: String
-    /// Scrolled on past the next train: the station title makes way for the date.
-    var isAhead: Bool
-    /// `yyyymmdd` of that day.
-    var day: Int
-    /// A holiday or learned-timetable warning about it, shown as a banner.
-    var note: String?
-}
-
-/// What a train row's long-press menu can ask for.
-enum TrainRowAction {
-    case hideColumn(Station)
-    case unfavorite(Station)
-    case showHiddenColumns
-    case togglePeriod
-    case editFavorites
-    case report(TrainTime)
-}
-
 /// One time in a train row. When the train is late, the timetable time is struck through
 /// and the live time sits under it in yellow; `inline`, in a look whose rows have one line
 /// for it, the struck time stands before the live one instead.
@@ -333,9 +284,10 @@ struct TrainTimeText: View {
     var inline = false
 
     var body: some View {
-        if lateBy > 0, inline {
+        let scheduled = TrainStops.scheduled(time, lateBy: lateBy)
+        if let scheduled, inline {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(clock(time.addingTimeInterval(-lateBy)))
+                Text(clock(scheduled))
                     .font(.caption)
                     .strikethrough()
                     .foregroundStyle(.secondary)
@@ -344,9 +296,9 @@ struct TrainTimeText: View {
                     .foregroundStyle(.yellow)
             }
             .fixedSize()
-        } else if lateBy > 0 {
+        } else if let scheduled {
             VStack(alignment: isTrailing ? .trailing : .leading, spacing: 0) {
-                Text(clock(time.addingTimeInterval(-lateBy)))
+                Text(clock(scheduled))
                     .font(.subheadline)
                     .strikethrough()
                     .foregroundStyle(.secondary)
@@ -419,12 +371,5 @@ struct TrainColumn<Content: View>: View {
         .lineLimit(1)
         .hidden()
         .accessibilityHidden(true)
-    }
-
-    /// "10:00 PM", or "10:00" without the period: no time is wider.
-    static func sampleTime(showsPeriod: Bool) -> String {
-        // 10:00 PM in New York.
-        let late = Date(timeIntervalSinceReferenceDate: 3 * 60 * 60)
-        return showsPeriod ? CompactTimes.clockWithPeriod(late) : CompactTimes.clock(late)
     }
 }

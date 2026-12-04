@@ -1,0 +1,81 @@
+import Foundation
+
+/// What the Trains tab decides before it draws anything: which destination is showing,
+/// whether the list has been taken far from the present, what stands under each tab, and
+/// what the line says beyond its times. Plain values in and out; `TrainsView` only draws
+/// the answers.
+enum TrainsBoard {
+    /// The destination whose list shows: the one last chosen while it is still offered,
+    /// otherwise the first.
+    static func selected(_ chosen: Station?, in destinations: [Station]) -> Station? {
+        if let chosen, destinations.contains(chosen) { return chosen }
+        return destinations.first
+    }
+
+    /// How far from the present the list must stand before "Back to now" is offered.
+    static let away: TimeInterval = 3 * 60 * 60
+
+    /// Scrolled well away from the present: time to offer a way back.
+    static func isAway(anchor: Date, now: Date) -> Bool {
+        abs(anchor.timeIntervalSince(now)) > away
+    }
+
+    /// How a tab's wait is colored.
+    enum WaitTone: Equatable {
+        /// No train to count down to.
+        case none
+        case onTime
+        case late
+    }
+
+    /// The line under a destination's name on its tab: the wait for its next train.
+    static func tabWait(next: TrainTime?, now: Date) -> (text: String, tone: WaitTone) {
+        guard let next else { return ("No trains", .none) }
+        return (TrainList.waitText(until: next.time, now: now), next.isLate ? .late : .onTime)
+    }
+
+    /// The next train to each destination, live where the feed has it. `overrides` is
+    /// what has been learned about today's day type since the app came to the front.
+    static func nextTrains(station: Station, targets: [Station], schedule: ScheduleData, overrides: [Int: Int],
+                           arrivals: [RealtimeArrival], usesRealtime: Bool, now: Date) -> [Station: TrainTime] {
+        var schedule = schedule
+        schedule.dayOverrides = overrides
+        var plan = BoardPlan(station: station, targets: targets, schedule: schedule, now: now, limit: 1)
+        if usesRealtime { plan.apply(realtime: arrivals, now: now) }
+        var next: [Station: TrainTime] = [:]
+        for group in plan.groups {
+            next[group.target] = group.trains.first
+        }
+        return next
+    }
+
+    /// A live train counts for a line's status until this long after it was due.
+    static let liveGrace: TimeInterval = 30
+
+    /// What the line to `target` says beyond its times: PATH has it suspended and no
+    /// live train says otherwise, or the live feed has nothing for it. `issues` are the
+    /// open, unmuted ones that name the station or the line.
+    static func status(of target: Station?, origin: Station, arrivals: [RealtimeArrival], issues: [Issue],
+                       quiet: Set<Station>, now: Date) -> LineStatus? {
+        guard let target else { return nil }
+        let hasLive = arrivals.contains {
+            $0.station == origin && $0.arrival > now.addingTimeInterval(-liveGrace) && RealtimeFeed.serves(headSign: $0.headSign, from: origin, to: target)
+        }
+        let suspended = issues.contains { $0.kind == .suspension && $0.affects(from: origin, to: target) }
+        if suspended, !hasLive { return .suspended }
+        return quiet.contains(target) ? .noLive : nil
+    }
+
+    /// A look at PATH's feeds may teach the app which schedule today runs: only one just
+    /// made, with trains in it.
+    static func learnsDayType(from look: SharedFeed.Look?) -> Bool {
+        guard let look else { return false }
+        return look.isFresh && !look.arrivals.isEmpty
+    }
+
+    /// Only a look the live feed answered says anything about a line being quiet.
+    static func saysQuiet(_ look: SharedFeed.Look?) -> Bool {
+        guard let look else { return false }
+        return !look.liveMissing && !look.arrivals.isEmpty
+    }
+}
