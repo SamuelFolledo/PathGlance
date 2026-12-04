@@ -56,7 +56,7 @@ struct CountRow: View {
     private var value: Int { entry.clamped(count) }
 
     var body: some View {
-        HStack(alignment: .center, spacing: Theme.Spacing.md) {
+        HStack(alignment: .center, spacing: CountRow.gap) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                 if let note {
@@ -67,7 +67,7 @@ struct CountRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             // The pair takes the stepper's height, and the field fills it.
-            HStack(spacing: Theme.Spacing.md) {
+            HStack(spacing: CountRow.gap) {
                 field
                     .frame(maxHeight: .infinity)
                 Stepper(title, value: Binding { value } set: { count = entry.clamped($0) }, in: 1...entry.most)
@@ -146,8 +146,15 @@ struct CountRow: View {
 
     /// The box round a single digit is this wide; the field takes touches `reach` further
     /// out at each side, a finger's width in all. Its height is the stepper's.
-    static let boxWidth: CGFloat = 36
-    static let reach: CGFloat = 4
+    ///
+    /// The box, the stepper (94 points) and the two gaps leave the name what is left of
+    /// the row: 196 points in a card on a 402-point phone. "Number of trains to show" is
+    /// 192 points at the default text size, so it keeps one line. With a 36-point box and
+    /// 12-point gaps the name had 184 and broke in two.
+    static let boxWidth: CGFloat = 32
+    static let reach: CGFloat = 6
+    /// Between the name and the box, and between the box and the stepper.
+    static let gap: CGFloat = Theme.Spacing.sm
     static let fieldSide: CGFloat = boxWidth + 2 * reach
     static let corner: CGFloat = 8
     static let border: CGFloat = 1

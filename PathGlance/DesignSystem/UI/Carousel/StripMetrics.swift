@@ -39,6 +39,27 @@ struct StripMetrics: Equatable {
     /// room round it, without counting the name under it.
     static var inlineSwipeHeight: CGFloat { inlineLineHeight + 2 * inlinePadding + 2 * inlineOverflow }
 
+    /// The header's fade behind a pinned strip: fully on from `fadeClear` points under
+    /// the dots upward, so that nothing that scrolls up under the strip can be read
+    /// across the dots or the names, and gone `HeaderFadeStyle.standard.reach` (14)
+    /// points further down. What scrolls fades out under the dots and nowhere higher.
+    ///
+    /// Two numbers differ from the standard, both because of where the strip ends. Its
+    /// lower edge is `PageDotMetrics.reachBelow` under the dots (room for a touch on a
+    /// dot), and the fade's reach is counted from that edge, so the reach is given from
+    /// the dots instead. And the standard fade comes on over 24 points, which from 14
+    /// under the dots left it part-way across them, with the rows behind still sharp at
+    /// a fifth of their strength; here it comes on over the 14, all of them under the dots.
+    static let fade: HeaderFadeStyle = {
+        var style = HeaderFadeStyle.standard
+        style.rise = style.reach
+        style.reach = fadeEnd - PageDotMetrics.reachBelow
+        return style
+    }()
+    /// How far under the dots the fade is still fully on, and where it ends.
+    static let fadeClear: CGFloat = 4
+    static var fadeEnd: CGFloat { fadeClear + HeaderFadeStyle.standard.reach }
+
     /// The rectangular lock screen widget's slot: a little larger on the widest phones.
     /// This is the size iOS documents, and what the cards across the screen are spaced by.
     static func rectangleSize(screenWidth: CGFloat) -> CGSize {

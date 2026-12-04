@@ -160,10 +160,10 @@ struct WidgetView: View {
             }
             // The presets stay put under the tabs, so every change is seen as it is
             // made. One fade runs from the top of the screen to a little under the dots,
-            // which are the last pinned thing: the fade's reach is measured from them.
-            // The strip's last `reachBelow` points are only room for a touch on a dot, so
-            // the fade's reach is shortened by as much and ends where it always did.
-            .underGlassHeader(style: WidgetView.fadeStyle) {
+            // which are the last pinned thing. The strip's last `reachBelow` points are
+            // only room for a touch on a dot, so the fade is measured from the dots and
+            // not from the strip's lower edge (`StripMetrics.fade`).
+            .underGlassHeader(style: StripMetrics.fade) {
                 if pinsPreview {
                     carousel(shape)
                         .padding(.top, Theme.Spacing.xs)
@@ -201,14 +201,6 @@ struct WidgetView: View {
     private func show(_ row: String, in reader: ScrollViewProxy) {
         withMotion(Theme.Motion.row) { reader.scrollTo(row, anchor: .center) }
     }
-
-    /// The standard fade, ending 14 points under the dots: its reach is counted from the
-    /// strip's lower edge, which is `PageDotMetrics.reachBelow` under them.
-    static let fadeStyle: HeaderFadeStyle = {
-        var style = HeaderFadeStyle.standard
-        style.reach -= PageDotMetrics.reachBelow
-        return style
-    }()
 
     /// Everything a shape's settings show, as one value: when it changes, rows may have
     /// come or gone.

@@ -67,10 +67,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Widget
 
-117 decisions, in [`widget.md`](widget.md).
+119 decisions, in [`widget.md`](widget.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-04 | [Nothing that scrolls is readable across a strip's dots or names](widget.md#d-20261204-27) | built |
+| 2026-12-04 | [A count row's name keeps one line](widget.md#d-20261204-28) | built |
 | 2026-12-04 | [The Rectangle is drawn and fitted in the room the lock screen gives it, 156 × 60 points](widget.md#d-20261204-25) | built |
 | 2026-12-04 | [Round's "Minutes" and Inline's "Clock times" are removed; whoever was on one moves to Default with their edits](widget.md#d-20261204-24) | built |
 | 2026-12-04 | [A count's field has a thin border and the stepper's height; the trains row has no note; the most is a plain number](widget.md#d-20261204-18) | built |

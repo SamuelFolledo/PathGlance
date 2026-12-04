@@ -225,6 +225,38 @@ struct PreviewStyleKeyTests {
     }
 }
 
+/// The header's fade behind a pinned strip: fully on behind the dots, gone a little under them.
+@Suite("The fade under a strip")
+struct StripFadeTests {
+    /// A strip `bar` points high ends `reachBelow` under its dots; the header is 150 high.
+    private let bar: CGFloat = 120
+    private var height: CGFloat { StripMetrics.fade.height(header: 150, headerPadding: 8, bar: bar) }
+    private var dotsLowerEdge: CGFloat { 150 + bar - PageDotMetrics.reachBelow }
+
+    @Test func itEndsEighteenPointsUnderTheDots() {
+        #expect(height - dotsLowerEdge == 18)
+        #expect(StripMetrics.fadeEnd == 18 && StripMetrics.fadeClear == 4)
+    }
+
+    @Test func itIsFullyOnFromFourPointsUnderTheDotsUpward() {
+        let lowest = StripMetrics.fade.layers(height: height)[0]
+        #expect(lowest.clearBelow == 0)
+        #expect(height - lowest.fullAbove - dotsLowerEdge == 4, "Nothing that scrolls is sharp across the dots or the names")
+        // The standard fade, measured the same way, was still coming on 10 points above the dots' lower edge.
+        var before = HeaderFadeStyle.standard
+        before.reach -= PageDotMetrics.reachBelow
+        let old = before.height(header: 150, headerPadding: 8, bar: bar)
+        #expect(old - before.layers(height: old)[0].fullAbove - dotsLowerEdge == -10)
+    }
+
+    @Test func everyOtherNumberIsTheStandardFades() {
+        var fade = StripMetrics.fade
+        fade.rise = HeaderFadeStyle.standard.rise
+        fade.reach = HeaderFadeStyle.standard.reach
+        #expect(fade == .standard)
+    }
+}
+
 /// An issue update's date stands above its time, not beside it.
 @Suite("Issue update stamps")
 struct IssueStampTests {
