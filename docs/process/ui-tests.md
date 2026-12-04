@@ -31,6 +31,7 @@ Add `-only-testing:PathGlanceTests` for the unit tests alone. Unit tests that ch
 | `-foldedSections "(settings-lines)"` | Starts with exactly those sections folded |
 | `-sampleWidgetData YES` | The Widget tab's previews draw the sample trains (`SampleBoard`) whatever "Live" was left on |
 | `-widgetPreviewLive YES` or `NO` | Starts with the "Live" switch on or off |
+| `-motionScale 8` | Debug builds: the previews' changes run that many times slower, so a picture can catch one part way |
 
 ## Screenshots
 
@@ -45,7 +46,7 @@ Set `TEST_RUNNER_SHOT_DIR=/some/folder` to keep a screenshot of each UI test ste
 	- a carousel tap or swipe landed while it was settling (retried once);
 	- **`testLegendAndShowOptions` assumes the Rectangle widget is on its Default preset.** In the fifth run it found "Packed", left saved when `testWidgetLookIsEditedThenSaved` failed in the fourth. It should put the preset back itself; see [todos](../todos.md).
 - A sixth run of the same code, started with nothing changed once the preset was back on Default, passed 24 of 24.
-- **A full run takes about half an hour** (24 tests).
+- **A full run takes over an hour** (34 tests, 67 minutes on 2026-12-04; about half an hour when there were 24).
 - **`testDateJumpAndBackToNow`** has failed and passed on the same code in the past. Since 2026-11-30 it picks a day in the calendar and checks the day bar, so it also depends on the calendar cell's spoken label ("Monday, November 30").
 - **Rows behind pinned bars** count as hittable to XCTest. Scroll the row clear first (`revealBelowPreview`, `reveal`) and filter by frame before asking `isHittable`.
 - **Leftover state** from an earlier run (a custom preset, folded sections) can move rows. Tests that depend on position reveal the row first.
@@ -53,6 +54,20 @@ Set `TEST_RUNNER_SHOT_DIR=/some/folder` to keep a screenshot of each UI test ste
 ## When a unit run crashes
 
 The unit tests run inside the app in the simulator and change its stored preferences; `StoredState.fresh` puts back what it found when a test ends. If the test process crashes in the middle, nothing is put back: `skipWelcome` stays on and the UI tests that follow see an app with no welcome note. This happened on 2026-11-30, from two threads adding to `FakeNet`'s list of requests at once (it is behind a lock now). If UI tests fail in ways that look like leftover state right after a crashed unit run, delete the app from the simulator or remove `skipWelcome` from its preferences.
+
+## State after the words slide and same settings pass (2026-12-04)
+
+Unit tests: 598 of 598. UI tests: one full run, then the two failures once more. App and widget targets: no warnings in a clean build.
+
+- **The full run: 32 of 34 passed** (67 minutes), the first full run since 2026-12-03 and the first on the "same settings on every preset" code.
+- **The rerun: 2 of 2.**
+	- `testEveryPresetOfAShapeHasTheSameRows` (new): **the test**. It read the lines stepper expecting My line, after a walk that ends on Night owl. It now chooses My line first.
+	- `testSettingsSheetDragsUpAndDownAndRestoresDefaults`: **not known**, as on four earlier days: a Settings row (`mutedIssues`) was not found in the full run, and the test passed alone with nothing changed.
+- **New in the UI tests:**
+	- `testEveryPresetOfAShapeHasTheSameRows` walks presets of each shape, checks every row is there, and keeps pictures of each Line Format (`A1-` to `A3-`).
+	- `testWordsSlideInThePreviews` runs the previews eight times slower (`-motionScale 8`) and keeps five pictures of each change, half a second apart (`B1-` Rectangle, `B2-` Inline), and one of the Round strip (`B4-`). **It sleeps between pictures instead of asking the app anything**: any query waits for the app's animations to end, so a picture taken after one shows the change finished.
+	- Rows that used to slide away now stay, so the tests that waited for a row to go (`waitForNonExistence`) check that it is still there and what is selected (`waitForSelected`).
+- **New unit tests:** `LinePartsTests` and `LinePartsFitTests` (the parts spell each line exactly, keep their identity through a change and a change of fit, and take the room of the one text), `StationAndLineIssueTests` (every station and line case on all three shapes), `SameSettingsTests` (ranges, priorities, notes and older looks).
 
 ## State after the preset strip and headers pass (2026-12-03)
 

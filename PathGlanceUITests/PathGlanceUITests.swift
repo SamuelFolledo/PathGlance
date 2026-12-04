@@ -1124,6 +1124,7 @@ final class PathGlanceUITests: XCTestCase {
                              "maxTimesStepper", "skipNext", "compress", "linesStepper", "fillsRoom", "showsHeader", "restorePreset"]
         expectRows(rectangleRows, presets: ["default", "countdown", "threelines", "myline", "nightowl"], prefix: "")
         // My line is Extra large with the station shown, one line: still 1 to 3.
+        choosePreset("myline")
         let lines = app.descendants(matching: .any)["linesStepper"].firstMatch
         revealBelowPreview(lines)
         XCTAssertEqual(stepperValue("linesStepper"), "1")
