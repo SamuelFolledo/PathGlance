@@ -100,11 +100,10 @@ enum WidgetWords {
         }
     }
 
-    static let asManyAsFit = "As many as fit"
     static let trainsTitle = "Number of trains to show"
     static let linesTitle = "Number of lines to show"
     /// The last tip of every count's explanation.
-    static let typingTip = "Tap the number to type it. Save keeps it; Cancel, or a touch anywhere else, puts back the number from before."
+    static let typingTip = "Tap the number to type it. Save keeps it, and so does a touch anywhere else. Cancel puts back the number from before."
 
     /// A preset's name under its card, and as VoiceOver reads it.
     static func presetName(_ name: String, isEdited: Bool) -> (text: String, spoken: String) {
@@ -132,11 +131,20 @@ enum WidgetWords {
         "\(summary), \(line?.name ?? "first preferred")"
     }
 
-    /// The count row being typed into after a row says it has begun or ended typing:
-    /// only the row that holds the place can give it up.
-    static func typingRow(_ current: String?, row id: String, isTyping: Bool) -> String? {
-        if isTyping { return id }
-        return current == id ? nil : current
+    /// The count rows of a shape's page, by id: a page brings only its own into view.
+    static func countRows(_ shape: WidgetShape) -> [String] {
+        switch shape {
+        case .rectangle: return ["maxTimesStepper", "linesStepper"]
+        case .round: return ["roundMaxTrains", "roundLines"]
+        case .inline: return ["inlineMaxTrains", "inlineLines"]
+        }
+    }
+
+    /// Whether a page's bottom inset says the keypad is up or on its way up: the page
+    /// is told the keypad's full height in one step as it starts to rise. The tab bar
+    /// and the home indicator are under 100 points together; a keypad is over 200.
+    static func keypadIsUp(bottomInset: CGFloat) -> Bool {
+        bottomInset > 150
     }
 
     /// How many lines the station has trains on, as the Inline preview's face tells it:
@@ -144,16 +152,6 @@ enum WidgetWords {
     /// two as well before there is a face at all.
     static func inlineStationLines(leading: Int?, showsTwoLines: Bool) -> Int {
         leading.map { $0 > 0 || !showsTwoLines ? 2 : 1 } ?? 2
-    }
-
-    /// What sits under the Inline trains stepper: the limit, or how many the preview
-    /// can fit now. `fitted` is how many it has room for, when that could be told.
-    static func inlineTrainsNote(maxTrains: Int, showsBoth: Bool, fitted: Int?) -> String {
-        if showsBoth, maxTrains > 1 { return SettingNotes.inlineTrainsWithTwoLines }
-        if let fitted, fitted < min(maxTrains, InlineLook.mostTrains) {
-            return "The line has room for \(fitted) now. A train is dropped before any text is cut off."
-        }
-        return "The line above the clock holds four at most."
     }
 
     /// What an option does, for its long-press explanation: the widget's lines with the

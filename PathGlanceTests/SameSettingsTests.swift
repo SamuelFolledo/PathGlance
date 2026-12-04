@@ -302,14 +302,11 @@ struct RectangleFillTests {
         #expect(SampleBoard.board(style: WidgetStyle(showsHeader: false, lines: 3)).lines(perLine: 3).map(\.label) == ["33rd", "WTC", "NWK"])
     }
 
-    @Test func theNotesUnderFillAndTrainsSayWhatItDoesNow() {
+    @Test func theNoteUnderFillSaysWhatItDoesNow() {
         #expect(SettingNotes.fill(WidgetStyle(lines: 1)) == "Your one line carries on over the 2 rows there are.")
         #expect(SettingNotes.fill(WidgetStyle(showsHeader: false, lines: 1)) == "Your one line carries on over the 3 rows there are.")
         #expect(SettingNotes.fill(WidgetStyle(lines: 2)).hasPrefix("Used where your station has fewer than 2 lines"))
         #expect(SettingNotes.fill(WidgetStyle(showsHeader: false, lines: 3)).hasPrefix("Used where your station has fewer than 3 lines"))
-        #expect(SettingNotes.trains(WidgetStyle(lines: 1)).hasPrefix("In all"))
-        #expect(SettingNotes.trains(WidgetStyle(lines: 1, fillsRoom: false)).hasPrefix("On each line"))
-        #expect(SettingNotes.trains(WidgetStyle()).hasPrefix("On each line"))
     }
 }
 
@@ -404,17 +401,14 @@ struct RoundLineCountTests {
     @Test func twoLinesHoldOneTrainEachAndTheNumberSetIsKept() throws {
         var look = RoundLook(showsFrom: false, maxTrains: 2, lines: 2)
         #expect(look.trains == 2 && look.trainCount == 1 && look.trainsLimit == .twoLines)
-        #expect(SettingNotes.trains(look) == "Showing 1 on each line: two lines leave room for one.")
         #expect(try #require(roundFace(look)).parts == ["33rd 4m", "WTC 7m"])
         // The station takes its row: one line, and then both trains have room.
         look.showsFrom = true
         #expect(look.trainCount == 2 && look.trainsLimit == nil)
         #expect(try #require(roundFace(look)).value == "4m, 14")
-        #expect(SettingNotes.trains(look) == "The circle holds two at most.")
         // The arrival follows one train.
         let arrival = RoundLook(showsMinutes: false, maxTrains: 2, showsArrival: true)
         #expect(arrival.trainCount == 1 && arrival.trainsLimit == .arrival)
-        #expect(SettingNotes.trains(arrival) == "Showing 1: the arrival follows one train.")
     }
 
     @Test func besideALinesNameThereIsOneLetterOfUnitAndNoAMOrPM() throws {
@@ -596,12 +590,12 @@ struct WaitingOptionNoteTests {
 
     @Test func noNoteUsesAWordTheAppAvoids() {
         var notes = [SettingNotes.clockOnly, SettingNotes.minutesOnly, SettingNotes.unitsOff, SettingNotes.periodOff, SettingNotes.twoLinesHide,
-                     SettingNotes.inlineTrainsWithTwoLines, SettingNotes.inlineTwoLinesHide]
+                     SettingNotes.inlineTwoLinesHide]
         for lines in 1...3 {
             for header in [true, false] {
                 for density in WidgetDensity.allCases {
                     let style = WidgetStyle(density: density, showsHeader: header, lines: lines)
-                    notes += [SettingNotes.lines(style), SettingNotes.fill(style), SettingNotes.trains(style)]
+                    notes += [SettingNotes.lines(style), SettingNotes.fill(style)]
                 }
             }
         }
@@ -611,7 +605,7 @@ struct WaitingOptionNoteTests {
                     var look = preset.look
                     look.showsFrom = from
                     look.lines = lines
-                    notes += [SettingNotes.lines(look), SettingNotes.trains(look)]
+                    notes += [SettingNotes.lines(look)]
                     notes += [SettingNotes.period(look), SettingNotes.arrival(look), SettingNotes.unitStyle(look), SettingNotes.ride(look), SettingNotes.lineBelow(look)].compactMap { $0 }
                 }
             }

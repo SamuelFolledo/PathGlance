@@ -236,11 +236,18 @@ struct WidgetWordsTests {
         #expect(WidgetWords.lineValue("Two lines", following: nil) == "Two lines, first preferred")
     }
 
-    @Test func onlyTheRowThatHoldsTheKeypadCanGiveItUp() {
-        #expect(WidgetWords.typingRow(nil, row: "trains", isTyping: true) == "trains")
-        #expect(WidgetWords.typingRow("trains", row: "lines", isTyping: true) == "lines")
-        #expect(WidgetWords.typingRow("lines", row: "trains", isTyping: false) == "lines", "The row left behind ends after the new one began")
-        #expect(WidgetWords.typingRow("lines", row: "lines", isTyping: false) == nil)
+    @Test func aPageBringsOnlyItsOwnCountRowsIntoViewOnceTheKeypadsHeightIsKnown() {
+        #expect(WidgetWords.countRows(.rectangle) == ["maxTimesStepper", "linesStepper"])
+        #expect(WidgetWords.countRows(.round) == ["roundMaxTrains", "roundLines"])
+        #expect(WidgetWords.countRows(.inline) == ["inlineMaxTrains", "inlineLines"])
+        #expect(Set(WidgetShape.allCases.flatMap(WidgetWords.countRows)).count == 6, "No row is on two pages")
+        // The tab bar and the home indicator are no keypad; a keypad with the bar's room is.
+        #expect(!WidgetWords.keypadIsUp(bottomInset: 0) && !WidgetWords.keypadIsUp(bottomInset: 96))
+        #expect(WidgetWords.keypadIsUp(bottomInset: 291) && WidgetWords.keypadIsUp(bottomInset: 216 + 62))
+    }
+
+    @Test func aCountsExplanationSaysWhatKeepsAndWhatPutsBack() {
+        #expect(WidgetWords.typingTip == "Tap the number to type it. Save keeps it, and so does a touch anywhere else. Cancel puts back the number from before.")
     }
 
     @Test func theLinesStepperShowsANumberItOffers() {
@@ -258,16 +265,6 @@ struct WidgetWordsTests {
         #expect(WidgetWords.inlineStationLines(leading: 1, showsTwoLines: true) == 2)
         #expect(WidgetWords.inlineStationLines(leading: 0, showsTwoLines: true) == 1, "Two were asked for and only one line had trains")
         #expect(WidgetWords.inlineStationLines(leading: 0, showsTwoLines: false) == 2)
-    }
-
-    @Test func underTheInlineTrainsStepperIsTheLimitOrWhatFitsNow() {
-        #expect(WidgetWords.inlineTrainsNote(maxTrains: 3, showsBoth: true, fitted: nil) == SettingNotes.inlineTrainsWithTwoLines)
-        #expect(WidgetWords.inlineTrainsNote(maxTrains: 1, showsBoth: true, fitted: nil) == "The line above the clock holds four at most.",
-                "One train on each line is what was asked for")
-        #expect(WidgetWords.inlineTrainsNote(maxTrains: 4, showsBoth: false, fitted: 2) == "The line has room for 2 now. A train is dropped before any text is cut off.")
-        #expect(WidgetWords.inlineTrainsNote(maxTrains: 2, showsBoth: false, fitted: 2) == "The line above the clock holds four at most.")
-        #expect(WidgetWords.inlineTrainsNote(maxTrains: 9, showsBoth: false, fitted: 4) == "The line above the clock holds four at most.",
-                "A number over the most is the most")
     }
 
     @Test func anOptionsExplanationComparesItOffWithItOn() {

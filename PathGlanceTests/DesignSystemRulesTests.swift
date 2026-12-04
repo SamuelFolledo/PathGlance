@@ -301,7 +301,7 @@ struct CountProposalTests {
     }
 
     @Test func theFieldFollowsTheStepperWhileItIsOpen() {
-        let trains = CountEntry(most: 8, topMeans: "As many as fit")
+        let trains = CountEntry(most: 8)
         #expect(trains.inStep(text: "3", count: 4) == "4")
         #expect(trains.inStep(text: "4", count: 4) == nil, "Already in step: the caret is left alone")
         #expect(trains.inStep(text: "", count: 2) == "2")

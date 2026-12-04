@@ -1,4 +1,15 @@
+import Combine
 import SwiftUI
+
+/// Which count row was opened for typing, by its id.
+private final class TypingSignal {
+    let started = PassthroughSubject<String, Never>()
+    /// The row opened while the keypad was still down: it is shown when the keypad's
+    /// height is known.
+    var waiting: String?
+    /// Each page's bottom inset as it last said: the tab bar's, or the keypad's with it.
+    var bottomInset: [WidgetShape: CGFloat] = [:]
+}
 
 /// One card of a preset carousel.
 private struct PresetCard<Look>: Identifiable {
@@ -17,11 +28,11 @@ private struct PresetCard<Look>: Identifiable {
 struct WidgetView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var location: LocationService
-    @EnvironmentObject private var counts: CountEditSession
     @StateObject private var feed = PreviewFeed()
     @State private var showsSettings: SettingsItem?
-    /// The count row being typed into, which its page keeps in view above the keypad.
-    @State private var typingRow: String?
+    /// Says which count row has just been opened for typing, so its page brings it into
+    /// view above the keypad. A signal and not view state: nothing is drawn again for it.
+    @State private var typing = TypingSignal()
     /// The shape whose tab is underlined, and the page showing. They part only mid-swipe.
     @State private var shape = WidgetShape.rectangle
     @State private var page: WidgetShape? = .rectangle
@@ -95,16 +106,11 @@ struct WidgetView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            // Not while a count is being typed: the keypad has its own Cancel and Save.
-            if model.hasUnsavedLook, !counts.isEditing {
-                // Cancel goes back to what the widgets show now.
-                SaveCancelButtons(cancelLabel: "Cancel changes", cancelID: "cancelLook", saveID: "saveLook") {
-                    withMotion(Theme.Motion.section) { model.revertLook() }
-                } onSave: {
-                    model.saveLook()
-                }
-                .padding(.bottom, Theme.Spacing.md)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+            // Cancel goes back to what the widgets show now.
+            LookSaveBar(hasChanges: model.hasUnsavedLook) {
+                withMotion(Theme.Motion.section) { model.revertLook() }
+            } onSave: {
+                model.saveLook()
             }
         }
         .animation(reduceMotion ? nil : Theme.Motion.sheet, value: model.hasUnsavedLook)
@@ -163,14 +169,26 @@ struct WidgetView: View {
                         .padding(.top, Theme.Spacing.xs)
                 }
             }
-            // A count is being typed: its row is brought to the middle of the room left
-            // between the pinned strip and the Cancel and Save bar over the keypad, once
-            // when typing starts and again when the keyboard has finished rising.
-            .onChange(of: typingRow) { _, row in
-                if let row, self.shape == shape { show(row, in: reader) }
+            // A count is being typed: its row is brought, once, to the middle of the
+            // room left between the pinned strip and the Cancel and Save bar over the
+            // keypad. The scroll waits until the page has been told how high the keypad
+            // will stand (its bottom inset grows in one step as the keypad starts to
+            // rise), so it goes straight to where the row will rest; the bar's room is
+            // held from the start, so the bar appearing later moves nothing.
+            .onReceive(typing.started) { row in
+                guard WidgetShape.allCases.first(where: { WidgetWords.countRows($0).contains(row) }) == shape else { return }
+                if WidgetWords.keypadIsUp(bottomInset: typing.bottomInset[shape] ?? 0) {
+                    show(row, in: reader)
+                } else {
+                    typing.waiting = row
+                }
             }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
-                if let typingRow, self.shape == shape { show(typingRow, in: reader) }
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { inset in
+                typing.bottomInset[shape] = inset
+                if WidgetWords.keypadIsUp(bottomInset: inset), let row = typing.waiting, WidgetWords.countRows(shape).contains(row) {
+                    typing.waiting = nil
+                    show(row, in: reader)
+                }
             }
             .onChange(of: model.resetCount[.widget]) {
                 showsSettings = nil
@@ -496,12 +514,11 @@ struct WidgetView: View {
             }
         }
         FoldCard(id: "widget-trains", title: "Train Format", value: model.widgetStyle.trainSummary) {
-            trainsRow(id: "maxTimesStepper", count: $model.widgetStyle.maxTimes, most: Board.mostPerLine, fillsAtMost: true,
-                      note: SettingNotes.trains(model.widgetStyle),
-                      tips: ["The most trains each line names, from 1 to 8. At 8, the most, the widget shows as many as fit.",
+            trainsRow(id: "maxTimesStepper", count: $model.widgetStyle.maxTimes, most: Board.mostPerLine,
+                      tips: ["The most trains each line names, from 1 to 8.",
                              "Fewer show when fewer fit: the text is never shrunk.",
                              "With one line that fills the room, it is the most trains over all its rows.",
-                             "Where your station has fewer lines than you asked for, the first fills the free rows with as many as fit, whatever this is set to."])
+                             "Where your station has fewer lines than you asked for, the first fills the free rows with as many trains as there is room for, whatever this is set to."])
             CheckRow(isOn: model.widgetStyle.skipNext) {
                 model.widgetStyle.skipNext.toggle()
             } label: {
@@ -670,8 +687,7 @@ struct WidgetView: View {
             }
         }
         FoldCard(id: "round-trains", title: "Train Format", value: model.roundLook.trainSummary) {
-            trainsRow(id: "roundMaxTrains", count: $model.roundLook.trains, most: RoundLook.mostTrains, fillsAtMost: false,
-                      note: SettingNotes.trains(model.roundLook),
+            trainsRow(id: "roundMaxTrains", count: $model.roundLook.trains, most: RoundLook.mostTrains,
                       tips: ["One train, or the next two: 4m, 14.", "Two is the most a circle this small can hold.",
                              "With two lines each line has room for one train, and the arrival follows one train. The number you set is kept."])
             CheckRow(isOn: model.roundLook.skipNext) {
@@ -747,12 +763,6 @@ struct WidgetView: View {
                                   bothFit: InlineRoom.showsBothLines(face, date: feed.now))
     }
 
-    /// What sits under the Inline trains stepper: the limit, or how many the preview can fit now.
-    private var inlineTrainsNote: String {
-        WidgetWords.inlineTrainsNote(maxTrains: model.inlineLook.maxTrains, showsBoth: inlineShowsBoth,
-                                     fitted: InlineRoom.fittedTrains(inlineFace, date: feed.now))
-    }
-
     @ViewBuilder
     private var inlineOptions: some View {
         // No Font section: iOS draws the line above the clock in its own font, size,
@@ -795,8 +805,7 @@ struct WidgetView: View {
             }
         }
         FoldCard(id: "inline-trains", title: "Train Format", value: model.inlineLook.trainSummary) {
-            trainsRow(id: "inlineMaxTrains", count: $model.inlineLook.maxTrains, most: InlineLook.mostTrains, fillsAtMost: false,
-                      note: inlineTrainsNote,
+            trainsRow(id: "inlineMaxTrains", count: $model.inlineLook.maxTrains, most: InlineLook.mostTrains,
                       tips: ["The most trains the line names, from 1 to 4.", "Fewer show when fewer fit: a train is dropped before any text is cut off.",
                              "On the lock screen iOS decides the room, so the real line may hold one more or one fewer than this preview."])
             CheckRow(isOn: model.inlineLook.skipNext) {
@@ -846,9 +855,10 @@ struct WidgetView: View {
     // MARK: Rows every shape shares
 
     /// "Number of trains to show": the same row, worded the same, first in Train Format on
-    /// every shape. `note` says what the shape's limit is.
-    private func trainsRow(id: String, count: Binding<Int>, most: Int, fillsAtMost: Bool, note: String, isEnabled: Bool = true, tips: [String]) -> some View {
-        countRow(id: id, title: WidgetWords.trainsTitle, count: count, most: most, fills: fillsAtMost, note: note, isEnabled: isEnabled, tips: tips, effect: nil)
+    /// every shape. It has no note under its name (the owner, 2026-12-04): what the
+    /// widget does with the number is in the row's explanation.
+    private func trainsRow(id: String, count: Binding<Int>, most: Int, tips: [String]) -> some View {
+        countRow(id: id, title: WidgetWords.trainsTitle, count: count, most: most, note: nil, tips: tips, effect: nil)
     }
 
     /// "Number of lines to show": first in Line Format on the shapes that can show more than one.
@@ -856,13 +866,12 @@ struct WidgetView: View {
         countRow(id: id, title: WidgetWords.linesTitle, count: count, most: most, note: note, tips: tips, effect: effect)
     }
 
-    /// A count as a `CountRow`: its name and a note at the left, then a field holding what
-    /// it is set to, which can be typed into, then the system's stepper. `fills` says the
-    /// top value means "As many as fit".
-    private func countRow(id: String, title: String, count: Binding<Int>, most: Int, fills: Bool = false, note: String, isEnabled: Bool = true,
+    /// A count as a `CountRow`: its name, and a note when it has one, at the left, then a
+    /// field holding what it is set to, which can be typed into, then the system's stepper.
+    private func countRow(id: String, title: String, count: Binding<Int>, most: Int, note: String?,
                           tips: [String], effect: (() -> [AttributedString])?) -> some View {
-        CountRow(id: id, title: title, note: note, count: count, most: most, topMeans: fills ? WidgetWords.asManyAsFit : nil, isEnabled: isEnabled) { typing in
-            typingRow = WidgetWords.typingRow(typingRow, row: id, isTyping: typing)
+        CountRow(id: id, title: title, note: note, count: count, most: most) { isTyping in
+            if isTyping { typing.started.send(id) }
         }
         .id(id)
         .infoPopover(title, tips: tips + [WidgetWords.typingTip], effect: effect)

@@ -42,12 +42,6 @@ enum SettingNotes {
             : "Used where your station has fewer than \(style.lineCount) lines: the first carries on over the free rows."
     }
 
-    /// Under the Rectangle's "Number of trains to show".
-    static func trains(_ style: WidgetStyle) -> String {
-        style.fillsOneLine ? "In all, over the rows the one line fills. Fewer show when fewer fit."
-                           : "On each line. Fewer show when fewer fit."
-    }
-
     /// Under "Show AM and PM after every time".
     static func periodOnEvery(_ style: WidgetStyle) -> String? {
         style.showsMinutes ? clockOnly : (style.showsPeriod ? nil : periodOff)
@@ -61,15 +55,6 @@ enum SettingNotes {
         case .station: return "Showing 1: the station takes a row."
         case .arrival: return "Showing 1: the arrival takes a row."
         case .ride: return "Showing 1: the ride takes a row."
-        case nil: return "The circle holds two at most."
-        }
-    }
-
-    /// Under Round's "Number of trains to show".
-    static func trains(_ look: RoundLook) -> String {
-        switch look.trainsLimit {
-        case .twoLines: return "Showing 1 on each line: two lines leave room for one."
-        case .arrival: return "Showing 1: the arrival follows one train."
         case nil: return "The circle holds two at most."
         }
     }
@@ -111,8 +96,6 @@ enum SettingNotes {
         return "The line you follow first, then your station's other line."
     }
 
-    /// Under Inline's "Number of trains to show" while two lines are drawn.
-    static let inlineTrainsWithTwoLines = "Showing 1 on each line: two lines leave room for one."
     static let inlineTwoLinesHide = "Not shown with two lines."
 
     /// Under an Inline option of one time format while two lines may be drawn.

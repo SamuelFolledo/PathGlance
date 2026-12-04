@@ -13,27 +13,20 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             // All three stay alive so each keeps its place; only the picked one shows.
-            page(.trains) { TrainsView() }
-            page(.issues) { IssuesView() }
+            page(.trains) { TrainsView().ignoresSafeArea(.keyboard, edges: .bottom) }
+            page(.issues) { IssuesView().ignoresSafeArea(.keyboard, edges: .bottom) }
             page(.widget) { WidgetView() }
         }
-        // While a count is typed, a touch anywhere else puts the keyboard away.
-        .overlay { CountEditCatcher(session: counts) }
         // Over whichever tab or sheet asked the question.
         .appSheet(item: $model.guide, style: .popup, title: \.title) { guide in
             GuideView(guide: guide) { model.guide = nil }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            // The keyboard pushes this edge up. While a count is typed, Cancel and Save
-            // stand on it in place of the tab bar, which would only take room.
-            if counts.isEditing {
-                CountEditBar(session: counts)
-            } else {
-                AppTabBar()
-            }
+            BottomBar(counts: counts)
         }
         .environmentObject(counts)
-        .onChange(of: model.tab) { counts.cancel() }
+        // Another tab came forward: like a touch anywhere else, it keeps the number.
+        .onChange(of: model.tab) { counts.save() }
         .dynamicTypeSize(AppModel.textSize(system: systemTextSize, offset: model.textSizeOffset))
     }
 
@@ -45,6 +38,24 @@ struct ContentView: View {
             .accessibilityHidden(!isShowing)
             // The page showing is always on top, so nothing hidden ever lies over it.
             .zIndex(isShowing ? 1 : 0)
+    }
+}
+
+/// The screen's bottom edge, which the keyboard pushes up: the tab bar, and in its place
+/// while a count is typed the room for Cancel and Save, which show once the number has
+/// changed. The tab bar stays where it is, unseen, so the edge keeps one height and the
+/// pages are not laid out again when the keypad comes or goes for the bar's sake.
+private struct BottomBar: View {
+    @ObservedObject var counts: CountEditSession
+
+    var body: some View {
+        AppTabBar()
+            .opacity(counts.isEditing ? 0 : 1)
+            .allowsHitTesting(!counts.isEditing)
+            .accessibilityHidden(counts.isEditing)
+            .overlay {
+                if counts.isEditing { CountEditBar(session: counts) }
+            }
     }
 }
 
