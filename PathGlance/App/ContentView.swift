@@ -7,6 +7,8 @@ struct ContentView: View {
     @EnvironmentObject private var model: AppModel
     /// The phone's own text size, which the app follows.
     @Environment(\.dynamicTypeSize) private var systemTextSize
+    /// The count being typed into a `CountRow`, if any, on whichever tab.
+    @StateObject private var counts = CountEditSession()
 
     var body: some View {
         ZStack {
@@ -15,13 +17,23 @@ struct ContentView: View {
             page(.issues) { IssuesView() }
             page(.widget) { WidgetView() }
         }
+        // While a count is typed, a touch anywhere else puts the keyboard away.
+        .overlay { CountEditCatcher(session: counts) }
         // Over whichever tab or sheet asked the question.
         .appSheet(item: $model.guide, style: .popup, title: \.title) { guide in
             GuideView(guide: guide) { model.guide = nil }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            AppTabBar()
+            // The keyboard pushes this edge up. While a count is typed, Cancel and Save
+            // stand on it in place of the tab bar, which would only take room.
+            if counts.isEditing {
+                CountEditBar(session: counts)
+            } else {
+                AppTabBar()
+            }
         }
+        .environmentObject(counts)
+        .onChange(of: model.tab) { counts.cancel() }
         .dynamicTypeSize(AppModel.textSize(system: systemTextSize, offset: model.textSizeOffset))
     }
 

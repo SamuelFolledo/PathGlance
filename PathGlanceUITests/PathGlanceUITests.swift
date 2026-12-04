@@ -349,6 +349,175 @@ final class PathGlanceUITests: XCTestCase {
         app.buttons["Close"].tap()
     }
 
+    /// The train whose stops were opened stays marked in the list; the mark follows the
+    /// sheet's arrows; and when the sheet closes the list only moves if the marked row is
+    /// not in view.
+    func testTheChosenTrainStaysMarkedAndComesIntoView() {
+        launch(extra: ["-trainsLook", "standard"])
+        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        func pause(_ seconds: TimeInterval = 0.8) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
+        let trains = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Depart'"))
+        let marked = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Depart' AND isSelected == true"))
+        XCTAssertTrue(trains.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(marked.count, 0, "Nothing is marked before a train is opened")
+        /// The part of the screen where a row is in the clear: under the column names and
+        /// the header's fade, above the tab bar.
+        let columnNames = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'column-'")).firstMatch
+        XCTAssertTrue(columnNames.waitForExistence(timeout: 10))
+        let clearTop = columnNames.frame.maxY + 14, clearBottom = app.buttons["tab-trains"].frame.minY
+        func row(near y: CGFloat) -> XCUIElement? {
+            for index in 0..<min(trains.count, 80) {
+                let row = trains.element(boundBy: index)
+                if row.exists, row.frame.minY > y, row.frame.maxY < clearBottom, row.isHittable { return row }
+            }
+            return nil
+        }
+        let first = row(near: clearTop + 40)
+        XCTAssertNotNil(first)
+        let firstLabel = first?.label ?? ""
+        first?.tap()
+        let later = app.buttons["laterTrain"]
+        XCTAssertTrue(later.waitForExistence(timeout: 5))
+        pause()
+        shot("E1-chosen-train-with-its-stops")
+        // One step on: the mark moves to the next train, which is still on screen.
+        later.tap()
+        pause()
+        shot("E2-chosen-train-follows-the-arrow")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(later.waitForNonExistence(timeout: 5))
+        pause()
+        XCTAssertEqual(marked.count, 1, "One row is marked once the sheet has closed")
+        let afterOne = marked.firstMatch
+        XCTAssertNotEqual(afterOne.label, firstLabel, "The mark is on the train the sheet showed last, not the one tapped")
+        XCTAssertTrue(afterOne.frame.minY >= clearTop - 1 && afterOne.frame.maxY <= clearBottom + 1, "It is in view: \(afterOne.frame)")
+        // It was in view already, so nothing scrolled: the tapped row is where it was.
+        let tapped = trains.matching(NSPredicate(format: "label == %@", firstLabel)).firstMatch
+        XCTAssertTrue(tapped.exists)
+        let restY = tapped.frame.minY
+        shot("E3-chosen-train-sheet-closed")
+
+        // Opening the marked row again and closing it moves nothing either.
+        afterOne.tap()
+        XCTAssertTrue(later.waitForExistence(timeout: 5))
+        app.buttons["Close"].tap()
+        XCTAssertTrue(later.waitForNonExistence(timeout: 5))
+        pause()
+        XCTAssertEqual(tapped.frame.minY, restY, accuracy: 0.5, "The marked row was in view: the list did not scroll at all")
+
+        // Stepped far on, the marked row is off screen when the sheet closes: the list brings it into view.
+        afterOne.tap()
+        XCTAssertTrue(later.waitForExistence(timeout: 5))
+        for _ in 0..<24 where later.isEnabled { later.tap() }
+        pause()
+        let time = app.descendants(matching: .any)["stopsTime"].firstMatch.label
+        app.buttons["Close"].tap()
+        XCTAssertTrue(later.waitForNonExistence(timeout: 5))
+        pause(1.5)
+        XCTAssertEqual(marked.count, 1)
+        let far = marked.firstMatch
+        XCTAssertTrue(far.frame.minY >= clearTop - 1 && far.frame.maxY <= clearBottom + 1,
+                      "The marked row was brought into view, clear of the header's fade and the tab bar: \(far.frame), clear \(clearTop) to \(clearBottom)")
+        XCTAssertTrue(time.contains(far.label.replacingOccurrences(of: "Departs ", with: "").components(separatedBy: ",")[0]),
+                      "The marked row (\(far.label)) is the train the sheet showed last (\(time))")
+        shot("E4-chosen-train-brought-into-view")
+
+        // Another destination: the mark does not follow there, and is gone on the way back.
+        let tabs = picker.buttons.allElementsBoundByIndex
+        if tabs.count > 1 {
+            tabs[1].tap()
+            pause(1.2)
+            XCTAssertEqual(marked.count, 0, "Another destination's list has no marked row")
+            tabs[0].tap()
+            pause(1.2)
+            XCTAssertEqual(marked.count, 0, "And the mark does not come back")
+        }
+    }
+
+    /// The menu at the Trains header's top right chooses one of seven looks for the list.
+    /// Every look keeps the station, the date, the tabs, the column names and rows that
+    /// open their stops; the choice is remembered. A picture of each, at rest and
+    /// scrolled, dark and light.
+    func testEveryLookOfTheTrainList() {
+        let looks = ["standard", "plain", "timeline", "countdown", "compact", "hourly", "cards"]
+        launch(extra: ["-trainsLook", "standard", "-sampleBanners", "NO"])
+        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        func pause(_ seconds: TimeInterval = 0.8) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
+        let button = app.buttons["trainsLookButton"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "The look button is in the header")
+        // Where the other tabs have their round button: the top right, level with the title.
+        let title = app.buttons["originMenu"]
+        XCTAssertGreaterThan(button.frame.minX, title.frame.midX)
+        XCTAssertLessThan(abs(button.frame.midY - title.frame.midY), 14, "Level with the station title")
+        XCTAssertEqual(button.frame.width, 32, accuracy: 1)
+        let trains = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Depart'"))
+        let later = app.buttons["laterTrain"]
+        func choose(_ look: String) {
+            button.tap()
+            let row = app.buttons["trainsLook-\(look)"]
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "\(look) is in the menu")
+            if look == "standard" { shot("F0-look-menu") }
+            row.tap()
+            XCTAssertTrue(row.waitForNonExistence(timeout: 5), "Choosing closes the menu")
+            pause(1.2)
+        }
+        func drag(_ distance: CGFloat) {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
+            pause(1.2)
+        }
+        for (number, look) in looks.enumerated() {
+            choose(look)
+            // Everything the tab has is still there.
+            XCTAssertTrue(title.exists && app.buttons["dayBar"].exists && picker.exists, "\(look): station, date and tabs")
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'column-'")).firstMatch.exists, "\(look): column names")
+            XCTAssertTrue(trains.firstMatch.waitForExistence(timeout: 10), "\(look): trains")
+            shot("F\(number + 1)-\(look)-dark-rest")
+            // A row opens its stops, and is marked afterwards.
+            var onScreen: XCUIElement?
+            for index in 0..<min(trains.count, 80) {
+                let row = trains.element(boundBy: index)
+                if row.exists, row.frame.minY > 420, row.frame.maxY < 700, row.isHittable {
+                    onScreen = row
+                    break
+                }
+            }
+            XCTAssertNotNil(onScreen, "\(look): a row to tap")
+            onScreen?.tap()
+            XCTAssertTrue(later.waitForExistence(timeout: 5), "\(look): a row opens its stops")
+            app.buttons["Close"].tap()
+            XCTAssertTrue(later.waitForNonExistence(timeout: 5))
+            pause()
+            XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Depart' AND isSelected == true")).count, 1, "\(look): the opened train is marked")
+            shot("F\(number + 1)-\(look)-dark-chosen")
+            drag(-330)
+            XCTAssertTrue(app.buttons["dayBar"].exists && picker.exists, "\(look): the header stays when scrolled")
+            shot("F\(number + 1)-\(look)-dark-scrolled")
+            drag(330)
+        }
+        // The choice is remembered by the next launch.
+        XCTAssertEqual(button.value as? String, "Cards")
+        app.terminate()
+        launch(extra: ["-sampleBanners", "NO"])
+        XCTAssertTrue(button.waitForExistence(timeout: 30))
+        XCTAssertEqual(button.value as? String, "Cards", "The look is remembered")
+
+        // The same seven in light mode.
+        XCUIDevice.shared.appearance = .light
+        defer { XCUIDevice.shared.appearance = .dark }
+        pause(1.5)
+        for (number, look) in looks.enumerated() {
+            choose(look)
+            XCTAssertTrue(trains.firstMatch.waitForExistence(timeout: 10), "\(look): trains")
+            shot("F\(number + 1)-\(look)-light-rest")
+            drag(-330)
+            shot("F\(number + 1)-\(look)-light-scrolled")
+            drag(330)
+        }
+        choose("standard")
+        XCTAssertEqual(button.value as? String, "Default")
+    }
+
     func testDateJumpAndBackToNow() {
         launch()
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
@@ -1360,6 +1529,153 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(round.waitForExistence(timeout: 10))
         revealBelowPreview(round, preview: "roundPreview")
         shot("99d-count-row-round")
+    }
+
+    /// A count can be typed: the field beside the stepper takes the numbers-only keypad,
+    /// only digits get in, Save keeps the number held to the row's range, and Cancel or a
+    /// touch anywhere else puts back the number from before. The row stays in view
+    /// between the pinned strip and the Cancel and Save bar.
+    func testACountCanBeTypedAndIsHeldToItsRange() {
+        launch(tab: "widget", extra: ["-sampleWidgetData", "YES", "-resetWidgetLooks", "YES", "-widgetLegendHidden", "YES", "-foldedSections", "()"])
+        let shapes = app.descendants(matching: .any)["shapePicker"].firstMatch
+        XCTAssertTrue(shapes.waitForExistence(timeout: 30))
+        let save = app.buttons["countSave"], cancel = app.buttons["countCancel"]
+        func pause(_ seconds: TimeInterval = 0.8) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
+        func field(_ id: String) -> XCUIElement { app.textFields["\(id)-field"] }
+        /// Opens a row's field and checks it is in the clear: under the strip, over the bar.
+        func open(_ id: String, preview: String, shot name: String?) {
+            let row = app.descendants(matching: .any)[id].firstMatch
+            revealBelowPreview(row, preview: preview)
+            field(id).tap()
+            XCTAssertTrue(save.waitForExistence(timeout: 5), "\(id): Save stands over the keypad")
+            XCTAssertTrue(cancel.exists, "\(id): and Cancel beside it")
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "\(id): the keypad is up")
+            pause(1.2)
+            let strip = app.descendants(matching: .any)[preview].firstMatch.frame
+            let frame = field(id).frame
+            XCTAssertGreaterThan(frame.minY, strip.maxY - 16, "\(id): the field is clear of the pinned strip")
+            XCTAssertLessThan(frame.maxY, save.frame.minY - 8, "\(id): the field is above Cancel and Save, with room between")
+            XCTAssertGreaterThan(save.frame.minY, frame.maxY)
+            XCTAssertLessThan(save.frame.maxY, app.keyboards.firstMatch.frame.minY + 1, "\(id): the bar is above the keypad")
+            XCTAssertFalse(app.keyboards.keys["a"].exists || app.keyboards.keys["A"].exists, "\(id): the keypad has numbers only")
+            if let name { shot(name) }
+        }
+
+        // Rectangle, Number of trains: 8 reads "As many as fit" at rest and "8" while typed.
+        let trains = "maxTimesStepper"
+        let row = app.descendants(matching: .any)[trains].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
+        revealBelowPreview(row)
+        XCTAssertEqual(stepperValue(trains), "As many as fit")
+        let plusAtRest = row.buttons["Increment"].firstMatch.frame, heightAtRest = row.frame.height
+        open(trains, preview: "lockScreenPreview", shot: "D1-rectangle-trains-typing")
+        XCTAssertEqual(field(trains).value as? String, "8", "While typing the field shows the digit")
+        XCTAssertFalse(app.buttons["tab-trains"].exists, "The tab bar gives its place to Cancel and Save")
+        XCTAssertEqual(row.frame.height, heightAtRest, accuracy: 0.5, "The row keeps its height while typing")
+        // Letters do not get in, however they arrive; a digit does.
+        field(trains).typeText("abc")
+        XCTAssertEqual(field(trains).value as? String, "8", "Letters are left out: the number that was there stays")
+        field(trains).typeText("3")
+        XCTAssertEqual(field(trains).value as? String, "3", "Typing replaces the number")
+        field(trains).typeText("x")
+        XCTAssertEqual(field(trains).value as? String, "3")
+        shot("D1a-rectangle-trains-typed-3")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "Save puts the keypad away")
+        XCTAssertEqual(stepperValue(trains), "3")
+        XCTAssertTrue(app.buttons["saveLook"].waitForExistence(timeout: 5), "The look has a change to save, as after the stepper")
+        XCTAssertTrue(app.buttons["tab-trains"].exists, "The tab bar is back")
+
+        // Over the most becomes the most, which reads "As many as fit"; the row has not moved.
+        open(trains, preview: "lockScreenPreview", shot: nil)
+        field(trains).typeText("9")
+        XCTAssertEqual(field(trains).value as? String, "8", "9 is over the most: the field says 8")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        pause()
+        XCTAssertEqual(stepperValue(trains), "As many as fit")
+        revealBelowPreview(row)
+        XCTAssertEqual(row.frame.height, heightAtRest, accuracy: 0.5, "The row keeps its height")
+        XCTAssertEqual(row.buttons["Increment"].firstMatch.frame.minX, plusAtRest.minX, accuracy: 0.5, "The stepper has not shifted")
+        shot("D1b-rectangle-trains-as-many-as-fit")
+
+        // A touch anywhere else is Cancel: the number from before comes back.
+        open(trains, preview: "lockScreenPreview", shot: nil)
+        field(trains).typeText("2")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5), "A tap on the title put the keypad away")
+        XCTAssertEqual(stepperValue(trains), "As many as fit", "and nothing was kept")
+        // So is the start of a swipe.
+        open(trains, preview: "lockScreenPreview", shot: nil)
+        field(trains).typeText("2")
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.45))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -40)))
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5), "A swipe put the keypad away")
+        XCTAssertEqual(stepperValue(trains), "As many as fit")
+        // And Cancel itself.
+        open(trains, preview: "lockScreenPreview", shot: nil)
+        field(trains).typeText("4")
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(stepperValue(trains), "As many as fit")
+
+        // Zero becomes 1 on Save; an empty field keeps the number from before.
+        open(trains, preview: "lockScreenPreview", shot: nil)
+        field(trains).typeText("0")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(stepperValue(trains), "1")
+        open(trains, preview: "lockScreenPreview", shot: nil)
+        field(trains).typeText(XCUIKeyboardKey.delete.rawValue)
+        XCTAssertEqual((field(trains).value as? String) ?? "", "", "The field can be emptied")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(stepperValue(trains), "1")
+        // The stepper and the field stay in step.
+        revealBelowPreview(row)
+        step(trains, up: true)
+        XCTAssertEqual(stepperValue(trains), "2")
+        XCTAssertEqual(field(trains).value as? String, "2")
+
+        // Number of lines on the Rectangle, 1 to 3.
+        let lines = "linesStepper"
+        open(lines, preview: "lockScreenPreview", shot: "D1c-rectangle-lines-typing")
+        field(lines).typeText("7")
+        XCTAssertEqual(field(lines).value as? String, "3")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(stepperValue(lines), "3")
+        app.buttons["cancelLook"].tap()
+        XCTAssertTrue(app.buttons["saveLook"].waitForNonExistence(timeout: 5))
+
+        // Round and Inline: the same row.
+        shapes.buttons["Round widget"].tap()
+        XCTAssertTrue(presetCard("round-default").waitForSelected(timeout: 10))
+        open("roundMaxTrains", preview: "roundPreview", shot: "D2-round-trains-typing")
+        field("roundMaxTrains").typeText("5")
+        XCTAssertEqual(field("roundMaxTrains").value as? String, "2")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(stepperValue("roundMaxTrains"), "2")
+        open("roundLines", preview: "roundPreview", shot: "D2a-round-lines-typing")
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+        app.buttons["cancelLook"].tap()
+        XCTAssertTrue(app.buttons["saveLook"].waitForNonExistence(timeout: 5))
+
+        shapes.buttons["Inline widget"].tap()
+        XCTAssertTrue(presetCard("inline-default").waitForSelected(timeout: 10))
+        open("inlineMaxTrains", preview: "inlinePreview", shot: "D3-inline-trains-typing")
+        field("inlineMaxTrains").typeText("4")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(stepperValue("inlineMaxTrains"), "4")
+        open("inlineLines", preview: "inlinePreview", shot: "D3a-inline-lines-typing")
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+        app.buttons["cancelLook"].tap()
+        XCTAssertTrue(app.buttons["saveLook"].waitForNonExistence(timeout: 5))
     }
 
     /// A legend entry explains itself, the banner around it explains the legend, and a

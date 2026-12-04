@@ -61,13 +61,15 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Widget
 
-108 decisions, in [`widget.md`](widget.md).
+110 decisions, in [`widget.md`](widget.md).
 
 | Date | Decision | Status |
 |---|---|---|
 | 2026-12-04 | [Round and Inline have a "Default" preset, first; Minutes and Clock times stay](widget.md#d-20261204-06) | built |
 | 2026-12-04 | [The Inline strip is taller and its chosen line is outlined](widget.md#d-20261204-07) | built |
 | 2026-12-04 | [A tap on a dot under a strip chooses that preset](widget.md#d-20261204-08) | built |
+| 2026-12-04 | [A count can be typed, as copies can in the Print sheet](widget.md#d-20261204-09) | built |
+| 2026-12-04 | [A touch anywhere else while a count is typed is Cancel, not Save](widget.md#d-20261204-10) | built |
 | 2026-12-04 | [Words slide on the Rectangle and Inline previews](widget.md#d-20261204-01) | built |
 | 2026-12-04 | [Inline has no Font section](widget.md#d-20261204-02) | built |
 | 2026-12-04 | [The Round preview draws the circle at its real size, 60 points in a 76-point slot](widget.md#d-20261204-03) | built |

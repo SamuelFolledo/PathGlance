@@ -17,8 +17,11 @@ private struct PresetCard<Look>: Identifiable {
 struct WidgetView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var location: LocationService
+    @EnvironmentObject private var counts: CountEditSession
     @StateObject private var feed = PreviewFeed()
     @State private var showsSettings: SettingsItem?
+    /// The count row being typed into, which its page keeps in view above the keypad.
+    @State private var typingRow: String?
     /// The shape whose tab is underlined, and the page showing. They part only mid-swipe.
     @State private var shape = WidgetShape.rectangle
     @State private var page: WidgetShape? = .rectangle
@@ -92,30 +95,13 @@ struct WidgetView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if model.hasUnsavedLook {
-                HStack(spacing: Theme.Spacing.sm) {
-                    // Back to what the widgets show now.
-                    Button {
-                        withMotion(Theme.Motion.section) { model.revertLook() }
-                    } label: {
-                        Label("Cancel", systemImage: "arrow.uturn.backward")
-                            .font(.headline)
-                            .padding(.horizontal, Theme.Spacing.sm)
-                            .frame(height: 40)
-                    }
-                    .buttonStyle(.glass)
-                    .accessibilityLabel("Cancel changes")
-                    .accessibilityIdentifier("cancelLook")
-                    Button {
-                        model.saveLook()
-                    } label: {
-                        Label("Save", systemImage: "checkmark")
-                            .font(.headline)
-                            .padding(.horizontal, Theme.Spacing.md)
-                            .frame(height: 40)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .accessibilityIdentifier("saveLook")
+            // Not while a count is being typed: the keypad has its own Cancel and Save.
+            if model.hasUnsavedLook, !counts.isEditing {
+                // Cancel goes back to what the widgets show now.
+                SaveCancelButtons(cancelLabel: "Cancel changes", cancelID: "cancelLook", saveID: "saveLook") {
+                    withMotion(Theme.Motion.section) { model.revertLook() }
+                } onSave: {
+                    model.saveLook()
                 }
                 .padding(.bottom, Theme.Spacing.md)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -177,11 +163,25 @@ struct WidgetView: View {
                         .padding(.top, Theme.Spacing.xs)
                 }
             }
+            // A count is being typed: its row is brought to the middle of the room left
+            // between the pinned strip and the Cancel and Save bar over the keypad, once
+            // when typing starts and again when the keyboard has finished rising.
+            .onChange(of: typingRow) { _, row in
+                if let row, self.shape == shape { show(row, in: reader) }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                if let typingRow, self.shape == shape { show(typingRow, in: reader) }
+            }
             .onChange(of: model.resetCount[.widget]) {
                 showsSettings = nil
                 withMotion(Theme.Motion.scroll) { reader.scrollTo("top", anchor: .top) }
             }
         }
+    }
+
+    /// Scrolls a count row to the middle of what is left of the page while it is typed into.
+    private func show(_ row: String, in reader: ScrollViewProxy) {
+        withMotion(Theme.Motion.row) { reader.scrollTo(row, anchor: .center) }
     }
 
     /// The standard fade, ending 14 points under the dots: its reach is counted from the
@@ -955,53 +955,24 @@ struct WidgetView: View {
     /// "Number of trains to show": the same row, worded the same, first in Train Format on
     /// every shape. `note` says what the shape's limit is.
     private func trainsRow(id: String, count: Binding<Int>, most: Int, fillsAtMost: Bool, note: String, isEnabled: Bool = true, tips: [String]) -> some View {
-        countRow(id: id, title: WidgetView.trainsTitle, value: WidgetView.trainsValue(min(max(count.wrappedValue, 1), most), most: most, fills: fillsAtMost),
-                 count: count, most: most, fills: fillsAtMost, note: note, isEnabled: isEnabled, tips: tips, effect: nil)
+        countRow(id: id, title: WidgetView.trainsTitle, count: count, most: most, fills: fillsAtMost, note: note, isEnabled: isEnabled, tips: tips, effect: nil)
     }
 
     /// "Number of lines to show": first in Line Format on the shapes that can show more than one.
     private func linesRow(id: String, count: Binding<Int>, most: Int, note: String, tips: [String], effect: (() -> [AttributedString])?) -> some View {
-        countRow(id: id, title: WidgetView.linesTitle, value: "\(min(max(count.wrappedValue, 1), most))", count: count, most: most, note: note, tips: tips, effect: effect)
+        countRow(id: id, title: WidgetView.linesTitle, count: count, most: most, note: note, tips: tips, effect: effect)
     }
 
-    /// A stepper with its name and a note under it at the left and, at the right, what it
-    /// is set to and then the stepper, the way the system's own Settings lays such a row
-    /// out. Nothing in it is tinted (the owner, 2026-12-03: until then the value stood
-    /// under the title in the brand color).
-    private func countRow(id: String, title: String, value: String, count: Binding<Int>, most: Int, fills: Bool = false, note: String, isEnabled: Bool = true,
+    /// A count as a `CountRow`: its name and a note at the left, then a field holding what
+    /// it is set to, which can be typed into, then the system's stepper. `fills` says the
+    /// top value means "As many as fit".
+    private func countRow(id: String, title: String, count: Binding<Int>, most: Int, fills: Bool = false, note: String, isEnabled: Bool = true,
                           tips: [String], effect: (() -> [AttributedString])?) -> some View {
-        HStack(alignment: .center, spacing: Theme.Spacing.md) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                Text(note)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // The widest thing this stepper can say holds the room, unseen, so neither
-            // the row's height nor the stepper's place changes with the value.
-            ZStack(alignment: .trailing) {
-                ForEach(WidgetView.countValues(most: most, fills: fills, current: value), id: \.self) { other in
-                    Text(WidgetView.stacked(other))
-                        .hidden()
-                        .accessibilityHidden(true)
-                }
-                Text(WidgetView.stacked(value))
-            }
-            .monospacedDigit()
-            .multilineTextAlignment(.trailing)
-            .foregroundStyle(isEnabled ? .primary : .secondary)
-            .fixedSize()
-            Stepper(title, value: count, in: 1...max(most, 1))
-                .labelsHidden()
-                .disabled(!isEnabled)
+        CountRow(id: id, title: title, note: note, count: count, most: most, topMeans: fills ? WidgetView.asManyAsFit : nil, isEnabled: isEnabled) { typing in
+            if typing { typingRow = id } else if typingRow == id { typingRow = nil }
         }
-        .padding(.vertical, 6)
-        .overlay(alignment: .bottom) { Divider() }
-        .accessibilityElement(children: .contain)
-        .accessibilityValue(value)
-        .accessibilityIdentifier(id)
-        .infoPopover(title, tips: tips, effect: effect)
+        .id(id)
+        .infoPopover(title, tips: tips + ["Tap the number to type it. Save keeps it; Cancel, or a touch anywhere else, puts back the number from before."], effect: effect)
     }
 
     /// The widest things a count's value can read as: its largest number, "As many as
@@ -1010,22 +981,17 @@ struct WidgetView: View {
         Array(Set(["\(max(most, 1))", trainsValue(max(most, 1), most: max(most, 1), fills: fills), current])).sorted()
     }
 
-    /// A value of several words on two lines beside the stepper, so the title keeps its
-    /// room: "As many" over "as fit". A number stays as it is.
-    static func stacked(_ value: String) -> String {
-        let words = value.split(separator: " ")
-        guard words.count > 2 else { return value }
-        let half = (words.count + 1) / 2
-        return words[..<half].joined(separator: " ") + "\n" + words[half...].joined(separator: " ")
-    }
+    /// A value of several words on two lines beside the stepper: see `CountEntry.stacked`.
+    static func stacked(_ value: String) -> String { CountEntry.stacked(value) }
 
+    static let asManyAsFit = "As many as fit"
     static let trainsTitle = "Number of trains to show"
     static let linesTitle = "Number of lines to show"
 
     /// What the trains stepper is set to, as it reads. Only the Rectangle's top value, 8,
     /// means "as many as fit".
     static func trainsValue(_ count: Int, most: Int, fills: Bool) -> String {
-        fills && count >= most ? "As many as fit" : "\(count)"
+        CountEntry(most: most, topMeans: fills ? asManyAsFit : nil).resting(count)
     }
 
     /// Which line's trains a one-line widget (Round or Inline) follows: the rows that

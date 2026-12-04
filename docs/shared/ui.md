@@ -118,6 +118,11 @@ All in `UI/Rows/Rows.swift`.
 - `DetailRow`: a row that does something, with what it is set to on a second line under its title. A fact that would be a row of its own with nothing to tap goes there instead. (2026-11-27)
 - `PopoverRadioRow` can carry a `PopoverAccessory`: a small button at its end that does its own thing without picking the row or closing the popover. The station list's stars are these. (2026-11-27)
 - `Shake`: a short side-to-side shake for "that cannot be done", used with the error haptic. (2026-11-27)
+- `CountRow` (`UI/Rows/CountRow.swift`): a small whole number set two ways, as the Print sheet sets copies: the system's stepper, and beside it a field to type into. (2026-12-04)
+	- `CountEntry` holds the rules as plain values, unit-tested: digits only (`digits`, `takes`), a number over the most becomes the most while typing (`typed`), Save holds the number to 1 through the most and keeps the old one for an empty field (`saved`), and what the row reads at rest, where the top value can mean words (`resting`, `topMeans`).
+	- The screen's root owns a `CountEditSession` and puts it in the environment; while it `isEditing` the root shows `CountEditBar` (Cancel and Save) at its bottom edge, where the keyboard pushes it up, and lays `CountEditCatcher` over its content, so a touch anywhere else cancels. `ContentView` does this for every tab, with the bar in the tab bar's place.
+	- The field is a `UITextField`: its delegate sees a change before it is made, so a letter never appears. Its box is 28 points wide so the row's name keeps its line; it takes touches 8 points further out at each side.
+	- `SaveCancelButtons` is the pair of glass buttons, shared with the Widget tab's own Save and Cancel.
 - `OpenRow`: title, current value, a chevron pointing right. Opens a sheet or popup.
 - `LinkRow`: a coloured symbol, a title, and a mark when it opens outside the app.
 - `FoldCard`: a titled group in its own card that folds away; open by default, remembered between launches; the whole title bar folds it, and folded it shows its value.
