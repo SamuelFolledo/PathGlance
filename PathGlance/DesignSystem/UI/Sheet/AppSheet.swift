@@ -41,6 +41,7 @@ extension View {
 }
 
 private struct AppSheetModifier<Item: Identifiable, SheetContent: View>: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var item: Item?
     let style: AppSheetStyle
     let isCovered: Bool
@@ -78,7 +79,7 @@ private struct AppSheetModifier<Item: Identifiable, SheetContent: View>: ViewMod
                 }
                 // While it fades out, the sheet no longer takes touches meant for what is under it.
                 .allowsHitTesting(item != nil)
-                .animation(Theme.Motion.sheet, value: item != nil)
+                .animation(reduceMotion ? nil : Theme.Motion.sheet, value: item != nil)
             }
     }
 
@@ -240,7 +241,7 @@ private struct AppSheetCard<Content: View>: View {
         } else {
             target = .closed
         }
-        withAnimation(Theme.Motion.sheet) {
+        withMotion(Theme.Motion.sheet) {
             drag = 0
             switch target {
             case .expanded: isExpanded = true

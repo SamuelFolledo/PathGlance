@@ -233,19 +233,41 @@ struct LiveGapTests {
 
 @Suite("Where the copy came from, and what it offers")
 struct DistributionTests {
-    @Test func aTestFlightCopyIsToldByItsReceipt() {
-        #expect(AppInfo.distribution(isDebug: true, isSimulator: false, receiptName: "receipt") == .development)
-        #expect(AppInfo.distribution(isDebug: false, isSimulator: true, receiptName: nil) == .development)
-        #expect(AppInfo.distribution(isDebug: false, isSimulator: false, receiptName: "sandboxReceipt") == .testFlight)
-        #expect(AppInfo.distribution(isDebug: false, isSimulator: false, receiptName: "receipt") == .appStore)
-        #expect(AppInfo.distribution(isDebug: false, isSimulator: false, receiptName: nil) == .appStore)
+    @Test func aTestFlightCopyIsToldByTheStoreItCameFrom() {
+        #expect(AppInfo.distribution(isDebug: false, isSimulator: false, store: .sandbox) == .testFlight)
+        #expect(AppInfo.distribution(isDebug: false, isSimulator: false, store: .production) == .appStore)
+        #expect(AppInfo.distribution(isDebug: false, isSimulator: false, store: .xcode) == .development)
+    }
+
+    @Test func aDebugBuildOrASimulatorIsDevelopmentWhateverTheStoreSays() {
+        for store in [AppInfo.StoreEnvironment.sandbox, .production, .xcode, nil] {
+            #expect(AppInfo.distribution(isDebug: true, isSimulator: false, store: store) == .development)
+            #expect(AppInfo.distribution(isDebug: false, isSimulator: true, store: store) == .development)
+        }
+    }
+
+    @Test func untilTheStoreHasAnsweredAReleaseCopyOffersWhatTheAppStoreCopyDoes() {
+        let waiting = AppInfo.distribution(isDebug: false, isSimulator: false, store: nil)
+        #expect(waiting == .appStore)
+        #expect(!AppInfo.showsSupport(in: waiting), "No tip link can flash before the answer")
+    }
+
+    @Test func storeKitsEnvironmentsAreReadAsTheyAre() {
+        #expect(AppInfo.store(.sandbox) == .sandbox)
+        #expect(AppInfo.store(.production) == .production)
+        #expect(AppInfo.store(.xcode) == .xcode)
     }
 
     @Test func tipLinksStayOutOfTheAppStoreCopy() {
         #expect(AppInfo.showsSupport(in: .development) && AppInfo.showsSupport(in: .testFlight))
         #expect(!AppInfo.showsSupport(in: .appStore))
-        // The tests run in a simulator or a debug build.
+    }
+
+    @MainActor @Test func theTestsRunInASimulatorOrADebugBuild() async {
         #expect(AppInfo.distribution == .development)
+        // Asking changes nothing there, and does not reach StoreKit.
+        await AppOrigin.shared.load()
+        #expect(AppOrigin.shared.distribution == .development)
     }
 }
 

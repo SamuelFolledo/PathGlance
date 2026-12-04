@@ -72,7 +72,7 @@ struct WidgetView: View {
                 UnderlineTabs(tabs: WidgetShape.allCases.map { UnderlineTab(id: $0, title: $0.name, spokenTitle: "\($0.name) widget") },
                               selection: shape) { chosen in
                     shape = chosen
-                    withAnimation(.snappy) { page = chosen }
+                    withMotion(Theme.Motion.page) { page = chosen }
                 }
                 .padding(.horizontal, Theme.Spacing.contentSide)
                 .padding(.top, Theme.Spacing.sm)
@@ -96,7 +96,7 @@ struct WidgetView: View {
                 HStack(spacing: Theme.Spacing.sm) {
                     // Back to what the widgets show now.
                     Button {
-                        model.revertLook()
+                        withMotion(Theme.Motion.section) { model.revertLook() }
                     } label: {
                         Label("Cancel", systemImage: "arrow.uturn.backward")
                             .font(.headline)
@@ -121,7 +121,7 @@ struct WidgetView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(Theme.Motion.sheet, value: model.hasUnsavedLook)
+        .animation(reduceMotion ? nil : Theme.Motion.sheet, value: model.hasUnsavedLook)
         .appSheet(item: $showsSettings, title: { _ in "Settings" }) { _ in
             SettingsSheet()
         }
@@ -153,20 +153,28 @@ struct WidgetView: View {
                 .padding(.bottom, 80)
                 // Every row a setting adds or takes away slides, and the rows under it
                 // move to make room, whichever control made the change.
-                .animation(reduceMotion ? nil : Theme.Motion.rows, value: lookKey(shape))
+                // One row takes the shortest time; a control that moves several says
+                // how many itself (`withMotion`) and is left its longer one.
+                .transaction(value: lookKey(shape)) { change in
+                    if reduceMotion {
+                        change.animation = nil
+                    } else if change.animation == nil {
+                        change.animation = Theme.Motion.row
+                    }
+                }
             }
             // The presets stay put under the tabs, so every change is seen as it is
-            // made. One backdrop runs from the top of the screen to under the dots.
+            // made. One fade runs from the top of the screen to a little under the dots,
+            // which are the last pinned thing: the fade's reach is measured from them.
             .underGlassHeader {
                 if pinsPreview {
                     carousel(shape)
                         .padding(.top, Theme.Spacing.xs)
-                        .padding(.bottom, Theme.Spacing.md)
                 }
             }
             .onChange(of: model.resetCount[.widget]) {
                 showsSettings = nil
-                withAnimation { reader.scrollTo("top", anchor: .top) }
+                withMotion(Theme.Motion.scroll) { reader.scrollTo("top", anchor: .top) }
             }
         }
     }
@@ -188,7 +196,7 @@ struct WidgetView: View {
     /// was made to. On, they show what this phone's widgets would show right now.
     private var liveSwitch: some View {
         Button {
-            withAnimation(Theme.Motion.content) { model.showsLiveData.toggle() }
+            withMotion(Theme.Motion.content) { model.showsLiveData.toggle() }
         } label: {
             // The word over the switch, one control: a tap on either flips it.
             VStack(spacing: 1) {
@@ -223,7 +231,7 @@ struct WidgetView: View {
     /// X puts the whole legend away for good.
     private func legend(_ shape: WidgetShape) -> some View {
         LegendBanner(items: WidgetView.legend(shape), tips: { WidgetView.legendTips($0.id, shape: shape) }) {
-            withAnimation(Theme.Motion.sheet) { model.legendHidden = true }
+            withMotion(Theme.Motion.several) { model.legendHidden = true }
         }
         .infoPopover("Legend", "What each mark in this widget means.", "The X closes it for good. Widget legend, under About in Settings, brings it back.")
     }
@@ -396,7 +404,7 @@ struct WidgetView: View {
         Binding {
             model.presetID(shape)
         } set: { id in
-            model.selectPreset(id, shape: shape)
+            withMotion(Theme.Motion.section) { model.selectPreset(id, shape: shape) }
         }
     }
 
@@ -564,7 +572,7 @@ struct WidgetView: View {
         FoldCard(id: "widget-show", title: "Line Format", value: model.widgetStyle.lineSummary) {
             // What is shown, not what is stored: a 3 waits unseen while the station is shown.
             linesRow(id: "linesStepper",
-                     count: Binding { model.widgetStyle.lineCount } set: { lines in withAnimation(Theme.Motion.sheet) { model.widgetStyle.lines = lines } },
+                     count: Binding { model.widgetStyle.lineCount } set: { lines in withMotion(Theme.Motion.row) { model.widgetStyle.lines = lines } },
                      most: model.widgetStyle.mostLinesNow, note: WidgetView.linesNote(model.widgetStyle),
                      tips: ["How many of your station's lines the widget shows, each on its own row: 1, 2 or 3.",
                             "3 is offered only while the station is hidden and the size is below Extra large: the third row needs that room.",
@@ -589,9 +597,9 @@ struct WidgetView: View {
         FoldCard(id: "widget-layout", title: "Layout", value: model.widgetStyle.layoutSummary) {
             CheckRow(isOn: model.widgetStyle.showsHeader) {
                 if model.widgetStyle.showsHeader {
-                    model.ask(WidgetView.hideHeaderGuide { withAnimation(Theme.Motion.sheet) { model.widgetStyle.showsHeader = false } })
+                    model.ask(WidgetView.hideHeaderGuide { withMotion(Theme.Motion.rows(2)) { model.widgetStyle.showsHeader = false } })
                 } else {
-                    withAnimation(Theme.Motion.sheet) { model.widgetStyle.showsHeader = true }
+                    withMotion(Theme.Motion.rows(2)) { model.widgetStyle.showsHeader = true }
                 }
             } label: {
                 Text("Show the station from")
@@ -634,7 +642,7 @@ struct WidgetView: View {
     private func restoreButton(_ shape: WidgetShape) -> some View {
         let canRestore = model.canRestorePreset(shape)
         return HoldSafeButton {
-            model.restorePreset(shape)
+            withMotion(Theme.Motion.section) { model.restorePreset(shape) }
         } label: {
             Label("Restore preset", systemImage: "arrow.counterclockwise")
                 .frame(maxWidth: .infinity)
@@ -759,7 +767,7 @@ struct WidgetView: View {
         FoldCard(id: "round-layout", title: "Layout", value: model.roundLook.layoutSummary) {
             // Offered on every preset: each face has a place for the station.
             CheckRow(isOn: model.roundLook.showsFrom) {
-                withAnimation(Theme.Motion.sheet) { model.roundLook.showsFrom.toggle() }
+                withMotion(Theme.Motion.row) { model.roundLook.showsFrom.toggle() }
             } label: {
                 Text("Show the station from")
             }
@@ -911,7 +919,7 @@ struct WidgetView: View {
     /// every shape. `note` says what the shape's limit is.
     private func trainsRow(id: String, count: Binding<Int>, most: Int, fillsAtMost: Bool, note: String, isEnabled: Bool = true, tips: [String]) -> some View {
         countRow(id: id, title: WidgetView.trainsTitle, value: WidgetView.trainsValue(min(max(count.wrappedValue, 1), most), most: most, fills: fillsAtMost),
-                 count: count, most: most, note: note, isEnabled: isEnabled, tips: tips, effect: nil)
+                 count: count, most: most, fills: fillsAtMost, note: note, isEnabled: isEnabled, tips: tips, effect: nil)
     }
 
     /// "Number of lines to show": first in Line Format on the shapes that can show more than one.
@@ -919,26 +927,59 @@ struct WidgetView: View {
         countRow(id: id, title: WidgetView.linesTitle, value: "\(min(max(count.wrappedValue, 1), most))", count: count, most: most, note: note, tips: tips, effect: effect)
     }
 
-    /// A stepper with its name, what it is set to, and a note under it.
-    private func countRow(id: String, title: String, value: String, count: Binding<Int>, most: Int, note: String, isEnabled: Bool = true,
+    /// A stepper with its name and a note under it at the left and, at the right, what it
+    /// is set to and then the stepper, the way the system's own Settings lays such a row
+    /// out. Nothing in it is tinted (the owner, 2026-12-03: until then the value stood
+    /// under the title in the brand color).
+    private func countRow(id: String, title: String, value: String, count: Binding<Int>, most: Int, fills: Bool = false, note: String, isEnabled: Bool = true,
                           tips: [String], effect: (() -> [AttributedString])?) -> some View {
-        Stepper(value: count, in: 1...max(most, 1)) {
+        HStack(alignment: .center, spacing: Theme.Spacing.md) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                Text(value)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.tint)
                 Text(note)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // The widest thing this stepper can say holds the room, unseen, so neither
+            // the row's height nor the stepper's place changes with the value.
+            ZStack(alignment: .trailing) {
+                ForEach(WidgetView.countValues(most: most, fills: fills, current: value), id: \.self) { other in
+                    Text(WidgetView.stacked(other))
+                        .hidden()
+                        .accessibilityHidden(true)
+                }
+                Text(WidgetView.stacked(value))
+            }
+            .monospacedDigit()
+            .multilineTextAlignment(.trailing)
+            .foregroundStyle(isEnabled ? .primary : .secondary)
+            .fixedSize()
+            Stepper(title, value: count, in: 1...max(most, 1))
+                .labelsHidden()
+                .disabled(!isEnabled)
         }
-        .disabled(!isEnabled)
         .padding(.vertical, 6)
         .overlay(alignment: .bottom) { Divider() }
+        .accessibilityElement(children: .contain)
         .accessibilityValue(value)
         .accessibilityIdentifier(id)
         .infoPopover(title, tips: tips, effect: effect)
+    }
+
+    /// The widest things a count's value can read as: its largest number, "As many as
+    /// fit" where its top value means that, and what it reads now.
+    static func countValues(most: Int, fills: Bool, current: String) -> [String] {
+        Array(Set(["\(max(most, 1))", trainsValue(max(most, 1), most: max(most, 1), fills: fills), current])).sorted()
+    }
+
+    /// A value of several words on two lines beside the stepper, so the title keeps its
+    /// room: "As many" over "as fit". A number stays as it is.
+    static func stacked(_ value: String) -> String {
+        let words = value.split(separator: " ")
+        guard words.count > 2 else { return value }
+        let half = (words.count + 1) / 2
+        return words[..<half].joined(separator: " ") + "\n" + words[half...].joined(separator: " ")
     }
 
     static let trainsTitle = "Number of trains to show"
@@ -986,7 +1027,7 @@ struct WidgetView: View {
     private func sourceRows<Own: View>(id: String, what: String, usesRectangle: Bool, rectangleValue: String,
                                        set: @escaping (Bool) -> Void, @ViewBuilder own: () -> Own) -> some View {
         RadioRow(isSelected: usesRectangle) {
-            withAnimation(Theme.Motion.sheet) { set(true) }
+            withMotion(Theme.Motion.rows(4)) { set(true) }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Use the same as Rectangle")
@@ -998,7 +1039,7 @@ struct WidgetView: View {
         .infoPopover("Use the same as Rectangle", "This widget takes its \(what) from the Rectangle widget, and changes whenever that does.")
         .accessibilityIdentifier("\(id)-same")
         RadioRow(isSelected: !usesRectangle) {
-            withAnimation(Theme.Motion.sheet) { set(false) }
+            withMotion(Theme.Motion.rows(4)) { set(false) }
         } label: {
             Text("Choose your own")
         }
@@ -1043,7 +1084,7 @@ struct WidgetView: View {
                                                        @ViewBuilder clock: () -> Clock, @ViewBuilder minutes: () -> Minutes) -> some View {
         FoldCard(id: fold, title: "Time Format", value: countsMinutes ? "Minutes left" : "Clock times") {
             RadioRow(isSelected: !countsMinutes) {
-                withAnimation(Theme.Motion.sheet) { set(false) }
+                withMotion(Theme.Motion.rows(4)) { set(false) }
             } label: {
                 Text("Show clock times")
             }
@@ -1054,7 +1095,7 @@ struct WidgetView: View {
                 clock().dependent()
             }
             RadioRow(isSelected: countsMinutes) {
-                withAnimation(Theme.Motion.sheet) { set(true) }
+                withMotion(Theme.Motion.rows(4)) { set(true) }
             } label: {
                 Text("Show minutes left")
             }
@@ -1103,7 +1144,7 @@ struct WidgetView: View {
     private func unitRows(id: String, shows: Bool, style: WaitUnits, canChooseStyle: Bool, effect: @escaping () -> [AttributedString],
                           toggle: @escaping () -> Void, choose: @escaping (WaitUnits) -> Void) -> some View {
         CheckRow(isOn: shows) {
-            withAnimation(Theme.Motion.sheet) { toggle() }
+            withMotion(Theme.Motion.rows(2)) { toggle() }
         } label: {
             Text("Show min and hr")
         }

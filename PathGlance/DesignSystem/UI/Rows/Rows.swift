@@ -369,7 +369,7 @@ struct FoldCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
-                withAnimation(Theme.Motion.sheet) {
+                withMotion(Theme.Motion.section) {
                     if isOpen { model.foldedSections.insert(id) } else { model.foldedSections.remove(id) }
                 }
             } label: {

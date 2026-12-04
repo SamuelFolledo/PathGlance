@@ -6,6 +6,17 @@ Add a line here in the same change that rewrites the owning doc. A choice made f
 
 ## 2026-12-03
 
+Fifth round, after the owner saw the fourth on their phone. Built and seen in the simulator, dark and light.
+
+- **The header's fade is our own**, not the system's scroll edge effect (the owner: "we'll make our own"). One layer from the top of the screen to 14 points below the last pinned thing, blurred more the higher it goes, tinted with the page's color, tunable in one place (`HeaderFadeStyle`). The system's effect, its `safeAreaBar` and the hidden button that made it draw are gone. This replaces "the system's soft scroll edge effect over one bar" below. → [UI](shared/ui.md#glass-headers)
+- **The Trains card scrolls with its rows**, under the header's fade; it no longer stands still while rows leave it. → [Trains](app/trains.md#title-from-journal-square)
+- **Every time in a train row is semibold and in the primary color**, not only the first column. What marks a train that has left, a live train and a late one is unchanged. → [Trains](app/trains.md#train-rows)
+- **An animation lasts 0.25 to 0.5 s by how much changes**: one row or mark 0.25, several rows longer, a whole section 0.5. All in `Theme.Motion`; none under Reduce Motion. This replaces "about 0.25 s" below. → [UI](shared/ui.md#motion)
+- **Where a copy came from is asked of StoreKit** (`AppTransaction`: sandbox is TestFlight, production the App Store, xcode development), once at launch, in place of the receipt's file name, which iOS 18 deprecated. Until StoreKit answers, a release copy behaves as the App Store's: tip links hidden. → [Widget and Settings](app/widget.md)
+- **A stepper row is laid out as the system's Settings does it**: name and note at the left, the value in the primary color before the stepper, no blue. → [Widget](app/widget.md#train-format)
+- **Choosing a preset moves nothing under or in it.** The chosen Rectangle card's top row slid out and in when the choice changed, because the chosen card drew it as a button and the others as bare text; every card now draws it the same way and only the chosen one takes touches. → [Widget](app/widget.md#preview-and-presets)
+- **The Trains date bar keeps sliding away as it does** (the owner confirmed). → [Trains](app/trains.md#title-from-journal-square)
+
 Fourth round of feedback on the dev build. Built and seen in the simulator; not yet seen on the owner's phone.
 
 - **The preset strip is the lock screen in small.** Each card is the widget at its real size, spaced as the lock screen spaces it, measured from the owner's photo: two Rectangles whole on screen with a sliver of the next, four Rounds, one Inline line centered. The first preset leads, so nothing peeks in from the left at the start. → [Widget](app/widget.md#preview-and-presets)

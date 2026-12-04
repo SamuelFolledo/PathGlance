@@ -27,8 +27,6 @@ struct TrainListPage: View {
     /// How many times a tap to hide each column has been turned down. Each one is a shake.
     @State private var refusals: [Station: Int] = [:]
     @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 76
-    /// Where the tab's header ends, from the top of the screen: the card starts there.
-    @Environment(\.glassHeaderInset) private var headerInset
 
     /// What the tab's header should show, while this is the list on screen.
     private var header: TrainListHeader? {
@@ -66,7 +64,8 @@ struct TrainListPage: View {
                 // already left out of the list's columns.
                 let hidesTarget = model.hiddenColumns.contains(target)
                 let visible = hidesTarget ? Array(list.columns.dropLast()) : list.columns
-                let fit = max(1, Int((proxy.size.width - 32) / columnWidth) - 1)
+                // The page is the screen's width: a margin each side, then the card's own.
+                let fit = max(1, Int((proxy.size.width - 4 * Theme.Spacing.contentSide) / columnWidth) - 1)
                 let skipped = max(0, visible.count - fit)
 
                 VStack(spacing: 0) {
@@ -80,19 +79,11 @@ struct TrainListPage: View {
                               onRefresh: onRefresh)
                         .equatable()
                         // The column names are pinned right under the tab's header, one
-                        // bar with it: scrolled, the trains go up under the names, the
-                        // tabs, the date and the status bar, and show through, softened
-                        // by the system's scroll edge effect. (Until 2026-12-03 only the
-                        // names let them through; the header above was a solid block.)
+                        // bar with it: scrolled, the trains and the card they are on go
+                        // up under the names, the tabs, the date and the status bar, and
+                        // show through the header's fade.
                         .underGlassHeader {
                             columnNames(columns: Array(visible.dropFirst(skipped)), canHide: AppModel.canHideColumn(visible: visible.count))
-                        }
-                        // The card starts where the header ends. Rows that scroll past
-                        // its top edge leave it and carry on under the header.
-                        .background(alignment: .top) {
-                            UnevenRoundedRectangle(topLeadingRadius: Theme.Radius.card, topTrailingRadius: Theme.Radius.card)
-                                .fill(Color(.secondarySystemGroupedBackground))
-                                .padding(.top, headerInset)
                         }
                 }
             } else {
@@ -135,7 +126,7 @@ struct TrainListPage: View {
     /// there; the others just take the position.
     private func move(to time: Date, in list: TrainList?, animated: Bool = false) {
         guard let id = list?.rowID(for: time) else { return }
-        withAnimation(animated ? .smooth(duration: 0.45) : nil) {
+        withAnimation(animated && !UIAccessibility.isReduceMotionEnabled ? Theme.Motion.scroll : nil) {
             topID = id
             moves += 1
         }
@@ -156,7 +147,7 @@ struct TrainListPage: View {
     /// The name shakes and the phone gives its error tap: this column is not going anywhere.
     private func refuse(_ stop: Station) {
         UINotificationFeedbackGenerator().notificationOccurred(.error)
-        withAnimation(.linear(duration: 0.4)) { refusals[stop, default: 0] += 1 }
+        withMotion(Theme.Motion.shake) { refusals[stop, default: 0] += 1 }
     }
 
     /// What a row's long-press menu asked for.
@@ -207,7 +198,7 @@ struct TrainListPage: View {
                     Label("Hidden", systemImage: "eye.slash")
                     ForEach(hidden) { stop in
                         Button {
-                            withAnimation(.snappy) { _ = model.hiddenColumns.remove(stop) }
+                            withMotion(Theme.Motion.several) { _ = model.hiddenColumns.remove(stop) }
                         } label: {
                             Text(stop.shortName)
                                 .strikethrough()
@@ -235,7 +226,7 @@ struct TrainListPage: View {
                     TrainColumn(header: stop.shortName, sample: sampleTime, place: stop == columns.last ? .last : .middle) {
                         Button {
                             if canHide {
-                                withAnimation(.snappy) { _ = model.hiddenColumns.insert(stop) }
+                                withMotion(Theme.Motion.several) { _ = model.hiddenColumns.insert(stop) }
                             } else {
                                 refuse(stop)
                             }
@@ -257,7 +248,8 @@ struct TrainListPage: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
         }
-        .padding(.horizontal, Theme.Spacing.contentSide)
+        // The page's margin, then the card's: the names stand over the rows' times.
+        .padding(.horizontal, 2 * Theme.Spacing.contentSide)
         .padding(.top, 2)
     }
 }
@@ -342,6 +334,12 @@ private struct TrainRows: View, Equatable {
                 }
             }
             .scrollTargetLayout()
+            // The card is part of what scrolls: its grey and its rounded top go up under
+            // the header with the rows. (Until 2026-12-03 it stood still behind them, and
+            // rows that passed its top edge were left on the page's own color.)
+            .background(Color(.secondarySystemGroupedBackground))
+            .clipShape(.rect(cornerRadius: Theme.Radius.card))
+            .padding(.horizontal, Theme.Spacing.contentSide)
         }
         .scrollPosition(id: $topID, anchor: .top)
         .onScrollPhaseChange { _, phase in
@@ -403,7 +401,7 @@ private struct TrainRows: View, Equatable {
                 let sample = TrainColumn<Text>.sampleTime(showsPeriod: showsPeriod)
                 HStack(alignment: .center, spacing: 0) {
                     TrainColumn(header: origin.shortName, sample: sample, place: .first) {
-                        TrainTimeText(time: train.time, lateBy: delay, clock: clock, isDeparture: true)
+                        TrainTimeText(time: train.time, lateBy: delay, clock: clock)
                     }
                     ForEach(Array(cells.enumerated()), id: \.offset) { index, arrival in
                         // The last column is pushed to the right edge.
@@ -411,10 +409,10 @@ private struct TrainRows: View, Equatable {
                         Spacer(minLength: 4)
                         TrainColumn(header: index < stops.count ? stops[index].shortName : "", sample: sample, place: isLast ? .last : .middle) {
                             if let arrival {
-                                TrainTimeText(time: arrival, lateBy: delay, clock: clock, isDeparture: false, isTrailing: isLast)
+                                TrainTimeText(time: arrival, lateBy: delay, clock: clock, isTrailing: isLast)
                             } else {
                                 Text("—")
-                                    .font(.callout)
+                                    .font(TrainTimeText.font)
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -524,8 +522,9 @@ struct TrainTimeText: View {
     /// How far behind the timetable that is. Zero for on time.
     let lateBy: TimeInterval
     let clock: (Date) -> String
-    /// The first column is heavier than the arrival columns.
-    let isDeparture: Bool
+    /// Every time in a row is set the same, whichever column it is in: semibold, in the
+    /// primary color (the owner, 2026-12-03; until then only the first column was).
+    static let font: Font = .body.weight(.semibold)
     /// In the last column, which is set against the right edge.
     var isTrailing = false
 
@@ -533,17 +532,17 @@ struct TrainTimeText: View {
         if lateBy > 0 {
             VStack(alignment: isTrailing ? .trailing : .leading, spacing: 0) {
                 Text(clock(time.addingTimeInterval(-lateBy)))
-                    .font(isDeparture ? .subheadline : .footnote)
+                    .font(.subheadline)
                     .strikethrough()
                     .foregroundStyle(.secondary)
                 Text(clock(time))
-                    .font(isDeparture ? .body.weight(.semibold) : .callout)
+                    .font(TrainTimeText.font)
                     .foregroundStyle(.yellow)
             }
         } else {
             Text(clock(time))
-                .font(isDeparture ? .body.weight(.semibold) : .callout)
-                .foregroundStyle(isDeparture ? .primary : .secondary)
+                .font(TrainTimeText.font)
+                .foregroundStyle(.primary)
         }
     }
 }
@@ -576,7 +575,7 @@ struct TrainColumn<Content: View>: View {
                 Text(header)
                     .font(.footnote.weight(.semibold))
                 Text(sample)
-                    .font(place == .first ? .body.weight(.semibold) : .callout)
+                    .font(TrainTimeText.font)
                     .monospacedDigit()
             }
             .lineLimit(1)

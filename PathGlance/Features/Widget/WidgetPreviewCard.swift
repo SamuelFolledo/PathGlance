@@ -140,6 +140,8 @@ struct WidgetPreviewCard: View {
                 // A row that comes or goes slides in place and the others make room;
                 // any other change fades the old drawing into the new one.
                 .swapsOnChange(of: shown.styleKey)
+                // Being chosen or not changes nothing that is drawn, so nothing moves for it.
+                .transaction(value: isInteractive) { $0.animation = nil }
                 .frame(width: size.width, height: size.height, alignment: .leading)
                 // The widget's frame: nothing is drawn past it on the lock screen either.
                 .clipped()
@@ -171,26 +173,29 @@ struct WidgetPreviewCard: View {
                     return TextDiff.attributed(text, comparedTo: index < lines.count ? lines[index].text : "", color: compared.color)
                 }
             }, headerTint: headerTint) { headerRow in
-                if isInteractive {
-                    Button {
-                        Task { await feed.refresh() }
-                    } label: {
-                        headerRow.opacity(feed.isRefreshing ? 0.4 : 1)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Refresh the preview")
-                    .accessibilityIdentifier("previewRefresh")
-                } else {
-                    headerRow
+                // One structure whether or not this card is the chosen one: only whether
+                // it takes touches changes. As two branches (a button when chosen, the
+                // bare row when not), choosing a card by a tap or by swiping the strip
+                // took the top row out and put it back, and it slid up and down as any
+                // row that comes or goes does (seen by the owner, 2026-12-03).
+                Button {
+                    Task { await feed.refresh() }
+                } label: {
+                    headerRow.opacity(isInteractive && feed.isRefreshing ? 0.4 : 1)
                 }
+                .buttonStyle(.plain)
+                .allowsHitTesting(isInteractive)
+                .accessibilityLabel("Refresh the preview")
+                .accessibilityIdentifier("previewRefresh")
             } tapArea: { line in
-                if isInteractive, let target = line.target {
+                if let target = line.target {
                     Button {
                         model.open(origin: board.station, target: target)
                     } label: {
                         Color.clear.contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .allowsHitTesting(isInteractive)
                     .accessibilityHint("Shows these trains")
                 }
             }

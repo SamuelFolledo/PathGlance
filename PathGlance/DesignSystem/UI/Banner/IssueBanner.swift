@@ -99,6 +99,7 @@ struct IssueBanner: View {
 /// Banners one at a time, a full width each: swipe sideways for the next, with dots under
 /// them saying how many there are. Nothing shows when there are none.
 struct IssueBannerStack: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let items: [IssueBannerItem]
     /// `nil` when the banners have nothing to open.
     var onOpen: ((IssueBannerItem) -> Void)?
@@ -139,7 +140,7 @@ struct IssueBannerStack: View {
                 PageDots(count: items.count, index: index, noun: noun)
                     .accessibilityIdentifier("\(name)Dots")
             }
-            .animation(Theme.Motion.content, value: items)
+            .animation(reduceMotion ? nil : Theme.Motion.content, value: items)
             .onChange(of: items.map(\.id)) { _, ids in
                 if let page, !ids.contains(page) { self.page = ids.first }
             }

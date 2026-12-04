@@ -1,6 +1,6 @@
 # Shared UI
 
-> **Code:** `PathGlance/DesignSystem/`: `Tokens/Theme.swift`, `UI/Header/ScrollEdgeHeader.swift`, `UI/Sheet/AppSheet.swift`, `UI/Popover/PopoverMenu.swift`, `UI/Popover/StationMenu.swift`, `UI/Alert/Guide.swift`, `UI/Rows/Rows.swift`
+> **Code:** `PathGlance/DesignSystem/`: `Tokens/Theme.swift`, `UI/Header/HeaderFade.swift`, `UI/Sheet/AppSheet.swift`, `UI/Popover/PopoverMenu.swift`, `UI/Popover/StationMenu.swift`, `UI/Alert/Guide.swift`, `UI/Rows/Rows.swift`
 
 ## Summary
 
@@ -13,7 +13,8 @@
 - Radios and ticks never share a section. A row that only applies while another is chosen sits directly under it, set in, and slides in and out with it; it is not greyed out. Where a label would be unclear it starts with a verb ("Show the station from"). (2026-11-30)
 - Sections and rows that every widget type shares come first and in the same order; ones only some types have come after. (the owner, 2026-12-02)
 - An explanation can sit inside another (a legend entry in the legend). One hold reaches both; the inner one says it took the hold and the outer, which waits 0.08 s before opening, stands down (`HoldMark.innerHeldAt`). (2026-12-02, mended 2026-12-03)
-- A header lets what scrolls show through it: see [Glass headers](#glass-headers). (2026-12-02)
+- A header lets what scrolls show through it, through a fade of our own that blurs more the higher it goes: see [Glass headers](#glass-headers). (2026-12-02; our own fade 2026-12-03)
+- An animation lasts 0.25 to 0.5 seconds by how much changes, and there is none under Reduce Motion: see [Motion](#motion). (2026-12-03)
 - Buttons at the bottom of a popup fill its width.
 - The app's blue is PATH's logo blue, set once.
 
@@ -26,7 +27,28 @@
 
 ## Measurements
 
-`Theme` holds the app's one set of numbers: `Spacing` (xs 4, sm 8, md 12, lg 16, xl 24, `contentSide` 16, `row` 11), `Radius` (card 22, sheet 28), `Size` (tabBar 54, roundButton 32, dot 8), `Motion` (sheet, content, rows, mark). Screens use these names, never their own numbers. `.card()` is the grouped surface rows sit on.
+`Theme` holds the app's one set of numbers: `Spacing` (xs 4, sm 8, md 12, lg 16, xl 24, `contentSide` 16, `row` 11), `Radius` (card 22, sheet 28), `Size` (tabBar 54, roundButton 32, dot 8), `Motion` (see [Motion](#motion)). Screens use these names, never their own numbers. `.card()` is the grouped surface rows sit on.
+
+## Motion
+
+How long a change takes depends on how much changes (the owner, 2026-12-03): **0.25 s for one row or one mark, longer for several rows, up to 0.5 s for a whole section opening or closing.** Every duration is in `Theme.Motion`; no screen writes its own.
+
+| Name | Seconds | Used for |
+|---|---|---|
+| `mark` | 0.25 | a tick or radio filling in, a tab's underline moving, "Back to now" appearing, the preset strip's dots |
+| `row` | 0.25 | one row sliding in or out (a dependent option, the Rectangle's lines stepper, a line being dragged in Lines preferred) |
+| `rows(n)` | 0.25 + 0.05 for each row after the first, at most 0.5 (`duration(changes:)`) | a control that moves a known number of rows: the units' two styles (0.30), clock times or minutes and Round's own font or size (0.40) |
+| `several` | 0.35 | several rows, number not known: hiding or showing a column of the train list, the legend closing, an archive entry opening, the station title giving way to the date |
+| `section` | 0.5 | a `FoldCard` or Muted issues opening or closing; a whole look changing (choosing a preset, Cancel, Restore preset) |
+| `sheet` | 0.3 | a sheet rising or closing, Save and Cancel coming into view |
+| `content` | 0.35 | content swapped in place: the next train's stops, a banner, the Issues tab's two views, Live |
+| `page` | 0.35 | a sideways turn after a tap on a tab; the strip scrolling to a tapped card |
+| `scroll` | 0.45 | a list carried to another place: back to now, back to the top |
+| `shake` | 0.4 | the shake of a column that cannot be hidden |
+
+- On the Widget tab a change to a look moves rows in 0.25 s unless the control that made it asked for longer (`transaction(value:)` on the page; before, every change took the one 0.25 s whatever it moved).
+- **Reduce Motion:** none of these run. Changes made in code go through `withMotion`, which is `withAnimation` unless Reduce Motion is on; animation modifiers check the environment. Until 2026-12-03 only the Widget tab's rows, the marks and the previews checked.
+- The previews' own timings (`PreviewMotion`) take `Theme.Motion.shortest`, slowed by `-motionScale` in debug builds.
 
 ## Sheet
 
@@ -43,14 +65,21 @@
 
 Nothing that stays put while content scrolls has a solid block behind it: the content goes up under it and can still be made out. (decided 2026-12-02; before, the Widget and Issues titles and tabs were a block above the pages, and the Trains rows faded into the page's color under the column names)
 
-- **One bar, one effect** (the owner, 2026-12-03: "not smooth" before). From the top of the screen, status bar included, down to the lower edge of whatever a tab pins (the Widget tab's preset strip, the Trains tab's column names, the Issues tab's tabs) there is a single see-through backdrop: denser toward the top, clearer toward the bottom, with no block behind the title or the tabs and no seam where one piece ends. It is the system's soft scroll edge effect over one `safeAreaBar`, which is exactly how usualspots' Calendar tab pins Month / Week. Before, the title and tabs had a material of their own and the bar under them another, and the join showed.
-- **All of it is one file with nothing of the app in it**, `UI/Header/ScrollEdgeHeader.swift` (SwiftUI and UIKit only; the room under the header and the Reduce Transparency color are parameters), with how to use it at its top, so it can be lifted into a package. (the owner, 2026-12-03)
-- **`pinnedBarTop`**, for a bar over one scroll view with no header above it: a `safeAreaBar` with the soft scroll edge effect. Nothing uses it at the moment.
-- **`glassHeader` with `underGlassHeader { bar }`**, for a tab's title and tabs over a sideways pager (all three tabs): the header is laid over the pages with nothing behind it and its lower edge is measured from the top of the screen; the pages run to the top of the screen; and each page's scroll view takes that height, then its own pinned `bar`, as one `safeAreaBar`. The system softens what scrolls under that bar in one sweep.
-	- Why the header is an overlay: a pager let up under a `safeAreaBar` of its own gave its pages neither the bar's inset nor the scroll edge effect (tried three ways on 2026-12-02). The bar has to belong to each page's own scroll view.
-	- A material with a gradient mask was tried first on 2026-12-03 and dropped: masked, it did not blur at all, and rows read sharply through the title.
-- **Reduce Transparency:** the bar gets the page's own color behind it, solid (`underGlassHeader`). Not checked by eye.
-- **The Trains tab** has the same header since 2026-12-03: the station, the date, the line tabs and any banner lie over the lists, and the column names are pinned under them in the same bar. Two attempts on 2026-12-02 failed because that header grew shorter as the list scrolled (the station gives way to the date) while the lists were inset by its height, so each fed the other until `testHeaderGivesWayToTheDateWhenScrolled` hung. **The header now keeps the height it has at rest**: the station still leaves and the date still takes its size, centered in the same room (`TrainsView.top`). The list no longer gains a line of room when scrolled on. The list's card starts where the header ends; rows that scroll past its top edge leave the card and carry on under the header.
+- **Our own fade, not the system's** (the owner, 2026-12-03: "we'll make our own"). The system's soft scroll edge effect, used from 2026-12-02, cannot be tuned; on the owner's phone it left the Issues tabs unblurred, with the rows readable behind them, and blurred too little behind the Widget tab's dots. It is no longer used anywhere: no `safeAreaBar`, no `scrollEdgeEffectStyle`, and the hidden do-nothing button that made it draw is gone. The pages' scroll views hide the system's top edge effect (`scrollEdgeEffectHidden`) so the two never stack.
+- **One layer**, from the very top of the screen, status bar included, to 14 points below the last pinned thing (the Widget tab's page dots, the Trains tab's column names, the Issues tab's tabs). Never a block, no seam: what scrolls shows through all of it, sharpest just below the pinned part, clearly blurred behind the lowest pinned thing, most blurred and dimmest at the top.
+- **How it is made** (`HeaderFade`, public API only):
+	- four backdrop blurs stacked, each a `UIVisualEffectView` taken part-way into the system's blur and masked by an eased gradient. The lowest comes in over the first 24 points up from the fade's lower edge; each of the others starts higher, so the blur adds up toward the top. A stock material masked by a gradient only cross-fades sharp into fully blurred; stacking part-blurs is what makes the blur itself grow with height.
+	- "part-way" is the system's own animation from no effect to its blur (`UIViewPropertyAnimator`), run to a fraction and then **stopped** there. Left paused instead, as it first was, it kept every UI test waiting about two minutes a step: XCTest waits for all animations to end, and a paused one never does. Coming back from the background and a change between light and dark set the blurs up again.
+	- over the blurs, a gradient of the page's own color: nothing at the lower edge, 20% behind the lowest pinned thing, 50% at the top.
+- **Tuned in one place**, `HeaderFadeStyle` (`.standard` is used by all three tabs): `reach` 14 (points below the pinned part), `rise` 24 (how soon the fade is fully on, up from its lower edge), `maxBlur` 0.5 (of the system's blur, at the top), `steps` 4, `tint` 0.5 and `tintAtRise` 0.2. The numbers after two rounds of looking at screenshots; they are a starting point for the owner's eye, not settled. Its arithmetic (`layers`, `tintOpacity`, `height`) is unit-tested in `HeaderFadeTests`.
+- **Known look:** on a black page the part-blurs lift the header's background a little (about `#0b0b0b` at the top against `#000000`), fading out below the pinned part. It has no edge, but it is there at rest.
+- **All of it is one file with nothing of the app in it**, `UI/Header/HeaderFade.swift` (SwiftUI and UIKit only; the room under the header, the page's color and the style are parameters), with how to use it at its top, so it can be lifted into a package. (the owner, 2026-12-03)
+- **`glassHeader` with `underGlassHeader { bar }`**, on all three tabs: the header is laid over the sideways pager with nothing behind it and its lower edge is measured from the top of the screen; the pages run to the top of the screen; and each page's scroll view is inset by that height and by its own pinned `bar`, with the fade drawn behind both.
+	- The fade belongs to each page, not to the screen, because it has to lie over the page's rows and under the page's pinned bar. Side by side the pages' fades meet edge to edge; where two pages pin bars of different heights (the Widget tab's three strips) the fades' lower edges differ only while a page is being turned.
+	- Why the header is an overlay: a pager let up under a bar of its own gave its pages neither the bar's inset nor anything to blur (tried three ways on 2026-12-02).
+	- The header and the pinned bar take touches as before; the fade takes none (`testHeadersLetContentShowThrough` taps through it).
+- **Reduce Transparency:** the header and bar get the page's own color behind them, solid, as before. Not checked by eye.
+- **The Trains tab** has the same header: the station, the date, the line tabs and any banner lie over the lists, and the column names are pinned under them. Two attempts on 2026-12-02 failed because that header grew shorter as the list scrolled (the station gives way to the date) while the lists were inset by its height, so each fed the other until `testHeaderGivesWayToTheDateWhenScrolled` hung. **The header keeps the height it has at rest**: the station still leaves and the date still takes its size, centered in the same room (`TrainsView.top`). The list's card scrolls with its rows, under the fade ([Trains](../app/trains.md#title-from-journal-square)).
 - **A sheet's header** is still a block above its content. Three ways of letting the rows pass under it were tried on 2026-12-02 (a `safeAreaBar` on the scroll view, a safe-area inset under an overlaid header, and plain padding inside the content under an overlaid header) and all were taken back for the same reason: a sheet at half height whose content used to fit (a train's stops) became scrollable by the header's height, so a push up scrolled the content under the header, taking the later-train arrows with it, instead of raising the card. `SheetScrollBridge` only moves the card once the content is at its end. The sheet's drag has to learn about the header before this can land.
 - **Floating controls** (the tab bar, the station button, Save and Cancel, Back to now) are Liquid Glass buttons, as before.
 
@@ -83,7 +112,7 @@ A `Guide` explains before an action that matters. Every one is listed in [Welcom
 
 All in `UI/Rows/Rows.swift`.
 
-- `RadioRow`, `CheckRow`: a mark, a label, a hairline under it. The mark fills in from its middle when chosen and empties the same way (0.2 s, `Theme.Motion.mark`); with Reduce Motion it swaps. (2026-12-03)
+- `RadioRow`, `CheckRow`: a mark, a label, a hairline under it. The mark fills in from its middle when chosen and empties the same way (0.25 s, `Theme.Motion.mark`); with Reduce Motion it swaps. (2026-12-03)
 - **An option that depends on another is not greyed out: it is only listed while it applies**, directly under the row it depends on, set in, and it slides in and out (`dependent()` in `WidgetView`). It keeps its value while hidden. The Widget tab's "Clock times" and "Minutes left" rows work this way. (2026-11-29)
 - `DetailRow`: a row that does something, with what it is set to on a second line under its title. A fact that would be a row of its own with nothing to tap goes there instead. (2026-11-27)
 - `PopoverRadioRow` can carry a `PopoverAccessory`: a small button at its end that does its own thing without picking the row or closing the popover. The station list's stars are these. (2026-11-27)
@@ -92,7 +121,7 @@ All in `UI/Rows/Rows.swift`.
 - `LinkRow`: a coloured symbol, a title, and a mark when it opens outside the app.
 - `FoldCard`: a titled group in its own card that folds away; open by default, remembered between launches; the whole title bar folds it, and folded it shows its value.
 - `ToggleRow`: a switch whose whole row toggles it.
-- `TabTitle` and `.pinnedBarTop { }`: a tab's small centered title, pinned with no background.
+- `TabTitle`: a tab's small centered title, in the tab's [glass header](#glass-headers).
 - `RoundButton`, `StationBadge`, `StatusDot`.
 
 Elsewhere in `UI/`:

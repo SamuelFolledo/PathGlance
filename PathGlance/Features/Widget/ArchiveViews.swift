@@ -35,7 +35,7 @@ struct TimetableArchiveView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         #if DEBUG
         HoldSafeButton {
-            withAnimation(Theme.Motion.sheet) { opened = opened == entry.id ? nil : entry.id }
+            withMotion(Theme.Motion.several) { opened = opened == entry.id ? nil : entry.id }
         } label: {
             HStack {
                 label
@@ -101,7 +101,7 @@ struct DayTypeLogView: View {
             }
             ForEach(log.observations, id: \.ymd) { day in
                 HoldSafeButton {
-                    withAnimation(Theme.Motion.sheet) { opened = opened == day.ymd ? nil : day.ymd }
+                    withMotion(Theme.Motion.several) { opened = opened == day.ymd ? nil : day.ymd }
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {

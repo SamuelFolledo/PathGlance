@@ -81,7 +81,7 @@ struct Carousel<Item: Identifiable, Card: View>: View {
             .onScrollGeometryChange(for: Int.self) { geometry in
                 metrics.firstVisible(offset: geometry.contentOffset.x + geometry.contentInsets.leading, count: items.count)
             } action: { _, leading in
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { first = leading }
+                withAnimation(reduceMotion ? nil : Theme.Motion.mark) { first = leading }
             }
             .onScrollPhaseChange { _, phase in
                 if phase == .idle { settle() }
@@ -103,7 +103,7 @@ struct Carousel<Item: Identifiable, Card: View>: View {
     private func show(_ place: Int, animated: Bool) {
         let leading = metrics.first(showing: place, from: first, count: items.count)
         guard leading != first, items.indices.contains(leading) else { return }
-        withAnimation(animated && !reduceMotion ? .snappy : nil) {
+        withAnimation(animated && !reduceMotion ? Theme.Motion.page : nil) {
             position.scrollTo(id: items[leading].id, anchor: .leading)
         }
     }

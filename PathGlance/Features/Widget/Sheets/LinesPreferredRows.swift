@@ -82,7 +82,7 @@ struct LinesPreferredRows: View {
                 translation = value.translation.height
                 let wanted = min(max(startIndex + Int((translation / rowHeight).rounded()), 0), order.count - 1)
                 if let current = order.firstIndex(of: station), wanted != current {
-                    withAnimation(.snappy(duration: 0.2)) {
+                    withMotion(Theme.Motion.row) {
                         order.move(fromOffsets: IndexSet(integer: current), toOffset: wanted > current ? wanted + 1 : wanted)
                     }
                 }
@@ -93,7 +93,7 @@ struct LinesPreferredRows: View {
     /// The row settles where it was dropped and the order is saved. Safe to call twice.
     private func finishDrag() {
         guard dragging != nil else { return }
-        withAnimation(.snappy(duration: 0.2)) {
+        withMotion(Theme.Motion.row) {
             dragging = nil
             translation = 0
         }
@@ -106,7 +106,7 @@ struct LinesPreferredRows: View {
         let wanted = current + step
         guard changed.indices.contains(wanted) else { return }
         changed.swapAt(current, wanted)
-        withAnimation(.snappy) { order = changed }
+        withMotion(Theme.Motion.rows(2)) { order = changed }
         model.lineOrder = changed
     }
 

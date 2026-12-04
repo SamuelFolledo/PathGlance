@@ -94,6 +94,17 @@ final class PathGlanceUITests: XCTestCase {
         }
     }
 
+    /// Whether `element` lies wholly between the pinned preview (with the header's fade
+    /// under it) and the tab bar or the Save bar, where a tap reaches it and nothing else.
+    private func clearOfPreview(_ element: XCUIElement, preview name: String = "lockScreenPreview") -> Bool {
+        let preview = app.descendants(matching: .any)[name].firstMatch
+        let tabBarTop = app.buttons["tab-trains"].frame.minY
+        let save = app.buttons["saveLook"]
+        let floor = save.exists ? min(save.frame.minY, tabBarTop) : tabBarTop
+        let frame = element.frame
+        return frame.minY > preview.frame.maxY + 8 && frame.maxY < floor - 8
+    }
+
     /// A preset's card, by the name under it.
     private func presetCard(_ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: "preset-\(id)").firstMatch
@@ -610,9 +621,13 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(ownFont.isSelected && !sameFont.isSelected)
         let roundSerif = app.buttons["roundFont-serif"]
         XCTAssertTrue(roundSerif.exists)
+        // The row above the one just revealed: it can still lie under the pinned strip.
+        revealBelowPreview(sameFont, preview: "roundPreview")
+        XCTAssertTrue(clearOfPreview(sameFont, preview: "roundPreview"), "roundFontSource-same is in the clear at \(sameFont.frame)")
         sameFont.tap()
         XCTAssertTrue(roundSerif.waitForNonExistence(timeout: 5), "Its own fonts go while it follows the Rectangle")
         shot("14a-round-font-same-as-rectangle")
+        revealBelowPreview(ownFont, preview: "roundPreview")
         ownFont.tap()
         XCTAssertTrue(roundSerif.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["roundSizeSource-own"].exists && app.buttons["roundLine-first"].exists && app.descendants(matching: .any)["roundMaxTrains"].firstMatch.exists)
@@ -979,6 +994,111 @@ final class PathGlanceUITests: XCTestCase {
         shot("95-trains-scrolled")
         XCTAssertTrue(app.buttons["dayBar"].isHittable, "The date stays in reach over the rows")
         XCTAssertEqual(picker.buttons.count, 3, "The tabs stay")
+
+        // A day's heading in the list reads much like the date in the header. Put one
+        // behind the header, where under the station title it once showed as a ghost of the date:
+        // yesterday's first train at the top, then the list moved up by the difference.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: Date())!
+        guard calendar.component(.month, from: yesterday) == calendar.component(.month, from: Date()) else { return }
+        let spoken = DateFormatter()
+        spoken.calendar = calendar
+        spoken.timeZone = calendar.timeZone
+        spoken.locale = Locale(identifier: "en_US")
+        spoken.dateFormat = "EEEE, MMMM d"
+        app.buttons["dayBar"].tap()
+        let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", spoken.string(from: yesterday))).firstMatch
+        guard cell.waitForExistence(timeout: 5) else { return }
+        cell.tap()
+        XCTAssertTrue(app.buttons["dayBar"].waitForLabel(prefix: "Yesterday", timeout: 8))
+        pause(1)
+        shot("95a-trains-day-heading-under-columns")
+        let title = app.buttons["originMenu"]
+        let columns = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'column-'")).firstMatch
+        if title.exists, columns.exists {
+            // The heading's words sit about 14 points above the first row; a drag loses
+            // about 10 points before the list starts to move.
+            // Slowly and held at the end, so the list does not coast on.
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+            let distance = title.frame.midY - (columns.frame.maxY - 14) + 40
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .slow, thenHoldForDuration: 0.4)
+            pause()
+            shot("95b-trains-day-heading-under-header")
+        }
+    }
+
+    /// Swiping a strip until the chosen preset leaves the screen hands the choice to the
+    /// nearest whole one. The settings under the strip then change in place: their first
+    /// row must not move up or down, and the strip keeps its height, while the choice
+    /// changes or after. (What the owner saw on 2026-12-03 was inside the newly chosen
+    /// Rectangle card: its top row slid out and in. A frame cannot show that; the
+    /// pictures kept here can, and `WidgetPreviewCard` says how it is avoided.)
+    /// Inline is left out: its strip is one line high and a slow swipe on it is taken
+    /// for a hold often enough to make this fail for no fault of the app.
+    func testSwipingThePresetStripDoesNotMoveTheSettings() {
+        launch(tab: "widget", extra: ["-sampleWidgetData", "YES", "-resetWidgetLooks", "YES", "-widgetLegendHidden", "YES", "-foldedSections", "()"])
+        let shapes = app.descendants(matching: .any)["shapePicker"].firstMatch
+        XCTAssertTrue(shapes.waitForExistence(timeout: 30))
+        // One swipe carries the Round strip to its end, and a swipe on a strip at its end
+        // turns the page to the next shape instead.
+        for (shape, strip, first, section, swipes) in [("Rectangle", "lockScreenPreview", "default", "fold-widget-font", 3),
+                                                       ("Round", "roundPreview", "round-minutes", "fold-round-font", 1)] {
+            shapes.buttons["\(shape) widget"].tap()
+            let heading = app.buttons[section]
+            XCTAssertTrue(heading.waitForExistence(timeout: 10), "\(section) is the first thing under the strip")
+            let chosen = presetCard(first)
+            XCTAssertTrue(chosen.waitForSelected(timeout: 5), "\(first) starts chosen")
+            let preview = app.descendants(matching: .any)[strip].firstMatch
+            let rest = heading.frame
+            let stripRest = preview.frame
+            for swipe in 1...swipes {
+                swipeStrip(preview, forward: true)
+                // While the choice changes, and once it has: looked at several times.
+                for look in 0..<4 {
+                    XCTAssertEqual(heading.frame.minY, rest.minY, accuracy: 0.5, "\(shape), swipe \(swipe), look \(look): the first row moved")
+                    XCTAssertEqual(preview.frame.height, stripRest.height, accuracy: 0.5, "\(shape), swipe \(swipe): the strip changed height")
+                }
+            }
+            XCTAssertTrue(shapes.buttons["\(shape) widget"].isSelected, "Still on the \(shape) page")
+            XCTAssertFalse(chosen.isSelected, "\(shape): the choice moved on with the strip")
+            shot("99-\(shape.lowercased())-after-strip-swipes")
+            app.buttons["cancelLook"].tap()
+            XCTAssertTrue(app.buttons["saveLook"].waitForNonExistence(timeout: 5))
+        }
+    }
+
+    /// "Number of trains to show": the value stands before the stepper, and neither the
+    /// row nor the stepper moves when the value turns from a digit into "As many as fit".
+    func testACountRowKeepsItsShapeWhateverItsValue() {
+        launch(tab: "widget", extra: ["-sampleWidgetData", "YES", "-resetWidgetLooks", "YES", "-widgetLegendHidden", "YES", "-foldedSections", "()"])
+        let row = app.descendants(matching: .any)["maxTimesStepper"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
+        revealBelowPreview(row)
+        let plus = row.buttons["Increment"].firstMatch
+        XCTAssertTrue(plus.exists, "The stepper is inside the row")
+        // Default shows as many as fit, the stepper's top value; one step down is a digit.
+        XCTAssertEqual(stepperValue("maxTimesStepper"), "As many as fit")
+        let rowAsWords = row.frame, plusAsWords = plus.frame
+        shot("99a-count-row-as-many-as-fit")
+        step("maxTimesStepper", up: false)
+        XCTAssertEqual(stepperValue("maxTimesStepper"), "7")
+        _ = app.buttons["no-such-button"].waitForExistence(timeout: 0.8)
+        XCTAssertEqual(row.frame.height, rowAsWords.height, accuracy: 0.5, "The row keeps its height")
+        XCTAssertEqual(plus.frame.minX, plusAsWords.minX, accuracy: 0.5, "The stepper stays where it was")
+        XCTAssertEqual(plus.frame.minY, plusAsWords.minY, accuracy: 0.5)
+        shot("99b-count-row-digit")
+        // The lines stepper under it, and the same row on Round.
+        let lines = app.descendants(matching: .any)["linesStepper"].firstMatch
+        revealBelowPreview(lines)
+        shot("99c-count-row-lines")
+        app.buttons["cancelLook"].tap()
+        let shapes = app.descendants(matching: .any)["shapePicker"].firstMatch
+        shapes.buttons["Round widget"].tap()
+        let round = app.descendants(matching: .any)["roundMaxTrains"].firstMatch
+        XCTAssertTrue(round.waitForExistence(timeout: 10))
+        revealBelowPreview(round, preview: "roundPreview")
+        shot("99d-count-row-round")
     }
 
     /// A legend entry explains itself, the banner around it explains the legend, and a
@@ -1104,6 +1224,10 @@ final class PathGlanceUITests: XCTestCase {
         revealBelowPreview(units)
         units.tap()
         XCTAssertTrue(app.buttons["showsUnits-long"].waitForNonExistence(timeout: 5), "Units off takes their style away")
+        // The rows under it have just gone and the list may have moved: in the clear
+        // again, and at rest, before the second tap.
+        revealBelowPreview(units)
+        XCTAssertTrue(clearOfPreview(units), "showsUnits is in the clear at \(units.frame)")
         units.tap()
         XCTAssertTrue(app.buttons["showsUnits-short"].waitForExistence(timeout: 5))
         // Pressing and holding an option shows what it does to the widget.

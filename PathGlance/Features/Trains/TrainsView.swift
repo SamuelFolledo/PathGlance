@@ -5,6 +5,7 @@ import SwiftUI
 /// after day. Scrolled on past the next train, the station title leaves and the date takes
 /// its place. Swiping sideways turns to the next destination at the same time of day.
 struct TrainsView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var location: LocationService
 
@@ -116,7 +117,7 @@ struct TrainsView: View {
                 .transition(.scale.combined(with: .opacity))
             }
         }
-        .animation(.snappy, value: isAway)
+        .animation(reduceMotion ? nil : Theme.Motion.mark, value: isAway)
         .appSheet(item: $sheet, title: sheetTitle, subtitle: sheetSubtitle) { sheet in
             switch sheet {
             case .stops(let train, let target, let trains):
@@ -349,7 +350,7 @@ struct TrainsView: View {
         }
         .padding(.horizontal, Theme.Spacing.contentSide)
         .padding(.top, Theme.Spacing.sm)
-        .animation(.snappy, value: state.isAhead)
+        .animation(reduceMotion ? nil : Theme.Motion.several, value: state.isAhead)
     }
 
     /// "Today · Thu, Dec 3 ›": small under the station, title-sized once it stands alone.
@@ -409,7 +410,7 @@ struct TrainsView: View {
         return VStack(spacing: 0) {
             UnderlineTabs(tabs: destinations.map(tab), selection: current) { target in
                 model.browseTarget = target
-                withAnimation(.snappy) { page = target }
+                withMotion(Theme.Motion.page) { page = target }
             }
             .padding(.horizontal, Theme.Spacing.contentSide)
             .accessibilityElement(children: .contain)
@@ -447,7 +448,8 @@ struct TrainsView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $page)
         .scrollIndicators(.hidden)
-        .padding(.horizontal, Theme.Spacing.contentSide)
+        // Each page is the full width of the screen and keeps its own side margins, so
+        // the header's fade over it runs from edge to edge.
         .onScrollPhaseChange { _, phase in
             // Only once the swipe has come to rest: changing the selection while the
             // page is still moving stops it and it springs back.
@@ -499,6 +501,7 @@ struct TrainsView: View {
 /// Every stop one train makes, with its arrival time. The arrows, or a sideways swipe that
 /// follows the finger, turn to the train before or after it.
 struct StopsView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let schedule: ScheduleData
     let origin: Station
     let target: Station
@@ -561,7 +564,7 @@ struct StopsView: View {
                 RoundButton(symbol: "chevron.right", label: "Later train", identifier: "laterTrain") { step(1) }
                     .disabled(!canStep(1))
             }
-            .animation(Theme.Motion.content, value: train)
+            .animation(reduceMotion ? nil : Theme.Motion.content, value: train)
 
             // A sideways scroll of lazy pages guesses its own height and can come out short,
             // cutting off the last stop, so the height is taken from this train's own page.
@@ -600,7 +603,7 @@ struct StopsView: View {
             }
             .onChange(of: train) { _, new in
                 if page != id(new) {
-                    withAnimation(Theme.Motion.content) { page = id(new) }
+                    withMotion(Theme.Motion.content) { page = id(new) }
                 }
             }
             .onAppear { page = id(train) }

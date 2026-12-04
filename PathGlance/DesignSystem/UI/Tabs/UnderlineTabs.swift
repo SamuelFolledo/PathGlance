@@ -15,6 +15,7 @@ struct UnderlineTab<ID: Hashable>: Identifiable {
 /// Tabs as plain text on a hairline, the selected one underlined in the brand colour.
 /// Not a segmented control and not pills.
 struct UnderlineTabs<ID: Hashable>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let tabs: [UnderlineTab<ID>]
     let selection: ID?
     let onSelect: (ID) -> Void
@@ -64,6 +65,6 @@ struct UnderlineTabs<ID: Hashable>: View {
             }
         }
         .background(alignment: .bottom) { Divider() }
-        .animation(.snappy, value: selection)
+        .animation(reduceMotion ? nil : Theme.Motion.mark, value: selection)
     }
 }

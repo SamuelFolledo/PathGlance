@@ -15,6 +15,8 @@ import SwiftUI
                 .environmentObject(model)
                 .environmentObject(LocationService.shared)
                 .tint(Theme.Colors.brand)
+                // Where this copy came from, asked of StoreKit once and kept (`AppOrigin`).
+                .task { await AppOrigin.shared.load() }
                 .onOpenURL { url in
                     // A tap on a widget line.
                     if let line = AppLink.parseLine(url) {

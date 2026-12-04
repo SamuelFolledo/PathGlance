@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The app's one set of measurements. Screens use these names, never their own numbers,
 /// so padding, spacing and corners match everywhere.
@@ -36,15 +37,50 @@ enum Theme {
         static let brand = Color("AccentColor")
     }
 
+    /// How long things take to move. An animation lasts between `shortest` and `longest`
+    /// depending on how much changes: one row or one mark the shortest, several rows
+    /// longer, a whole section opening or closing the longest. Every animation in the app
+    /// is named here; none is switched on while Reduce Motion is (`withMotion`, or the
+    /// environment's `accessibilityReduceMotion` where an animation is a modifier).
     enum Motion {
+        static let shortest: Double = 0.25
+        static let longest: Double = 0.5
+        /// What each further row adds to the shortest.
+        static let perChange: Double = 0.05
+
+        /// How long a change takes that moves `changes` rows or marks: 0.25 s for one,
+        /// 0.05 s more for each further one, never over 0.5 s.
+        static func duration(changes: Int) -> Double {
+            min(longest, shortest + perChange * Double(max(1, changes) - 1))
+        }
+
+        /// A tick or a radio mark filling in, a tab's underline moving, a button
+        /// appearing: one small thing.
+        static let mark: Animation = .easeOut(duration: shortest)
+        /// One row sliding in or out, and the rows below making room.
+        static let row: Animation = .easeInOut(duration: shortest)
+        /// `count` rows coming or going at once.
+        static func rows(_ count: Int) -> Animation { .easeInOut(duration: duration(changes: count)) }
+        /// Several rows, when how many is not known.
+        static let several: Animation = rows(3)
+        /// A whole section opening or closing, or a look changing from top to bottom.
+        static let section: Animation = .easeInOut(duration: longest)
+        /// A sheet rising or closing, and a bar of buttons coming into view.
         static let sheet: Animation = .snappy(duration: 0.3)
+        /// Content swapped in place: the next train's stops, a banner, the Issues tab's two views.
         static let content: Animation = .smooth(duration: 0.35)
-        /// A row sliding in or out under the row it depends on, and the rows below
-        /// making room: quick, so a setting never feels slow to answer.
-        static let rows: Animation = .easeInOut(duration: 0.25)
-        /// A tick or a radio mark filling in.
-        static let mark: Animation = .easeOut(duration: 0.2)
+        /// A sideways turn to another page after a tap on its tab.
+        static let page: Animation = .snappy(duration: 0.35)
+        /// A list carried to another place: back to now, back to the top.
+        static let scroll: Animation = .smooth(duration: 0.45)
+        /// The side-to-side shake of something that cannot be done.
+        static let shake: Animation = .linear(duration: 0.4)
     }
+}
+
+/// `withAnimation`, unless Reduce Motion is on: then the change is made at once.
+func withMotion<Result>(_ animation: Animation, _ body: () throws -> Result) rethrows -> Result {
+    try withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : animation, body)
 }
 
 extension View {

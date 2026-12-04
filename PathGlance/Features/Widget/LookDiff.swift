@@ -194,11 +194,11 @@ final class LookChange<Look: Equatable>: ObservableObject {
 ///   two are drawn over each other half way.
 enum PreviewMotion {
     /// How long one change takes, in seconds.
-    static let duration: Double = 0.25
+    static let duration: Double = Theme.Motion.shortest
     /// One look turning into the next.
     static var swap: Animation { .easeInOut(duration: duration * slowdown) }
     /// Red or green arriving on words, or leaving them.
-    static let tint: Animation = .easeInOut(duration: 0.2)
+    static let tint: Animation = .easeInOut(duration: Theme.Motion.shortest)
     /// Debug builds only: `-motionScale 8` runs the change eight times slower, so a
     /// screenshot can catch it half way.
     static var slowdown: Double {

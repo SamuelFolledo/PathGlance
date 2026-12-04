@@ -7,6 +7,8 @@ import CoreLocation
 struct SettingsSheet: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var location: LocationService
+    /// Where this copy came from: it decides whether the tip links show.
+    @ObservedObject private var origin = AppOrigin.shared
     @Environment(\.openURL) private var openURL
     @State private var showsStations = false
     @State private var showsMuted = false
@@ -31,7 +33,7 @@ struct SettingsSheet: View {
                 .infoPopover("Location access", "While using: the station updates when the app or a widget refreshes.", "Always: it also updates in the background as you reach a station.")
                 Divider()
                 DetailRow(title: "Muted issues", detail: mutedDetail, symbol: showsMuted ? "chevron.down" : "chevron.right") {
-                    withAnimation(Theme.Motion.sheet) { showsMuted.toggle() }
+                    withMotion(Theme.Motion.section) { showsMuted.toggle() }
                 }
                 .accessibilityValue(showsMuted ? "Expanded" : "Collapsed")
                 .accessibilityIdentifier("mutedIssues")
@@ -123,7 +125,7 @@ struct SettingsSheet: View {
                 }
             }
 
-            if AppInfo.showsSupport(in: AppInfo.distribution) {
+            if AppInfo.showsSupport(in: origin.distribution) {
             FoldCard(id: "settings-support", title: "Support the app", value: "") {
                 Text("\(AppInfo.name) is free and made in spare time. A tip is welcome, never needed.")
                     .font(.footnote)

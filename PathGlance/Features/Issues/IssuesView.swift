@@ -62,13 +62,13 @@ struct IssuesView: View {
                     // Shows the view a tap goes to.
                     RoundButton(symbol: model.issuesAsList ? "point.topleft.down.to.point.bottomright.curvepath" : "list.bullet",
                                 label: model.issuesAsList ? "Show issues by stop" : "Show issues as a list", identifier: "issuesViewToggle") {
-                        withAnimation(Theme.Motion.content) { model.issuesAsList.toggle() }
+                        withMotion(Theme.Motion.content) { model.issuesAsList.toggle() }
                     }
                     .infoPopover("List or stops", "Switches between each line drawn as its stops and a plain list of its issues, newest first.", "The app remembers which you chose.")
                 }
                 UnderlineTabs(tabs: tabs.map { tab($0, issues: issues) }, selection: current) { picked in
                     chosen = picked
-                    withAnimation(.snappy) { page = picked }
+                    withMotion(Theme.Motion.page) { page = picked }
                 }
                 .padding(.horizontal, Theme.Spacing.contentSide)
                 .padding(.top, Theme.Spacing.sm)
@@ -166,7 +166,7 @@ private struct IssueLinePage: View {
             .refreshable { await refresh() }
             .underGlassHeader()
             .onChange(of: resets) {
-                withAnimation { reader.scrollTo("top", anchor: .top) }
+                withMotion(Theme.Motion.scroll) { reader.scrollTo("top", anchor: .top) }
             }
         }
     }
