@@ -472,5 +472,30 @@ extension StoredState {
             #expect(!model.hasUnsavedLook && !model.isEdited(preset: "default", shape: .rectangle))
         }
     }
+
+    @Test func afterTheWelcomeNoteTheLocationQuestionFollowsWhileIosHasNeverBeenAsked() async throws {
+        try await StoredState.freshAsync {
+            let unasked = FakeLocationManager(.notDetermined)
+            let model = AppModel()
+            model.offerLocation(service: LocationService(manager: unasked))
+            #expect(model.guide == nil, "It waits for the welcome note to leave the screen")
+            try await Task.sleep(for: .milliseconds(700))
+            #expect(model.guide?.id == Guide.locationID)
+            model.guide?.action()
+            #expect(unasked.calls.contains("whenInUse"), "Allow location asks iOS")
+
+            let settled = AppModel()
+            settled.offerLocation(service: LocationService(manager: FakeLocationManager(.denied)))
+            try await Task.sleep(for: .milliseconds(700))
+            #expect(settled.guide == nil, "iOS was asked before: the app does not ask again by itself")
+
+            // "Not now" is remembered.
+            model.guide?.onCancel?()
+            let declined = AppModel()
+            declined.offerLocation(service: LocationService(manager: FakeLocationManager(.notDetermined)))
+            try await Task.sleep(for: .milliseconds(700))
+            #expect(declined.guide == nil)
+        }
+    }
 }
 }
