@@ -6,6 +6,9 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 ## 2026-12-04
 
+- <a id="d-20261204-16"></a>**A file either draws or decides, and what decides has unit tests** (the owner asked for 85% coverage of everything but views, and for no logic in views): a view file holds views only; anything that counts, picks, orders, words or measures is a plain type in a file of its own, beside its view (`DesignSystem/UI/<Component>/`, `Features/<Tab>/`), in `PathGlance/Data/` or in `Shared/`. The widget extension decides nothing: its timelines' rules are in `Shared/WidgetPlanner.swift`. `HeaderFade.swift` is the one file left mixed, because its look is approved and it was not to be touched. → [Where logic lives](../process/testing.md)
+- <a id="d-20261204-17"></a>**The floor is 85% line coverage for every logic file, checked by `scripts/coverage.py`**: the script sorts each source file into logic or view by what it declares (a `View`, `ViewModifier`, `Layout`, `UIView`, `App`, `Widget` or an extension of `View` makes a view file), prints both tables and exits 1 when a logic file or the logic files together fall under the floor. View files and the widget extension's own file are printed and not judged. → [Where logic lives](../process/testing.md#coverage)
+
 - <a id="d-20261204-05"></a>**The decisions log is one file per screen with an index** (the owner chose this, for AI context): `decisions/trains.md`, `issues.md`, `widget.md`, `settings.md`, `shared.md`, `release.md`, and `decisions/README.md` listing every decision in one line with its date and status. All 203 entries of the old `decisions.md` were moved word for word; that file is now a pointer. → [docs README](../README.md)
 
 ## 2026-12-03

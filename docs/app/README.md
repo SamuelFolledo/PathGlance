@@ -16,7 +16,7 @@
 | Doc | Screen | Code |
 |---|---|---|
 | [Trains](trains.md) | The home tab: trains from your station, per destination | `TrainsView`, `TrainListPage` |
-| [Issues](issues.md) | PATH's open and ended alerts | `IssueViews.swift` |
+| [Issues](issues.md) | PATH's open and ended alerts | `IssueViews.swift`, `IssueWords.swift` |
 | [Widget and Settings](widget.md) | The lock screen widget's look, presets, and the Settings sheet | `WidgetView`, `OptionViews.swift` |
 | [Welcome note and guides](welcome-and-guides.md) | Every popup that explains before acting | `Guide`, `GuideView` |
 

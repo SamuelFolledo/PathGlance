@@ -46,7 +46,7 @@ A fuller onboarding (a swipeable carousel, one page per point, each with a pictu
 | `mute-issues` | "Mute issues like this" in an issue's sheet, or ticking a kind under Settings > Muted issues | "Mute \<kind, plural\>?" | Cancel · Mute | yes |
 | `unmute-elevator` | The same row, unmuting elevator notices | "Unmute elevator and escalator notices?" | Cancel · Unmute | yes |
 | `restore-defaults` | Settings > Restore defaults | "Restore defaults?" | Cancel · Restore (destructive) | no |
-| `hide-widget-header` | Widget tab > Show > unticking "From station" (`WidgetView.hideHeaderGuide`) | "Hide the station row?" | Cancel · Hide | yes |
+| `hide-widget-header` | Widget tab > Show > unticking "From station" (`WidgetWords.hideHeaderGuide`) | "Hide the station row?" | Cancel · Hide | yes |
 
 ### Points, as in code
 
@@ -74,7 +74,7 @@ A fuller onboarding (a swipeable carousel, one page per point, each with a pictu
 - "Each will count on the Issues badge, show as a banner on Trains and put a warning sign on the lock screen widgets."
 
 **`restore-defaults`**
-- Every setting goes back to how a fresh install has it (the full sentence is in `SettingsSheet.restoreGuide`).
+- Every setting goes back to how a fresh install has it (the full sentence is in `SettingsText.restoreGuide`).
 - "Explanations you ticked "Don't show this again" on will show again."
 - "The schedule, the issue history and what the app has learned about holidays are kept."
 

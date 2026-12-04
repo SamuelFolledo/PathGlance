@@ -203,6 +203,20 @@ Open work, in one list. No tickets, no board.
 
 ## Tests
 
+- [x] Unit-test coverage of at least 85% of everything but views, and no logic in views (the owner, 2026-12-04)
+	- A file either draws or decides: what the views decided was moved into plain types in files of their own, each with unit tests; see [Where logic lives](process/testing.md) (2026-12-04)
+	- 810 unit tests (642 before). Logic files 97.3% of 6,583 lines (96.5% of 4,342 before); no logic file under 85%. `scripts/coverage.py` prints the tables and fails under the floor (2026-12-04)
+	- Duplicates merged: `CountRowTests` (it tested copies of `CountEntry.stacked` and `widest` that the app no longer called) and the lines asserting "8 means as many as fit" and the two row titles a second and third time (2026-12-04)
+- [ ] Still decided inside a view, small, left for a later pass (2026-12-04)
+	- `TrainsView`'s and `IssuesView`'s pager: when the page follows the tab and the tab the page (five `onChange` and scroll-phase handlers)
+	- `CountRow`'s begin, save and cancel: which of `isTyping`, `text` and `before` change. The rules they call are in `CountEntry`; the order of the changes is not tested
+	- `Carousel`'s `choose` and the strip's small arithmetic in `WidgetView` (an outset plus 2, a pitch less 4)
+	- `LookChange.move`: which of jump, fade and the red-then-green walk a change takes is decided inside the class, with its sleeps
+	- `HeaderFade.swift`: `tintStops` and the mask's stops are private to its views. The file is not to be touched; its style is tested where it is
+- [ ] The widget extension's own file has no test: `PathGlanceWidget.swift` is 0% of 326 lines. Its rules are in `Shared/` and tested; what is left is the calls to WidgetKit, the sample entry and three small views. A UI test cannot reach the lock screen (2026-12-04)
+- [ ] VoiceOver reads a train one minute late as "1 minutes late" (`TrainRowWords.spoken`); it cannot be heard today, since a train is only called late from two minutes, but the rule and the words disagree if that changes. Not changed: wording is the owner's (2026-12-04)
+- [ ] `PathFormat.dayTime` reads "Nov 21 at 4:12 PM" on iOS 26, where its comment and the docs said "Nov 21, 4:12 PM". The comment is corrected; if the comma was wanted, the format has to be written out (2026-12-04)
+- [ ] `xcodebuild test` now and then does not exit after the unit tests have all passed (twice in about twenty runs on 2026-12-04, once before). Killed by hand; the result bundle is then not written, so coverage needs another run (2026-12-04)
 - [ ] `testDateJumpAndBackToNow` has been flaky; it was rewritten on 2026-11-30 to pick a day and check the day bar. Watch whether it still fails (2026-11-23)
 - [ ] Waiting for the owner (asked 2026-11-29): the donation rows in Settings, the data source, asking for location on first launch, what a suspended line shows
 - [ ] Deploy the landing page: its copy was corrected on 2026-11-30 (schedule, three widgets, the Settings path, privacy additions) and is not live yet

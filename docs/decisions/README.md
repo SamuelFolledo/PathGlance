@@ -206,10 +206,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-41 decisions, in [`shared.md`](shared.md).
+43 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-04 | [A file either draws or decides, and what decides has unit tests](shared.md#d-20261204-16) | built |
+| 2026-12-04 | [The floor is 85% line coverage for every logic file, checked by `scripts/coverage.py`](shared.md#d-20261204-17) | built |
 | 2026-12-04 | [The decisions log is one file per screen with an index](shared.md#d-20261204-05) | built |
 | 2026-12-03 | [The header's fade is our own layer, not the system's scroll edge effect](shared.md#d-20261203-01) | built |
 | 2026-12-03 | [An animation lasts 0.25 to 0.5 s by how much changes](shared.md#d-20261203-04) | built |

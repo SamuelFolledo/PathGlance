@@ -4,6 +4,7 @@
 |---|---|
 | [Releases](releases.md) | From a commit to TestFlight and the site, with `scripts/build_release.sh` |
 | [App Store listing](app-store-listing.md) | The store text, review notes and screenshots, drafted, not yet entered |
+| [Where logic lives and how it is tested](testing.md) | The rule that a file either draws or decides, where each kind of file goes, the 85% floor and `scripts/coverage.py` |
 | [UI tests](ui-tests.md) | Running the unit and UI tests, screenshots, launch arguments, known traps |
 
 ## A change, start to finish

@@ -1,6 +1,6 @@
 # Issues
 
-> **Where:** second tab · **Code:** `PathGlance/Features/Issues/IssuesView.swift` (the tab), `IssueViews.swift` (rows, the sheet) · data: `IssueLog`, `IssueKind` (`Shared/Issues.swift`), `IssueBoard`, `IssueMatcher` (`PathGlance/Data/`)
+> **Where:** second tab · **Code:** `PathGlance/Features/Issues/IssuesView.swift` (the tab), `IssueViews.swift` (rows, the sheet), `IssueWords.swift` (what they say and what muting asks) · data: `IssueLog`, `IssueKind` (`Shared/Issues.swift`), `IssueBoard`, `IssueMatcher` (`PathGlance/Data/`)
 
 ## Summary
 

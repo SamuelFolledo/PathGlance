@@ -13,7 +13,7 @@ Start with the doc that owns the thing you are about to touch, then read why it 
 | Changing a screen | that tab's doc, `app/<tab>.md` ([Trains](app/trains.md), [Issues](app/issues.md), [Widget and Settings](app/widget.md)) | that screen's decisions, `decisions/<screen>.md` |
 | Changing shared UI or data (headers, sheets, popovers, rows, colours, the live feed, the schedule) | [`shared/ui.md`](shared/ui.md) or [`shared/data.md`](shared/data.md) | [`decisions/shared.md`](decisions/shared.md) |
 | Wording or naming something | [`glossary.md`](glossary.md): the docs and the app say "schedule" and "issues" | |
-| Testing | [`process/ui-tests.md`](process/ui-tests.md) | |
+| Adding or moving code, or testing | [`process/testing.md`](process/testing.md): a view file only draws, what decides is a plain type in a file of its own with unit tests | [`process/ui-tests.md`](process/ui-tests.md) for running them |
 | Releasing | [`process/releases.md`](process/releases.md) | [`decisions/release.md`](decisions/release.md) |
 | Finding what is open | [`todos.md`](todos.md) | |
 | Finding why something is the way it is | the index, [`decisions/README.md`](decisions/README.md) | the entry it links to; a row marked `replaced` links to the decision that took its place |
@@ -60,7 +60,7 @@ Start with the doc that owns the thing you are about to touch, then read why it 
 - **[The app](app/README.md)**: [Trains](app/trains.md) · [Issues](app/issues.md) · [Widget and Settings](app/widget.md) · [Welcome note and guides](app/welcome-and-guides.md)
 - **[Shared](shared/README.md)**: [UI](shared/ui.md) · [Data](shared/data.md)
 - [Glossary](glossary.md)
-- **[Process](process/README.md)**: [Releases](process/releases.md) · [UI tests](process/ui-tests.md) · [App Store listing](process/app-store-listing.md)
+- **[Process](process/README.md)**: [Releases](process/releases.md) · [Where logic lives and how it is tested](process/testing.md) · [UI tests](process/ui-tests.md) · [App Store listing](process/app-store-listing.md)
 - [Visuals](visuals/README.md)
 - [TODOs and progress](todos.md) · [Ideas](ideas.md)
 - **[Decisions](decisions/README.md)**: [Trains](decisions/trains.md) · [Issues](decisions/issues.md) · [Widget](decisions/widget.md) · [Settings](decisions/settings.md) · [Shared](decisions/shared.md) · [Release](decisions/release.md)
