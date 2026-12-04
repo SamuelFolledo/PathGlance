@@ -1946,7 +1946,10 @@ final class PathGlanceUITests: XCTestCase {
 
     func testSettingsSheetDragsUpAndDownAndRestoresDefaults() {
         // Every section open but Lines preferred, as on a fresh install, whatever an earlier run folded.
-        launch(tab: "widget", extra: ["-foldedSections", "(settings-lines)"])
+        // And at the phone's own text size: this test makes the text three steps larger, and
+        // a run that stopped before putting it back left the next one a sheet laid out
+        // otherwise, which then failed at once (2026-12-04: three runs in a row).
+        launch(tab: "widget", extra: ["-foldedSections", "(settings-lines)", "-textSizeOffset", "<integer>0</integer>"])
         let menu = app.buttons["settingsButton"]
         XCTAssertTrue(menu.waitForExistence(timeout: 30))
         menu.tap()

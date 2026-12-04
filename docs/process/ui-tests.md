@@ -58,13 +58,14 @@ The unit tests run inside the app in the simulator and change its stored prefere
 
 ## State after the typed count, strips, marked train and looks pass (2026-12-04, later)
 
-Unit tests: 642 of 642. UI tests: one full run of 39, then the three failures once more, then two diagnostic runs that are not part of the count. App and widget targets: no warnings in a clean build (Debug, generic iOS device).
+Unit tests: 642 of 642. UI tests: one full run of 39, then the three failures once more, then single tests run to find out why two still failed. App and widget targets: no warnings in a clean build (Debug, generic iOS device).
 
 - **The full run: 36 of 39 passed** (87 minutes; five tests are new).
 - **The rerun of the three: 1 of 3.**
 	- `testWelcomeShowsUntilSilenced`: **the simulator's state.** `skipWelcome` was stored as true in the app's preferences, as a unit run that ends in the middle of `StoredState.fresh` leaves it (see "When a unit run crashes"); which run left it is not known, and a unit run made afterwards did not leave it. Removed from the simulator's preferences; the test then passed.
 	- `testEveryPresetInItsCard`: failed in the full run and again in the rerun, at the same card (`preset-commuter`, whole on screen and "not hittable"), then once more at a Round card after a change to the tests that did not help. **Passed once, alone, after the app change below.** Seen in the element tree: the Trains tab's rows, on a page that is not showing, were in the accessibility tree at their places on screen, under the Widget tab's cards. `accessibilityHidden` on the tab's page (`ContentView.page`) does not reach them; the build before this pass has the same. The rows' page now says it itself (`TrainListPage`), and they are gone from the tree while another tab shows. That this was the cause is likely, not proven: one passing run.
-	- `testSettingsSheetDragsUpAndDownAndRestoresDefaults`: **not known**, as on five earlier days (`mutedIssues` not found after scrolling). This time it failed in the small rerun too. Run once more after the accessibility change: see the last line of this section.
+	- `testSettingsSheetDragsUpAndDownAndRestoresDefaults`: in the full run, **not known**, as on five earlier days (`mutedIssues` not found after scrolling). In the rerun and twice more it failed at once for another reason, **the test's own leftover**: it makes the text three steps larger, the failed run never put it back, and with the larger text the helper's drags closed the sheet. The same test on the commit before this pass passed alone in that state, slowly. With `textSizeOffset` removed from the simulator's preferences it passed alone here (290 seconds). It now launches with `-textSizeOffset` 0.
+- **After those: 39 of 39 have passed on the final code, but not in one run.** The three that failed in the full run each passed alone afterwards, two of them after a change (the accessibility change in the app; the launch argument in the test).
 - **`xcodebuild` did not exit once** after a run of two tests with one failure; it was killed by hand eight minutes later. Not seen again.
 - **New in the UI tests:**
 	- `testDefaultLeadsEveryStripAndDotsChooseAPreset` (`C1-` to `C3-`): Default first on Round and Inline, the Inline outline and the strip's height, dots that choose a preset, a tap just under a dot.
