@@ -1,87 +1,6 @@
 import SwiftUI
 import Combine
 
-/// The live times every preview on the Widget tab draws from, fetched once for all of them.
-@MainActor
-final class PreviewFeed: ObservableObject {
-    @Published private(set) var arrivals: [RealtimeArrival] = []
-    /// The moment the live previews are drawn for. It moves on with the clock (`tick`),
-    /// so a preview left open never keeps saying "Now" about a train that has gone.
-    @Published private(set) var liveNow = Date()
-    @Published private(set) var isRefreshing = false
-    /// Draw `SampleBoard` instead of this phone's trains: "Show live data" is off.
-    @Published var usesSample = false
-    /// What has been learned about which schedule the days around now run.
-    private var overrides: [Int: Int] = [:]
-    private var refreshedAt = Date.distantPast
-
-    /// How often PATH is asked again while the tab stays open.
-    nonisolated static let refreshEvery: TimeInterval = 2 * 60
-    /// How often the previews are redrawn for the present moment.
-    nonisolated static let tickEvery: TimeInterval = 15
-
-    /// The moment every preview is drawn for: the present, or the sample's fixed morning.
-    var now: Date { usesSample ? SampleBoard.now : liveNow }
-
-    /// Moves the live previews on to the present, and asks PATH again now and then.
-    func tick(to date: Date = Date()) async {
-        liveNow = date
-        if PreviewFeed.isDue(at: date, since: refreshedAt) { await refresh() }
-    }
-
-    /// Whether PATH should be asked again: the last answer is `refreshEvery` old.
-    nonisolated static func isDue(at date: Date, since last: Date) -> Bool {
-        date.timeIntervalSince(last) >= refreshEvery
-    }
-
-    func refresh() async {
-        isRefreshing = true
-        liveNow = Date()
-        refreshedAt = liveNow
-        let moment = liveNow
-        let look = await SharedFeed.look(now: moment, maxAge: SharedFeed.appAge, usesRealtime: SharedStore.useRealtime)
-        arrivals = look.arrivals
-        overrides = await Task.detached { DayTypeLog.load().overrides(around: moment) }.value
-        isRefreshing = false
-    }
-
-    /// The board the widgets would draw right now from `station`.
-    func board(model: AppModel, station: Station, style: WidgetStyle) -> Board? {
-        if usesSample { return SampleBoard.board(style: style) }
-        guard var schedule = model.schedule else { return nil }
-        if !overrides.isEmpty { schedule.dayOverrides = overrides }
-        let targets = BoardRules.widgetTargets(from: station, hidden: model.hiddenTargets, order: model.lineOrder,
-                                               schedule: schedule, count: style.lineCount)
-        var plan = BoardPlan(station: station, targets: targets, schedule: schedule, now: now)
-        plan.style = style
-        plan.apply(realtime: arrivals, now: now)
-        plan.apply(issues: model.issues.active, muted: model.mutedKinds)
-        return plan.board(at: now)
-    }
-}
-
-extension PreviewFeed {
-    /// What each preview says for a look, as lines of plain text. The long-press
-    /// explanations compare two of these to show what an option does.
-    func lines(model: AppModel, station: Station, look: WidgetLook) -> [String] {
-        guard let board = board(model: model, station: station, style: look.style) else { return [] }
-        let header = look.style.showsHeader ? ["\(BoardHeader.from(board.station))  \(BoardHeader.updated(now))"] : []
-        return header + board.lines(perLine: min(board.perLine, max(look.style.maxTimes, 1))).map(\.text)
-    }
-
-    func lines(model: AppModel, station: Station, look: RoundLook) -> [String] {
-        let face = board(model: model, station: station, style: look.boardStyle)
-            .flatMap { RoundFace.make(board: $0, look: look, line: model.roundLine, now: now) }
-        return face.map { [$0.parts.joined(separator: " · ")] } ?? []
-    }
-
-    func lines(model: AppModel, station: Station, look: InlineLook) -> [String] {
-        let face = board(model: model, station: station, style: look.boardStyle)
-            .flatMap { InlineFace.make(board: $0, look: look, line: model.inlineLine, now: now) }
-        return face?.candidates.first.map { [$0] } ?? []
-    }
-}
-
 /// The rectangular lock screen widget, drawn in the app by the same view the widget uses
 /// and at the widget's real size, then enlarged. That makes it accurate: the same number
 /// of times fit here as on the lock screen. (The widget uses fixed type sizes, so neither
@@ -123,11 +42,7 @@ struct WidgetPreviewCard: View {
 
     /// The look on the other side of the change being shown, and the color for what differs.
     private var compared: (look: WidgetLook, color: Color)? {
-        switch change.phase {
-        case .idle: return nil
-        case .removing(let next): return (next, TextDiff.removedColor)
-        case .inserting(let previous): return (previous, TextDiff.addedColor)
-        }
+        change.phase.other.map { ($0.look, TextDiff.color(isRemoval: $0.isRemoval)) }
     }
 
     var body: some View {
@@ -154,10 +69,9 @@ struct WidgetPreviewCard: View {
         .animation(reduceMotion ? nil : PreviewMotion.swap, value: board)
         .onChange(of: look) { _, new in
             change.move(to: new, animated: !reduceMotion, restyles: new.restyles(from: change.shown)) { old, new in
-                (old.style.showsHeader && !new.style.showsHeader)
-                    || zip(feed.lines(model: model, station: station, look: old), feed.lines(model: model, station: station, look: new))
-                        .contains { TextDiff.removesText(from: $0, to: $1) }
-                    || feed.lines(model: model, station: station, look: old).count > feed.lines(model: model, station: station, look: new).count
+                PreviewLines.rectangleLoses(hadHeader: old.style.showsHeader, hasHeader: new.style.showsHeader,
+                                            old: feed.lines(model: model, station: station, look: old),
+                                            new: feed.lines(model: model, station: station, look: new))
             }
         }
     }
@@ -171,7 +85,7 @@ struct WidgetPreviewCard: View {
             BoardWidgetView(board: board, fetchedAt: feed.now, fontStyle: look.font, style: look.style, decorate: compared.map { compared in
                 { index, perLine, text in
                     let lines = other?.lines(perLine: perLine) ?? []
-                    return TextDiff.attributed(text, comparedTo: index < lines.count ? lines[index].text : "", color: compared.color)
+                    return TextDiff.attributed(text, comparedTo: PreviewLines.text(of: lines, at: index), color: compared.color)
                 }
             }, headerTint: headerTint, slides: reduceMotion ? nil : PreviewMotion.swap) { headerRow in
                 // One structure whether or not this card is the chosen one: only whether
@@ -241,11 +155,8 @@ struct RoundPreviewCard: View {
     }
 
     private var tint: RoundTint {
-        switch change.phase {
-        case .idle: return RoundTint()
-        case .removing(let next): return RoundTint(face: face(change.shown), differingFrom: face(next), color: TextDiff.removedColor)
-        case .inserting(let previous): return RoundTint(face: face(change.shown), differingFrom: face(previous), color: TextDiff.addedColor)
-        }
+        guard let other = change.phase.other else { return RoundTint() }
+        return RoundTint(face: face(change.shown), differingFrom: face(other.look), color: TextDiff.color(isRemoval: other.isRemoval))
     }
 
     var body: some View {
@@ -270,8 +181,7 @@ struct RoundPreviewCard: View {
             .animation(reduceMotion ? nil : PreviewMotion.swap, value: face)
             .onChange(of: look) { _, new in
                 change.move(to: new, animated: !reduceMotion, restyles: new.restyles(from: change.shown)) { old, new in
-                    let kept = Set(self.face(new)?.parts ?? [])
-                    return !(self.face(old)?.parts ?? []).allSatisfy(kept.contains)
+                    PreviewLines.roundLoses(old: self.face(old), new: self.face(new))
                 }
             }
     }
@@ -309,11 +219,7 @@ struct InlinePreviewCard: View {
 
     /// The other side of the change being shown: its fullest line, and the color for what differs.
     private var compared: (text: String, color: Color)? {
-        switch change.phase {
-        case .idle: return nil
-        case .removing(let next): return (face(next)?.candidates.first ?? "", TextDiff.removedColor)
-        case .inserting(let previous): return (face(previous)?.candidates.first ?? "", TextDiff.addedColor)
-        }
+        change.phase.other.map { (face($0.look)?.candidates.first ?? "", TextDiff.color(isRemoval: $0.isRemoval)) }
     }
 
     var body: some View {
@@ -336,7 +242,7 @@ struct InlinePreviewCard: View {
         .animation(reduceMotion ? nil : PreviewMotion.swap, value: face)
         .onChange(of: look) { _, new in
             change.move(to: new, animated: !reduceMotion, restyles: new.restyles(from: change.shown)) { old, new in
-                TextDiff.removesText(from: self.face(old)?.candidates.first ?? "", to: self.face(new)?.candidates.first ?? "")
+                PreviewLines.inlineLoses(old: self.face(old), new: self.face(new))
             }
         }
     }

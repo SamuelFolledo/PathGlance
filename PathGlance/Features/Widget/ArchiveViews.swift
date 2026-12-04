@@ -25,10 +25,10 @@ struct TimetableArchiveView: View {
         let label = VStack(alignment: .leading, spacing: 2) {
             Text(entry.label)
                 .font(.subheadline.weight(.semibold))
-            Text("In use \(PathFormat.dayWithYear(entry.firstSeen)) – \(PathFormat.dayWithYear(entry.lastSeen))")
+            Text(entry.useText)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Text("\(entry.departureCount) station departures a week")
+            Text(entry.departuresText)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -101,12 +101,12 @@ struct DayTypeLogView: View {
             }
             ForEach(log.observations, id: \.ymd) { day in
                 HoldSafeButton {
-                    withMotion(Theme.Motion.several) { opened = opened == day.ymd ? nil : day.ymd }
+                    withMotion(Theme.Motion.several) { opened = DayTypeText.toggled(day.ymd, opened: opened) }
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
-                                Text(PathTime.date(fromYMD: day.ymd).map(PathFormat.dayWithYear) ?? "\(day.ymd)")
+                                Text(DayTypeText.title(ymd: day.ymd))
                                     .font(.subheadline.weight(.semibold))
                                 if let holiday = Holiday.on(ymd: day.ymd) {
                                     Text(holiday.name)
@@ -116,7 +116,7 @@ struct DayTypeLogView: View {
                             }
                             Text(DayTypeText.summary(day))
                                 .font(.caption)
-                                .foregroundStyle(day.matched == DayType.normal(forYMD: day.ymd) || day.matched == nil ? Color.secondary : Color.orange)
+                                .foregroundStyle(DayTypeText.isUnusual(day) ? Color.orange : Color.secondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: opened == day.ymd ? "chevron.down" : "chevron.right")
@@ -151,38 +151,5 @@ struct DayTypeLogView: View {
                      "That is how a holiday is recognised, and what next year's holiday starts from.",
                      "Tap a day to see how it differed from its usual schedule.")
         .onAppear { log = DayTypeLog.load() }
-    }
-}
-
-/// The words for a learned day: what ran, and how that differs from the usual schedule.
-enum DayTypeText {
-    static func summary(_ day: DayObservation) -> String {
-        guard let matched = day.matched else { return "Not enough live trains seen to tell" }
-        let normal = DayType.normal(forYMD: day.ymd)
-        return matched == normal ? "Ran the \(matched.name) schedule, as usual" : "Ran the \(matched.name) schedule, not the usual \(normal.name)"
-    }
-
-    /// The lines shown when a day is opened.
-    static func details(_ day: DayObservation, schedule: ScheduleData?) -> [String] {
-        let normal = DayType.normal(forYMD: day.ymd)
-        let fit = DayType.allCases
-            .map { "\($0.name) \(String(format: "%.1f", day.meanError($0))) min" }
-            .joined(separator: ", ")
-        var lines = ["How far live trains were from each schedule, on average: \(fit). From \(day.samples) live arrivals."]
-        guard let matched = day.matched else {
-            lines.append("At least \(DayTypeLog.minimumSamples) live arrivals are needed before the app decides.")
-            return lines
-        }
-        guard matched != normal else {
-            lines.append("Nothing changed: the \(normal.name) schedule is the usual one for this day.")
-            return lines
-        }
-        guard let schedule else { return lines }
-        let differences = ScheduleSummary.pairs.compactMap {
-            ScheduleSummary.difference(schedule, from: $0.0, to: $0.1, ran: matched, normal: normal)
-        }
-        lines.append("\(matched.name) schedule against the usual \(normal.name):")
-        lines += differences.isEmpty ? ["The two schedules run the same trains on every line."] : differences
-        return lines
     }
 }

@@ -210,7 +210,7 @@ struct LinePartsFitTests {
                         }.tracking(style.compress ? -0.5 : 0).lineLimit(1))
                         // Under three quarters of a point a part, three percent of a line: what `PartsRowLayout` takes back.
                         let count = CGFloat(LineParts.parts(line.text, nameLength: line.nameLength).count)
-                        #expect(parts >= whole - 0.5 && parts - whole <= 0.75 * count && PartsRowLayout.scale(widths: [parts], room: whole) > 0.96, "\(font.name) \(density.name) compact \(compact): \(line.text) is \(whole) as one text and \(parts) in parts")
+                        #expect(parts >= whole - 0.5 && parts - whole <= 0.75 * count && LineParts.scale(widths: [parts], room: whole) > 0.96, "\(font.name) \(density.name) compact \(compact): \(line.text) is \(whole) as one text and \(parts) in parts")
                     }
                 }
             }
@@ -240,8 +240,8 @@ struct LinePartsFitTests {
             }
             #expect(width(row) == width(whole), "\(line.text)")
         }
-        #expect(PartsRowLayout.scale(widths: [10, 20, 10.5], room: 40) == 40 / 40.5)
-        #expect(PartsRowLayout.scale(widths: [], room: 40) == 1 && PartsRowLayout.scale(widths: [10], room: 0) == 1)
+        #expect(LineParts.scale(widths: [10, 20, 10.5], room: 40) == 40 / 40.5)
+        #expect(LineParts.scale(widths: [], room: 40) == 1 && LineParts.scale(widths: [10], room: 0) == 1)
     }
 
     /// The preview that slides is laid out by the widget's own text: same height and

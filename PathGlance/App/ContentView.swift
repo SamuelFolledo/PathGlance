@@ -108,11 +108,11 @@ struct AppTabBar: View {
         return Button {
             // Choosing a station is about the trains, so the list it changes comes forward
             // first and the menu opens over it.
-            if model.tab != .trains, !showsStations { model.select(.trains) }
+            if StationChoice.bringsTrainsForward(tab: model.tab, isShowing: showsStations) { model.select(.trains) }
             showsStations.toggle()
         } label: {
             Text(station.badge)
-                .font(.system(size: station.badge.count > 2 ? 14 : 17, weight: .bold, design: .rounded))
+                .font(.system(size: StationChoice.badgeFontSize(station.badge), weight: .bold, design: .rounded))
                 .foregroundStyle(showsStations ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 .frame(width: Theme.Size.tabBar, height: Theme.Size.tabBar)
                 .background(showsStations ? AnyShapeStyle(.tint.opacity(0.15)) : AnyShapeStyle(.clear), in: .circle)
@@ -124,7 +124,7 @@ struct AppTabBar: View {
         .popover(isPresented: $showsStations) {
             StationMenu(isShowing: $showsStations)
         }
-        .accessibilityLabel("From \(station.name). Change station")
+        .accessibilityLabel(StationChoice.buttonLabel(station))
         .accessibilityAddTraits(showsStations ? .isSelected : [])
         .accessibilityIdentifier("stationButton")
         // "Favorite stops" in a train's menu: the stars are in this list.
@@ -133,7 +133,7 @@ struct AppTabBar: View {
 
     private func button(_ item: Item) -> some View {
         let isSelected = model.tab == item.tab
-        let badge = item.tab == .issues ? model.badgeIssues.count : 0
+        let badge = TabBadge.count(tab: item.tab, issues: model.badgeIssues.count)
         return Button {
             model.select(item.tab)
         } label: {
@@ -164,7 +164,7 @@ struct AppTabBar: View {
         .buttonStyle(.plain)
         // The bar keeps its size whatever the app's text size is set to.
         .dynamicTypeSize(.large)
-        .accessibilityLabel(badge > 0 ? "\(item.title), \(badge) open" : item.title)
+        .accessibilityLabel(TabBadge.label(title: item.title, count: badge))
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
         .accessibilityIdentifier(item.id)
     }

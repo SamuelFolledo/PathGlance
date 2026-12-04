@@ -139,9 +139,15 @@ final class AppOrigin: ObservableObject {
     /// Asks StoreKit which store this copy was issued by. A debug build or a simulator
     /// is development whatever the answer, so those do not ask.
     func load() async {
-        guard !hasAsked, !AppInfo.isDebug, !AppInfo.isSimulator else { return }
+        await load(isDebug: AppInfo.isDebug, isSimulator: AppInfo.isSimulator, ask: AppOrigin.storeEnvironment)
+    }
+
+    /// The same, told what kind of build this is and how to ask the store: StoreKit has
+    /// no answer in a unit test, so a test hands in its own.
+    func load(isDebug: Bool, isSimulator: Bool, ask: () async -> AppInfo.StoreEnvironment?) async {
+        guard !hasAsked, !isDebug, !isSimulator else { return }
         hasAsked = true
-        let store = await AppOrigin.storeEnvironment()
+        let store = await ask()
         distribution = AppInfo.distribution(isDebug: false, isSimulator: false, store: store)
     }
 

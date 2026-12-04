@@ -405,7 +405,7 @@ struct TrainsView: View {
             StationMenu(isShowing: $showsStations)
         }
         .frame(maxWidth: .infinity)
-        .accessibilityLabel("From \(origin.name). Change station")
+        .accessibilityLabel(StationChoice.buttonLabel(origin))
         .accessibilityIdentifier("originMenu")
     }
 

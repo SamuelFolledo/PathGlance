@@ -29,4 +29,25 @@ import Testing
         #expect(AppInfo.donations.allSatisfy { $0.url.scheme == "https" })
         #expect(Set(AppInfo.donations.map(\.id)).count == AppInfo.donations.count)
     }
+
+    @MainActor @Test func theStoreIsAskedOnceAndOnlyByAReleaseCopyOnAPhone() async {
+        var asked = 0
+        let ask: () async -> AppInfo.StoreEnvironment? = { asked += 1; return .sandbox }
+
+        let debug = AppOrigin()
+        let before = debug.distribution
+        await debug.load(isDebug: true, isSimulator: false, ask: ask)
+        await debug.load(isDebug: false, isSimulator: true, ask: ask)
+        #expect(asked == 0 && debug.distribution == before, "A debug build or a simulator is development whatever the store says")
+
+        let release = AppOrigin()
+        await release.load(isDebug: false, isSimulator: false, ask: ask)
+        #expect(asked == 1 && release.distribution == .testFlight, "The sandbox is TestFlight")
+        await release.load(isDebug: false, isSimulator: false, ask: { asked += 1; return .production })
+        #expect(asked == 1 && release.distribution == .testFlight, "Asked once and kept")
+
+        let unknown = AppOrigin()
+        await unknown.load(isDebug: false, isSimulator: false, ask: { nil })
+        #expect(unknown.distribution == .appStore, "No answer counts as the App Store's: the one that offers least")
+    }
 }
