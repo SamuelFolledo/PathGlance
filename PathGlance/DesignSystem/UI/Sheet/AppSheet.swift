@@ -1,14 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// How a sheet sits on its screen.
-enum AppSheetStyle {
-    /// From the bottom edge: about half height, pull up for full, pull down to close.
-    case sheet
-    /// A small card in the middle of the screen, for one quick choice (a date).
-    case popup
-}
-
 extension View {
     /// Presents `content` over this view and nothing else. Attached to a tab's screen, the
     /// sheet covers that screen and runs on underneath the tab bar, which stays in view
@@ -137,14 +129,11 @@ private struct AppSheetCard<Content: View>: View {
     /// while it rests at half height is made up for with padding under the content, so
     /// everything in it can be scrolled into view, clear of the tab bar, at either height.
     private func sheet(in proxy: GeometryProxy) -> some View {
-        let bottomInset = proxy.safeAreaInsets.bottom
         // A phone on its side has little height: the sheet is always full height there.
-        let onlyFull = verticalSizeClass == .compact
-        let full = proxy.size.height + bottomInset - Theme.Spacing.sm
-        let halfRest = onlyFull ? 0 : full - (proxy.size.height * 0.56 + bottomInset)
-        let rest = isExpanded || onlyFull ? 0 : halfRest
-        // It does not go above full height.
-        let offset = max(rest + drag, -Theme.Spacing.sm)
+        let metrics = SheetMetrics(height: proxy.size.height, bottomInset: proxy.safeAreaInsets.bottom, onlyFull: verticalSizeClass == .compact,
+                                   topGap: Theme.Spacing.sm, spare: Theme.Spacing.xl)
+        let full = metrics.full, halfRest = metrics.halfRest
+        let offset = metrics.offset(isExpanded: isExpanded, drag: drag)
 
         return VStack(spacing: 0) {
             // The header stays a block above the content. Letting the rows scroll under it
@@ -161,9 +150,9 @@ private struct AppSheetCard<Content: View>: View {
                     .padding(.horizontal, Theme.Spacing.contentSide)
                     // The card runs under the tab bar and, at half height, off the screen:
                     // the content ends above both, with some room to spare.
-                    .padding(.bottom, bottomInset + Theme.Spacing.xl + rest)
+                    .padding(.bottom, metrics.bottomPadding(isExpanded: isExpanded))
                     .background(SheetScrollBridge(
-                        canGrow: !(isExpanded || onlyFull),
+                        canGrow: metrics.canGrow(isExpanded: isExpanded),
                         onDrag: { drag = $0 },
                         onEnd: { settle(translation: $0, velocity: $1, full: full, halfRest: halfRest) }
                     ))
@@ -220,27 +209,9 @@ private struct AppSheetCard<Content: View>: View {
             .onEnded { settle(translation: $0.translation.height, velocity: $0.velocity.height, full: full, halfRest: halfRest) }
     }
 
-    /// Where the card comes to rest after being let go. A flick decides by its direction:
-    /// down goes one step down (full to half, half to closed), up goes to full. A slow
-    /// release goes to whichever resting place is nearest.
+    /// The card was let go: it goes to where `SheetRest.target` says.
     private func settle(translation: CGFloat, velocity: CGFloat, full: CGFloat, halfRest: CGFloat) {
-        let rest = isExpanded ? 0 : halfRest
-        let position = rest + translation
-        let hasHalf = halfRest > 0
-        let target: SheetRest
-        if velocity > 500 {
-            target = isExpanded && hasHalf ? .half : .closed
-        } else if velocity < -500 {
-            target = .expanded
-        } else if !hasHalf {
-            target = position > full * 0.35 ? .closed : .expanded
-        } else if position < halfRest / 2 {
-            target = .expanded
-        } else if position < halfRest + (full - halfRest) * 0.4 {
-            target = .half
-        } else {
-            target = .closed
-        }
+        let target = SheetRest.target(translation: translation, velocity: velocity, isExpanded: isExpanded, full: full, halfRest: halfRest)
         withMotion(Theme.Motion.sheet) {
             drag = 0
             switch target {
@@ -250,11 +221,6 @@ private struct AppSheetCard<Content: View>: View {
             }
         }
     }
-}
-
-/// Where a sheet can come to rest.
-private enum SheetRest {
-    case expanded, half, closed
 }
 
 /// Lets a sheet follow drags on its content the way a system sheet does, by listening to
@@ -268,7 +234,8 @@ private enum SheetRest {
 /// - content that fits without scrolling is at both edges, so it always moves the card.
 ///
 /// Because it is the scroll view's pan, a drag cancels the touch on whatever row or button
-/// it started on, so nothing is tapped by a swipe.
+/// it started on, so nothing is tapped by a swipe. Which drag moves the card is
+/// `SheetDragTracker`'s to say.
 private struct SheetScrollBridge: UIViewRepresentable {
     /// Pushing up at the content's end may raise the card.
     let canGrow: Bool
@@ -302,21 +269,12 @@ private struct SheetScrollBridge: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject {
-        private enum Edge { case top, bottom }
-
         var canGrow = false
         var onDrag: (CGFloat) -> Void = { _ in }
         var onEnd: (CGFloat, CGFloat) -> Void = { _, _ in }
 
         private weak var scrollView: UIScrollView?
-        /// The edge the card took this drag over from; `nil` while the content scrolls.
-        private var edge: Edge?
-        /// The finger's translation when the card took over.
-        private var anchor: CGFloat = 0
-        private var lastTranslation: CGFloat = 0
-        /// A sideways drag (turning a page inside the sheet) never moves the card.
-        private var isIgnored = false
-        private var hasCheckedDirection = false
+        private var tracker = SheetDragTracker()
 
         func attach(from probe: UIView) {
             guard scrollView == nil else { return }
@@ -336,72 +294,33 @@ private struct SheetScrollBridge: UIViewRepresentable {
 
             switch recognizer.state {
             case .began:
-                reset()
-                lastTranslation = translation.y
+                tracker.began(y: translation.y)
             case .changed:
-                guard !isIgnored else { return }
-                if !hasCheckedDirection, translation != .zero {
-                    hasCheckedDirection = true
-                    if abs(translation.x) > abs(translation.y) {
-                        isIgnored = true
-                        return
-                    }
-                }
-                if edge == nil {
-                    let delta = translation.y - lastTranslation
-                    if delta > 0, isAtTop(scrollView) {
-                        edge = .top
-                        anchor = translation.y
-                    } else if delta < 0, isAtBottom(scrollView), canGrow {
-                        edge = .bottom
-                        anchor = translation.y
-                    }
-                }
-                lastTranslation = translation.y
-                if let edge {
-                    pin(scrollView, at: edge)
-                    onDrag(translation.y - anchor)
+                let edges = edges(of: scrollView)
+                if let moved = tracker.changed(x: translation.x, y: translation.y, isAtTop: edges.isAtTop, isAtBottom: edges.isAtBottom, canGrow: canGrow) {
+                    pin(scrollView, at: moved.edge)
+                    onDrag(moved.drag)
                 }
             case .ended, .cancelled, .failed:
-                if let edge {
+                if let moved = tracker.ended(y: translation.y) {
                     // Also stops the scroll view coasting on with the release.
-                    pin(scrollView, at: edge)
-                    onEnd(translation.y - anchor, recognizer.velocity(in: nil).y)
+                    pin(scrollView, at: moved.edge)
+                    onEnd(moved.drag, recognizer.velocity(in: nil).y)
                 }
-                reset()
             default:
                 break
             }
         }
 
-        private func reset() {
-            edge = nil
-            anchor = 0
-            lastTranslation = 0
-            isIgnored = false
-            hasCheckedDirection = false
-        }
-
-        private func pin(_ scrollView: UIScrollView, at edge: Edge) {
-            let y = edge == .top ? topOffset(scrollView) : bottomOffset(scrollView)
-            scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: y), animated: false)
-        }
-
-        private func topOffset(_ scrollView: UIScrollView) -> CGFloat {
-            -scrollView.adjustedContentInset.top
-        }
-
-        private func bottomOffset(_ scrollView: UIScrollView) -> CGFloat {
+        private func edges(of scrollView: UIScrollView) -> SheetScrollEdges {
             let insets = scrollView.adjustedContentInset
-            return max(scrollView.contentSize.height + insets.bottom - scrollView.bounds.height, -insets.top)
+            return SheetScrollEdges(offsetY: scrollView.contentOffset.y, contentHeight: scrollView.contentSize.height,
+                                    boundsHeight: scrollView.bounds.height, insetTop: insets.top, insetBottom: insets.bottom)
         }
 
-        private func isAtTop(_ scrollView: UIScrollView) -> Bool {
-            scrollView.contentOffset.y <= topOffset(scrollView) + 0.5
-        }
-
-        private func isAtBottom(_ scrollView: UIScrollView) -> Bool {
-            scrollView.contentOffset.y >= bottomOffset(scrollView) - 0.5
+        private func pin(_ scrollView: UIScrollView, at edge: SheetDragTracker.Edge) {
+            let edges = edges(of: scrollView)
+            scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: edge == .top ? edges.top : edges.bottom), animated: false)
         }
     }
 }

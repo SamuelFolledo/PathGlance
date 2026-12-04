@@ -128,7 +128,7 @@ struct DayTypeLogView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
-                .accessibilityValue(opened == day.ymd ? "Expanded" : "Collapsed")
+                .accessibilityValue(RowWords.foldValue(isOpen: opened == day.ymd))
                 .accessibilityIdentifier("dayType-\(day.ymd)")
                 if opened == day.ymd {
                     VStack(alignment: .leading, spacing: 4) {

@@ -229,7 +229,7 @@ struct WidgetView: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Show live data in the previews")
-        .accessibilityValue(model.showsLiveData ? "On" : "Off")
+        .accessibilityValue(RowWords.switchValue(isOn: model.showsLiveData))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("showsLiveData")
         .infoPopover("Live",

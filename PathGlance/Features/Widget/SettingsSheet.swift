@@ -35,7 +35,7 @@ struct SettingsSheet: View {
                 DetailRow(title: "Muted issues", detail: mutedDetail, symbol: showsMuted ? "chevron.down" : "chevron.right") {
                     withMotion(Theme.Motion.section) { showsMuted.toggle() }
                 }
-                .accessibilityValue(showsMuted ? "Expanded" : "Collapsed")
+                .accessibilityValue(RowWords.foldValue(isOpen: showsMuted))
                 .accessibilityIdentifier("mutedIssues")
                 .infoPopover("Muted issues", "A muted kind stays in the Issues tab but leaves its badge, the banners and the lock screen widgets.")
                 if showsMuted {

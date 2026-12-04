@@ -1,75 +1,5 @@
 import SwiftUI
 
-extension IssueKind {
-    /// Full color is for the app; the lock screen is monochrome.
-    var color: Color {
-        switch self {
-        case .delay: return .yellow
-        case .suspension: return .red
-        case .plannedWork: return .orange
-        case .elevator: return Theme.Colors.brand
-        case .other: return .gray
-        }
-    }
-}
-
-enum PathFormat {
-    private static func style() -> Date.FormatStyle {
-        var style = Date.FormatStyle()
-        style.timeZone = PathTime.calendar.timeZone
-        return style
-    }
-
-    /// "Sat, Nov 21"
-    static func day(_ date: Date) -> String {
-        date.formatted(style().weekday(.abbreviated).month(.abbreviated).day())
-    }
-
-    /// "Nov 21": short enough for a button.
-    static func monthDay(_ date: Date) -> String {
-        date.formatted(style().month(.abbreviated).day())
-    }
-
-    /// "Today", "Tomorrow", "Yesterday", or "Sat, Nov 21".
-    static func relativeDay(_ date: Date, now: Date) -> String {
-        let calendar = PathTime.calendar
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
-        switch days {
-        case 0: return "Today"
-        case 1: return "Tomorrow"
-        case -1: return "Yesterday"
-        default: return day(date)
-        }
-    }
-
-    /// "Sat, Nov 21, 2026"
-    static func dayWithYear(_ date: Date) -> String {
-        date.formatted(style().weekday(.abbreviated).month(.abbreviated).day().year())
-    }
-
-    /// When an update was sent, a line at a time: the time alone for today, the date
-    /// and under it the time for any other day.
-    static func stampLines(_ date: Date, now: Date) -> [String] {
-        let time = CompactTimes.clockWithPeriod(date)
-        return PathTime.ymd(of: date) == PathTime.ymd(of: now) ? [time] : [monthDay(date), time]
-    }
-
-    /// "Nov 21, 4:12 PM"
-    static func dayTime(_ date: Date) -> String {
-        date.formatted(style().month(.abbreviated).day().hour().minute())
-    }
-
-    /// "4:12 PM – 6:13 PM", with the day added to the end when it differs.
-    static func span(_ issue: Issue) -> String {
-        let start = CompactTimes.clockWithPeriod(issue.startedAt)
-        guard let end = issue.endedAt else { return "Since \(dayTime(issue.startedAt))" }
-        if PathTime.ymd(of: issue.startedAt) == PathTime.ymd(of: end) {
-            return "\(start) – \(CompactTimes.clockWithPeriod(end))"
-        }
-        return "\(dayTime(issue.startedAt)) – \(dayTime(end))"
-    }
-}
-
 struct IssueRow: View {
     let issue: Issue
     /// One of the issues the tab's red badge is counting.
@@ -121,102 +51,6 @@ struct IssueRow: View {
     }
 }
 
-extension PathLines {
-    /// The colours PATH's map gives its lines.
-    static func color(_ code: String) -> Color {
-        switch code {
-        case "NWK-WTC": return .red
-        case "JSQ-33": return .orange
-        case "HOB-33": return Theme.Colors.brand
-        case "HOB-WTC": return .green
-        default: return .gray
-        }
-    }
-}
-
-extension Issue {
-    /// When PATH last said something about it: the time today, else the day too.
-    func latestTime(now: Date) -> String {
-        let date = updates.last?.date ?? startedAt
-        return PathTime.ymd(of: date) == PathTime.ymd(of: now) ? CompactTimes.clockWithPeriod(date) : PathFormat.dayTime(date)
-    }
-
-    /// The issue as a banner: its title, PATH's latest words, and when they came.
-    func banner(now: Date) -> IssueBannerItem {
-        IssueBannerItem(id: id, symbol: kind.symbolName, color: kind.color, title: title,
-                        subtitle: updates.last?.body ?? "",
-                        time: latestTime(now: now))
-    }
-
-    /// Two made-up issues, for screenshots and UI tests.
-    static func samples(now: Date) -> [Issue] {
-        func update(_ id: Int, _ minutesAgo: Double, _ subject: String, _ message: String) -> IssueUpdate {
-            IssueUpdate(id: id, date: now.addingTimeInterval(-minutesAgo * 60), subject: subject, message: message)
-        }
-        return [
-            Issue(id: "sample-signal", kind: .delay, title: "Signal Problem",
-                  updates: [update(1, 42, "PATHAlert: Signal Problem", "JSQ-33 delayed. Dispatch has reported a signal problem at Grove St."),
-                            update(2, 30, "PATHAlert Update: Signal Problem", "JSQ-33 delayed up to 15 min. Maintenance dispatched."),
-                            update(3, 17, "PATHAlert Update: Signal Problem", "JSQ-33 delayed up to 15 min. Crews on site, trains holding at Newport.")],
-                  startedAt: now.addingTimeInterval(-42 * 60), affectedLines: ["JSQ-33"]),
-            Issue(id: "sample-track", kind: .other, title: "Track Change",
-                  updates: [update(4, 95, "PATHAlert: Track Change", "NWK-WTC trains are leaving from Harrison track H.")],
-                  startedAt: now.addingTimeInterval(-95 * 60)),
-        ]
-    }
-
-    /// A made-up issue that ended two days ago, for the archive.
-    static func archivedSample(now: Date) -> Issue {
-        let start = now.addingTimeInterval(-50 * 3600)
-        return Issue(id: "sample-ended", kind: .delay, title: "Switch Problem",
-                     updates: [IssueUpdate(id: 6, date: start, subject: "PATHAlert: Switch Problem", message: "HOB-33 delayed. Switch problem at Hoboken."),
-                               IssueUpdate(id: 7, date: start.addingTimeInterval(1800), subject: "PATHAlert Final Update: Switch Problem", message: "HOB-33 service has resumed.")],
-                     startedAt: start, endedAt: start.addingTimeInterval(1800))
-    }
-
-    /// A made-up notice that names no line and no station, for the Issues tab's "Other" block.
-    static func unplacedSample(now: Date) -> Issue {
-        Issue(id: "sample-notice", kind: .other, title: "Customer Service",
-              updates: [IssueUpdate(id: 5, date: now.addingTimeInterval(-3 * 3600), subject: "PATHAlert: Customer Service",
-                                    message: "The customer service line is closed for the holiday.")],
-              startedAt: now.addingTimeInterval(-3 * 3600))
-    }
-}
-
-extension AppModel {
-    /// Mutes or unmutes a kind of issue. Muting is explained first, since it hides things.
-    /// Unmuting just happens, except for elevator notices, which start muted for a reason.
-    func toggleMute(_ kind: IssueKind) {
-        if mutedKinds.contains(kind) {
-            guard kind == .elevator else {
-                setMuted(kind, false)
-                return
-            }
-            ask(Guide(
-                id: "unmute-elevator",
-                title: "Unmute elevator and escalator notices?",
-                points: [
-                    "PATH posts these often, and several are usually open at once.",
-                    "Each will count on the Issues badge, show as a banner on Trains and put a warning sign on the lock screen widgets.",
-                ],
-                confirm: "Unmute"
-            ) { self.setMuted(kind, false) })
-            return
-        }
-        ask(Guide(
-            id: "mute-issues",
-            title: "Mute \(kind.pluralTitle.lowercased())?",
-            points: [
-                "Issues of this kind will still be listed in the Issues tab.",
-                "They will no longer count on the Issues badge or show as banners on Trains.",
-                "They will no longer show on the lock screen widgets." + (kind == .delay ? " That includes the warning signs for late trains." : ""),
-                "Unmute here or in Settings, under Muted issues.",
-            ],
-            confirm: "Mute"
-        ) { self.setMuted(kind, true) })
-    }
-}
-
 /// One issue: why you are seeing it, then every update PATH sent about it on a time
 /// rail, newest first, then a way to mute its kind.
 struct IssueDetailView: View {
@@ -227,24 +61,18 @@ struct IssueDetailView: View {
     @EnvironmentObject private var model: AppModel
     private var isMuted: Bool { model.mutedKinds.contains(issue.kind) }
 
-    private var lines: [String] {
-        (issue.affectedLines.isEmpty ? Array(IssueMatcher.place(of: issue).lines) : issue.affectedLines).sorted()
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
             TagFlow {
-                switch relevance {
-                case .station: Tag(text: "Your station", color: Theme.Colors.brand, isStrong: true)
-                case .line: Tag(text: "Your line", color: Theme.Colors.brand, isStrong: true)
-                case nil: EmptyView()
+                if let relevance {
+                    Tag(text: relevance.tag, color: Theme.Colors.brand, isStrong: true)
                 }
                 Tag(text: issue.kind.title, color: issue.kind.color, symbol: issue.kind.symbolName)
-                ForEach(lines, id: \.self) { code in
+                ForEach(issue.shownLines, id: \.self) { code in
                     Tag(text: code, color: .secondary, dot: PathLines.color(code))
                 }
-                if let ended = issue.endedAt {
-                    Tag(text: "Ended \(PathFormat.dayTime(ended))", color: .secondary)
+                if let ended = issue.endedText {
+                    Tag(text: ended, color: .secondary)
                 } else {
                     Tag(text: "Still open", color: .orange, isStrong: true)
                 }
@@ -254,18 +82,15 @@ struct IssueDetailView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            // Newest first, as PATH's own page lists them.
-            let updates = Array(issue.updates.reversed())
+            // Newest first, as PATH's own page lists them; the newest is the filled dot.
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(updates.enumerated()), id: \.element.id) { index, update in
-                    // The newest update is the filled dot.
-                    RailRow(update: update, isNewest: update.id == issue.updates.last?.id && issue.isActive,
-                            isFirst: index == 0, isLast: index == updates.count - 1)
+                ForEach(issue.rail) { row in
+                    RailRow(update: row.update, isNewest: row.isNewest, isFirst: row.isFirst, isLast: row.isLast)
                 }
             }
             .accessibilityIdentifier("issueUpdates")
-            WideButton(title: isMuted ? "Unmute \(issue.kind.pluralTitle.lowercased())" : "Mute issues like this",
-                       symbol: isMuted ? "bell.fill" : "bell.slash.fill", identifier: "muteRow") {
+            let mute = issue.kind.muteButton(isMuted: isMuted)
+            WideButton(title: mute.title, symbol: mute.symbol, identifier: "muteRow") {
                 model.toggleMute(issue.kind)
             }
             .padding(.top, Theme.Spacing.xs)
@@ -288,8 +113,8 @@ private struct RailRow: View {
                 Text(CompactTimes.clockWithPeriod(update.date))
                     .monospacedDigit()
                 // The day only when it is not today's.
-                if PathTime.ymd(of: update.date) != PathTime.ymd(of: Date()) {
-                    Text(PathFormat.relativeDay(update.date, now: Date()))
+                if let day = PathFormat.railDay(update.date, now: Date()) {
+                    Text(day)
                         .font(.caption2)
                 }
             }

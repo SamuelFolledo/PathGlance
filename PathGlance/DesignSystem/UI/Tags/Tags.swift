@@ -37,38 +37,19 @@ struct TagFlow: Layout {
     var spacing: CGFloat = 6
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rows = rows(width: proposal.width ?? .infinity, subviews: subviews)
-        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
-        return CGSize(width: proposal.width ?? rows.map(\.width).max() ?? 0, height: height)
+        let rows = TagFlowMath.rows(sizes: sizes(subviews), width: proposal.width ?? .infinity, spacing: spacing)
+        return TagFlowMath.size(rows: rows, proposedWidth: proposal.width, spacing: spacing)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var y = bounds.minY
-        for row in rows(width: bounds.width, subviews: subviews) {
-            var x = bounds.minX
-            for index in row.items {
-                let size = subviews[index].sizeThatFits(.unspecified)
-                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
-                x += size.width + spacing
-            }
-            y += row.height + spacing
+        let sizes = sizes(subviews)
+        let rows = TagFlowMath.rows(sizes: sizes, width: bounds.width, spacing: spacing)
+        for place in TagFlowMath.origins(rows: rows, sizes: sizes, in: bounds, spacing: spacing) {
+            subviews[place.index].place(at: place.origin, proposal: ProposedViewSize(sizes[place.index]))
         }
     }
 
-    private func rows(width: CGFloat, subviews: Subviews) -> [(items: [Int], width: CGFloat, height: CGFloat)] {
-        var rows: [(items: [Int], width: CGFloat, height: CGFloat)] = []
-        for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
-            if size.width == 0 && size.height == 0 { continue }
-            if var last = rows.last, last.width + spacing + size.width <= width {
-                last.items.append(index)
-                last.width += spacing + size.width
-                last.height = max(last.height, size.height)
-                rows[rows.count - 1] = last
-            } else {
-                rows.append(([index], size.width, size.height))
-            }
-        }
-        return rows
+    private func sizes(_ subviews: Subviews) -> [CGSize] {
+        subviews.map { $0.sizeThatFits(.unspecified) }
     }
 }

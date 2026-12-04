@@ -1,0 +1,64 @@
+import Foundation
+
+/// Whether a press and hold has opened a view's explanation. The hold ends with the
+/// finger lifting on the row, which a button would take as a tap.
+final class HoldMark {
+    var isOpen = false
+    /// When an explanation inside this one last took a hold: this one then stands down.
+    var innerHeldAt: Date?
+
+    /// An explanation inside this one took the hold this recently: both heard of the
+    /// same hold, and only the inner one may open.
+    static let sameHold: TimeInterval = 0.5
+
+    /// Called a moment after a hold: whether this explanation gives way to one inside
+    /// it. If it does, the mark is cleared, ready for the next hold.
+    func standsDown(now: Date) -> Bool {
+        guard let held = innerHeldAt, now.timeIntervalSince(held) < HoldMark.sameHold else { return false }
+        innerHeldAt = nil
+        isOpen = false
+        return true
+    }
+}
+
+/// The outline of a check mark. Round in a list of choices; square when the check stands
+/// alone in an alert or guide, or beside a section title ("Don't show this again").
+enum CheckShape {
+    case round, square
+
+    func symbol(isOn: Bool) -> String {
+        switch self {
+        case .round: isOn ? "checkmark.circle.fill" : "circle"
+        case .square: isOn ? "checkmark.square.fill" : "square"
+        }
+    }
+}
+
+/// The lines an explanation shows of what an option does to the widget.
+enum EffectLines {
+    /// The lines worth drawing: none of them empty. `nil` when nothing is left, and the
+    /// explanation then has no preview at all.
+    static func shown(_ lines: [AttributedString]?) -> [AttributedString]? {
+        guard let lines = lines?.filter({ !$0.characters.isEmpty }), !lines.isEmpty else { return nil }
+        return lines
+    }
+
+    /// What VoiceOver says for the preview.
+    static func spoken(_ lines: [AttributedString]) -> String {
+        "Preview: " + lines.map { String($0.characters) }.joined(separator: ". ")
+    }
+}
+
+/// The side-to-side travel of `Shake`: three swings there and back for each shake, and
+/// at rest again at every whole number of shakes.
+enum ShakeMath {
+    static func offset(shakes: CGFloat, distance: CGFloat) -> CGFloat {
+        distance * sin(shakes * .pi * 6)
+    }
+}
+
+/// What a switch and a section that folds say for themselves to VoiceOver.
+enum RowWords {
+    static func switchValue(isOn: Bool) -> String { isOn ? "On" : "Off" }
+    static func foldValue(isOpen: Bool) -> String { isOpen ? "Expanded" : "Collapsed" }
+}

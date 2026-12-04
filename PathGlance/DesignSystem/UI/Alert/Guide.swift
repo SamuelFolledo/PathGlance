@@ -1,4 +1,4 @@
-import SwiftUI
+import Foundation
 
 /// A short explanation shown before an action that matters: what it will do, one point
 /// per line, with Cancel and a confirming button. Most can be ticked "Don't show this
@@ -108,95 +108,22 @@ extension Guide {
     }
 }
 
-/// A button as wide as the space it is given, for the bottom of a popup: one spans the
-/// popup, two side by side in an `HStack` split it evenly.
-struct WideButton: View {
-    let title: String
-    var symbol: String?
-    var role: ButtonRole?
-    var isProminent = false
-    var identifier = ""
-    let action: () -> Void
-
-    var body: some View {
-        if isProminent {
-            // A destructive confirm is red, not the app's blue: it says what it will do.
-            button.buttonStyle(.glassProminent).tint(role == .destructive ? .red : nil)
-        } else {
-            button.buttonStyle(.glass)
-        }
+extension Guide {
+    /// A point as VoiceOver reads it: with its number in a numbered guide.
+    func spoken(_ point: String, at index: Int) -> String {
+        isNumbered ? "\(index + 1). \(point)" : point
     }
 
-    private var button: some View {
-        Button(role: role, action: action) {
-            Group {
-                if let symbol { Label(title, systemImage: symbol) } else { Text(title) }
-            }
-            .fontWeight(.semibold)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .frame(maxWidth: .infinity, minHeight: 30)
-        }
-        .accessibilityIdentifier(identifier)
+    /// A box was tapped: ticked becomes unticked and the other way about.
+    static func toggled(_ id: String, in chosen: Set<String>) -> Set<String> {
+        chosen.symmetricDifference([id])
     }
-}
 
-/// The body of the popup a `Guide` is shown in.
-struct GuideView: View {
-    let guide: Guide
-    let close: () -> Void
-
-    @State private var dontShowAgain = false
-    @State private var chosen: Set<String> = []
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(Array(guide.points.enumerated()), id: \.offset) { index, point in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    if guide.isNumbered {
-                        Text("\(index + 1).")
-                            .fontWeight(.semibold)
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
-                    }
-                    Text(point)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .font(.callout)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(guide.isNumbered ? "\(index + 1). \(point)" : point)
-            }
-            ForEach(guide.options) { option in
-                CheckRow(isOn: chosen.contains(option.id), shape: .square) {
-                    if chosen.contains(option.id) { chosen.remove(option.id) } else { chosen.insert(option.id) }
-                } label: {
-                    Text(option.title)
-                }
-                .accessibilityIdentifier("guideOption-\(option.id)")
-            }
-            if guide.canBeSilenced {
-                CheckRow(isOn: dontShowAgain, shape: .square) {
-                    dontShowAgain.toggle()
-                } label: {
-                    Text("Don't show this again")
-                }
-                .accessibilityIdentifier("guideDontShowAgain")
-            }
-            HStack(spacing: 12) {
-                if let cancel = guide.cancel {
-                    WideButton(title: cancel, identifier: "guideCancel") {
-                        close()
-                        guide.onCancel?()
-                    }
-                }
-                WideButton(title: guide.confirm, role: guide.isDestructive ? .destructive : nil, isProminent: true, identifier: "guideConfirm") {
-                    if dontShowAgain { Guide.silence(guide.id) }
-                    close()
-                    if let onConfirm = guide.onConfirm { onConfirm(chosen) } else { guide.action() }
-                }
-            }
-            .padding(.top, 4)
-        }
+    /// The confirming button, once the guide has left the screen: it is silenced if that
+    /// was ticked, then does what it is for, with the boxes ticked when it has any.
+    /// (Closing only empties `AppModel.guide`, so silencing after it changes nothing.)
+    func confirmed(dontShowAgain: Bool, chosen: Set<String>) {
+        if dontShowAgain { Guide.silence(id) }
+        if let onConfirm { onConfirm(chosen) } else { action() }
     }
 }

@@ -140,4 +140,20 @@ struct StripMetrics: Equatable {
     /// How far the chosen Rectangle card's outline stands outside the widget's own
     /// frame: a third of the gap, so it never reaches the card beside it.
     var outlineOutset: CGFloat { min(spacing / 3, 8) }
+
+    /// The card to bring to the leading edge so that card `place` is whole on screen, or
+    /// `nil` when the strip does not have to move.
+    func scrollTarget(showing place: Int, from first: Int, count: Int) -> Int? {
+        let leading = self.first(showing: place, from: first, count: count)
+        guard leading != first, (0..<count).contains(leading) else { return nil }
+        return leading
+    }
+
+    /// The strip has come to rest with card `first` leading: the card the choice passes
+    /// to when the chosen one has left the screen, or `nil` when it stays.
+    func handover(current: Int, first: Int, count: Int) -> Int? {
+        let chosen = StripMetrics.chosen(current: current, visible: visible(first: first, count: count))
+        guard chosen != current, (0..<count).contains(chosen) else { return nil }
+        return chosen
+    }
 }

@@ -50,11 +50,7 @@ private struct InfoPopoverModifier: ViewModifier {
                 // began on an explained view, the preset strip and the sheets among them.)
                 outer?.innerHeldAt = Date()
                 DispatchQueue.main.asyncAfter(deadline: .now() + InfoPopoverModifier.standDownWait) {
-                    if let held = hold.innerHeldAt, Date().timeIntervalSince(held) < 0.5 {
-                        hold.innerHeldAt = nil
-                        hold.isOpen = false
-                        return
-                    }
+                    if hold.standsDown(now: Date()) { return }
                     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                     isShowing = true
                 }
@@ -67,7 +63,7 @@ private struct InfoPopoverModifier: ViewModifier {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(title)
                         .font(.headline)
-                    if let lines = effect?().filter({ !$0.characters.isEmpty }), !lines.isEmpty {
+                    if let lines = EffectLines.shown(effect?()) {
                         EffectPreview(lines: lines)
                     }
                     ForEach(tips, id: \.self) { tip in
@@ -89,14 +85,6 @@ private struct InfoPopoverModifier: ViewModifier {
             .accessibilityHint(tips.joined(separator: " "))
             .accessibilityAction(named: "More information") { isShowing = true }
     }
-}
-
-/// Whether a press and hold has opened a view's explanation. The hold ends with the
-/// finger lifting on the row, which a button would take as a tap.
-final class HoldMark {
-    var isOpen = false
-    /// When an explanation inside this one last took a hold: this one then stands down.
-    var innerHeldAt: Date?
 }
 
 extension EnvironmentValues {
@@ -143,7 +131,7 @@ private struct EffectPreview: View {
             in: .rect(cornerRadius: 12)
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Preview: " + lines.map { String($0.characters) }.joined(separator: ". "))
+        .accessibilityLabel(EffectLines.spoken(lines))
         .accessibilityIdentifier("effectPreview")
     }
 }
@@ -196,19 +184,6 @@ struct RadioRow<Label: View>: View {
 
     var body: some View {
         ChoiceRow(onSymbol: "largecircle.fill.circle", offSymbol: "circle", isOn: isSelected, action: action) { label }
-    }
-}
-
-/// The outline of a check mark. Round in a list of choices; square when the check stands
-/// alone in an alert or guide, or beside a section title ("Don't show this again").
-enum CheckShape {
-    case round, square
-
-    func symbol(isOn: Bool) -> String {
-        switch self {
-        case .round: isOn ? "checkmark.circle.fill" : "circle"
-        case .square: isOn ? "checkmark.square.fill" : "square"
-        }
     }
 }
 
@@ -391,7 +366,7 @@ struct FoldCard<Content: View>: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+            .accessibilityValue(RowWords.foldValue(isOpen: isOpen))
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("fold-\(id)")
             if isOpen {
@@ -426,7 +401,7 @@ struct ToggleRow: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
-        .accessibilityValue(isOn ? "On" : "Off")
+        .accessibilityValue(RowWords.switchValue(isOn: isOn))
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -506,6 +481,6 @@ struct Shake: GeometryEffect {
     }
 
     func effectValue(size: CGSize) -> ProjectionTransform {
-        ProjectionTransform(CGAffineTransform(translationX: distance * sin(shakes * .pi * 6), y: 0))
+        ProjectionTransform(CGAffineTransform(translationX: ShakeMath.offset(shakes: shakes, distance: distance), y: 0))
     }
 }

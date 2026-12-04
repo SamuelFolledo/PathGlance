@@ -1,17 +1,5 @@
 import SwiftUI
 
-/// What one banner says. Built by the screen that shows it; the banner itself knows
-/// nothing about issues.
-struct IssueBannerItem: Identifiable, Equatable {
-    let id: String
-    var symbol: String
-    var color: Color
-    var title: String
-    var subtitle: String
-    /// When it was last heard about: "8:40 PM".
-    var time: String
-}
-
 /// One strip that says something is up: an icon, a title, a line under it, the time, and
 /// an X that puts it away. Tapping anywhere but the X opens it, when there is something
 /// to open. The Widget tab's legend is the same strip in grey, with nothing behind it.
@@ -142,16 +130,16 @@ struct IssueBannerStack: View {
             }
             .animation(reduceMotion ? nil : Theme.Motion.content, value: items)
             .onChange(of: items.map(\.id)) { _, ids in
-                if let page, !ids.contains(page) { self.page = ids.first }
+                let kept = BannerPaging.page(keeping: page, in: ids)
+                if kept != page { page = kept }
             }
         }
     }
 
     /// The one after it takes its place, or the one before when it was the last.
     private func dismiss(_ item: IssueBannerItem) {
-        if let at = items.firstIndex(of: item) {
-            let next = items.indices.contains(at + 1) ? items[at + 1].id : (at > 0 ? items[at - 1].id : nil)
-            page = next
+        if items.contains(item) {
+            page = BannerPaging.page(afterDismissing: item.id, in: items.map(\.id))
         }
         onDismiss(item)
     }

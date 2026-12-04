@@ -33,8 +33,8 @@ struct PageDots: View {
                                 .frame(width: PageDotMetrics.dot, height: PageDotMetrics.dot)
                                 // The first and last dots take the touch a little past
                                 // the row's ends too.
-                                .padding(.leading, dot == 0 ? PageDotMetrics.endReach : PageDotMetrics.spacing / 2)
-                                .padding(.trailing, dot == count - 1 ? PageDotMetrics.endReach : PageDotMetrics.spacing / 2)
+                                .padding(.leading, PageDotMetrics.sidePadding(dot: dot, count: count).leading)
+                                .padding(.trailing, PageDotMetrics.sidePadding(dot: dot, count: count).trailing)
                                 .padding(.top, PageDotMetrics.reachAbove)
                                 .padding(.bottom, PageDotMetrics.reachBelow)
                                 .contentShape(.rect)
@@ -59,33 +59,9 @@ struct PageDots: View {
                     }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(noun) \(index + 1) of \(count)")
+                .accessibilityLabel(PageDotMetrics.place(noun: noun, index: index, count: count))
             }
         }
-    }
-}
-
-/// The page dots' numbers, and what a dot is called. Apart from the view so they can be tested.
-enum PageDotMetrics {
-    /// A dot's width and height, and the gap between two.
-    static let dot: CGFloat = 6
-    static let spacing: CGFloat = 6
-    /// How far above and below a dot its touch reaches: 44 points in all. More below
-    /// than above, where the cards' names are. The room below is laid out; the room
-    /// above is not.
-    static let reachAbove: CGFloat = 14
-    static let reachBelow: CGFloat = 24
-    /// How far past the first and last dots the touch reaches.
-    static let endReach: CGFloat = 16
-    static var hitHeight: CGFloat { reachAbove + dot + reachBelow }
-    /// From one dot's leading edge to the next one's: the width each dot's touch has.
-    static var pitch: CGFloat { dot + spacing }
-
-    /// "Preset 2 of 17, Packed": which page a dot goes to.
-    static func label(noun: String, page: Int, count: Int, names: [String]) -> String {
-        let place = "\(noun) \(page + 1) of \(count)"
-        guard names.indices.contains(page), !names[page].isEmpty else { return place }
-        return "\(place), \(names[page])"
     }
 }
 
@@ -173,8 +149,7 @@ struct Carousel<Item: Identifiable, Card: View>: View {
 
     /// Scrolls just far enough for card `place` to be whole on screen.
     private func show(_ place: Int, animated: Bool) {
-        let leading = metrics.first(showing: place, from: first, count: items.count)
-        guard leading != first, items.indices.contains(leading) else { return }
+        guard let leading = metrics.scrollTarget(showing: place, from: first, count: items.count) else { return }
         withAnimation(animated && !reduceMotion ? Theme.Motion.page : nil) {
             // By distance, not by card: asked to bring a far card to the leading edge
             // (a tap on a dot), the strip came to rest one card short.
@@ -185,7 +160,6 @@ struct Carousel<Item: Identifiable, Card: View>: View {
     /// The strip has come to rest. A chosen card that left the screen hands over to the
     /// nearest one still whole on it.
     private func settle() {
-        let chosen = StripMetrics.chosen(current: index, visible: metrics.visible(first: first, count: items.count))
-        if chosen != index, items.indices.contains(chosen) { selection = items[chosen].id }
+        if let chosen = metrics.handover(current: index, first: first, count: items.count) { selection = items[chosen].id }
     }
 }

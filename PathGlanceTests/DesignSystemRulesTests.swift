@@ -1,0 +1,354 @@
+import Foundation
+import SwiftUI
+import Testing
+@testable import PathGlance
+
+// The rules of the shared components, away from their views: where a sheet rests and
+// which drag moves it (`SheetRest`, `SheetMetrics`, `SheetScrollEdges`,
+// `SheetDragTracker`), how tags wrap (`TagFlowMath`), which banner shows
+// (`BannerPaging`), a hold that opens one explanation (`HoldMark`), and the small words
+// and marks of rows.
+
+@Suite("Where a sheet comes to rest")
+struct SheetRestTests {
+    // A 874-point screen with a 34-point bottom inset: the card is 900 high and rests 376.56 down at half.
+    private let metrics = SheetMetrics(height: 874, bottomInset: 34, onlyFull: false, topGap: 8, spare: 32)
+
+    private func target(_ translation: CGFloat, velocity: CGFloat = 0, expanded: Bool = false, metrics: SheetMetrics? = nil) -> SheetRest {
+        let metrics = metrics ?? self.metrics
+        return SheetRest.target(translation: translation, velocity: velocity, isExpanded: expanded, full: metrics.full, halfRest: metrics.halfRest)
+    }
+
+    @Test func aFlickGoesOneStepDownOrAllTheWayUp() {
+        #expect(target(20, velocity: 501, expanded: true) == .half, "From full, a flick down stops at half")
+        #expect(target(20, velocity: 501) == .closed, "From half it closes")
+        #expect(target(300, velocity: -501) == .expanded, "A flick up goes to full, wherever the card is")
+        #expect(target(20, velocity: 500, expanded: true) == .expanded, "Exactly at the threshold is not a flick")
+        #expect(target(-20, velocity: -500) == .half)
+    }
+
+    @Test func aSlowReleaseGoesToTheNearestRest() {
+        let half = metrics.halfRest
+        #expect(target(0) == .half && target(0, expanded: true) == .expanded, "Let go where it was, it stays")
+        #expect(target(half / 2 - 1, expanded: true) == .expanded)
+        #expect(target(half / 2 + 1, expanded: true) == .half)
+        #expect(target(-half / 2 - 1) == .expanded, "Pulled up more than half way to full")
+        #expect(target(-half / 2 + 1) == .half)
+        let toClose = (metrics.full - half) * 0.4
+        #expect(target(toClose - 1) == .half)
+        #expect(target(toClose + 1) == .closed, "Past two fifths of the way down it closes")
+    }
+
+    @Test func aPhoneOnItsSideHasNoHalfHeight() {
+        let side = SheetMetrics(height: 402, bottomInset: 21, onlyFull: true, topGap: 8, spare: 32)
+        #expect(side.halfRest == 0 && side.full == 415)
+        #expect(target(side.full * 0.35 - 1, metrics: side) == .expanded)
+        #expect(target(side.full * 0.35 + 1, metrics: side) == .closed)
+        #expect(target(20, velocity: 600, expanded: true, metrics: side) == .closed, "A flick down has no half to stop at")
+    }
+
+    @Test func theCardIsFullHeightAndRestsBelowItAtHalf() {
+        #expect(metrics.full == 900)
+        #expect(abs(metrics.halfRest - (900 - (874 * 0.56 + 34))) < 0.001)
+        #expect(metrics.rest(isExpanded: true) == 0 && metrics.rest(isExpanded: false) == metrics.halfRest)
+        #expect(metrics.offset(isExpanded: false, drag: 40) == metrics.halfRest + 40, "It follows the finger")
+        #expect(metrics.offset(isExpanded: true, drag: -200) == -8, "And does not go above full height, beyond the gap")
+        #expect(metrics.offset(isExpanded: false, drag: -2000) == -8)
+    }
+
+    @Test func theContentEndsClearOfTheTabBarAtEitherHeight() {
+        #expect(metrics.bottomPadding(isExpanded: true) == 66)
+        #expect(metrics.bottomPadding(isExpanded: false) == 66 + metrics.halfRest, "At half height, the part off the screen is made up for")
+    }
+
+    @Test func onlyAHalfHeightCardCanGrow() {
+        #expect(metrics.canGrow(isExpanded: false) && !metrics.canGrow(isExpanded: true))
+        #expect(!SheetMetrics(height: 402, bottomInset: 21, onlyFull: true, topGap: 8, spare: 32).canGrow(isExpanded: false))
+    }
+}
+
+@Suite("A drag on a sheet's content")
+struct SheetDragTests {
+    @Test func contentThatFitsIsAtBothEdges() {
+        let short = SheetScrollEdges(offsetY: 0, contentHeight: 200, boundsHeight: 600, insetTop: 0, insetBottom: 0)
+        #expect(short.top == 0 && short.bottom == 0 && short.isAtTop && short.isAtBottom)
+    }
+
+    @Test func longContentIsAtOneEdgeOrNeither() {
+        var long = SheetScrollEdges(offsetY: -10, contentHeight: 1000, boundsHeight: 600, insetTop: 10, insetBottom: 40)
+        #expect(long.top == -10 && long.bottom == 440)
+        #expect(long.isAtTop && !long.isAtBottom)
+        long.offsetY = -9.5
+        #expect(long.isAtTop, "Half a point off still counts")
+        long.offsetY = 200
+        #expect(!long.isAtTop && !long.isAtBottom)
+        long.offsetY = 439.5
+        #expect(long.isAtBottom)
+        long.offsetY = 470
+        #expect(long.isAtBottom, "Pulled past its end")
+    }
+
+    @Test func aPullDownAtTheTopMovesTheCardFromWhereItTookOver() {
+        var drag = SheetDragTracker()
+        drag.began(y: 0)
+        // The content scrolls back up to its top first: the card does not move yet.
+        #expect(drag.changed(x: 0, y: 30, isAtTop: false, isAtBottom: false, canGrow: true) == nil)
+        let taken = drag.changed(x: 0, y: 50, isAtTop: true, isAtBottom: false, canGrow: true)
+        #expect(taken?.edge == .top && taken?.drag == 0, "It takes over there, not with a jump")
+        let moved = drag.changed(x: 0, y: 120, isAtTop: true, isAtBottom: false, canGrow: true)
+        #expect(moved?.edge == .top && moved?.drag == 70)
+        // Once the card has the drag it keeps it, even back above where it took over.
+        #expect(drag.changed(x: 0, y: 20, isAtTop: false, isAtBottom: false, canGrow: true)?.drag == -30)
+        let ended = drag.ended(y: 90)
+        #expect(ended?.edge == .top && ended?.drag == 40)
+        #expect(drag == SheetDragTracker(), "Nothing of it is left for the next drag")
+    }
+
+    @Test func aPushUpAtTheEndRaisesAHalfHeightCardOnly() {
+        var half = SheetDragTracker()
+        half.began(y: 0)
+        let taken = half.changed(x: 0, y: -10, isAtTop: false, isAtBottom: true, canGrow: true)
+        #expect(taken?.edge == .bottom && taken?.drag == 0)
+        #expect(half.changed(x: 0, y: -90, isAtTop: false, isAtBottom: true, canGrow: true)?.drag == -80)
+
+        var full = SheetDragTracker()
+        full.began(y: 0)
+        #expect(full.changed(x: 0, y: -10, isAtTop: false, isAtBottom: true, canGrow: false) == nil, "At full height the content just bounces")
+        #expect(full.ended(y: -90) == nil)
+    }
+
+    @Test func pushingUpAtTheTopAndPullingDownAtTheEndScrollTheContent() {
+        var drag = SheetDragTracker()
+        drag.began(y: 0)
+        #expect(drag.changed(x: 0, y: -10, isAtTop: true, isAtBottom: false, canGrow: true) == nil)
+        #expect(drag.changed(x: 0, y: -5, isAtTop: false, isAtBottom: true, canGrow: true) == nil, "Down, at the end: that scrolls back")
+    }
+
+    @Test func aSidewaysDragNeverMovesTheCard() {
+        var drag = SheetDragTracker()
+        drag.began(y: 0)
+        #expect(drag.changed(x: 12, y: 5, isAtTop: true, isAtBottom: true, canGrow: true) == nil)
+        #expect(drag.changed(x: 14, y: 80, isAtTop: true, isAtBottom: true, canGrow: true) == nil, "Decided once, by how it began")
+        #expect(drag.ended(y: 80) == nil)
+        drag.began(y: 0)
+        #expect(drag.changed(x: 2, y: 9, isAtTop: true, isAtBottom: true, canGrow: true) != nil, "The next drag is judged afresh")
+    }
+
+    @Test func theDirectionIsJudgedByTheFirstMovementNotAStillFinger() {
+        var drag = SheetDragTracker()
+        drag.began(y: 0)
+        #expect(drag.changed(x: 0, y: 0, isAtTop: true, isAtBottom: false, canGrow: true) == nil)
+        #expect(drag.changed(x: 1, y: 6, isAtTop: true, isAtBottom: false, canGrow: true)?.edge == .top)
+    }
+}
+
+@Suite("Tags in rows")
+struct TagFlowTests {
+    private let tags = [CGSize(width: 80, height: 20), CGSize(width: 60, height: 24), CGSize(width: 100, height: 20), CGSize(width: 40, height: 20)]
+
+    @Test func aNewRowBeginsWhenTheNextTagDoesNotFit() {
+        let rows = TagFlowMath.rows(sizes: tags, width: 200, spacing: 6)
+        #expect(rows.map(\.items) == [[0, 1], [2, 3]])
+        #expect(rows.map(\.width) == [146, 146] && rows.map(\.height) == [24, 20], "A row is as high as its tallest tag")
+        #expect(TagFlowMath.rows(sizes: tags, width: 146, spacing: 6).map(\.items) == [[0, 1], [2, 3]], "Exactly fitting fits")
+        #expect(TagFlowMath.rows(sizes: tags, width: 145, spacing: 6).map(\.items) == [[0], [1], [2], [3]], "A point short, for both pairs")
+    }
+
+    @Test func withNoWidthGivenEverythingIsOnOneRow() {
+        let rows = TagFlowMath.rows(sizes: tags, width: .infinity, spacing: 6)
+        #expect(rows.map(\.items) == [[0, 1, 2, 3]])
+        #expect(TagFlowMath.size(rows: rows, proposedWidth: nil, spacing: 6) == CGSize(width: 298, height: 24))
+    }
+
+    @Test func aTagWiderThanTheRoomHasARowToItselfAndAnEmptyOneNoPlace() {
+        let sizes = [CGSize(width: 50, height: 20), CGSize(width: 300, height: 20), .zero, CGSize(width: 50, height: 20)]
+        #expect(TagFlowMath.rows(sizes: sizes, width: 120, spacing: 6).map(\.items) == [[0], [1], [3]])
+        #expect(TagFlowMath.rows(sizes: [.zero, .zero], width: 120, spacing: 6).isEmpty)
+    }
+
+    @Test func theFlowIsAsHighAsItsRowsAndTheGapsBetweenThem() {
+        let rows = TagFlowMath.rows(sizes: tags, width: 200, spacing: 6)
+        #expect(TagFlowMath.size(rows: rows, proposedWidth: 200, spacing: 6) == CGSize(width: 200, height: 50))
+        #expect(TagFlowMath.size(rows: [], proposedWidth: nil, spacing: 6) == .zero)
+    }
+
+    @Test func tagsArePlacedFromTheBoundsCornerRowByRow() {
+        let rows = TagFlowMath.rows(sizes: tags, width: 200, spacing: 6)
+        let origins = TagFlowMath.origins(rows: rows, sizes: tags, in: CGRect(x: 16, y: 100, width: 200, height: 50), spacing: 6)
+        #expect(origins.map(\.index) == [0, 1, 2, 3])
+        #expect(origins.map(\.origin) == [CGPoint(x: 16, y: 100), CGPoint(x: 102, y: 100), CGPoint(x: 16, y: 130), CGPoint(x: 122, y: 130)])
+    }
+}
+
+@Suite("Which banner of a stack shows")
+struct BannerPagingTests {
+    private let ids = ["a", "b", "c"]
+
+    @Test func theOneAfterTakesADismissedBannersPlaceOrTheOneBeforeAtTheEnd() {
+        #expect(BannerPaging.page(afterDismissing: "a", in: ids) == "b")
+        #expect(BannerPaging.page(afterDismissing: "b", in: ids) == "c")
+        #expect(BannerPaging.page(afterDismissing: "c", in: ids) == "b")
+        #expect(BannerPaging.page(afterDismissing: "a", in: ["a"]) == nil, "The only one leaves nothing")
+        #expect(BannerPaging.page(afterDismissing: "z", in: ids) == nil)
+    }
+
+    @Test func theStackStaysOnItsPageWhileThatIsStillThere() {
+        #expect(BannerPaging.page(keeping: "b", in: ids) == "b")
+        #expect(BannerPaging.page(keeping: "z", in: ids) == "a", "Its banner went: back to the first")
+        #expect(BannerPaging.page(keeping: "z", in: []) == nil)
+        #expect(BannerPaging.page(keeping: nil, in: ids) == nil, "Before any swipe it is on the first already")
+    }
+}
+
+@Suite("Rows: holds, marks and words")
+struct RowRulesTests {
+    @Test func anExplanationStandsDownWhenOneInsideItTookTheSameHold() {
+        let now = Date(timeIntervalSinceReferenceDate: 1000)
+        let outer = HoldMark()
+        outer.isOpen = true
+        #expect(!outer.standsDown(now: now) && outer.isOpen, "Nothing inside took the hold: it opens")
+
+        outer.innerHeldAt = now.addingTimeInterval(-0.08)
+        #expect(outer.standsDown(now: now))
+        #expect(!outer.isOpen && outer.innerHeldAt == nil, "Cleared, so the next hold on it alone opens it")
+
+        outer.isOpen = true
+        outer.innerHeldAt = now.addingTimeInterval(-0.5)
+        #expect(!outer.standsDown(now: now) && outer.isOpen, "An inner hold from half a second ago was another hold")
+    }
+
+    @Test func aCheckIsRoundInAListAndSquareOnItsOwn() {
+        #expect(CheckShape.round.symbol(isOn: true) == "checkmark.circle.fill" && CheckShape.round.symbol(isOn: false) == "circle")
+        #expect(CheckShape.square.symbol(isOn: true) == "checkmark.square.fill" && CheckShape.square.symbol(isOn: false) == "square")
+    }
+
+    @Test func anExplanationsPreviewLeavesOutEmptyLinesAndGoesWhenNoneAreLeft() {
+        let lines = [AttributedString("33rd 4 12 22"), AttributedString(""), AttributedString("WTC 2 8")]
+        #expect(EffectLines.shown(lines) == [lines[0], lines[2]])
+        #expect(EffectLines.shown([AttributedString("")]) == nil)
+        #expect(EffectLines.shown(nil) == nil && EffectLines.shown([]) == nil)
+        #expect(EffectLines.spoken([lines[0], lines[2]]) == "Preview: 33rd 4 12 22. WTC 2 8")
+    }
+
+    @Test func aShakeSwingsBothWaysAndEndsAtRest() {
+        #expect(abs(ShakeMath.offset(shakes: 0, distance: 5)) < 0.0001)
+        #expect(abs(ShakeMath.offset(shakes: 1, distance: 5)) < 0.0001, "After one whole shake it is back where it was")
+        #expect(abs(ShakeMath.offset(shakes: 1.0 / 12, distance: 5) - 5) < 0.0001, "At its furthest, the whole distance")
+        #expect(abs(ShakeMath.offset(shakes: 3.0 / 12, distance: 5) + 5) < 0.0001, "Then as far the other way")
+    }
+
+    @Test func aSwitchAndAFoldSayTheirState() {
+        #expect(RowWords.switchValue(isOn: true) == "On" && RowWords.switchValue(isOn: false) == "Off")
+        #expect(RowWords.foldValue(isOpen: true) == "Expanded" && RowWords.foldValue(isOpen: false) == "Collapsed")
+    }
+}
+
+@Suite("Page dots and the strip, coming to rest")
+struct DotsAndStripRestTests {
+    @Test func dotsThatAreNotButtonsSayWhereThingsStand() {
+        #expect(PageDotMetrics.place(noun: "Notice", index: 1, count: 3) == "Notice 2 of 3")
+    }
+
+    @Test func theEndDotsReachPastTheRowAndTheOthersHalfWayToTheirNeighbours() {
+        #expect(PageDotMetrics.sidePadding(dot: 0, count: 3) == (16, 3))
+        #expect(PageDotMetrics.sidePadding(dot: 1, count: 3) == (3, 3))
+        #expect(PageDotMetrics.sidePadding(dot: 2, count: 3) == (3, 16))
+        #expect(PageDotMetrics.sidePadding(dot: 0, count: 1) == (16, 16))
+    }
+
+    @Test func theStripMovesOnlyWhenTheCardIsNotWholeOnScreen() {
+        let metrics = StripMetrics.make(.rectangle, screenWidth: 440)
+        #expect(metrics.scrollTarget(showing: 1, from: 0, count: 16) == nil, "The second of two whole cards: nothing moves")
+        #expect(metrics.scrollTarget(showing: 2, from: 0, count: 16) == 1, "Just far enough for the third to be whole")
+        #expect(metrics.scrollTarget(showing: 0, from: 5, count: 16) == 0)
+        #expect(metrics.scrollTarget(showing: 0, from: 0, count: 0) == nil, "No cards, nowhere to go")
+    }
+
+    @Test func theChoicePassesOnOnlyWhenTheChosenCardLeftTheScreen() {
+        let metrics = StripMetrics.make(.rectangle, screenWidth: 440)
+        #expect(metrics.handover(current: 1, first: 0, count: 16) == nil)
+        #expect(metrics.handover(current: 0, first: 3, count: 16) == 3, "To the nearest card still whole on screen")
+        #expect(metrics.handover(current: 9, first: 3, count: 16) == 4)
+        #expect(metrics.handover(current: 0, first: 0, count: 0) == nil)
+    }
+}
+
+@Suite("Typing a count: what the keyboard proposes")
+struct CountProposalTests {
+    private func proposed(_ current: String, at location: Int, length: Int = 0, _ replacement: String, fresh: Bool = false) -> String? {
+        CountEntry.proposed(current: current, range: NSRange(location: location, length: length), replacement: replacement, isFresh: fresh)
+    }
+
+    @Test func theFirstDigitIntoAFieldJustOpenedReplacesTheNumber() {
+        #expect(proposed("3", at: 1, "5", fresh: true) == "5")
+        #expect(proposed("3", at: 1, "5") == "35", "After that, digits go where the caret is")
+        #expect(proposed("35", at: 0, "1") == "135")
+    }
+
+    @Test func deletingInAFreshFieldDeletesAndDoesNotReplace() {
+        #expect(proposed("12", at: 1, length: 1, "", fresh: true) == "1")
+        #expect(proposed("3", at: 0, length: 1, "") == "")
+    }
+
+    @Test func aPasteWithNoDigitIsRefusedAndClearsNothing() {
+        #expect(proposed("3", at: 0, length: 1, "abc") == nil)
+        #expect(proposed("3", at: 0, length: 1, "abc", fresh: true) == nil)
+        #expect(proposed("3", at: 0, length: 1, "a7") == "a7", "With a digit in it, it goes on to the row's rules")
+    }
+
+    @Test func aRangeOutsideTheTextIsRefused() {
+        #expect(proposed("3", at: 4, "5") == nil)
+    }
+
+    @Test func theFieldFollowsTheStepperWhileItIsOpen() {
+        let trains = CountEntry(most: 8, topMeans: "As many as fit")
+        #expect(trains.inStep(text: "3", count: 4) == "4")
+        #expect(trains.inStep(text: "4", count: 4) == nil, "Already in step: the caret is left alone")
+        #expect(trains.inStep(text: "", count: 2) == "2")
+        #expect(trains.inStep(text: "8", count: 12) == nil, "A count over the most is the most")
+    }
+}
+
+extension StoredState {
+    @Suite struct GuideConfirmTests {
+        private func keepingSilenced(_ body: () -> Void) {
+            let saved = UserDefaults.standard.stringArray(forKey: "silencedGuides")
+            defer { UserDefaults.standard.set(saved, forKey: "silencedGuides") }
+            Guide.showAllAgain()
+            body()
+        }
+
+        @Test func confirmingRunsTheActionAndSilencesOnlyWhenTicked() {
+            keepingSilenced {
+                var ran = 0
+                let guide = Guide(id: "test-confirm", title: "T", points: [], confirm: "OK") { ran += 1 }
+                guide.confirmed(dontShowAgain: false, chosen: [])
+                #expect(ran == 1 && !Guide.isSilenced("test-confirm"))
+                guide.confirmed(dontShowAgain: true, chosen: [])
+                #expect(ran == 2 && Guide.isSilenced("test-confirm"))
+            }
+        }
+
+        @Test func aGuideWithBoxesHandsOverTheOnesTicked() {
+            keepingSilenced {
+                var ran = 0
+                var ticked: Set<String>?
+                var guide = Guide(id: "test-options", title: "T", points: [], confirm: "OK") { ran += 1 }
+                guide.options = [Guide.Option(id: "a", title: "A"), Guide.Option(id: "b", title: "B")]
+                guide.onConfirm = { ticked = $0 }
+                guide.confirmed(dontShowAgain: false, chosen: ["b"])
+                #expect(ticked == ["b"] && ran == 0, "The plain action is not also run")
+            }
+        }
+
+        @Test func aBoxTickedTwiceIsUnticked() {
+            #expect(Guide.toggled("a", in: []) == ["a"])
+            #expect(Guide.toggled("a", in: ["a", "b"]) == ["b"])
+        }
+
+        @Test func aNumberedGuideReadsItsNumbersAloud() {
+            #expect(Guide.welcome.spoken("Hello", at: 2) == "3. Hello")
+            #expect(Guide.location {}.spoken("Hello", at: 2) == "Hello")
+        }
+    }
+}

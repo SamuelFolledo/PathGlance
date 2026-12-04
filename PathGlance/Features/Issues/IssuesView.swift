@@ -27,7 +27,7 @@ struct IssuesView: View {
     private func tab(_ tab: IssueTab, issues: [Issue]) -> UnderlineTab<IssueTab> {
         let count = IssueBoard.count(tab, issues: issues, muted: model.mutedKinds)
         return UnderlineTab(id: tab, title: tab.title,
-                            detail: count == 0 ? "Good" : "\(count) issue\(count == 1 ? "" : "s")",
+                            detail: IssueBoard.countText(count),
                             detailColor: count == 0 ? .green : .orange,
                             spokenTitle: tab.spokenTitle)
     }
@@ -87,7 +87,7 @@ struct IssuesView: View {
         // Applied last, so it lies over the archive when opened from there.
         .appSheet(item: $opened, title: \.title) { issue in
             // "Your line" too: any line from the station that the user has not hidden.
-            IssueDetailView(issue: issue, relevance: IssueMatcher.relevance(of: issue, station: station, targets: model.lineOrder.filter { !model.hiddenTargets.contains($0) }))
+            IssueDetailView(issue: issue, relevance: IssueMatcher.relevance(of: issue, station: station, targets: IssueBoard.shownTargets(order: model.lineOrder, hidden: model.hiddenTargets)))
         }
     }
 }
@@ -153,7 +153,7 @@ private struct IssueLinePage: View {
                         }
                         .infoPopover("Other", "PATH's wording for these names no line and no station, so they are listed under every line.")
                     }
-                    OpenRow(title: "Archived", value: archivedCount == 0 ? "None" : "\(archivedCount)", action: openArchive)
+                    OpenRow(title: "Archived", value: IssueBoard.archivedText(archivedCount), action: openArchive)
                         .padding(.horizontal, Theme.Spacing.contentSide)
                         .padding(.vertical, Theme.Spacing.row)
                         .card()
@@ -249,7 +249,7 @@ private struct IssueStopRow: View {
 
     /// The marker takes the colour of the first issue that is not muted.
     private var markerColor: Color? {
-        (stop.issues.first { !muted.contains($0.kind) } ?? stop.issues.first)?.kind.color
+        stop.marked(muted: muted)?.kind.color
     }
 
     var body: some View {
@@ -385,22 +385,15 @@ private struct IssueArchiveList: View {
     let muted: Set<IssueKind>
     let open: (Issue) -> Void
 
-    private var days: [(day: Int, issues: [Issue])] {
-        let grouped = Dictionary(grouping: issues) { PathTime.ymd(of: $0.endedAt ?? $0.startedAt) }
-        return grouped.keys.sorted(by: >).map { day in
-            (day, (grouped[day] ?? []).sorted { ($0.endedAt ?? .distantPast) > ($1.endedAt ?? .distantPast) })
-        }
-    }
-
     var body: some View {
         LazyVStack(alignment: .leading, spacing: Theme.Spacing.lg) {
             if issues.isEmpty {
                 Label("Nothing archived yet", systemImage: "archivebox")
                     .foregroundStyle(.secondary)
             }
-            ForEach(days, id: \.day) { entry in
+            ForEach(IssueBoard.archiveDays(issues), id: \.day) { entry in
                 VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                    Text(PathTime.date(fromYMD: entry.day).map(PathFormat.dayWithYear) ?? "")
+                    Text(IssueBoard.archiveTitle(day: entry.day))
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(.secondary)
                         .accessibilityAddTraits(.isHeader)

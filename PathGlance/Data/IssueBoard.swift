@@ -164,4 +164,43 @@ enum IssueBoard {
         }
         return seen.count
     }
+
+    // MARK: Words and the archive
+
+    /// Under a tab's name: "Good", "1 issue", "3 issues".
+    static func countText(_ count: Int) -> String {
+        count == 0 ? "Good" : "\(count) issue\(count == 1 ? "" : "s")"
+    }
+
+    /// On the row that opens the archive: how many are in it.
+    static func archivedText(_ count: Int) -> String {
+        count == 0 ? "None" : "\(count)"
+    }
+
+    /// The lines an issue can be "Your line" on: every line from the station that has
+    /// not been hidden, in the user's order.
+    static func shownTargets(order: [Station], hidden: Set<Station>) -> [Station] {
+        order.filter { !hidden.contains($0) }
+    }
+
+    /// The archive's ended issues, one group per day, most recent day and end time first.
+    static func archiveDays(_ issues: [Issue]) -> [(day: Int, issues: [Issue])] {
+        let grouped = Dictionary(grouping: issues) { PathTime.ymd(of: $0.endedAt ?? $0.startedAt) }
+        return grouped.keys.sorted(by: >).map { day in
+            (day, (grouped[day] ?? []).sorted { ($0.endedAt ?? .distantPast) > ($1.endedAt ?? .distantPast) })
+        }
+    }
+
+    /// A day of the archive as its heading: "Sat, Nov 21, 2026".
+    static func archiveTitle(day: Int) -> String {
+        PathTime.date(fromYMD: day).map(PathFormat.dayWithYear) ?? ""
+    }
+}
+
+extension IssueStop {
+    /// The issue the stop's marker is colored for: the first that is not muted, or
+    /// failing that the first.
+    func marked(muted: Set<IssueKind>) -> Issue? {
+        issues.first { !muted.contains($0.kind) } ?? issues.first
+    }
 }
