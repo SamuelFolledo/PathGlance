@@ -115,4 +115,28 @@ struct HeaderFadeStyleTests {
         #expect(HeaderFadeStyle.ease(-1) == 0 && HeaderFadeStyle.ease(2) == 1)
         #expect(HeaderFadeStyle.ease(0.1) < 0.1 && HeaderFadeStyle.ease(0.9) > 0.9, "Slow at both ends")
     }
+
+    @Test func aFadeShorterThanItsRiseStillRampsAndNeverPassesItsTop() {
+        // 10 points high, under the 24 the first blur usually takes to come in.
+        let layers = style.layers(height: 10)
+        #expect(layers.count == style.steps && layers[0].fullAbove == 10)
+        #expect(layers.allSatisfy { $0.fullAbove == 10 && $0.clearBelow < 10 }, "Every blur is whole at the top, none before the lowest")
+        #expect(style.tintOpacity(up: 10, height: 10) == style.tintAtRise, "With no room above the rise the tint stops at its lower value")
+        #expect(style.tintOpacity(up: 5, height: 10) < style.tintAtRise && style.tintOpacity(up: 5, height: 10) > 0)
+        #expect(style.tintOpacity(up: 5, height: 0) == 0 && style.tintOpacity(up: 5, height: -4) == 0)
+    }
+
+    @Test func settingsThatMakeNoSenseAreHeldToOnesThatDo() {
+        var none = style
+        none.steps = 0
+        #expect(none.layers(height: 300).count == 1, "No steps counts as one")
+        none.steps = -3
+        #expect(none.layers(height: 300).count == 1)
+        var sharp = style
+        sharp.rise = 0
+        #expect(sharp.layers(height: 300)[0].fullAbove == 1, "A rise of nothing is held to a point: still a ramp")
+        var high = style
+        high.reach = -500
+        #expect(high.height(header: 150, headerPadding: 8, bar: 120) == 0, "A fade never has less than no height")
+    }
 }
