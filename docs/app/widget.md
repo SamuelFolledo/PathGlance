@@ -1,6 +1,8 @@
 # Widget and Settings
 
-> **Where:** third tab; Settings is the sheet behind its gear button · **Code:** `WidgetView` (`PathGlance/Features/Widget/WidgetView.swift`), `SettingsSheet` (`SettingsSheet.swift`), `SettingNotes` (`SettingNotes.swift`), `LinesPreferredRows` (`Sheets/LinesPreferredRows.swift`), `MutedKindRows` (`Sheets/OptionViews.swift`), `TimetableArchiveView`, `DayTypeLogView` (`ArchiveViews.swift`), `WidgetPreviewCard`, `RoundPreviewCard`, `PreviewFeed` · widgets: `PathGlanceWidget/PathGlanceWidget.swift` · data: `WidgetLook`, `WidgetPreset` (`Shared/WidgetSupport.swift`), `WidgetShape`, `RoundLook`, `RoundPreset`, `RoundFace` (`Shared/RoundWidget.swift`), `LineParts`, `SlidingFit` (`Shared/LineParts.swift`), `WidgetStyle` (`Shared/Board.swift`), `PresetBook` (`PathGlance/Data/PresetBook.swift`)
+> **Where:** third tab; Settings is the sheet behind its gear button · **Code:** `WidgetView` (`PathGlance/Features/Widget/WidgetView.swift`), `SettingsSheet` (`SettingsSheet.swift`), `SettingNotes` (`SettingNotes.swift`), `LinesPreferredRows` (`Sheets/LinesPreferredRows.swift`), `MutedKindRows` (`Sheets/OptionViews.swift`), `TimetableArchiveView`, `DayTypeLogView` (`ArchiveViews.swift`), `WidgetPreviewCard`, `RoundPreviewCard`, `PreviewFeed` · widgets: `PathGlanceWidget/PathGlanceWidget.swift` · data: `WidgetLook`, `WidgetPreset` (`Shared/WidgetSupport.swift`), `WidgetShape`, `RoundLook`, `RoundPreset`, `RoundFace` (`Shared/RoundWidget.swift`), `LineParts`, `SlidingFit` (`Shared/LineParts.swift`), `WidgetStyle` (`Shared/Board.swift`), `PresetBook` (`PathGlance/Data/PresetBook.swift`), `WidgetWords`, `LookSummary`, `LegendBanner`, `InlineRoom`, `LookChange`, `PreviewMotion` (`LookDiff.swift`), `Carousel`, `PageDots`, `StripMetrics`, `PageDotMetrics` (`DesignSystem/UI/Carousel/`), `CountRow`, `CountEntry`, `LookSaveBar` (`DesignSystem/UI/Rows/`)
+
+> **Rules as specifications:** what each widget writes and how it is fitted is in [Widget rules](../shared/rules-widgets.md); every preset, setting, id, label, note and explanation, and how a look is stored, is in [Presets and settings](../shared/presets-and-settings.md). This page is the screen and the reasons; where the three disagree with the code, the code wins.
 
 ## Summary
 
@@ -10,6 +12,120 @@
 - A preset is a ready-made look. Changing anything changes the preset in hand, and Save keeps the change with that preset. There is no separate custom look. (2026-11-27)
 - **Every preset of a shape shows the same settings with the same ranges**: a preset is only a saved set of values. A setting keeps what you chose even while the widget has no room for it, and a note under it says why less is shown. (the owner, 2026-12-03)
 - Everything that is not about the widgets' look is in the Settings sheet.
+
+## The screen at a glance
+
+`WidgetView`. Everything on the tab, top to bottom, with what names it for tests (accessibility identifiers) and what VoiceOver reads. The sections after this one say why each is the way it is.
+
+### Structure
+
+| Part | What it is | Identifier | VoiceOver |
+|---|---|---|---|
+| Live switch | The word "Live" over a small switch, at the title's left | `showsLiveData` | "Show live data in the previews", value "On" or "Off", a button |
+| Title | "Widget", centered | | |
+| Settings button | A round gear button at the title's right; opens the Settings sheet | `settingsButton` | "Settings" |
+| Shape tabs | "Rectangle", "Round", "Inline" as underline tabs | `shapePicker` | "Rectangle widget", "Round widget", "Inline widget" |
+| Pages | Three pages side by side, one per shape, in that order; one is on screen | | |
+| Preset strip (per page, pinned) | The shape's presets as cards at lock screen size, each with its name under it | `lockScreenPreview`, `roundPreview`, `inlinePreview` | Only the chosen card's widget is read; the others are hidden from VoiceOver |
+| Preset name | Under each card: "Packed", or "Packed · Edited" | `preset-<id>`, `preset-round-<id>`, `preset-inline-<id>` | "Packed" or "Packed, edited"; a button; "selected" on the chosen one |
+| Page dots | One dot per preset under the strip | `pageDots`, each `pageDot-<index from 0>` | "Preset 2 of 16, Packed"; "selected" on the current one |
+| Legend (until closed) | A grey banner of marks and their meanings | `widgetLegend`; entries `legend-…`; the X `widgetLegendDismiss` | each entry's title and subtitle together; the X reads "Close the legend" |
+| Sections | Fold cards in one order: Font, Font Style, Font Size, Time Format, Train Format, Line Format, Layout (Inline has the last four) | ids in [Sections and their order](#sections-and-their-order) | |
+| Rows | Radios, ticks and counts inside the sections | every row's id is in [Presets and settings](../shared/presets-and-settings.md#settings) | a count row reads its value; its field is "`<row id>`-field" |
+| Restore preset | The last row of each page | `restorePreset`, `restoreRoundPreset`, `restoreInlinePreset` | "Restore preset"; dimmed when there is nothing to restore |
+| Cancel and Save | Two glass buttons over the bottom of the page, only while something is unsaved | `cancelLook`, `saveLook` | "Cancel changes", "Save" |
+| Cancel and Save over the keypad | Only while a typed count differs from the row's | `countCancel`, `countSave` | "Cancel typing", "Save" |
+
+Inside the chosen Rectangle card: the top row is a button, `previewRefresh`, read "Refresh the preview"; each line is a button with the line's spoken text and the hint "Shows these trains".
+
+The page has 16 points at each side (`Theme.Spacing.contentSide`), 16 between sections (`Theme.Spacing.lg`) and 80 points of room under the last row, so the Cancel and Save buttons never cover it.
+
+### States
+
+| State | What shows |
+|---|---|
+| Fresh install | Rectangle page, every shape on Default, Live off (sample trains), the legend shown, sections open, no Cancel or Save |
+| Something unsaved (`AppModel.hasUnsavedLook`) | Cancel and Save slide up from the bottom |
+| A count being typed | The numbers keypad; the tab's own Cancel and Save are hidden; the keypad's Cancel and Save show once the number differs |
+| Preset edited | Its name reads "· Edited"; Restore preset is enabled on its page |
+| Legend closed | No banner on any shape, until "Widget legend" in Settings or Restore defaults |
+| Live on, no schedule downloaded | The Rectangle cards read "Download the schedule to see the widgets"; the circles "No trains"; the lines "No PATH trains" |
+| Live on, no trains left today | The Rectangle shows its top row and "No upcoming trains"; the circle "No trains"; the line "No PATH trains" |
+| Live on, refreshing after a tap on the top row | The chosen card's top row is at 0.4 strength until the answer comes |
+| Phone on its side | The strip is not pinned: it scrolls away with the settings |
+| Reduce Motion | Nothing slides or fades: new looks are simply drawn, rows appear in place |
+
+### Interactions
+
+| Gesture | Where | Result |
+|---|---|---|
+| Tap | Live switch | Flips between sample and live trains in every preview. Stored at once; not part of a look. |
+| Tap | Settings button | Opens the Settings sheet |
+| Tap | A shape tab | That shape's page slides in |
+| Swipe sideways | Anywhere under the strip | The next shape's page; the tab's underline follows when the swipe rests |
+| Swipe sideways | On the strip | Moves the strip, snapping to cards. The choice moves only if the chosen card left the screen. |
+| Tap | A card that is not chosen, or its dot | Chooses that preset and brings it whole on screen. Unsaved changes to the preset left behind are dropped. |
+| Tap | The chosen Rectangle card's top row | With Live on, reads PATH again. With Live off the sample stays. |
+| Tap | A line of the chosen Rectangle card | Opens the Trains tab on that line (`AppModel.open(origin:target:)`) |
+| Tap | A radio, a tick | Changes the look in hand; the preview shows it at once |
+| Tap | "Show the station from", when on (Rectangle) | Asks first with the `hide-widget-header` guide |
+| Tap | A stepper's minus or plus | One less or more, within the range |
+| Tap | A count's field | Opens the keypad; see [Typing a count](../shared/presets-and-settings.md#typing-a-count) |
+| Tap | A section's title | Folds or unfolds it; remembered |
+| Tap | Restore preset | The preset in hand goes back to its built-in values, as an unsaved change |
+| Tap | Save | Sends all three shapes to the widgets and keeps each look with its preset |
+| Tap | Cancel | Everything goes back to what the widgets show |
+| Tap | The legend's X | Closes the legend for good |
+| Press and hold | Almost anything: the Live switch, the Settings button, a preview strip, the legend or one of its entries, any row, Restore preset | A popover that explains it. For a tick or radio it also draws the widget's text with the option off and on. |
+| Tap | The Widget tab's own tab bar button again | Scrolls the page to its top and closes the Settings sheet |
+
+What Save, Cancel, choosing a preset and Restore preset do to the stored looks, exactly, is in [Presets, edits, Save and Cancel](../shared/presets-and-settings.md#presets-edits-save-and-cancel).
+
+### Where each word comes from
+
+One source for each, so a label is never written twice:
+
+| Words | Source |
+|---|---|
+| Shape names | `WidgetShape.name` |
+| Preset names and details | `WidgetPreset.builtIn`, `RoundPreset.builtIn`, `InlinePreset.builtIn` |
+| Font and size names and details | `WidgetFontStyle.name`, `WidgetDensity.name` and `detail`; Round's size details `WidgetWords.roundSizeDetail` |
+| Unit names and examples | `WaitUnits.name`, `example` |
+| Row labels and explanations | written where the row is built, in `WidgetView.swift`; the two count titles and the typing tip are `WidgetWords.trainsTitle`, `linesTitle`, `typingTip` |
+| Grey notes under rows | `SettingNotes` |
+| Folded section summaries | `LookSummary.swift`, `FontEmphasis.summary`, `WidgetWords.sourceValue`, `WidgetWords.lineValue` |
+| Legend entries and their explanations | `WidgetWords.legend`, `WidgetWords.legendTips` |
+| "· Edited" | `WidgetWords.presetName` |
+| The hide-the-station guide | `WidgetWords.hideHeaderGuide` |
+| The widgets' own texts ("Schedule", "Suspended", "Open app"…) | `BoardHeader`, `LineStatus`, `WidgetTimeline`, `InlineFace.noTrains` |
+| What a dot is called | `PageDotMetrics.label` |
+
+The explanations of the three previews (press and hold a strip):
+
+| Strip | Title | Tips |
+|---|---|---|
+| Rectangle | Lock screen preview | "These are the widget at the size it has on your lock screen, two side by side as there. Tap one to choose it, or swipe for more presets." / "Live, at the top left, chooses between sample trains and your trains right now." / "On the chosen one, tap the top row to refresh it and a line to see those trains." / "Changes you save stay with the preset. Restore preset, at the bottom, undoes them." |
+| Round | Round widget preview | "These are the one-slot widget at the size it has on your lock screen, four across as there. Tap one to choose it, or swipe for more presets." / "It follows one line, chosen under Line Format." / "Changes you save stay with the preset. Restore preset, at the bottom, undoes them." |
+| Inline | Inline preview | "This is the line above the lock screen clock, at its real size. iOS keeps a short date in front and sets the line in its own font, size and weight, so this widget has no font settings." / "Tap one to choose it, or swipe for another preset. It follows one line, chosen under Line Format." / "Changes you save stay with the preset. Restore preset, at the bottom, undoes them." |
+
+Others: the Live switch, title "Live": "Off, the previews use the same sample trains every time, 4, 14 and 24 minutes away from Journal Square, so each preset shows what it was made to show." / "On, every preview shows exactly what the widget would show on this phone right now if you saved it." / "It changes only these previews. The widgets on your lock screen always show live data, whatever this is set to." The Settings button, title "Settings": "Your station, location and muted issues, the lines you prefer, the schedule, text size and restoring defaults." Restore preset: "Puts this preset back the way it came, undoing your changes to it." / "Like any change, it reaches the widget when you tap Save."
+
+### Animations
+
+Token names are `Theme.Motion` (see [Motion](../shared/ui.md#motion)). Every one is skipped under Reduce Motion.
+
+| What moves | Token | Value |
+|---|---|---|
+| A shape's page sliding in after a tap on a tab; the strip scrolling to a card | `page` | snappy, 0.35 s |
+| Choosing a preset, Cancel, Restore preset (many rows may change) | `section` | ease in and out, 0.5 s |
+| A setting that moves one row (a note appearing) | `row` | ease in and out, 0.25 s |
+| Closing the legend | `several` | ease in and out, 0.35 s (three rows' worth) |
+| The Live switch changing the previews | `content` | smooth, 0.35 s |
+| Cancel and Save sliding up from the bottom, fading | `sheet` | snappy, 0.3 s |
+| The keypad's Cancel and Save fading in; which cards count as whole on screen | `mark` | ease out, 0.25 s |
+| Bringing a typed count's row to the middle of the room | `row` | 0.25 s |
+| Scrolling to the top on a second tap of the tab | `scroll` | smooth, 0.45 s |
+| A preview changing from one look to the next | `PreviewMotion.swap` | ease in and out, 0.25 s (`Theme.Motion.shortest`); red held 380 ms, green 800 ms. See [How a change is shown in the preview](#how-a-change-is-shown-in-the-preview) |
 
 ## Title and menu button
 
@@ -57,7 +173,7 @@ The preview is a strip of the shape's presets, each drawn **at the size and spac
 - **Restore preset**, the last row under each shape's settings, puts the preset in hand back to its built-in values. It is an edit like any other: the preview shows it at once, Save sends it, Cancel undoes it. It is greyed out when the preset has nothing to restore.
 - **Taking over from older builds** (`PresetBook.resolve`): a saved look that matches no preset becomes edits on the first preset of its shape (Default). The spare custom look those builds kept does too, unless the first preset is the one in use as built: what the widget shows is kept. The old keys (`customWidgetPreset`, `customRoundPreset`) are read once and removed.
 - **Pinned:** the strip stays under the tabs while the settings scroll beneath it, over one fade with the header, which is fully on to 4 points under the strip's dots and ends 18 points under them (see [Glass headers](../shared/ui.md#glass-headers)); a phone on its side has too little height for that, so there it scrolls with the rest. (decided 2026-11-23)
-- **Station names are heavier than times:** the station in the top row ("From **J Sq**") and each line's destination ("**33rd**") are bold; the times stay medium (`WidgetFontStyle.nameWeight`, `BoardLine.nameLength`). It applies to both widgets, the previews and every preset. The lock screen keeps weights but not colours, which is why this is done with weight. (decided 2026-11-25)
+- **Station names are heavier than times:** the station in the top row ("From **J Sq**") and each line's destination ("**33rd**") are bold; the times stay medium (`WidgetFontStyle.nameWeight`, `BoardLine.nameLength`). It applies to the Rectangle and the Round (Inline's text is iOS's), the previews and every preset. The lock screen keeps weights but not colours, which is why this is done with weight. (decided 2026-11-25)
 
 ### Rectangle presets
 
@@ -65,7 +181,7 @@ The preview is a strip of the shape's presets, each drawn **at the size and spac
 |---|---|---|---|---|---|---|
 | Default (`default`) | Full times, compact | Standard | Compact | Full | no | as many as fit |
 | Packed (`packed`) | Shortened times, as many trains as fit | Condensed | Compact | Shortened | no | as many as fit |
-| Large (`large`) | Bigger text, fewer trains | Rounded | Regular | Shortened | no | 3 |
+| Large (`large`) | Regular size, three trains a line | Rounded | Regular | Shortened | no | 3 |
 | Next train (`arrivals`) | The next train and when it arrives | Standard | Regular | Full | yes | 2 |
 | Departure board (`board`) | Monospaced, columns line up | Monospaced | Compact | Shortened | no | as many as fit |
 | Schedule (`timetable`) | Serif, like a printed schedule | Serif | Compact | Full | no | as many as fit |
@@ -74,13 +190,13 @@ The preview is a strip of the shape's presets, each drawn **at the size and spac
 | Next two (`nexttwo`) | Big and rounded, only the next two trains | Rounded | Regular | Full | no | 2 |
 | Terminal (`terminal`) | Big monospaced text, up to four trains | Monospaced | Regular | Shortened | no | 4 |
 | Headline (`headline`) | Big serif text, up to three trains | Serif | Regular | Shortened | no | 3 |
-| Three lines (`threelines`) | No station row, Number of lines 3 | Standard | Compact | Shortened | no | as many as fit |
+| Three lines (`threelines`) | No station row, a third line of trains (Number of lines 3) | Standard | Compact | Shortened | no | as many as fit |
 | Countdown (`countdown`) | Minutes until each train on both lines: "33rd 4m, 14, 24" | Standard | Compact | Minutes, "h m" units | no | as many as fit |
 | Ride time (`ridetime`) | The wait, then the ride to the last stop on the first train: "33rd 4m→22m, 14" | Standard | Compact | Minutes, "h m" units | ride time | as many as fit |
 | My line (`myline`) | One line on one row, large: Number of lines 1, Fill the room off | Rounded | Extra large | Shortened | no | 3 |
 | Night owl (`nightowl`) | AM or PM after every time: "11:50 PM, 12:10 AM" | Standard | Compact | Full, AM and PM on every time | no | as many as fit |
 
-Source: `WidgetPreset.builtIn`. Sixteen: the last four were added on 2026-12-02 from ideas the owner asked to see built, under working names until they pick (ids do not depend on the names). My line and Night owl brought two options with them: one line alone (now Number of lines to show at 1, with Fill the room off) and "Show AM and PM after every time" (see Look settings). The preset definitions were moved to the new fields on 2026-12-02 with nothing changed in what they draw; `PresetTableTests` pins every field of every preset and what each reads on the sample trains. Three lines is the only one with From station off, added 2026-11-29 to use the room it leaves. Roomy was added and removed the same day; anyone on it is back on Default. (decided 2026-11-23; still waiting for the owner's approval of the set)
+Source: `WidgetPreset.builtIn`; each preset's exact `detail` string, every field and what it reads on the sample trains are in [Presets and settings](../shared/presets-and-settings.md#rectangle-presets). Sixteen: the last four were added on 2026-12-02 from ideas the owner asked to see built, under working names until they pick (ids do not depend on the names). My line and Night owl brought two options with them: one line alone (now Number of lines to show at 1, with Fill the room off) and "Show AM and PM after every time" (see Look settings). The preset definitions were moved to the new fields on 2026-12-02 with nothing changed in what they draw; `PresetTableTests` pins every field of every preset and what each reads on the sample trains. Three lines is the only one with From station off, added 2026-11-29 to use the room it leaves. Roomy was added and removed the same day; anyone on it is back on Default. (decided 2026-11-23; still waiting for the owner's approval of the set)
 
 ### What the smaller room changed
 
@@ -121,7 +237,7 @@ Trains named on each line, on the sample trains, before (the whole slot) and aft
 | Big number (`bignumber`) | the wait as large as it goes ("4 min"), the line under it | station off, Show the line under the number | Standard |
 | Bare (`bare`) | Default with no circle behind it | Show a background off | Standard |
 
-Source: `RoundPreset.builtIn`; the wording is worked out by `RoundFace.make`. Under a minute reads "Now"; an hour or more away reads "1h 5m". Seven presets.
+Source: `RoundPreset.builtIn` (fields and sample readings in [Presets and settings](../shared/presets-and-settings.md#round-presets)); the wording is worked out by `RoundFace.make`, specified step by step in [Widget rules](../shared/rules-widgets.md#building-the-face). Under a minute reads "Now"; an hour or more away reads "1h 5m". Seven presets.
 
 - **Default leads, and the two presets that drew the same are gone** (the owner, 2026-12-04). Default was added that morning as a new first preset beside Round's Minutes and Inline's Clock times, which held the same values; that evening the owner had the two removed.
 	- **Whoever was on one is on Default, with the edits they had saved on it** (`PresetBook.retiring`, `RoundPreset.retired`, `InlinePreset.retired`, applied in `AppModel.loadPresets` before anything else is worked out). The widget goes on showing exactly what it showed.
@@ -256,7 +372,7 @@ Rules for every shape (2026-11-30):
 - **Restore preset** is the last row under every shape's sections, described above.
 - **Round:** every preset is one layout with different settings, so one becomes another when its settings are changed to match, and reads "Edited" until then. The large text always fits the circle: its size steps down with its length and it then shrinks to the width it has (`minimumScaleFactor`).
 - **Inline** was called "One line" until 2026-11-29 (`InlineLook`, `InlinePreset`, `InlineFace`).
-	- **Presets:** Default (every setting at its default: "JSQ → 33rd 9:20, 9:40"; first since 2026-12-04; Clock times, which drew the same, was removed that day, see [Round presets](#round-presets)), Arrival ("JSQ → 33rd 9:20 → 9:42"), Minutes ("JSQ → 33rd in 4, 24 min"), Packed (station off, compact: "33rd 9:20 :40 :50 10:00"), Three trains (station off: "33rd 9:20, 9:40, 9:50"), Two lines ("33rd 4m · WTC 7m"; called "Both lines" until 2026-12-02, id `bothlines` unchanged).
+	- **Presets:** Default (every setting at its default: "JSQ → 33rd 9:20, 9:30"; first since 2026-12-04; Clock times, which drew the same, was removed that day, see [Round presets](#round-presets)), Arrival ("JSQ → 33rd 9:20 → 9:42"), Minutes ("JSQ → 33rd in 4 min, 14"), Packed (station off, compact, up to four trains: "33rd 9:20 :30 :40 :50"), Three trains (station off: "33rd 9:20, 9:30, 9:40"), Two lines ("33rd 4m · WTC 7m"; called "Both lines" until 2026-12-02, id `bothlines` unchanged). The examples are what each reads on the sample trains (`PresetTableTests.inlines`); ids, fields and every candidate line are in [Presets and settings](../shared/presets-and-settings.md#inline-presets).
 	- **Trains are dropped before text is cut:** the view offers the line with fewer and fewer trains (`InlineFace.candidates`) and iOS draws the first that fits (`ViewThatFits`).
 	- **Why a change can seem not to apply** (the owner's report on build 2, 2026-11-30). Every Inline edit is sent to the widget on Save and the timelines are reloaded; a test walks each option through that (`everyInlineEditIsSentToTheWidgetOnSave`). Nothing on the Rectangle is read by the Inline widget. What does happen: the line has little room, so raising the trains past what fits changes nothing you can see, and the warning sign shows only while there is an issue. Whether the real lock screen gives the line less room than the preview is still not checked.
 	- **The preview is close, not exact.** See [Inline room](#inline-room).
@@ -291,9 +407,9 @@ A preview does not jump to the new look (`LookChange`, 2026-11-30; one set of ti
 
 `InlineRoom` (2026-12-02)
 
-The real widget needs no measuring: it offers the line with fewer and fewer trains and iOS draws the first that fits. The in-app preview and its "The line has room for N now" note do, and they used a fixed 320-point line, which had room for two trains where the owner's phone showed three.
+The real widget needs no measuring: it offers the line with fewer and fewer trains and iOS draws the first that fits. The in-app preview and the notes under Inline's rows do (the "The line has room for N now" note they first served is gone, see Train Format), and they used a fixed 320-point line, which had room for two trains where the owner's phone showed three. The arithmetic, with examples, is in [Widget rules](../shared/rules-widgets.md#the-room-for-a-preview).
 
-- **The rule, one for every phone:** the line's room is the screen's width less 28 points each side; the text is 22 points, regular; iOS keeps the short date in front with about 12 points after it.
+- **The rule, one for every phone:** the line's room is the screen's width less 28 points each side (never under 200); the text is 22 points, regular; iOS keeps the short date in front with about 12 points after it; a leading warning sign is taken to cost 30 points (`InlineRoom.symbolWidth`).
 - **What it rests on:** the owner's lock screen photo of 2026-11-29, from a 440-point-wide phone. Measured in it: the whole line 309 points long and centered, "Sun 29" 68 points wide, a 12-point gap. So a line of at least 309 points fits on 440; the 28-point margin (384 points of room) is an estimate that also makes room for the three trains seen.
 - **The phone's text size changes nothing here.** The lock screen's date was not seen to follow it, and nothing documents that it does. `InlineRoom.fontSize(for:)` takes the text size and is the one place to change if it turns out to.
 - **Not verified:** the true limit on any phone (a longer line may fit), other phone widths, and large text sizes.
@@ -374,12 +490,12 @@ Proposed 2026-11-30; both signals confirmed by the owner on 2026-12-02, and how 
 
 Three entries in the widget gallery, in one bundle (`PathGlanceWidgets`):
 
-- **"Next PATH trains"** (`PathBoard`): `accessoryRectangular` (lock screen). The home screen's medium size was offered until 2026-11-30 and never designed, so it is gone. One timeline entry per departure, so times drop off on their own. The refresh button reloads it; iOS ignores widget buttons while the phone is locked. Each line links to that line's list in the app (`AppLink`).
-- **"Next PATH train"** (`PathRound`): `accessoryCircular`. It counts minutes, so its timeline has an entry for every whole minute (see "Read late" below). Tapping it opens its line's list in the app. It is a second widget and not a third family of the first, so each keeps its own timeline.
+- **"Next PATH trains"** (`PathBoard`): `accessoryRectangular` (lock screen). The home screen's medium size was offered until 2026-11-30 and never designed, so it is gone. One timeline entry a minute after each departure, so times drop off on their own, and one for every whole minute while it counts minutes. The refresh button reloads it; iOS ignores widget buttons while the phone is locked. Each line links to that line's list in the app (`AppLink`).
+- **"Next PATH train"** (`PathRound`): `accessoryCircular`. While it counts minutes (the default) its timeline has an entry for every whole minute (see "Read late" below); on clock times, one a minute after each departure. Tapping it opens its line's list in the app. It is a second widget and not a third family of the first, so each keeps its own timeline.
 
 - **"PATH trains inline"** (`PathInline`): `accessoryInline`. An entry per departure, or per minute when it counts minutes. Tapping it opens its line's list in the app.
 
-All three read the same station, live times and issues (`WidgetPlanner.plan` in `Shared/`, moved out of the widget target on 2026-11-30 so it is tested; the widget only adds its own location fix).
+All three read the same station, live times and issues (`WidgetPlanner.plan` in `Shared/`, moved out of the widget target on 2026-11-30 so it is tested; the widget only adds its own location fix). The timeline, frame by frame and shape by shape, is specified in [Widget rules](../shared/rules-widgets.md#the-planner-and-the-timeline).
 
 ### One look at PATH, shared
 
@@ -391,7 +507,7 @@ Each widget asks to be rebuilt every 30 minutes with live times on, every hour w
 
 iOS often rebuilds a widget late, so a timeline has to stay true long after it was made (`WidgetTimeline.moments`):
 
-- **The first two hours** have an entry for every change: every train's leaving, and every whole minute for a widget counting minutes. Before 2026-11-30 a minute timeline stopped after 30 minutes and its last count stayed on the lock screen.
+- **The first two hours** have an entry for every change: a minute after every train's leaving (a train stays on the board for its minute of grace), and every whole minute for a widget counting minutes. Before 2026-11-30 a minute timeline stopped after 30 minutes and its last count stayed on the lock screen.
 - **The next two hours** are marked stale: every shape writes clock times, which do not go wrong by being read late, and the Rectangle's top row says "Schedule".
 - **The last entry** says "Open PathGlance to refresh" ("Open PathGlance" above the clock, "Open app" in the circle).
 - A count drawn more than 45 minutes after the timeline was made is flagged as the schedule's alone (`Board.isEstimate`), since a rebuild was due and has not come. Nothing draws that flag since "~" went on 2026-12-02; it is kept for whatever replaces the mark.
@@ -404,23 +520,25 @@ Before the app has ever downloaded a schedule, the Rectangle says "Open PathGlan
 
 ## Settings sheet
 
-Opened by the gear button (`SettingsSheet`). Groups, top to bottom:
+Opened by the gear button (`SettingsSheet`). **The whole screen is written out in [Settings](settings.md)**: every row, its words, what it stores, what Restore defaults resets, and the location steps. This is the outline and the reasons. Groups, top to bottom:
 
 - **Preferences** (was "Station"):
 	- **From \<station\>**, with where it comes from and what the phone last found nearest on the line under it. Opens the station list.
-	- **Location access**, with its state under it. A tap asks for the next step up: While Using, then Always. iOS asks each of those once, so after that, and when access is off, the tap opens the Settings app. With Always it reads "Always allowed" and does nothing.
+	- **Location access**, with its state under it. A tap asks for the next step up: While Using, then Always. iOS asks each of those once, so after that, and when access is off, the tap opens the Settings app. With Always, or where location is restricted on the phone, the row says so and does nothing.
 	- **Muted issues**, with the muted kinds under it. A tap opens the checks in place. (moved from the Widget tab 2026-11-27) Ticking one asks first with the same guide as an issue's own sheet (`AppModel.toggleMute`; it muted without asking until 2026-11-30).
-- **Lines preferred** (was "Lines shown" on the Widget tab): a row per line with a round check, then a drag handle at the end of the row (`LinesPreferredRows`; the handle led the row until 2026-11-30). Starts folded. Dragging sets the order of the Trains tabs, the rectangle widget's rows and the round widget's first line; the check hides a line from all three and raises `hide-line`. It is one list in `AppModel` (`lineOrder`, `hiddenTargets`), stored in the App Group so the widgets read the same one. The order never adds a line to a widget: it only arranges the lines the station's rules give it. The standard order leaves every station exactly as it was. (2026-11-27)
+- **Lines preferred** (was "Lines shown" on the Widget tab): a row per line with a round check, then a drag handle at the end of the row (`LinesPreferredRows`; the handle led the row until 2026-11-30). Starts folded. Dragging sets the order of the Trains tabs, the rectangle widget's rows and the round widget's first line; the check hides a line from all three and raises `hide-line`. It is one list in `AppModel` (`lineOrder`, `hiddenTargets`), stored in the App Group so the widgets read the same one. The order never adds a line to a widget: it only arranges the lines the station's rules give it. The standard order leaves every station exactly as it was. (2026-11-27) The drag's arithmetic (`ReorderDrag`) is in [Settings](settings.md#reordering-by-drag).
 - **Schedule:** "Last updated" and "Schedule" (the schedule's name), and "Update schedule now". When more than one different schedule has been downloaded, they are listed below as **Earlier schedules** with the days each was in use; one alone is just the one already named. (2026-11-27)
 	- One schedule is listed once. Builds 1 and 2 could file the same schedule again at every download, because PATH's page was read in no fixed order and the fingerprint followed that order. The trains are now put in one order before they are saved or fingerprinted (`Departure.inScheduleOrder`, `TimetableArchive.fingerprint`), and entries that hold the same trains are folded into one when Settings opens (`TimetableArchive.removeDuplicates`). (2026-11-30)
 	- In a debug build a row opens in place to show what the schedule holds: per day type, each line's first and last train, how many run and the most in one hour (`ScheduleContentView`, `ScheduleSummary`).
 - **Text size:** the app follows the phone's text size. Zero, "Phone size", is exactly that size; the slider moves it up to three steps either way from there, and "Back to phone size" returns to it (`AppModel.textSize(system:offset:)`). It stops at the smallest and largest sizes the layouts are made for. The widgets have their own Size. (2026-11-27; zero was one step above the phone's size until 2026-11-29, so the app now draws one step smaller than the screens that were approved)
-- **Learned day types:** which schedule PATH really ran on each day, worked out by the widget from live arrivals. Hidden until there is at least one day in it. (2026-11-27) A day opens in place to show how far the live trains were from each schedule and, when it ran another schedule than the calendar gives it, how that one differs line by line: trains, first and last, most in an hour (`DayTypeText`, `ScheduleSummary.difference`). (2026-11-30)
+- **Learned day types:** which schedule PATH really ran on each day, worked out by the widget from live arrivals. Hidden until at least one day has been recorded. (2026-11-27) A day opens in place to show how far the live trains were from each schedule and, when it ran another schedule than the calendar gives it, how that one differs line by line: trains, first and last, most in an hour (`DayTypeText`, `ScheduleSummary.difference`). (2026-11-30)
 - **Support the app:** Buy Me a Coffee, PayPal, Venmo, Cash App. Each opens outside the app; nothing is locked behind a tip. (decided 2026-11-23) The section shows in debug and TestFlight copies only (`AppInfo.showsSupport`, `AppInfo.distribution`): the App Store copy leaves the links to the website, since links to outside payment are only allowed on some storefronts. A TestFlight copy is told by the store it was issued by: StoreKit's `AppTransaction.shared` says sandbox for TestFlight, production for the App Store and xcode for a development run (`AppOrigin`, asked once at launch and kept; `AppInfo.distribution(isDebug:isSimulator:store:)` is the rule and is unit-tested). StoreKit answers a moment after launch, and may not answer at all; until it has, and whenever its answer cannot be verified, a release copy counts as the App Store's and the links stay hidden, so nothing disallowed can flash. No StoreKit configuration and no purchase is involved. Not yet seen on a TestFlight build. (2026-11-30; until 2026-12-03 it was read from the receipt's file name, "sandboxReceipt", which iOS 18 deprecated)
-- **About:** Email the developer, Report a problem, Share, Help, Privacy policy, Welcome note, Widget legend, then one block of text with the version, the developer and the not-affiliated disclaimer (`AppInfo`).
-- **Restore defaults:** always asks (`restore-defaults` guide, cannot be silenced), with three boxes for what to keep: "Keep favorite stops, line order and hidden lines", muted issues, lock screen presets. All start unticked each time. (2026-11-27; line order joined the first box 2026-11-29)
+- **About:** Email the developer, Report a problem, Share the app, Help, Privacy policy, Welcome note, Widget legend, then one block of text with the version, the developer and the not-affiliated disclaimer (`AppInfo`).
+- **Restore defaults:** always asks (`restore-defaults` guide, cannot be silenced), with three boxes for what to keep: "Keep favorite stops, line order and hidden lines", "Keep muted issues", "Keep lock screen presets". All start unticked each time. (2026-11-27; line order joined the first box 2026-11-29) What is reset, line by line: [Settings](settings.md#restore-defaults).
 
-The sheet has no subtitle under its title, and no row that is only text: what a row is set to sits on a second line under its title (`DetailRow`). (2026-11-27)
+The groups come in that order in the sheet: Support the app stands above About, and Restore defaults is last.
+
+The sheet has no subtitle under its title, and no row that is only text: what a row is set to sits on a second line under its title (`DetailRow`). (2026-11-27) The two exceptions are Schedule's "Last updated" and "Schedule", which are a label and a value with nothing to tap, and the version block that ends About.
 
 ## Open questions
 
