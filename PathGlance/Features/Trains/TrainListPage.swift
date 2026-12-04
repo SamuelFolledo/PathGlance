@@ -142,7 +142,10 @@ struct TrainListPage: View {
     private func revealChosen() {
         guard let list, let chosenID else { return }
         let slots = list.slots(byHour: look.groupsByHour)
-        guard let index = slots.firstIndex(where: { $0.id == chosenID }),
+        guard let index = slots.firstIndex(where: { slot in
+            if case .train(let train, _, _, _) = slot.kind { return TrainChoice.key(train) == chosenID }
+            return false
+        }),
               let top = window.window.reveal(index: index, rowHeight: window.rowHeight), slots.indices.contains(top) else { return }
         withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : Theme.Motion.scroll) {
             topID = slots[top].id

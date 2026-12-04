@@ -32,7 +32,7 @@ struct TrainRows: View, Equatable {
     let hasHiddenColumns: Bool
     /// The line is suspended or has no live trains: scheduled rows are greyed.
     var dimsScheduled = false
-    /// The train whose stops were opened last: its row is marked.
+    /// The train whose stops were opened last, by its `TrainChoice.key`: its row is marked.
     var chosenID: Double?
     @Binding var topID: Double?
     let window: ListWindowBox
@@ -214,7 +214,7 @@ struct TrainRows: View, Equatable {
     private func trainRow(_ slot: TrainList.Slot, train: TrainTime, allCells: [Date?], ride: Int?, route: String) -> some View {
         let cells = Array((hidesTarget ? Array(allCells.dropLast()) : allCells).dropFirst(skipped))
         let stops = Array((hidesTarget ? Array(list.columns.dropLast()) : list.columns).dropFirst(skipped))
-        let isChosen = slot.id == chosenID
+        let isChosen = TrainChoice.key(train) == chosenID
         let context = TrainRowContext(look: look, train: train, cells: cells, stops: stops, origin: origin,
                                       sample: TrainColumn<Text>.sampleTime(showsPeriod: showsPeriod), clock: clock,
                                       wait: slot.isPast ? nil : TrainList.waitChip(until: train.time, now: list.now),

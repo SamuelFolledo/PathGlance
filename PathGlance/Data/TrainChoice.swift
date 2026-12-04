@@ -6,8 +6,17 @@ import Foundation
 struct TrainChoice: Equatable, Sendable {
     var origin: Station
     var target: Station
-    /// The train's row in the list: its departure, in seconds since 1970 (`TrainList.Row.id`).
+    /// Which train it is (`TrainChoice.key`): the time the schedule gives it, in seconds
+    /// since 1970.
     var id: Double
+
+    /// What tells one train of a list from the others for as long as it is listed: the
+    /// time the schedule gives it. A live train's own time moves with every look at
+    /// PATH's feed, and a mark kept by that would be lost a minute after it was made
+    /// (seen 2026-12-04, in a UI test that opened a live train).
+    static func key(_ train: TrainTime) -> Double {
+        (train.scheduled ?? train.time).timeIntervalSince1970
+    }
 
     init(origin: Station, target: Station, id: Double) {
         self.origin = origin
@@ -16,7 +25,7 @@ struct TrainChoice: Equatable, Sendable {
     }
 
     init(origin: Station, target: Station, train: TrainTime) {
-        self.init(origin: origin, target: target, id: train.time.timeIntervalSince1970)
+        self.init(origin: origin, target: target, id: TrainChoice.key(train))
     }
 
     /// Everything that can change which train is marked.
@@ -47,7 +56,7 @@ struct TrainChoice: Equatable, Sendable {
             return TrainChoice(origin: origin, target: target, train: train)
         case .stepped(let train):
             guard var current else { return nil }
-            current.id = train.time.timeIntervalSince1970
+            current.id = TrainChoice.key(train)
             return current
         case .closed:
             return current
@@ -60,7 +69,8 @@ struct TrainChoice: Equatable, Sendable {
         }
     }
 
-    /// The row to mark in the list from `origin` to `target`, if the marked train is in it.
+    /// The train to mark in the list from `origin` to `target` (by its `key`), if the
+    /// marked train is in it.
     func row(origin: Station, target: Station) -> Double? {
         self.origin == origin && self.target == target ? id : nil
     }

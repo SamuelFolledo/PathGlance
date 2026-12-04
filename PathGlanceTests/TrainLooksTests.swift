@@ -19,6 +19,19 @@ struct TrainChoiceTests {
         #expect(TrainChoice.after(.stepped(second), current: nil) == nil, "Nothing was opened, so nothing is marked")
     }
 
+    @Test func aLiveTrainIsKnownByItsScheduledTimeSoItsMarkOutlastsANewPrediction() {
+        let scheduled = now.addingTimeInterval(4 * 60)
+        let first = TrainTime(time: scheduled.addingTimeInterval(35), downstream: 0, isLive: true, scheduled: scheduled)
+        let later = TrainTime(time: scheduled.addingTimeInterval(95), downstream: 0, isLive: true, scheduled: scheduled)
+        #expect(TrainChoice.key(first) == scheduled.timeIntervalSince1970 && TrainChoice.key(first) == TrainChoice.key(later))
+        let chosen = TrainChoice.after(.opened(first, origin: .journalSquare, target: .thirtyThirdStreet), current: nil)
+        #expect(chosen?.row(origin: .journalSquare, target: .thirtyThirdStreet) == TrainChoice.key(later), "The same train a minute on is still the marked one")
+        // A scheduled train, and a live one nothing in the schedule stands for, go by their own time.
+        #expect(TrainChoice.key(train(4)) == train(4).time.timeIntervalSince1970)
+        let unmatched = TrainTime(time: scheduled, downstream: 0, isLive: true)
+        #expect(TrainChoice.key(unmatched) == scheduled.timeIntervalSince1970)
+    }
+
     @Test func theMarkStaysWhenTheSheetCloses() {
         let chosen = TrainChoice(origin: .journalSquare, target: .thirtyThirdStreet, train: train(4))
         #expect(TrainChoice.after(.closed, current: chosen) == chosen)

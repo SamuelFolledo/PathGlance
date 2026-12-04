@@ -99,7 +99,7 @@ One row per train (`TrainRows`), one section per day; the line where a day ends 
 - **When the sheet closes, the marked row is the train it showed last.** The list scrolls only if that row is not in view: under the header, the header's fade (14 points under the column names), the column names or the tab bar, or off screen. It then comes to rest with two rows above it. **In view already, nothing moves at all.**
 	- Whether it is in view is arithmetic, not a look at the screen: every child of the list is one height, so a row's place is its number times that height, against where the scroll view says it stands (`ListWindow.shows`, `reveal`; the list is lazy, so a row far away has no frame to ask for).
 - **The mark stays until its list is left behind** (`TrainChoice.after`): another train is tapped (the mark moves to it), another destination's tab or page comes on screen, the station changes, a day is picked in the calendar, or "Back to now" is used. Closing the sheet, scrolling, and tapping the Trains tab again leave it. It is not kept between launches.
-- A live time can take the marked train's place with a row at another minute; the mark then has no row to lie behind and shows nowhere until a train is tapped.
+- **A train is known by the time the schedule gives it** (`TrainChoice.key`), not by its live time, which moves with every look at PATH's feed: kept by that, a mark on a live train was lost a minute after it was made (seen in a UI test, 2026-12-04). A live train nothing in the schedule stands for goes by its own time, and can still lose its mark that way.
 - `testTheChosenTrainStaysMarkedAndComesIntoView` walks it and keeps the pictures (`E1-` to `E4-`).
 
 ## Looks

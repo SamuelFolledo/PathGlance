@@ -486,21 +486,21 @@ final class PathGlanceUITests: XCTestCase {
             XCTAssertTrue(app.buttons["dayBar"].exists && picker.exists, "\(look): date and tabs")
             XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'column-'")).firstMatch.exists, "\(look): column names")
             XCTAssertTrue(trains.firstMatch.waitForExistence(timeout: 10), "\(look): trains")
-            // The rows stand between the page's margins, as wide at the left as at the right.
-            let margin: CGFloat = look == "plain" ? 4 : 16
-            let rowFrame = trains.firstMatch.frame
-            XCTAssertEqual(rowFrame.minX, margin, accuracy: 1, "\(look): the rows start at the page's margin")
-            XCTAssertEqual(rowFrame.maxX, app.frame.width - margin, accuracy: 1, "\(look): and end at it")
             // A row opens its stops, and is marked afterwards.
             var onScreen: XCUIElement?
             for index in 0..<min(trains.count, 80) {
                 let row = trains.element(boundBy: index)
-                if row.exists, row.frame.minY > 420, row.frame.maxY < 700, row.isHittable {
+                if row.exists, row.frame.minY > 420, row.frame.maxY < 700, row.frame.minX >= 0, row.frame.maxX <= app.frame.width, row.isHittable {
                     onScreen = row
                     break
                 }
             }
             XCTAssertNotNil(onScreen, "\(look): a row to tap")
+            // The rows stand between the page's margins, as wide at the left as at the right.
+            let margin: CGFloat = look == "plain" ? 4 : 16
+            let rowFrame = onScreen?.frame ?? .zero
+            XCTAssertEqual(rowFrame.minX, margin, accuracy: 1, "\(look): the rows start at the page's margin")
+            XCTAssertEqual(rowFrame.maxX, app.frame.width - margin, accuracy: 1, "\(look): and end at it")
             onScreen?.tap()
             XCTAssertTrue(later.waitForExistence(timeout: 5), "\(look): a row opens its stops")
             app.buttons["Close"].tap()
