@@ -291,21 +291,28 @@ final class AppModel: ObservableObject {
     }
 
     /// Reads every shape's presets, taking over what an older build left: its look that
-    /// matches no preset, and its one custom look, become edits on the first preset.
+    /// matches no preset, and its one custom look, become edits on the first preset, and
+    /// a preset removed because Default draws the same hands over to Default.
     private static func loadPresets() -> (rectangle: PresetBook<WidgetLook>, round: PresetBook<RoundLook>, inline: PresetBook<InlineLook>) {
         let defaults = UserDefaults.standard
         let rectangle = PresetBook.resolve(
             saved: SharedStore.widgetLook, storedID: defaults.string(forKey: "widgetPresetID"), storedEdits: storedEdits("widgetPresetEdits"),
             custom: oldCustom("customWidgetPreset"), builtIn: WidgetPreset.builtIn.map { (id: $0.id, look: $0.look) }, fallback: WidgetPreset.builtIn[0].id)
+        // Presets removed because Default draws the same: whoever is on one moves to
+        // Default with its edits, before anything else is worked out.
+        let storedRound = PresetBook<RoundLook>.retiring(RoundPreset.retired, storedID: defaults.string(forKey: "roundPresetID"),
+                                                          storedEdits: storedEdits("roundPresetEdits"))
+        let storedInline = PresetBook<InlineLook>.retiring(InlinePreset.retired, storedID: defaults.string(forKey: "inlinePresetID"),
+                                                            storedEdits: storedEdits("inlinePresetEdits"))
         let round = PresetBook.resolve(
-            saved: SharedStore.roundLook, storedID: defaults.string(forKey: "roundPresetID"), storedEdits: storedEdits("roundPresetEdits"),
+            saved: SharedStore.roundLook, storedID: storedRound.id, storedEdits: storedRound.edits,
             custom: oldCustom("customRoundPreset"), builtIn: RoundPreset.builtIn.map { (id: $0.id, look: $0.look) }, fallback: RoundPreset.builtIn[0].id)
         defaults.removeObject(forKey: "customWidgetPreset")
         defaults.removeObject(forKey: "customRoundPreset")
         store(rectangle, id: "widgetPresetID", edits: "widgetPresetEdits")
         store(round, id: "roundPresetID", edits: "roundPresetEdits")
         let inline = PresetBook.resolve(
-            saved: SharedStore.inlineLook, storedID: defaults.string(forKey: "inlinePresetID"), storedEdits: storedEdits("inlinePresetEdits"),
+            saved: SharedStore.inlineLook, storedID: storedInline.id, storedEdits: storedInline.edits,
             custom: nil, builtIn: InlinePreset.builtIn.map { (id: $0.id, look: $0.look) }, fallback: InlinePreset.builtIn[0].id)
         store(inline, id: "inlinePresetID", edits: "inlinePresetEdits")
         // A removed preset left the widget on its look: send the preset it fell back to.

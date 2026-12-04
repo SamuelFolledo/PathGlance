@@ -88,7 +88,7 @@ struct NewPresetTests {
     @Test func bareIsMinutesWithoutTheCircle() {
         let look = round("bare")
         #expect(!look.showsCircle)
-        var minutes = round("minutes")
+        var minutes = round("default")
         #expect(face(look)?.parts == face(minutes)?.parts)
         minutes.showsCircle = false
         #expect(minutes == look, "Bare is Minutes with the one switch off")

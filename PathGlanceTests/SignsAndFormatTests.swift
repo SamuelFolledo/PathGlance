@@ -118,7 +118,6 @@ struct PresetTableTests {
 
     static let rounds: [(id: String, name: String, changes: [String: String], reads: [String])] = [
         ("default", "Default", [:], ["JSQ", "4 min", "33rd"]),
-        ("minutes", "Minutes", [:], ["JSQ", "4 min", "33rd"]),
         ("clock", "Clock time", ["showsMinutes": "false"], ["JSQ", "9:20", "33rd"]),
         ("nexttwo", "Next two", ["font": "rounded", "maxTrains": "2"], ["JSQ", "4m, 14", "33rd"]),
         ("twolines", "Two lines", ["font": "condensed", "showsFrom": "false", "lines": "2"], ["33rd 4m", "WTC 7m"]),
@@ -161,7 +160,6 @@ struct PresetTableTests {
 
     static let inlines: [(id: String, name: String, changes: [String: String], reads: [String])] = [
         ("default", "Default", [:], ["JSQ → 33rd 9:20, 9:30", "JSQ → 33rd 9:20"]),
-        ("clock", "Clock times", [:], ["JSQ → 33rd 9:20, 9:30", "JSQ → 33rd 9:20"]),
         ("arrival", "Arrival", ["showArrival": "true", "maxTrains": "1"], ["JSQ → 33rd 9:20 → 9:42"]),
         ("minutes", "Minutes", ["showsMinutes": "true"], ["JSQ → 33rd in 4 min, 14", "JSQ → 33rd in 4 min"]),
         ("packed", "Packed", ["showsFrom": "false", "timeFormat": "short", "maxTrains": "4"],

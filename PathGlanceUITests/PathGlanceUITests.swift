@@ -826,9 +826,9 @@ final class PathGlanceUITests: XCTestCase {
 
         // The Round tab has its own presets and keeps its own edits.
         picker.buttons["Round widget"].tap()
-        XCTAssertTrue(preset("round-minutes").waitForExistence(timeout: 5))
+        XCTAssertTrue(preset("round-default").waitForExistence(timeout: 5))
         shot("12-round-tab")
-        // Every preset has every row: AM and PM is here on Minutes too, waiting for clock times.
+        // Every preset has every row: AM and PM is here on Default too, waiting for clock times.
         XCTAssertTrue(app.buttons["roundShowsPeriod"].exists, "Show AM and PM is on every preset")
         preset("round-clock").tap()
         expectSelected(preset("round-clock"))
@@ -944,7 +944,8 @@ final class PathGlanceUITests: XCTestCase {
         picker.buttons["Round widget"].tap()
         XCTAssertTrue(preset("round-default").waitForExistence(timeout: 5))
         expectSelected(preset("round-default"))
-        XCTAssertLessThan(preset("round-default").frame.minX, preset("round-minutes").frame.minX, "Default leads the Round strip, Minutes after it")
+        XCTAssertLessThan(preset("round-default").frame.minX, preset("round-clock").frame.minX, "Default leads the Round strip")
+        XCTAssertFalse(preset("round-minutes").exists, "Minutes drew the same as Default and is gone")
         XCTAssertFalse(preset("round-ring").exists, "The countdown ring is gone")
         shot("43a-round-default-with-station")
         for (number, id) in [(43, "clock"), (44, "nexttwo"), (45, "twolines"), (46, "arrival"), (47, "bignumber")] {
@@ -967,7 +968,7 @@ final class PathGlanceUITests: XCTestCase {
         picker.buttons["Inline widget"].tap()
         XCTAssertTrue(preset("inline-default").waitForExistence(timeout: 5))
         expectSelected(preset("inline-default"))
-        XCTAssertTrue(preset("inline-clock").exists, "Clock times is still there, after Default")
+        XCTAssertFalse(preset("inline-clock").exists, "Clock times drew the same as Default and is gone")
         shot("49-inline-tab")
         // The Rectangle's page still exists off to the side; none of its font rows is on this one.
         let screen = app.windows.firstMatch.frame
@@ -977,7 +978,7 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["inlineFontNote"].exists, "Inline has no Font section: iOS sets its font")
         XCTAssertFalse(app.descendants(matching: .any)["fold-inline-font"].firstMatch.exists)
         XCTAssertTrue(app.descendants(matching: .any)["inlineMaxTrains"].firstMatch.exists && app.buttons["inlineLine-first"].exists)
-        for (number, id) in [(50, "clock"), (50, "arrival"), (51, "minutes"), (52, "packed"), (53, "three")] {
+        for (number, id) in [(50, "arrival"), (51, "minutes"), (52, "packed"), (53, "three")] {
             turn(through: [id], prefix: "inline-")
             shot("\(number)-inline-\(id)")
         }
@@ -1212,10 +1213,10 @@ final class PathGlanceUITests: XCTestCase {
         guard !live, size == "0" else { return }
         app.buttons["cancelLook"].tap()
         app.descendants(matching: .any)["shapePicker"].firstMatch.buttons["Round widget"].tap()
-        walk(["default", "minutes", "clock", "nexttwo", "twolines", "arrival", "bignumber", "bare"], prefix: "round-", tag: "1")
+        walk(["default", "clock", "nexttwo", "twolines", "arrival", "bignumber", "bare"], prefix: "round-", tag: "1")
         app.buttons["cancelLook"].tap()
         app.descendants(matching: .any)["shapePicker"].firstMatch.buttons["Inline widget"].tap()
-        walk(["default", "clock", "arrival", "minutes", "packed", "three", "bothlines"], prefix: "inline-", tag: "2")
+        walk(["default", "arrival", "minutes", "packed", "three", "bothlines"], prefix: "inline-", tag: "2")
     }
 
     /// What scrolls passes up under each tab's header, and the header still works over it.
@@ -1368,15 +1369,16 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(presetCard("default").waitForSelected(timeout: 5))
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 5), "Back on the saved preset there is nothing to save")
 
-        // Round: Default first and chosen, Minutes right after it.
+        // Round: Default first and chosen, Clock time right after it.
         shapes.buttons["Round widget"].tap()
         XCTAssertTrue(presetCard("round-default").waitForSelected(timeout: 10), "A fresh Round widget is on Default")
-        XCTAssertLessThan(presetCard("round-default").frame.minX, presetCard("round-minutes").frame.minX)
+        XCTAssertLessThan(presetCard("round-default").frame.minX, presetCard("round-clock").frame.minX)
         XCTAssertEqual(presetCard("round-default").label, "Default")
-        XCTAssertEqual(presetCard("round-minutes").label, "Minutes")
+        XCTAssertEqual(presetCard("round-clock").label, "Clock time")
+        XCTAssertFalse(presetCard("round-minutes").exists, "Minutes is gone: Default draws the same")
         pause()
         shot("C2-round-strip-default-first")
-        dot(7, strip: "roundPreview").tap()
+        dot(6, strip: "roundPreview").tap()
         XCTAssertTrue(presetCard("round-bare").waitForSelected(timeout: 5))
         pause()
         shot("C2a-round-dot-chose-last")
@@ -1396,9 +1398,9 @@ final class PathGlanceUITests: XCTestCase {
         let high = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: inline.frame.midX + 80, dy: inline.frame.minY + 5))
         high.press(forDuration: 0.05, thenDragTo: high.withOffset(CGVector(dx: -inline.frame.width * 0.55, dy: 0)))
         pause()
-        XCTAssertTrue(presetCard("inline-clock").waitForSelected(timeout: 5), "The strip moved on to Clock times")
-        shot("C3a-inline-swiped-to-clock-times")
-        dot(6, strip: "inlinePreview").tap()
+        XCTAssertTrue(presetCard("inline-arrival").waitForSelected(timeout: 5), "The strip moved on to Arrival")
+        shot("C3a-inline-swiped-to-arrival")
+        dot(5, strip: "inlinePreview").tap()
         XCTAssertTrue(presetCard("inline-bothlines").waitForSelected(timeout: 5))
         pause()
         shot("C3b-inline-dot-chose-last")
@@ -1478,14 +1480,14 @@ final class PathGlanceUITests: XCTestCase {
 
         // Round.
         shapes.buttons["Round widget"].tap()
-        XCTAssertTrue(presetCard("round-minutes").waitForExistence(timeout: 10))
+        XCTAssertTrue(presetCard("round-default").waitForExistence(timeout: 10))
         let roundRows = ["roundFontSource-same", "roundFontSource-own", "roundFont-standard", "roundFont-serif", "roundBoldStations", "roundBoldTimes",
                          "roundSizeSource-same", "roundSizeSource-own", "roundSize-compact", "roundSize-regular", "roundSize-large",
                          "roundTimesClock", "roundShowsPeriod", "roundShowsArrival", "roundTimesMinutes", "roundShowsUnit", "roundShowsUnit-long",
                          "roundShowsUnit-short", "roundShowsRide", "roundMaxTrains", "roundSkipNext", "roundLines", "roundLine-first",
                          "roundShowsFrom", "roundLineBelow", "roundShowsCircle", "restoreRoundPreset"]
-        expectRows(roundRows, presets: ["minutes", "twolines", "arrival", "bignumber"], prefix: "round-")
-        choosePreset("round-minutes")
+        expectRows(roundRows, presets: ["default", "twolines", "arrival", "bignumber"], prefix: "round-")
+        choosePreset("round-default")
         let roundLines = app.descendants(matching: .any)["roundLines"].firstMatch
         revealBelowPreview(roundLines, preview: "roundPreview")
         XCTAssertEqual(stepperValue("roundLines"), "1")
@@ -1508,12 +1510,12 @@ final class PathGlanceUITests: XCTestCase {
 
         // Inline.
         shapes.buttons["Inline widget"].tap()
-        XCTAssertTrue(presetCard("inline-clock").waitForExistence(timeout: 10))
+        XCTAssertTrue(presetCard("inline-default").waitForExistence(timeout: 10))
         let inlineRows = ["inlineTimesClock", "inlineShowsPeriod", "inlineShowArrival", "inlineTimesMinutes", "inlineShowsUnits",
                           "inlineShowsUnits-long", "inlineShowsUnits-short", "inlineShowsRide", "inlineMaxTrains", "inlineSkipNext", "inlineCompress",
                           "inlineLines", "inlineLine-first", "inlineShowsFrom", "inlineShowsIssueMark", "restoreInlinePreset"]
-        expectRows(inlineRows, presets: ["clock", "minutes", "bothlines"], prefix: "inline-")
-        choosePreset("inline-clock")
+        expectRows(inlineRows, presets: ["default", "minutes", "bothlines"], prefix: "inline-")
+        choosePreset("inline-default")
         let inlineLines = app.descendants(matching: .any)["inlineLines"].firstMatch
         revealBelowPreview(inlineLines, preview: "inlinePreview")
         XCTAssertEqual(stepperValue("inlineLines"), "1")
@@ -1565,7 +1567,7 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 10))
 
         shapes.buttons["Inline widget"].tap()
-        XCTAssertTrue(presetCard("inline-clock").waitForExistence(timeout: 10))
+        XCTAssertTrue(presetCard("inline-default").waitForExistence(timeout: 10))
         pause(3)
         change("inlineShowsPeriod", preview: "inlinePreview", name: "B2a-inline-am-pm-on")
         change("inlineShowsFrom", preview: "inlinePreview", name: "B2b-inline-station-off")
@@ -1576,7 +1578,7 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 10))
 
         shapes.buttons["Round widget"].tap()
-        XCTAssertTrue(presetCard("round-minutes").waitForExistence(timeout: 10))
+        XCTAssertTrue(presetCard("round-default").waitForExistence(timeout: 10))
         pause(3)
         shot("B4-round-strip")
     }
@@ -1846,6 +1848,27 @@ final class PathGlanceUITests: XCTestCase {
         expectClosed("Cancel puts the keypad away")
         app.buttons["cancelLook"].tap()
         XCTAssertTrue(app.buttons["saveLook"].waitForNonExistence(timeout: 5))
+    }
+
+    /// A phone left on Round's "Minutes" or Inline's "Clock times", which drew the same as
+    /// Default and were removed, opens on Default; neither card is in its strip any more.
+    /// Keeps the two strips' pictures (`M1-`, `M2-`).
+    func testAPhoneOnARemovedPresetOpensOnDefault() {
+        launch(tab: "widget", extra: ["-sampleWidgetData", "YES", "-widgetLegendHidden", "YES", "-roundPresetID", "minutes", "-inlinePresetID", "clock"])
+        let shapes = app.descendants(matching: .any)["shapePicker"].firstMatch
+        XCTAssertTrue(shapes.waitForExistence(timeout: 30))
+        shapes.buttons["Round widget"].tap()
+        XCTAssertTrue(presetCard("round-default").waitForSelected(timeout: 10), "On Minutes before: on Default now")
+        XCTAssertFalse(presetCard("round-minutes").exists)
+        XCTAssertFalse(app.buttons["saveLook"].exists, "Nothing to save: the widget shows what it showed")
+        _ = app.buttons["no-such-button"].waitForExistence(timeout: 1)
+        shot("M1-round-strip-after-the-move")
+        shapes.buttons["Inline widget"].tap()
+        XCTAssertTrue(presetCard("inline-default").waitForSelected(timeout: 10), "On Clock times before: on Default now")
+        XCTAssertFalse(presetCard("inline-clock").exists)
+        XCTAssertTrue(presetCard("inline-minutes").exists, "Inline's own Minutes is another preset and stays")
+        _ = app.buttons["no-such-button"].waitForExistence(timeout: 1)
+        shot("M2-inline-strip-after-the-move")
     }
 
     /// The round button at each tab's top right: Trains and Issues both change how their

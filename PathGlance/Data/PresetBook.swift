@@ -20,6 +20,33 @@ struct PresetBook<Look: Hashable & Codable>: Hashable {
         edits[id] = look == builtIn ? nil : look
     }
 
+    /// What was stored, once the presets this build no longer has but knows where to
+    /// send (`retired`: the removed preset's id to the id of the one that draws the
+    /// same) have been folded into those.
+    ///
+    /// - A phone **on** a retired preset is on its target from now on, and takes with it
+    ///   what it had: its saved edits become the target's, in place of any the target
+    ///   had of its own; with no edits, the target is as built. Either way the widget
+    ///   goes on showing what it showed, which is the rule everywhere else.
+    /// - A retired preset that was **not** the chosen one hands its saved edits to the
+    ///   target only when the target has none of its own and is not the chosen preset
+    ///   (which would change what the widget shows). Otherwise they are dropped.
+    /// - A phone that never had the preset is given back what it stored, unchanged, and
+    ///   so is one that has been through this already: there is nothing left to move.
+    static func retiring(_ retired: [String: String], storedID: String?, storedEdits: [String: Look]) -> (id: String?, edits: [String: Look]) {
+        var id = storedID, edits = storedEdits
+        for (old, target) in retired.sorted(by: { $0.key < $1.key }) {
+            let own = edits.removeValue(forKey: old)
+            if id == old {
+                id = target
+                edits[target] = own
+            } else if let own, edits[target] == nil, id != target {
+                edits[target] = own
+            }
+        }
+        return (id, edits)
+    }
+
     /// Works out the book when the app starts.
     ///
     /// - `saved` is the look the widget is drawing with, which always wins.

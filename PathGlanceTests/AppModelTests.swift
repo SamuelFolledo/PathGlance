@@ -411,7 +411,7 @@ extension StoredState {
             #expect(!model.canRestorePreset(.inline))
 
             model.selectPreset("packed", shape: .inline)
-            #expect(model.inlineLook == InlinePreset.builtIn[4].look)
+            #expect(model.inlineLook == InlinePreset.builtIn[3].look)
             #expect(model.hasUnsavedLook)
             #expect(SharedStore.inlineLook == InlineLook(), "The widget waits for Save")
             model.inlineLook.maxTrains = 2
@@ -424,11 +424,11 @@ extension StoredState {
             // The next launch is on the same preset with the same edit.
             let next = AppModel()
             #expect(next.inlinePresetID == "packed" && next.inlineLook.maxTrains == 2)
-            #expect(next.inlineLook(forPreset: "clock") == InlineLook())
+            #expect(next.inlineLook(forPreset: "default") == InlineLook())
 
             // Restore preset is an edit: Cancel undoes it, Save sends it.
             model.restorePreset(.inline)
-            #expect(model.inlineLook == InlinePreset.builtIn[4].look)
+            #expect(model.inlineLook == InlinePreset.builtIn[3].look)
             model.revertLook()
             #expect(model.inlineLook.maxTrains == 2)
             model.restorePreset(.inline)

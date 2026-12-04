@@ -81,17 +81,21 @@ Source: `WidgetPreset.builtIn`. Sixteen: the last four were added on 2026-12-02 
 | Preset (`id`) | What the circle shows | What it sets, from the defaults | Font |
 |---|---|---|---|
 | Default (`default`) | From station, "4 min", the line | nothing: every setting at its default | Standard |
-| Minutes (`minutes`) | the same as Default | nothing | Standard |
 | Clock time (`clock`) | From station, when the next train leaves, the line | Show clock times | Standard |
 | Next two (`nexttwo`) | the station, "4m, 14", the line | Number of trains to show 2 | Rounded |
 | Two lines (`twolines`) | two lines, each with the minutes until its next train: "33rd 4m" over "WTC 7m" | station off, Number of lines to show 2 | Condensed |
 | Arrival (`arrival`) | clock times: when the next train leaves, and under it when it reaches the end of its line ("9:20", "→9:42") | Show clock times, Show the arrival at the last stop | Standard |
 | Big number (`bignumber`) | the wait as large as it goes ("4 min"), the line under it | station off, Show the line under the number | Standard |
-| Bare (`bare`) | Minutes with no circle behind it | Show a background off | Standard |
+| Bare (`bare`) | Default with no circle behind it | Show a background off | Standard |
 
-Source: `RoundPreset.builtIn`; the wording is worked out by `RoundFace.make`. Under a minute reads "Now"; an hour or more away reads "1h 5m". Eight presets.
+Source: `RoundPreset.builtIn`; the wording is worked out by `RoundFace.make`. Under a minute reads "Now"; an hour or more away reads "1h 5m". Seven presets.
 
-- **Default leads, and Minutes stays** (2026-12-04). The owner asked for a "Default" first on Round and Inline, behaving as the Rectangle's does. Minutes already held the default values. It was not renamed: a look someone saved on Minutes would then have appeared under another name. Default is a new first preset with its own id, and Minutes keeps its id, name and look. A fresh install, and Restore defaults, are on Default; a phone on Minutes stays on Minutes, edited or not (`DefaultPresetTests`, `StoredDefaultPresetTests`). Until one of the two is edited they draw the same, which is the one cost; whether Minutes should go is the owner's call. Inline's Clock times is in the same position.
+- **Default leads, and the two presets that drew the same are gone** (the owner, 2026-12-04). Default was added that morning as a new first preset beside Round's Minutes and Inline's Clock times, which held the same values; that evening the owner had the two removed.
+	- **Whoever was on one is on Default, with the edits they had saved on it** (`PresetBook.retiring`, `RoundPreset.retired`, `InlinePreset.retired`, applied in `AppModel.loadPresets` before anything else is worked out). The widget goes on showing exactly what it showed.
+	- **If Default had edits of its own, the chosen preset's look wins** and Default's own are dropped: what the widget shows is kept, the rule everywhere else in the book. That holds when the chosen one was as built too: Default is then as built.
+	- **A removed preset that was not the chosen one** hands its saved edits to Default only if Default has none of its own and is not the preset in use (which would change the widget). Otherwise they are dropped: there is nowhere to keep them.
+	- **Once.** The new id and edits are written down at that launch, so the next finds nothing to move; doing it twice gives the same as once, and a phone that never had either preset is given back what it stored (`RetiredPresetTests`, `StoredDefaultPresetTests`).
+	- The ids are per shape: Round's Clock time (`clock`) and Inline's Minutes (`minutes`) are other presets and stay.
 
 - **A Round look is plain settings and nothing else** (the owner, 2026-12-03). Until then a look also had a kind of face (`RoundContent`: minutes, clock, next two, two lines, arrival, big number) that no setting could change, so some rows were missing or greyed on some presets. Each kind is now the settings in the table, and every row is on every preset.
 - **Looks saved by older builds read as the settings their face stood for** (`RoundLook.init(from:)`, the `content` key is read and never written), so they draw as they did and no preset reads "Edited" (`SameSettingsMigrationTests`). The faces removed earlier (countdown ring, Wait and time, Badge, There by) still read as Minutes.
@@ -219,7 +223,7 @@ Rules for every shape (2026-11-30):
 - **Restore preset** is the last row under every shape's sections, described above.
 - **Round:** every preset is one layout with different settings, so one becomes another when its settings are changed to match, and reads "Edited" until then. The large text always fits the circle: its size steps down with its length and it then shrinks to the width it has (`minimumScaleFactor`).
 - **Inline** was called "One line" until 2026-11-29 (`InlineLook`, `InlinePreset`, `InlineFace`).
-	- **Presets:** Default (the same as Clock times: every setting at its default; first since 2026-12-04, see [Round presets](#round-presets)), Clock times ("JSQ → 33rd 9:20, 9:40"), Arrival ("JSQ → 33rd 9:20 → 9:42"), Minutes ("JSQ → 33rd in 4, 24 min"), Packed (station off, compact: "33rd 9:20 :40 :50 10:00"), Three trains (station off: "33rd 9:20, 9:40, 9:50"), Two lines ("33rd 4m · WTC 7m"; called "Both lines" until 2026-12-02, id `bothlines` unchanged).
+	- **Presets:** Default (every setting at its default: "JSQ → 33rd 9:20, 9:40"; first since 2026-12-04; Clock times, which drew the same, was removed that day, see [Round presets](#round-presets)), Arrival ("JSQ → 33rd 9:20 → 9:42"), Minutes ("JSQ → 33rd in 4, 24 min"), Packed (station off, compact: "33rd 9:20 :40 :50 10:00"), Three trains (station off: "33rd 9:20, 9:40, 9:50"), Two lines ("33rd 4m · WTC 7m"; called "Both lines" until 2026-12-02, id `bothlines` unchanged).
 	- **Trains are dropped before text is cut:** the view offers the line with fewer and fewer trains (`InlineFace.candidates`) and iOS draws the first that fits (`ViewThatFits`).
 	- **Why a change can seem not to apply** (the owner's report on build 2, 2026-11-30). Every Inline edit is sent to the widget on Save and the timelines are reloaded; a test walks each option through that (`everyInlineEditIsSentToTheWidgetOnSave`). Nothing on the Rectangle is read by the Inline widget. What does happen: the line has little room, so raising the trains past what fits changes nothing you can see, and the warning sign shows only while there is an issue. Whether the real lock screen gives the line less room than the preview is still not checked.
 	- **The preview is close, not exact.** See [Inline room](#inline-room).
@@ -393,8 +397,7 @@ The sheet has no subtitle under its title, and no row that is only text: what a 
 - **Minutes on a real lock screen:** iOS decides how often a widget is really redrawn; the rectangle counting minutes has only been seen in the app's preview.
 - **"Compress more"** is read as closer letters and no space after commas.
 - **More toggles suggested, not built:** see [`ideas.md`](../ideas.md).
-- **The sixteen rectangle presets**, the eight round and the seven inline ones still wait for approval.
-- **Default and Minutes (Round), Default and Clock times (Inline) hold the same values** since Default was added on 2026-12-04. Keep both, or remove the older one (anyone on it would fall back to Default, edits to it lost).
+- **The sixteen rectangle presets**, the seven round and the six inline ones still wait for approval.
 - **Round and Inline when live times cannot be read:** they show nothing since "~" was removed. The Rectangle says "Schedule".
 - **The warning sign's size inside a line of text** on a real lock screen: it is drawn at the text's own size and has only been seen in the app's preview.
 - **The Rectangle's real room is 156 × 60 points on the widest phones, not 172 × 76** (2026-12-04, from the lock screen crops: iOS keeps 8 points clear inside the slot). The Round preview now allows for it; the Rectangle preview and its fit tests do not. Three ways: draw the Rectangle preview and measure its fit in the smaller room (accurate, but fewer trains will show in the app and some large looks may no longer fit the height); ask iOS for the whole slot with `contentMarginsDisabled()` on the widgets (the preview becomes right as it is, the real widgets change, and text would touch the slot's edge); or leave it and say the preview is a little generous. Not decided.

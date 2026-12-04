@@ -156,7 +156,7 @@ Open work, in one list. No tickets, no board.
 ## Feedback of 2026-12-04
 
 - [x] Round and Inline: a "Default" preset first, as on the Rectangle; Minutes and Clock times stay as they were (2026-12-04)
-	- [ ] Default and Minutes (Round), Default and Clock times (Inline) draw the same. Owner to say whether the older two stay (2026-12-04)
+	- [x] Default and Minutes (Round), Default and Clock times (Inline) drew the same: the owner had the older two removed. Whoever was on one is on Default with their saved edits, moved once at launch (2026-12-04)
 - [x] Inline strip: taller, so it can be swiped, and the chosen line outlined (2026-12-04)
 - [x] A tap on a dot under a preset strip goes to that preset and chooses it (2026-12-04)
 - [x] The two "Number of … to show" rows: a field that can be typed into beside the stepper, digits only, Cancel and Save over the keypad, held to the row's range (2026-12-04)

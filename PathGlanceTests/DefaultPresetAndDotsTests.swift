@@ -15,13 +15,15 @@ struct DefaultPresetTests {
         #expect(InlinePreset.builtIn[0].look == InlineLook())
     }
 
-    @Test func thePresetsThatLedBeforeKeepTheirIdNameAndLook() {
-        // Nothing saved on them is lost or shown under another name.
-        let minutes = RoundPreset.builtIn[1], clock = InlinePreset.builtIn[1]
-        #expect(minutes.id == "minutes" && minutes.name == "Minutes" && minutes.look == RoundLook())
-        #expect(clock.id == "clock" && clock.name == "Clock times" && clock.look == InlineLook())
-        #expect(Set(RoundPreset.builtIn.map(\.id)).count == RoundPreset.builtIn.count)
-        #expect(Set(InlinePreset.builtIn.map(\.id)).count == InlinePreset.builtIn.count)
+    @Test func thePresetsThatDrewTheSameAsDefaultAreGone() {
+        #expect(RoundPreset.builtIn.map(\.id) == ["default", "clock", "nexttwo", "twolines", "arrival", "bignumber", "bare"])
+        #expect(InlinePreset.builtIn.map(\.id) == ["default", "arrival", "minutes", "packed", "three", "bothlines"])
+        #expect(RoundPreset.retired == ["minutes": "default"] && InlinePreset.retired == ["clock": "default"])
+        // No two presets of a shape draw the same any more.
+        #expect(Set(RoundPreset.builtIn.map(\.look)).count == RoundPreset.builtIn.count)
+        #expect(Set(InlinePreset.builtIn.map(\.look)).count == InlinePreset.builtIn.count)
+        // What stays under the same id is another preset: Round's Clock time, Inline's Minutes.
+        #expect(RoundPreset.builtIn[1].name == "Clock time" && InlinePreset.builtIn[2].name == "Minutes")
     }
 
     @Test func aLookThatMatchesBothIsTakenAsDefault() {
@@ -54,7 +56,7 @@ extension StoredState {
             }
         }
 
-        @Test func aPhoneOnMinutesOrClockTimesStaysThereWithItsEdits() {
+        @Test func aPhoneOnMinutesOrClockTimesMovesToDefaultWithItsEdits() {
             StoredState.fresh {
                 // As the build before left it: on Minutes, edited, and on Clock times, edited.
                 var round = RoundLook()
@@ -68,23 +70,110 @@ extension StoredState {
                 UserDefaults.standard.set(try? JSONEncoder().encode(["minutes": round]), forKey: "roundPresetEdits")
                 UserDefaults.standard.set(try? JSONEncoder().encode(["clock": inline]), forKey: "inlinePresetEdits")
                 let model = AppModel()
-                #expect(model.roundPresetID == "minutes" && model.roundLook == round && model.isEdited(preset: "minutes", shape: .round))
-                #expect(model.inlinePresetID == "clock" && model.inlineLook == inline && model.isEdited(preset: "clock", shape: .inline))
-                // The new first preset is there beside them, as built.
-                #expect(!model.isEdited(preset: "default", shape: .round) && model.roundLook(forPreset: "default") == RoundLook())
-                #expect(!model.isEdited(preset: "default", shape: .inline) && model.inlineLook(forPreset: "default") == InlineLook())
+                #expect(model.roundPresetID == "default" && model.roundLook == round && model.isEdited(preset: "default", shape: .round))
+                #expect(model.inlinePresetID == "default" && model.inlineLook == inline && model.isEdited(preset: "default", shape: .inline))
+                #expect(SharedStore.roundLook == round && SharedStore.inlineLook == inline, "The widgets go on showing what they showed")
                 #expect(!model.hasUnsavedLook)
+                // Written down, so it is done once: the next launch finds nothing to move.
+                #expect(UserDefaults.standard.string(forKey: "roundPresetID") == "default")
+                #expect(UserDefaults.standard.string(forKey: "inlinePresetID") == "default")
+                let again = AppModel()
+                #expect(again.roundPresetID == "default" && again.roundLook == round && again.inlinePresetID == "default" && again.inlineLook == inline)
+                #expect(again.roundPresets == model.roundPresets && again.inlinePresets == model.inlinePresets)
             }
         }
 
-        @Test func aPhoneOnMinutesUneditedStaysOnMinutes() {
+        @Test func aPhoneOnMinutesUneditedIsOnDefaultAsBuilt() {
             StoredState.fresh {
                 UserDefaults.standard.set("minutes", forKey: "roundPresetID")
                 UserDefaults.standard.set("clock", forKey: "inlinePresetID")
                 let model = AppModel()
-                #expect(model.roundPresetID == "minutes" && model.inlinePresetID == "clock")
+                #expect(model.roundPresetID == "default" && model.inlinePresetID == "default")
+                #expect(model.roundLook == RoundLook() && model.inlineLook == InlineLook())
+                #expect(!model.isEdited(preset: "default", shape: .round) && !model.isEdited(preset: "default", shape: .inline))
             }
         }
+
+        @Test func aPhoneThatNeverHadThemIsLeftAsItWas() {
+            StoredState.fresh {
+                var round = RoundLook(showsCircle: false)
+                round.skipNext = true
+                SharedStore.roundLook = round
+                UserDefaults.standard.set("bare", forKey: "roundPresetID")
+                UserDefaults.standard.set(try? JSONEncoder().encode(["bare": round]), forKey: "roundPresetEdits")
+                // Inline's Minutes is another preset under the id Round retired: it stays.
+                SharedStore.inlineLook = InlineLook(showsMinutes: true)
+                UserDefaults.standard.set("minutes", forKey: "inlinePresetID")
+                let model = AppModel()
+                #expect(model.roundPresetID == "bare" && model.roundLook == round && model.roundPresets.edits.keys.sorted() == ["bare"])
+                #expect(model.inlinePresetID == "minutes" && model.inlineLook == InlineLook(showsMinutes: true))
+            }
+        }
+    }
+}
+
+/// A preset removed because another draws the same hands over to it (`PresetBook.retiring`).
+@Suite("Presets that were removed")
+struct RetiredPresetTests {
+    private let retired = ["minutes": "default"]
+    private var edited: RoundLook { RoundLook(font: .serif) }
+    private var other: RoundLook { RoundLook(font: .rounded, maxTrains: 2) }
+
+    private func retiring(_ id: String?, _ edits: [String: RoundLook]) -> (id: String?, edits: [String: RoundLook]) {
+        PresetBook<RoundLook>.retiring(retired, storedID: id, storedEdits: edits)
+    }
+
+    @Test func theChosenOneMovesWithItsEdits() {
+        let moved = retiring("minutes", ["minutes": edited, "bare": other])
+        #expect(moved.id == "default" && moved.edits == ["default": edited, "bare": other])
+    }
+
+    @Test func theChosenOnesEditsWinOverTheTargetsOwn() {
+        let moved = retiring("minutes", ["minutes": edited, "default": other])
+        #expect(moved.id == "default" && moved.edits == ["default": edited])
+    }
+
+    @Test func chosenAndUneditedItLeavesTheTargetAsBuilt() {
+        // The widget showed the preset as built, and goes on showing that.
+        let moved = retiring("minutes", ["default": other])
+        #expect(moved.id == "default" && moved.edits.isEmpty)
+        #expect(retiring("minutes", [:]).id == "default")
+    }
+
+    @Test func notChosenItsEditsGoToATargetThatHasNoneAndIsNotInUse() {
+        let moved = retiring("bare", ["minutes": edited])
+        #expect(moved.id == "bare" && moved.edits == ["default": edited])
+        #expect(retiring(nil, ["minutes": edited]).edits == ["default": edited], "A build before ids")
+    }
+
+    @Test func notChosenItsEditsAreDroppedRatherThanChangeTheTarget() {
+        #expect(retiring("bare", ["minutes": edited, "default": other]).edits == ["default": other], "The target has edits of its own")
+        let inUse = retiring("default", ["minutes": edited])
+        #expect(inUse.id == "default" && inUse.edits.isEmpty, "The target is what the widget shows, as built")
+    }
+
+    @Test func aPhoneThatNeverHadItIsGivenBackWhatItStored() {
+        let same = retiring("bare", ["bare": other])
+        #expect(same.id == "bare" && same.edits == ["bare": other])
+        let fresh = retiring(nil, [:])
+        #expect(fresh.id == nil && fresh.edits.isEmpty)
+    }
+
+    @Test(arguments: ["minutes", "bare", "default"])
+    func doneTwiceItIsTheSameAsDoneOnce(chosen: String) {
+        let once = retiring(chosen, ["minutes": edited, "bare": other])
+        let twice = retiring(once.id, once.edits)
+        #expect(twice.id == once.id && twice.edits == once.edits)
+    }
+
+    @Test func afterItTheBookIsOnTheTargetShowingWhatTheWidgetShowed() {
+        let rounds = RoundPreset.builtIn.map { (id: $0.id, look: $0.look) }
+        let moved = PresetBook<RoundLook>.retiring(RoundPreset.retired, storedID: "minutes", storedEdits: ["minutes": edited])
+        let book = PresetBook.resolve(saved: edited, storedID: moved.id, storedEdits: moved.edits, custom: nil, builtIn: rounds, fallback: "default")
+        #expect(book.selected == "default" && book.edits == ["default": edited])
+        // Without it the removed preset's look would have been thrown away.
+        let lost = PresetBook.resolve(saved: edited, storedID: "minutes", storedEdits: ["minutes": edited], custom: nil, builtIn: rounds, fallback: "default")
+        #expect(lost.edits.isEmpty)
     }
 }
 

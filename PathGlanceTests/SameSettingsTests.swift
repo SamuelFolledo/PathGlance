@@ -86,25 +86,25 @@ struct LineRangeTests {
     /// hidden tells them apart.
     @Test func oneRoundPresetBecomesAnotherBySettingsAlone() {
         func preset(_ id: String) -> RoundLook { RoundPreset.builtIn.first { $0.id == id }!.look }
-        var look = preset("minutes")
+        var look = preset("default")
         look.showsMinutes = false
         #expect(look == preset("clock"))
         look.showsArrival = true
         #expect(look == preset("arrival"))
-        look = preset("minutes")
+        look = preset("default")
         look.font = .rounded
         look.trains = 2
         #expect(look == preset("nexttwo"))
-        look = preset("minutes")
+        look = preset("default")
         look.font = .condensed
         look.showsFrom = false
         look.lines = 2
         #expect(look == preset("twolines"))
-        look = preset("minutes")
+        look = preset("default")
         look.showsFrom = false
         look.lineBelow = true
         #expect(look == preset("bignumber"))
-        look = preset("minutes")
+        look = preset("default")
         look.showsCircle = false
         #expect(look == preset("bare"))
     }
@@ -629,7 +629,7 @@ struct SameSettingsMigrationTests {
     /// What each preset's look was as an older build stored it, and the preset it must
     /// still equal, so no preset reads "Edited" and no widget changes.
     nonisolated static let olderRound: [(id: String, json: String)] = [
-        ("minutes", #"{"content":"minutes","font":"standard","skipNext":false,"showsPeriod":false,"showsMinutes":true,"showsFrom":true,"showsUnit":true,"unitStyle":"long","showsRide":false,"density":"regular","usesRectangleFont":false,"usesRectangleSize":false,"boldStations":true,"boldTimes":false,"showsCircle":true}"#),
+        ("default", #"{"content":"minutes","font":"standard","skipNext":false,"showsPeriod":false,"showsMinutes":true,"showsFrom":true,"showsUnit":true,"unitStyle":"long","showsRide":false,"density":"regular","usesRectangleFont":false,"usesRectangleSize":false,"boldStations":true,"boldTimes":false,"showsCircle":true}"#),
         ("clock", #"{"content":"clock","font":"standard","showsMinutes":false,"showsFrom":true,"showsUnit":true}"#),
         ("nexttwo", #"{"content":"nextTwo","font":"rounded","showsMinutes":true,"showsFrom":true,"showsUnit":true}"#),
         ("twolines", #"{"content":"twoLines","font":"condensed","showsMinutes":true,"showsFrom":false,"showsUnit":true}"#),
@@ -688,7 +688,7 @@ struct SameSettingsMigrationTests {
             let defaults = SharedStore.defaults
             // As the build before stored each preset, key by key.
             let stored: [(id: String, values: [String: Any])] = [
-                ("minutes", ["roundContent": "minutes"]),
+                ("default", ["roundContent": "minutes"]),
                 ("clock", ["roundContent": "clock", "roundShowsMinutes": false]),
                 ("nexttwo", ["roundContent": "nextTwo", "roundFont": "rounded"]),
                 ("twolines", ["roundContent": "twoLines", "roundFont": "condensed", "roundShowsFrom": false]),
@@ -735,7 +735,7 @@ struct SameSettingsMigrationTests {
             #expect(!model.hasUnsavedLook)
             #expect(model.isEdited(preset: "bignumber", shape: .round))
             #expect(model.roundLook(forPreset: "bignumber") == RoundLook(font: .serif, showsFrom: false, lineBelow: true))
-            #expect(!model.isEdited(preset: "minutes", shape: .round) && !model.isEdited(preset: "arrival", shape: .round))
+            #expect(!model.isEdited(preset: "default", shape: .round) && !model.isEdited(preset: "arrival", shape: .round))
         }
     }
 

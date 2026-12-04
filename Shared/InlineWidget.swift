@@ -120,13 +120,10 @@ struct InlinePreset: Identifiable, Hashable, Sendable {
     let look: InlineLook
 
     /// "Default" leads, as on the Rectangle: what a fresh install shows and what Restore
-    /// defaults returns to. It holds the same values as Clock times, which stays, under
-    /// its own id and name, so a look saved on Clock times is neither lost nor renamed
-    /// (2026-12-04).
+    /// defaults returns to. "Clock times", which held the same values, was removed on
+    /// 2026-12-04 (`retired`).
     static let builtIn: [InlinePreset] = [
         InlinePreset(id: "default", name: "Default", detail: "From, the line and its next two trains, as the widget starts",
-                     look: InlineLook()),
-        InlinePreset(id: "clock", name: "Clock times", detail: "From, the line and its next two trains",
                      look: InlineLook()),
         InlinePreset(id: "arrival", name: "Arrival", detail: "When the next train leaves and arrives",
                      look: InlineLook(showArrival: true, maxTrains: 1)),
@@ -139,6 +136,11 @@ struct InlinePreset: Identifiable, Hashable, Sendable {
         InlinePreset(id: "bothlines", name: "Two lines", detail: "No station, the next train of two lines",
                      look: InlineLook(showsFrom: false, showsMinutes: true, maxTrains: 1, unitStyle: .short, lines: 2)),
     ]
+
+    /// Presets that were removed because another draws the same, by id, with the id of
+    /// that other. "Clock times" held Default's values (removed 2026-12-04): a phone on
+    /// it moves to Default with its edits (`PresetBook.retiring`).
+    static let retired = ["clock": "default"]
 }
 
 /// What the one line says, worked out apart from drawing it.

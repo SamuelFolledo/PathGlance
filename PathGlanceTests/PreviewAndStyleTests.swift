@@ -301,7 +301,7 @@ struct NowHidesNothingTests {
     }
 
     @Test func minutesAskedForTwoTrainsShowsBoth() {
-        var look = RoundPreset.builtIn.first { $0.id == "minutes" }!.look
+        var look = RoundPreset.builtIn.first { $0.id == "default" }!.look
         // One train: "Now", with the station and the line around it.
         #expect(face(look)?.parts == ["JSQ", "Now", "33rd"])
         look.trains = 2

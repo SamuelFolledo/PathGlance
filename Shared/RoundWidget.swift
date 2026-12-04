@@ -302,12 +302,10 @@ struct RoundPreset: Identifiable, Hashable, Sendable {
     let look: RoundLook
 
     /// "Default" leads, as on the Rectangle: what a fresh install shows and what Restore
-    /// defaults returns to. It holds the same values as Minutes, which stays, under its
-    /// own id and name, so a look saved on Minutes is neither lost nor renamed (2026-12-04).
+    /// defaults returns to. "Minutes", which held the same values, was removed on
+    /// 2026-12-04 (`retired`).
     static let builtIn: [RoundPreset] = [
         RoundPreset(id: "default", name: "Default", detail: "Minutes until the next train, as the widget starts",
-                    look: RoundLook()),
-        RoundPreset(id: "minutes", name: "Minutes", detail: "Minutes until the next train",
                     look: RoundLook()),
         RoundPreset(id: "clock", name: "Clock time", detail: "When the next train leaves",
                     look: RoundLook(showsMinutes: false)),
@@ -322,6 +320,11 @@ struct RoundPreset: Identifiable, Hashable, Sendable {
         RoundPreset(id: "bare", name: "Bare", detail: "Minutes, with no circle behind them",
                     look: RoundLook(showsCircle: false)),
     ]
+
+    /// Presets that were removed because another draws the same, by id, with the id of
+    /// that other. "Minutes" held Default's values (removed 2026-12-04): a phone on it
+    /// moves to Default with its edits (`PresetBook.retiring`).
+    static let retired = ["minutes": "default"]
 
     static func matching(_ look: RoundLook) -> RoundPreset? {
         builtIn.first { $0.look == look }

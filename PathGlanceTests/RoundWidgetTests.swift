@@ -18,11 +18,11 @@ struct RoundWidgetTests {
         RoundFace.make(board: board, content: content, line: line, now: now)
     }
 
-    @Test func defaultThenSevenPresetsCoveringEveryContent() {
-        #expect(RoundPreset.builtIn.map(\.id) == ["default", "minutes", "clock", "nexttwo", "twolines", "arrival", "bignumber", "bare"])
+    @Test func defaultThenSixPresetsCoveringEveryContent() {
+        #expect(RoundPreset.builtIn.map(\.id) == ["default", "clock", "nexttwo", "twolines", "arrival", "bignumber", "bare"])
         // Each kind of face older builds had is a preset that is only a set of values.
         let presets = Dictionary(uniqueKeysWithValues: RoundPreset.builtIn.map { ($0.id, $0.look) })
-        #expect(presets["minutes"] == RoundLook(content: .minutes))
+        #expect(presets["default"] == RoundLook(content: .minutes))
         #expect(presets["clock"] == RoundLook(content: .clock, showsMinutes: false))
         #expect(presets["nexttwo"] == RoundLook(content: .nextTwo, font: .rounded))
         #expect(presets["twolines"] == RoundLook(content: .twoLines, font: .condensed, showsFrom: false))
@@ -108,8 +108,8 @@ struct RoundWidgetTests {
         let rounds = RoundPreset.builtIn.map { (id: $0.id, look: $0.look) }
         let book = PresetBook.resolve(saved: RoundLook(content: .minutes, showsFrom: false), storedID: "waitandtime",
                                       storedEdits: ["waitandtime": RoundLook(font: .serif), "clock": RoundLook(content: .clock, font: .serif, showsMinutes: false)],
-                                      custom: nil, builtIn: rounds, fallback: "minutes")
-        #expect(book.selected == "minutes")
+                                      custom: nil, builtIn: rounds, fallback: "default")
+        #expect(book.selected == "default")
         #expect(book.edits.keys.sorted() == ["clock"])
     }
 
@@ -224,7 +224,7 @@ extension StoredState {
             // The same on the round widget, which keeps its own.
             model.roundLook.skipNext = true
             model.selectPreset("clock", shape: .round)
-            #expect(model.roundLook == RoundPreset.builtIn[2].look)
+            #expect(model.roundLook == RoundPreset.builtIn[1].look)
             #expect(!model.isEdited(preset: "default", shape: .round))
 
             // Cancel goes back to the presets the widgets are on.
@@ -270,7 +270,7 @@ extension StoredState {
             model.selectPreset("packed", shape: .rectangle)
             model.saveLook()
             #expect(!model.hasUnsavedLook)
-            #expect(SharedStore.roundLook == RoundPreset.builtIn[3].look)
+            #expect(SharedStore.roundLook == RoundPreset.builtIn[2].look)
             #expect(SharedStore.widgetLook == WidgetPreset.builtIn[1].look)
             #expect(model.presets.selected == "packed" && model.roundPresets.selected == "nexttwo")
         }
@@ -308,7 +308,7 @@ extension StoredState {
 
     @Test func anOlderSpareCustomLookBecomesEditsOnTheFirst() {
         let mine = RoundLook(content: .minutes, font: .monospaced)
-        let book = PresetBook.resolve(saved: RoundPreset.builtIn[2].look, storedID: nil, storedEdits: [:], custom: mine, builtIn: rounds, fallback: "default")
+        let book = PresetBook.resolve(saved: RoundPreset.builtIn[1].look, storedID: nil, storedEdits: [:], custom: mine, builtIn: rounds, fallback: "default")
         #expect(book.selected == "clock", "The widget stays on the preset it shows")
         #expect(book.edits == ["default": mine])
 
@@ -449,14 +449,14 @@ struct InlineWidgetTests {
 
     private func preset(_ id: String) -> InlineLook { InlinePreset.builtIn.first { $0.id == id }!.look }
 
-    @Test func defaultThenSixPresetsThatAllDiffer() {
-        #expect(InlinePreset.builtIn.map(\.id) == ["default", "clock", "arrival", "minutes", "packed", "three", "bothlines"])
-        #expect(Set(InlinePreset.builtIn.dropFirst().map(\.look)).count == 6)
+    @Test func sixPresetsThatAllDiffer() {
+        #expect(InlinePreset.builtIn.map(\.id) == ["default", "arrival", "minutes", "packed", "three", "bothlines"])
+        #expect(Set(InlinePreset.builtIn.map(\.look)).count == 6)
         #expect(InlinePreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["packed", "three", "bothlines"])
     }
 
     @Test func eachPresetReadsAsDrawn() throws {
-        #expect(try face(preset("clock")).candidates.first == "JSQ → 33rd 7:10, 7:20")
+        #expect(try face(preset("default")).candidates.first == "JSQ → 33rd 7:10, 7:20")
         #expect(try face(preset("arrival")).candidates == ["JSQ → 33rd 7:10 → 7:33"])
         #expect(try face(preset("minutes")).candidates.first == "JSQ → 33rd in 9 min, 19")
         #expect(try face(preset("packed")).candidates.first == "33rd 7:10 :20 :30 :40")
@@ -469,26 +469,26 @@ struct InlineWidgetTests {
     }
 
     @Test func thereIsNoSymbolWithoutAnIssue() throws {
-        #expect(try face(preset("clock")).symbol == nil)
+        #expect(try face(preset("default")).symbol == nil)
         #expect(try face(preset("three")).symbol == nil)
     }
 
     @Test func anIssueLeadsTheLineWithTheSignAndAddsNoWord() throws {
-        let marked = try face(preset("clock"), delay: .major)
+        let marked = try face(preset("default"), delay: .major)
         #expect(marked.symbol == WarningSign.big)
         #expect(marked.candidates.first == "JSQ → 33rd 7:10, 7:20")
-        var look = preset("clock")
+        var look = preset("default")
         look.showsIssueMark = false
         let plain = try face(look, delay: .major)
         #expect(plain.symbol == nil && plain.candidates.first == "JSQ → 33rd 7:10, 7:20")
         // A short delay is the same sign in outline, and the text is the same again.
-        let short = try face(preset("clock"), delay: .minor)
+        let short = try face(preset("default"), delay: .minor)
         #expect(short.symbol == WarningSign.small && short.candidates.first == "JSQ → 33rd 7:10, 7:20")
     }
 
     @Test func itFollowsItsLineAndSkipsTheNextTrain() throws {
         #expect(try face(preset("three"), line: .worldTradeCenter).candidates.first?.hasPrefix("WTC ") == true)
-        var look = preset("clock")
+        var look = preset("default")
         look.skipNext = true
         #expect(try face(look).candidates.first == "JSQ → 33rd 7:20, 7:30")
     }
