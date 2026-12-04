@@ -299,12 +299,12 @@ struct LocationOfferTests {
 struct LegendTextTests {
     @Test func noBoldNamesAndTheSignInItsTwoWeights() {
         for shape in WidgetShape.allCases {
-            let items = WidgetView.legend(shape)
+            let items = WidgetWords.legend(shape)
             #expect(!items.contains { $0.title.lowercased().contains("bold") })
             #expect(items.allSatisfy { $0.subtitle.count <= 60 }, "\(shape) has a long explanation")
             #expect(Set(items.map(\.id)).count == items.count)
         }
-        let rectangle = WidgetView.legend(.rectangle)
+        let rectangle = WidgetWords.legend(.rectangle)
         #expect(rectangle.first { $0.symbol == WarningSign.small }?.subtitle == "Small issue or short delay")
         #expect(rectangle.first { $0.symbol == WarningSign.big }?.subtitle == "Big issue or long delay")
         #expect(rectangle.first { $0.id == "legend-arrival" }?.subtitle == "Arrival time at that line's last stop.")
@@ -313,7 +313,7 @@ struct LegendTextTests {
         // The same day "33rd?", "33rd!" and the triangle's own entry gave way to the two signs.
         #expect(rectangle.map(\.id) == ["legend-refresh", "legend-small", "legend-big", "legend-arrival"])
         for shape in WidgetShape.allCases {
-            let ids = WidgetView.legend(shape).map(\.id)
+            let ids = WidgetWords.legend(shape).map(\.id)
             #expect(!ids.contains("legend-updated") && !ids.contains("legend-schedule") && !ids.contains("legend-estimate")
                     && !ids.contains("legend-suspended") && !ids.contains("legend-nolive")
                     && !ids.contains("legend-short") && !ids.contains("legend-long") && !ids.contains("legend-alert"), "\(shape)")

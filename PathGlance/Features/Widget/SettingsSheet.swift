@@ -192,7 +192,7 @@ struct SettingsSheet: View {
 
             HoldSafeButton {
                 // Always asks: it cannot be undone.
-                model.ask(SettingsSheet.restoreGuide { model.restoreDefaults(keeping: $0) })
+                model.ask(SettingsText.restoreGuide { model.restoreDefaults(keeping: $0) })
             } label: {
                 Text("Restore defaults")
                     .foregroundStyle(.red)
@@ -213,81 +213,29 @@ struct SettingsSheet: View {
         }
     }
 
-    /// The question "Restore defaults" asks, with a box for each thing worth keeping.
-    /// Every box starts unticked each time.
-    static func restoreGuide(_ restore: @escaping (Set<SharedStore.Kept>) -> Void) -> Guide {
-        Guide(
-            id: "restore-defaults",
-            title: "Restore defaults?",
-            points: [
-                "Every setting goes back to how a fresh install has it: station, all three widgets' looks, favorite stops, the lines you prefer and their order, muted issues and text size.",
-                "Tick a box to keep that part as it is now.",
-                "Explanations you ticked \"Don't show this again\" on will show again.",
-                "The schedule, the issue history and what the app has learned about holidays are always kept.",
-            ],
-            confirm: "Restore",
-            isDestructive: true,
-            canBeSilenced: false,
-            options: [
-                Guide.Option(id: SharedStore.Kept.favoriteStops.rawValue, title: "Keep favorite stops, line order and hidden lines"),
-                Guide.Option(id: SharedStore.Kept.mutedIssues.rawValue, title: "Keep muted issues"),
-                Guide.Option(id: SharedStore.Kept.presets.rawValue, title: "Keep lock screen presets"),
-            ],
-            onConfirm: { restore(Set($0.compactMap(SharedStore.Kept.init(rawValue:)))) },
-            action: {}
-        )
-    }
-
     // MARK: Preferences
 
     /// Where the station comes from, and what the phone last found nearest.
     private var stationDetail: String {
-        let nearest = location.station?.name
-        // Too far from PATH for "nearest" to mean anything.
-        if location.isFarFromPath {
-            let shown = model.station(nearest: location.station).name
-            return model.manualStation == nil ? "You are far from PATH. Showing \(shown)." : "Chosen by you. You are far from PATH."
-        }
-        if model.manualStation == nil {
-            return nearest.map { "Follows your location. Nearest now: \($0)" } ?? "The default station. Allow location to follow the nearest."
-        }
-        return nearest.map { "Chosen by you. Nearest: \($0)" } ?? "Chosen by you."
+        SettingsText.stationDetail(nearest: location.station?.name, isFarFromPath: location.isFarFromPath, isManual: model.manualStation != nil,
+                                   shown: model.station(nearest: location.station).name)
     }
 
-    private var canAskForLocation: Bool {
-        switch location.authorization {
-        case .authorizedAlways, .restricted: return false
-        default: return true
-        }
-    }
+    private var canAskForLocation: Bool { SettingsText.canAskForLocation(location.authorization) }
 
-    private var locationDetail: String {
-        switch location.authorization {
-        case .notDetermined: return "Not asked yet. Tap to allow."
-        case .restricted: return "Restricted on this phone."
-        case .denied: return "Off. Tap to turn it on in Settings."
-        case .authorizedWhenInUse: return "While using the app. Tap to allow Always, so the widgets follow you."
-        case .authorizedAlways: return "Always allowed."
-        @unknown default: return "Unknown."
-        }
-    }
+    private var locationDetail: String { SettingsText.locationDetail(location.authorization) }
 
-    /// Asks for the next step up. iOS shows each question once, so after that the only
-    /// way is the Settings app.
+    /// Asks for the next step up (`SettingsText.locationStep`).
     private func askForLocation() {
-        switch location.authorization {
-        case .notDetermined:
+        switch SettingsText.locationStep(location.authorization, askedForAlways: UserDefaults.standard.bool(forKey: "askedForAlways")) {
+        case .request:
             location.requestPermission()
-        case .authorizedWhenInUse:
-            if UserDefaults.standard.bool(forKey: "askedForAlways") {
-                openSettings()
-            } else {
-                UserDefaults.standard.set(true, forKey: "askedForAlways")
-                location.requestPermission()
-            }
-        case .denied:
+        case .requestAlways:
+            UserDefaults.standard.set(true, forKey: "askedForAlways")
+            location.requestPermission()
+        case .openSettings:
             openSettings()
-        default:
+        case .nothing:
             break
         }
     }
@@ -296,38 +244,18 @@ struct SettingsSheet: View {
         if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) }
     }
 
-    private var mutedDetail: String {
-        let muted = IssueKind.allCases.filter(model.mutedKinds.contains)
-        return muted.isEmpty ? "None. Every kind counts." : muted.map(\.pluralTitle).joined(separator: ", ")
-    }
+    private var mutedDetail: String { SettingsText.mutedDetail(model.mutedKinds) }
 
     /// The lines shown, in order: "WTC, 33rd, HOB".
-    private var linesDetail: String {
-        let shown = model.lineOrder.filter { !model.hiddenTargets.contains($0) }
-        return shown.isEmpty ? "None" : shown.map(\.shortName).joined(separator: ", ")
-    }
+    private var linesDetail: String { SettingsText.linesDetail(order: model.lineOrder, hidden: model.hiddenTargets) }
 
     /// An email about the app as a whole, with what a fix usually needs filled in.
     private var reportURL: URL? {
         AppInfo.email(
             subject: "\(AppInfo.name): problem report",
             body: "What happened:\n\n\nWhat you expected:\n",
-            details: [
-                "Station: \(model.station(nearest: location.station).name)\(model.manualStation == nil ? " (nearest)" : "")",
-                "Location access: \(authorizationText)",
-                "Schedule: \(model.schedule?.feedVersion ?? "none")",
-            ]
+            details: SettingsText.reportDetails(station: model.station(nearest: location.station).name, isNearest: model.manualStation == nil,
+                                                status: location.authorization, feedVersion: model.schedule?.feedVersion)
         )
-    }
-
-    private var authorizationText: String {
-        switch location.authorization {
-        case .notDetermined: return "Not asked"
-        case .restricted: return "Restricted"
-        case .denied: return "Denied"
-        case .authorizedWhenInUse: return "While using"
-        case .authorizedAlways: return "Always"
-        @unknown default: return "Unknown"
-        }
     }
 }

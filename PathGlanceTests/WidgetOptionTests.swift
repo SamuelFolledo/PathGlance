@@ -309,18 +309,12 @@ struct TextDiffTests {
 @Suite("The Widget tab's rows")
 @MainActor struct WidgetRowTests {
     @Test func theTrainsRowReadsTheSameOnEveryShape() {
-        #expect(WidgetView.trainsTitle == "Number of trains to show" && WidgetView.linesTitle == "Number of lines to show")
-        #expect(WidgetView.trainsValue(1, most: 8, fills: true) == "1")
-        #expect(WidgetView.trainsValue(3, most: 8, fills: true) == "3")
-        #expect(WidgetView.trainsValue(8, most: 8, fills: true) == "As many as fit")
-        // Round and Inline have a hard limit, so their top value is a number like the rest.
-        #expect(WidgetView.trainsValue(2, most: 2, fills: false) == "2")
-        #expect(WidgetView.trainsValue(4, most: 4, fills: false) == "4")
+        #expect(WidgetWords.trainsTitle == "Number of trains to show" && WidgetWords.linesTitle == "Number of lines to show")
     }
 
     @Test func everyShapeHasItsLegendAllAtOnce() {
         for shape in WidgetShape.allCases {
-            let items = WidgetView.legend(shape)
+            let items = WidgetWords.legend(shape)
             #expect(items.count >= 3 && Set(items.map(\.id)).count == items.count)
             #expect(items.allSatisfy { !$0.title.isEmpty && !$0.subtitle.isEmpty })
         }
@@ -328,12 +322,12 @@ struct TextDiffTests {
 
     @Test func thePreviewKnowsHowManyTrainsItsLineHolds() {
         let long = InlineFace(symbol: nil, candidates: ["JSQ → 33rd 12:20, 12:40, 12:50, 1:00", "JSQ → 33rd 12:20, 12:40, 12:50", "JSQ → 33rd 12:20, 12:40", "JSQ → 33rd 12:20"])
-        let fitted = InlinePreviewCard.fittedTrains(long)
+        let fitted = InlineRoom.fittedTrains(long)
         #expect(fitted != nil && fitted! < 4 && fitted! >= 1, "fitted is \(String(describing: fitted))")
-        #expect(InlinePreviewCard.fittedTrains(InlineFace(symbol: nil, candidates: ["33rd 9:20"])) == 1)
-        #expect(InlinePreviewCard.fittedTrains(nil) == nil)
+        #expect(InlineRoom.fittedTrains(InlineFace(symbol: nil, candidates: ["33rd 9:20"])) == 1)
+        #expect(InlineRoom.fittedTrains(nil) == nil)
         // Nothing fits: the shortest line is drawn anyway, so it counts one.
-        #expect(InlinePreviewCard.fittedTrains(InlineFace(symbol: nil, candidates: [String(repeating: "W", count: 80)])) == 1)
+        #expect(InlineRoom.fittedTrains(InlineFace(symbol: nil, candidates: [String(repeating: "W", count: 80)])) == 1)
     }
 
     @Test func aChangeWithMotionOffIsSimplyDrawn() {

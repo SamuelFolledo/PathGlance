@@ -1,0 +1,141 @@
+import CoreLocation
+import Foundation
+
+/// What the Settings sheet says and asks, away from its view: the line under each row,
+/// the guides it opens, and the next step in asking for location.
+enum SettingsText {
+    /// Where the station comes from, and what the phone last found nearest. `shown` is
+    /// the station the app is showing.
+    static func stationDetail(nearest: String?, isFarFromPath: Bool, isManual: Bool, shown: String) -> String {
+        // Too far from PATH for "nearest" to mean anything.
+        if isFarFromPath {
+            return isManual ? "Chosen by you. You are far from PATH." : "You are far from PATH. Showing \(shown)."
+        }
+        if !isManual {
+            return nearest.map { "Follows your location. Nearest now: \($0)" } ?? "The default station. Allow location to follow the nearest."
+        }
+        return nearest.map { "Chosen by you. Nearest: \($0)" } ?? "Chosen by you."
+    }
+
+    /// The row that asks for location can still do something.
+    static func canAskForLocation(_ status: CLAuthorizationStatus) -> Bool {
+        switch status {
+        case .authorizedAlways, .restricted: return false
+        default: return true
+        }
+    }
+
+    static func locationDetail(_ status: CLAuthorizationStatus) -> String {
+        switch status {
+        case .notDetermined: return "Not asked yet. Tap to allow."
+        case .restricted: return "Restricted on this phone."
+        case .denied: return "Off. Tap to turn it on in Settings."
+        case .authorizedWhenInUse: return "While using the app. Tap to allow Always, so the widgets follow you."
+        case .authorizedAlways: return "Always allowed."
+        @unknown default: return "Unknown."
+        }
+    }
+
+    /// Location access in a word or two, for a problem report.
+    static func accessName(_ status: CLAuthorizationStatus) -> String {
+        switch status {
+        case .notDetermined: return "Not asked"
+        case .restricted: return "Restricted"
+        case .denied: return "Denied"
+        case .authorizedWhenInUse: return "While using"
+        case .authorizedAlways: return "Always"
+        @unknown default: return "Unknown"
+        }
+    }
+
+    /// What a tap on the location row does.
+    enum LocationStep: Equatable {
+        /// iOS asks.
+        case request
+        /// iOS asks for Always, and the app remembers that it has.
+        case requestAlways
+        /// iOS will not ask again: the Settings app is the only way.
+        case openSettings
+        case nothing
+    }
+
+    /// Asks for the next step up. iOS shows each question once, so after that the only
+    /// way is the Settings app.
+    static func locationStep(_ status: CLAuthorizationStatus, askedForAlways: Bool) -> LocationStep {
+        switch status {
+        case .notDetermined: return .request
+        case .authorizedWhenInUse: return askedForAlways ? .openSettings : .requestAlways
+        case .denied: return .openSettings
+        default: return .nothing
+        }
+    }
+
+    /// The kinds muted, in the app's own order.
+    static func mutedDetail(_ muted: Set<IssueKind>) -> String {
+        let kinds = IssueKind.allCases.filter(muted.contains)
+        return kinds.isEmpty ? "None. Every kind counts." : kinds.map(\.pluralTitle).joined(separator: ", ")
+    }
+
+    /// The lines shown, in order: "WTC, 33rd, HOB".
+    static func linesDetail(order: [Station], hidden: Set<Station>) -> String {
+        let shown = order.filter { !hidden.contains($0) }
+        return shown.isEmpty ? "None" : shown.map(\.shortName).joined(separator: ", ")
+    }
+
+    /// What a problem report says about the phone it comes from.
+    static func reportDetails(station: String, isNearest: Bool, status: CLAuthorizationStatus, feedVersion: String?) -> [String] {
+        [
+            "Station: \(station)\(isNearest ? " (nearest)" : "")",
+            "Location access: \(accessName(status))",
+            "Schedule: \(feedVersion ?? "none")",
+        ]
+    }
+
+    /// The question "Restore defaults" asks, with a box for each thing worth keeping.
+    /// Every box starts unticked each time.
+    static func restoreGuide(_ restore: @escaping (Set<SharedStore.Kept>) -> Void) -> Guide {
+        Guide(
+            id: "restore-defaults",
+            title: "Restore defaults?",
+            points: [
+                "Every setting goes back to how a fresh install has it: station, all three widgets' looks, favorite stops, the lines you prefer and their order, muted issues and text size.",
+                "Tick a box to keep that part as it is now.",
+                "Explanations you ticked \"Don't show this again\" on will show again.",
+                "The schedule, the issue history and what the app has learned about holidays are always kept.",
+            ],
+            confirm: "Restore",
+            isDestructive: true,
+            canBeSilenced: false,
+            options: [
+                Guide.Option(id: SharedStore.Kept.favoriteStops.rawValue, title: "Keep favorite stops, line order and hidden lines"),
+                Guide.Option(id: SharedStore.Kept.mutedIssues.rawValue, title: "Keep muted issues"),
+                Guide.Option(id: SharedStore.Kept.presets.rawValue, title: "Keep lock screen presets"),
+            ],
+            onConfirm: { restore(Set($0.compactMap(SharedStore.Kept.init(rawValue:)))) },
+            action: {}
+        )
+    }
+
+    /// Hiding a line changes the widgets and the tabs, so it is explained first.
+    static func hideLineGuide(_ station: Station, hide: @escaping () -> Void) -> Guide {
+        Guide(
+            id: "hide-line",
+            title: "Hide trains to \(station.name)?",
+            points: [
+                "They leave the lock screen widgets and the tabs on Trains.",
+                "A station left with one line gives it the whole rectangle widget, with more times.",
+                "A station whose only line this is still shows it.",
+            ],
+            confirm: "Hide",
+            action: hide
+        )
+    }
+
+    /// What holding a kind's row under "Muted issues" explains.
+    static func muteTips(_ kind: IssueKind) -> (title: String, tips: [String]) {
+        ("Mute \(kind.pluralTitle.lowercased())", [
+            "Checked: these stay in the Issues tab but leave its badge, the banners on Trains and the lock screen widgets.",
+            kind == .delay ? "Muting delays also hides the warning signs for late trains." : "Elevator notices start out muted.",
+        ])
+    }
+}

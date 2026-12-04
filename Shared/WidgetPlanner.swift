@@ -138,3 +138,68 @@ enum WidgetTimeline {
     static let openAppShort = "Open app"
     static let openAppInline = "Open PathGlance"
 }
+
+/// What the three widgets' timelines have in common, so the widget extension only wraps
+/// the answers in its own entry types: the unit tests run inside the app and never load
+/// the extension, so anything it decided for itself could not be tested.
+extension WidgetTimeline {
+    /// One drawing of a widget: when, and the trains it has then.
+    struct Frame: Sendable {
+        var date: Date
+        /// `nil` at the end of the timeline, which says to open the app.
+        var board: Board?
+        /// Past the horizon: clock times only, and no "updated" time in the header.
+        var isStale = false
+        var isLast = false
+    }
+
+    /// The plan drawn at each of its `moments`.
+    static func frames(plan: BoardPlan, now: Date, everyMinute: Bool) -> [Frame] {
+        moments(plan: plan, now: now, everyMinute: everyMinute).map { moment in
+            Frame(date: moment.date, board: moment.isLast ? nil : plan.board(at: moment.date, stale: moment.isStale, estimate: moment.isEstimate),
+                  isStale: moment.isStale, isLast: moment.isLast)
+        }
+    }
+
+    /// With no schedule yet there is nothing to draw: look again this soon.
+    static let retry: TimeInterval = 30 * 60
+
+    static func retryDate(from now: Date) -> Date {
+        now.addingTimeInterval(retry)
+    }
+
+    /// The time in the Rectangle's header: when PATH's live times were read, or with
+    /// live times off when the widget was drawn. `nil` when live times were wanted and
+    /// could not be read: the header then says the times are the schedule's.
+    static func shownAt(usesRealtime: Bool, liveAt: Date?, now: Date) -> Date? {
+        usesRealtime ? liveAt : now
+    }
+
+    /// The header's time in one frame: a stale frame has none.
+    static func fetchedAt(_ frame: Frame, shownAt: Date?) -> Date? {
+        frame.isStale && !frame.isLast ? nil : shownAt
+    }
+}
+
+extension AppLink {
+    /// What a tap on the round or the inline widget opens: the trains of the line it
+    /// follows, or of the board's first line when it follows none or that line is not
+    /// on the board. `nil` with no board or no lines.
+    static func line(board: Board?, following line: Station?) -> URL? {
+        guard let board else { return nil }
+        let row = board.rows.first { $0.target == line } ?? board.rows.first
+        return row.map { AppLink.line(from: board.station, to: $0.target) }
+    }
+}
+
+extension BoardHeader {
+    /// What VoiceOver says for the Rectangle's top row, which is its refresh button.
+    static func spoken(station: Station, fetchedAt: Date?, sign: DelayLevel) -> String {
+        "Trains from \(station.name), \(fetchedAt.map { "updated " + CompactTimes.clockWithPeriod($0) } ?? "from the schedule")"
+            + "\(sign == .none ? "" : ", \(sign.spoken) at this station"). Refresh."
+    }
+
+    /// What the Rectangle says when it has no trains and no message of its own.
+    static let noSchedule = "No schedule"
+}
+

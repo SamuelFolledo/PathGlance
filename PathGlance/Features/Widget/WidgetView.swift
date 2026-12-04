@@ -243,81 +243,10 @@ struct WidgetView: View {
     /// What each mark in the widgets means, all of them at once in one grey banner. Its
     /// X puts the whole legend away for good.
     private func legend(_ shape: WidgetShape) -> some View {
-        LegendBanner(items: WidgetView.legend(shape), tips: { WidgetView.legendTips($0.id, shape: shape) }) {
+        LegendBanner(items: WidgetWords.legend(shape), tips: { WidgetWords.legendTips($0.id, shape: shape) }) {
             withMotion(Theme.Motion.several) { model.legendHidden = true }
         }
         .infoPopover("Legend", "What each mark in this widget means.", "The X closes it for good. Widget legend, under About in Settings, brings it back.")
-    }
-
-    /// The marks each widget can show, most often seen first. The warning sign has two
-    /// entries, one for each weight; with no sign, all is well.
-    static func legend(_ shape: WidgetShape) -> [IssueBannerItem] {
-        func item(_ id: String, _ symbol: String, _ title: String, _ subtitle: String) -> IssueBannerItem {
-            IssueBannerItem(id: "legend-\(id)", symbol: symbol, color: .gray, title: title, subtitle: subtitle, time: "")
-        }
-        // Until 2026-12-02 these were "33rd?" and "33rd!", and a third entry for the
-        // triangle in the top row. One sign in two weights says all three now.
-        let small = item("small", WarningSign.small, "Outline warning sign", "Small issue or short delay")
-        let big = item("big", WarningSign.big, "Filled warning sign", "Big issue or long delay")
-        switch shape {
-        case .rectangle:
-            return [
-                item("refresh", "arrow.clockwise", "Refresh button", "Refreshes the times shown."),
-                small,
-                big,
-                item("arrival", "arrow.right", "7:16→7:35", "Arrival time at that line's last stop."),
-            ]
-        case .round:
-            return [
-                item("now", "clock", "Now", "Under a minute away."),
-                small,
-                big,
-                item("from", "arrow.up", "JSQ above the number", "The station you leave from."),
-            ]
-        case .inline:
-            return [
-                item("from", "arrow.right", "JSQ → 33rd", "Your station, then the line's last stop."),
-                item("arrival", "arrow.right", "9:20 → 9:42", "Arrival time at that line's last stop."),
-                small,
-                big,
-                item("fit", "scissors", "Fewer trains than you set", "The line ran out of room."),
-            ]
-        }
-    }
-
-    /// The longer explanation of one legend entry, shown when the entry is pressed and
-    /// held: a sentence or two that says plainly what the mark means on this widget.
-    static func legendTips(_ id: String, shape: WidgetShape) -> [String] {
-        let place: String
-        switch shape {
-        case .rectangle: place = "It stands left of the line's name, or left of From when it is about the station you leave from."
-        case .round: place = "It sits at the top of the circle."
-        case .inline: place = "It leads the line, after the date. Show a warning sign, under Layout, turns it off."
-        }
-        switch id {
-        case "legend-refresh":
-            return ["Tap the top row of the widget to read PATH's live times again. The time beside the symbol is when they were last read.",
-                    "It reads Schedule when only the schedule is shown. iOS ignores the tap while the phone is locked."]
-        case "legend-small":
-            return ["Something small: the line is 10 to 29 minutes late, PATH's live feed shows none of its trains, or PATH has posted an issue that does not stop trains.",
-                    place]
-        case "legend-big":
-            return ["Something big: a delay of 30 minutes or more, or a PATH issue that says trains are suspended, not running, skipping a station or sharing one track.",
-                    place + " A suspended line reads Suspended in place of its times."]
-        case "legend-arrival":
-            return ["The time after the arrow is when that train reaches the last stop of its line.", "Only the first train on a line has it."]
-        case "legend-now":
-            return ["The next train leaves in under a minute.", "It is written as a word because 0 min would read as a mistake."]
-        case "legend-from":
-            return shape == .round
-                ? ["The small code on top is the station the trains leave from.", "The line they run on moves under the number."]
-                : ["The line starts with your station's code, then an arrow, then the last stop of the line the trains run on."]
-        case "legend-fit":
-            return ["The line above the clock is short. When the trains you asked for do not fit, one is dropped at a time until the text fits.",
-                    "No text is ever cut off part way."]
-        default:
-            return []
-        }
     }
 
     // MARK: Carousels
@@ -436,14 +365,14 @@ struct WidgetView: View {
 
     /// A preset's name under its card: in the tint color when it is the chosen one.
     private func presetName(_ name: String, id: String, isSelected: Bool, isEdited: Bool, width: CGFloat) -> some View {
-        Text(isEdited ? "\(name) · Edited" : name)
+        Text(WidgetWords.presetName(name, isEdited: isEdited).text)
             .font(.footnote.weight(isSelected ? .bold : .medium))
             .foregroundStyle(isSelected ? AnyShapeStyle(Theme.Colors.brand) : AnyShapeStyle(.secondary))
             .lineLimit(1)
             // A long name with "Edited" after it is shrunk before it is cut.
             .minimumScaleFactor(0.6)
             .frame(width: width)
-            .accessibilityLabel(isEdited ? "\(name), edited" : name)
+            .accessibilityLabel(WidgetWords.presetName(name, isEdited: isEdited).spoken)
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .accessibilityIdentifier("preset-\(id)")
     }
@@ -457,28 +386,22 @@ struct WidgetView: View {
     /// for the first and `true` for the second.
     private func effect(_ set: @escaping (inout WidgetStyle, Bool) -> Void) -> () -> [AttributedString] {
         {
-            var before = model.look, after = model.look
-            set(&before.style, false)
-            set(&after.style, true)
-            return TextDiff.merged(from: feed.lines(model: model, station: station, look: before), to: feed.lines(model: model, station: station, look: after))
+            let looks = WidgetWords.pair(model.look) { look, isOn in set(&look.style, isOn) }
+            return TextDiff.merged(from: feed.lines(model: model, station: station, look: looks.off), to: feed.lines(model: model, station: station, look: looks.on))
         }
     }
 
     private func roundEffect(_ set: @escaping (inout RoundLook, Bool) -> Void) -> () -> [AttributedString] {
         {
-            var before = model.roundLook, after = model.roundLook
-            set(&before, false)
-            set(&after, true)
-            return TextDiff.merged(from: feed.lines(model: model, station: station, look: before), to: feed.lines(model: model, station: station, look: after))
+            let looks = WidgetWords.pair(model.roundLook, set)
+            return TextDiff.merged(from: feed.lines(model: model, station: station, look: looks.off), to: feed.lines(model: model, station: station, look: looks.on))
         }
     }
 
     private func inlineEffect(_ set: @escaping (inout InlineLook, Bool) -> Void) -> () -> [AttributedString] {
         {
-            var before = model.inlineLook, after = model.inlineLook
-            set(&before, false)
-            set(&after, true)
-            return TextDiff.merged(from: feed.lines(model: model, station: station, look: before), to: feed.lines(model: model, station: station, look: after))
+            let looks = WidgetWords.pair(model.inlineLook, set)
+            return TextDiff.merged(from: feed.lines(model: model, station: station, look: looks.off), to: feed.lines(model: model, station: station, look: looks.on))
         }
     }
 
@@ -595,7 +518,7 @@ struct WidgetView: View {
             // 1 to 3 on every preset, and the number set, not the number drawn: the
             // station takes priority for the room it needs, and the note says so.
             linesRow(id: "linesStepper",
-                     count: Binding { min(max(model.widgetStyle.lines, 1), WidgetStyle.mostLines) } set: { lines in model.widgetStyle.lines = lines },
+                     count: Binding { model.widgetStyle.linesSet } set: { lines in model.widgetStyle.lines = lines },
                      most: WidgetStyle.mostLines, note: SettingNotes.lines(model.widgetStyle),
                      tips: ["How many of your station's lines the widget shows, each on its own row: 1, 2 or 3.",
                             "The station row takes priority for the room it needs: while it is shown, two lines fit. So does Extra large text.",
@@ -617,7 +540,7 @@ struct WidgetView: View {
         FoldCard(id: "widget-layout", title: "Layout", value: model.widgetStyle.layoutSummary) {
             CheckRow(isOn: model.widgetStyle.showsHeader) {
                 if model.widgetStyle.showsHeader {
-                    model.ask(WidgetView.hideHeaderGuide { model.widgetStyle.showsHeader = false })
+                    model.ask(WidgetWords.hideHeaderGuide { model.widgetStyle.showsHeader = false })
                 } else {
                     model.widgetStyle.showsHeader = true
                 }
@@ -632,22 +555,6 @@ struct WidgetView: View {
             .accessibilityIdentifier("showsHeader")
         }
         restoreButton(.rectangle)
-    }
-
-    /// Asked before the top row is hidden, since more than the station's name goes with it.
-    static func hideHeaderGuide(_ hide: @escaping () -> Void) -> Guide {
-        Guide(
-            id: "hide-widget-header",
-            title: "Hide the station row?",
-            points: [
-                "The widget will show only its train lines, with nothing above them.",
-                "This suits you if you always ride from the same station, or only care about certain lines.",
-                "The time it last updated and the refresh tap are on that row, so they go too. A warning sign about your station moves to the first line.",
-                "Tick Show the station from again to bring the row back.",
-            ],
-            confirm: "Hide",
-            action: hide
-        )
     }
 
     /// Puts the preset in hand back the way it is built.
@@ -665,32 +572,22 @@ struct WidgetView: View {
         .foregroundStyle(canRestore ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
         .card()
         .disabled(!canRestore)
-        .accessibilityIdentifier(shape == .rectangle ? "restorePreset" : (shape == .round ? "restoreRoundPreset" : "restoreInlinePreset"))
+        .accessibilityIdentifier(WidgetWords.restoreIdentifier(shape))
         .infoPopover("Restore preset", "Puts this preset back the way it came, undoing your changes to it.", "Like any change, it reaches the widget when you tap Save.")
     }
 
     // MARK: Round
 
-    /// What each size means in the circle, where the text always shrinks to fit.
-    private static func roundSizeDetail(_ density: WidgetDensity) -> String {
-        switch density {
-        case .compact: return "Smaller text, more air around it"
-        case .regular: return "The usual size"
-        case .large: return "Larger text, shrunk where it would not fit"
-        }
-    }
-
     @ViewBuilder
     private var roundOptions: some View {
-        FoldCard(id: "round-font", title: "Font", value: model.roundLook.usesRectangleFont ? "Same as Rectangle" : model.roundLook.font.name) {
+        FoldCard(id: "round-font", title: "Font", value: WidgetWords.sourceValue(usesRectangle: model.roundLook.usesRectangleFont, own: model.roundLook.font.name)) {
             sourceRows(id: "roundFontSource", what: "font", usesRectangle: model.roundLook.usesRectangleFont, rectangleValue: model.fontStyle.name) {
                 model.roundLook.usesRectangleFont = $0
             } own: {
                 ForEach(WidgetFontStyle.allCases) { style in
                     // Choosing one of its own is choosing its own.
-                    RadioRow(isSelected: !model.roundLook.usesRectangleFont && model.roundLook.font == style) {
-                        model.roundLook.font = style
-                        model.roundLook.usesRectangleFont = false
+                    RadioRow(isSelected: model.roundLook.owns(style)) {
+                        model.roundLook.choose(style)
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(style.name)
@@ -713,23 +610,22 @@ struct WidgetView: View {
         } setTimes: { times in
             model.roundLook.boldTimes = times
         }
-        FoldCard(id: "round-size", title: "Font Size", value: model.roundLook.usesRectangleSize ? "Same as Rectangle" : model.roundLook.density.name) {
+        FoldCard(id: "round-size", title: "Font Size", value: WidgetWords.sourceValue(usesRectangle: model.roundLook.usesRectangleSize, own: model.roundLook.density.name)) {
             sourceRows(id: "roundSizeSource", what: "size", usesRectangle: model.roundLook.usesRectangleSize, rectangleValue: model.widgetStyle.density.name) {
                 model.roundLook.usesRectangleSize = $0
             } own: {
                 ForEach(WidgetDensity.allCases) { density in
-                    RadioRow(isSelected: !model.roundLook.usesRectangleSize && model.roundLook.density == density) {
-                        model.roundLook.density = density
-                        model.roundLook.usesRectangleSize = false
+                    RadioRow(isSelected: model.roundLook.owns(density)) {
+                        model.roundLook.choose(density)
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(density.name)
-                            Text(WidgetView.roundSizeDetail(density))
+                            Text(WidgetWords.roundSizeDetail(density))
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    .infoPopover(density.name, WidgetView.roundSizeDetail(density) + ".", "The circle is small: text that would run over its edge is shrunk whatever the size.")
+                    .infoPopover(density.name, WidgetWords.roundSizeDetail(density) + ".", "The circle is small: text that would run over its edge is shrunk whatever the size.")
                     .accessibilityIdentifier("roundSize-\(density.rawValue)")
                 }
             }
@@ -787,7 +683,7 @@ struct WidgetView: View {
                          effect: roundEffect { look, isOn in look.skipNext = isOn })
             .accessibilityIdentifier("roundSkipNext")
         }
-        FoldCard(id: "round-show", title: "Line Format", value: "\(model.roundLook.lineSummary), \(model.roundLine?.name ?? "first preferred")") {
+        FoldCard(id: "round-show", title: "Line Format", value: WidgetWords.lineValue(model.roundLook.lineSummary, following: model.roundLine)) {
             // 1 or 2 on every preset. Two lines is only the preset that starts on 2.
             linesRow(id: "roundLines", count: Binding { model.roundLook.linesSet } set: { model.roundLook.lines = $0 },
                      most: RoundLook.mostLines, note: SettingNotes.lines(model.roundLook),
@@ -841,23 +737,20 @@ struct WidgetView: View {
     }
 
     /// Whether the preview is drawing the two-line form.
-    private var inlineShowsBoth: Bool { InlinePreviewCard.showsBothLines(inlineFace, date: feed.now) }
+    private var inlineShowsBoth: Bool { InlineRoom.showsBothLines(inlineFace, date: feed.now) }
 
     /// What sits under Inline's lines stepper: why one line shows although two are set.
     private var inlineLinesNote: String {
         let face = inlineFace
-        return SettingNotes.lines(model.inlineLook, stationLines: face.map { $0.leading > 0 || !model.inlineLook.showsTwoLines ? 2 : 1 } ?? 2,
-                                  bothFit: InlinePreviewCard.showsBothLines(face, date: feed.now))
+        return SettingNotes.lines(model.inlineLook,
+                                  stationLines: WidgetWords.inlineStationLines(leading: face?.leading, showsTwoLines: model.inlineLook.showsTwoLines),
+                                  bothFit: InlineRoom.showsBothLines(face, date: feed.now))
     }
 
     /// What sits under the Inline trains stepper: the limit, or how many the preview can fit now.
     private var inlineTrainsNote: String {
-        let face = inlineFace
-        if inlineShowsBoth, model.inlineLook.maxTrains > 1 { return SettingNotes.inlineTrainsWithTwoLines }
-        if let fitted = InlinePreviewCard.fittedTrains(face, date: feed.now), fitted < min(model.inlineLook.maxTrains, InlineLook.mostTrains) {
-            return "The line has room for \(fitted) now. A train is dropped before any text is cut off."
-        }
-        return "The line above the clock holds four at most."
+        WidgetWords.inlineTrainsNote(maxTrains: model.inlineLook.maxTrains, showsBoth: inlineShowsBoth,
+                                     fitted: InlineRoom.fittedTrains(inlineFace, date: feed.now))
     }
 
     @ViewBuilder
@@ -918,7 +811,7 @@ struct WidgetView: View {
                 model.inlineLook.isCompact.toggle()
             }
         }
-        FoldCard(id: "inline-show", title: "Line Format", value: "\(model.inlineLook.lineSummary), \(model.inlineLine?.name ?? "first preferred")") {
+        FoldCard(id: "inline-show", title: "Line Format", value: WidgetWords.lineValue(model.inlineLook.lineSummary, following: model.inlineLine)) {
             linesRow(id: "inlineLines", count: $model.inlineLook.lines, most: InlineLook.mostLines,
                      note: inlineLinesNote,
                      tips: ["One line with as many trains as you set, or the next train of two lines in the one row.",
@@ -955,12 +848,12 @@ struct WidgetView: View {
     /// "Number of trains to show": the same row, worded the same, first in Train Format on
     /// every shape. `note` says what the shape's limit is.
     private func trainsRow(id: String, count: Binding<Int>, most: Int, fillsAtMost: Bool, note: String, isEnabled: Bool = true, tips: [String]) -> some View {
-        countRow(id: id, title: WidgetView.trainsTitle, count: count, most: most, fills: fillsAtMost, note: note, isEnabled: isEnabled, tips: tips, effect: nil)
+        countRow(id: id, title: WidgetWords.trainsTitle, count: count, most: most, fills: fillsAtMost, note: note, isEnabled: isEnabled, tips: tips, effect: nil)
     }
 
     /// "Number of lines to show": first in Line Format on the shapes that can show more than one.
     private func linesRow(id: String, count: Binding<Int>, most: Int, note: String, tips: [String], effect: (() -> [AttributedString])?) -> some View {
-        countRow(id: id, title: WidgetView.linesTitle, count: count, most: most, note: note, tips: tips, effect: effect)
+        countRow(id: id, title: WidgetWords.linesTitle, count: count, most: most, note: note, tips: tips, effect: effect)
     }
 
     /// A count as a `CountRow`: its name and a note at the left, then a field holding what
@@ -968,30 +861,11 @@ struct WidgetView: View {
     /// top value means "As many as fit".
     private func countRow(id: String, title: String, count: Binding<Int>, most: Int, fills: Bool = false, note: String, isEnabled: Bool = true,
                           tips: [String], effect: (() -> [AttributedString])?) -> some View {
-        CountRow(id: id, title: title, note: note, count: count, most: most, topMeans: fills ? WidgetView.asManyAsFit : nil, isEnabled: isEnabled) { typing in
-            if typing { typingRow = id } else if typingRow == id { typingRow = nil }
+        CountRow(id: id, title: title, note: note, count: count, most: most, topMeans: fills ? WidgetWords.asManyAsFit : nil, isEnabled: isEnabled) { typing in
+            typingRow = WidgetWords.typingRow(typingRow, row: id, isTyping: typing)
         }
         .id(id)
-        .infoPopover(title, tips: tips + ["Tap the number to type it. Save keeps it; Cancel, or a touch anywhere else, puts back the number from before."], effect: effect)
-    }
-
-    /// The widest things a count's value can read as: its largest number, "As many as
-    /// fit" where its top value means that, and what it reads now.
-    static func countValues(most: Int, fills: Bool, current: String) -> [String] {
-        Array(Set(["\(max(most, 1))", trainsValue(max(most, 1), most: max(most, 1), fills: fills), current])).sorted()
-    }
-
-    /// A value of several words on two lines beside the stepper: see `CountEntry.stacked`.
-    static func stacked(_ value: String) -> String { CountEntry.stacked(value) }
-
-    static let asManyAsFit = "As many as fit"
-    static let trainsTitle = "Number of trains to show"
-    static let linesTitle = "Number of lines to show"
-
-    /// What the trains stepper is set to, as it reads. Only the Rectangle's top value, 8,
-    /// means "as many as fit".
-    static func trainsValue(_ count: Int, most: Int, fills: Bool) -> String {
-        CountEntry(most: most, topMeans: fills ? asManyAsFit : nil).resting(count)
+        .infoPopover(title, tips: tips + [WidgetWords.typingTip], effect: effect)
     }
 
     /// Which line's trains a one-line widget (Round or Inline) follows: the rows that

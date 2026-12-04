@@ -302,34 +302,6 @@ struct InlinePreviewCard: View {
     static var fontSize: CGFloat { InlineRoom.fontSize() }
     static let dateGap = InlineRoom.dateGap
 
-    /// "Sun 29": the date iOS keeps in front of an inline widget.
-    static func datePrefix(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.setLocalizedDateFormatFromTemplate("EEEd")
-        return formatter.string(from: date).replacingOccurrences(of: ",", with: "")
-    }
-
-    /// The room left for the widget's own text after the date.
-    static func textRoom(date: Date = Date()) -> CGFloat {
-        InlineRoom.textRoom(screenWidth: InlineRoom.screenWidth, dateWidth: InlineRoom.width(of: datePrefix(date)))
-    }
-
-    /// How many trains the preview has room to name for `face`: the first of its lines,
-    /// fullest first, that fits the width. `nil` when there is nothing to draw.
-    static func fittedTrains(_ face: InlineFace?, date: Date = Date()) -> Int? {
-        guard let face else { return nil }
-        let room = textRoom(date: date) - (face.symbol == nil ? 0 : InlineRoom.symbolWidth)
-        // The two-line form is not a count of trains: when it fits there is nothing to note.
-        if face.leading > 0, let both = face.candidates.first, InlineRoom.width(of: both) <= room { return nil }
-        return InlineRoom.fittedTrains(widths: face.candidates.dropFirst(face.leading).map { InlineRoom.width(of: $0) }, room: room)
-    }
-
-    /// Whether the preview has room for the two-line form of `face`, and so draws it.
-    static func showsBothLines(_ face: InlineFace?, date: Date = Date()) -> Bool {
-        guard let face, face.leading > 0, let both = face.candidates.first else { return false }
-        return InlineRoom.width(of: both) <= textRoom(date: date) - (face.symbol == nil ? 0 : InlineRoom.symbolWidth)
-    }
-
     private func face(_ look: InlineLook) -> InlineFace? {
         feed.board(model: model, station: model.station(nearest: location.station), style: look.boardStyle)
             .flatMap { InlineFace.make(board: $0, look: look, line: model.inlineLine, now: feed.now) }
@@ -351,7 +323,7 @@ struct InlinePreviewCard: View {
         // above the lock screen's clock. The text is offered the room left after the
         // date and takes the fullest line that fits it.
         HStack(spacing: InlinePreviewCard.dateGap) {
-            Text(InlinePreviewCard.datePrefix(feed.now))
+            Text(InlineRoom.datePrefix(feed.now))
                 .fixedSize()
                 .accessibilityHidden(true)
             InlineWidgetView(face: face, decorate: compared.map { compared in

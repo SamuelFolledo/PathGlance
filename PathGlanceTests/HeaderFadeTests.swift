@@ -116,23 +116,3 @@ struct HeaderFadeStyleTests {
         #expect(HeaderFadeStyle.ease(0.1) < 0.1 && HeaderFadeStyle.ease(0.9) > 0.9, "Slow at both ends")
     }
 }
-
-/// The count rows on the Widget tab: the value beside the stepper keeps one width.
-@Suite("A stepper row's value")
-struct CountRowTests {
-    @Test func severalWordsStandOnTwoLinesAndANumberStaysAsItIs() {
-        #expect(WidgetView.stacked("As many as fit") == "As many\nas fit")
-        #expect(WidgetView.stacked("3") == "3")
-        #expect(WidgetView.stacked("Two words") == "Two words")
-    }
-
-    @Test func theRoomIsHeldForTheWidestValueTheStepperCanShow() {
-        // The Rectangle's trains stepper: 8 reads "As many as fit".
-        let rectangle = WidgetView.countValues(most: Board.mostPerLine, fills: true, current: "2")
-        #expect(rectangle.contains("As many as fit") && rectangle.contains("2"))
-        // A stepper that only counts holds room for its numbers alone.
-        let lines = WidgetView.countValues(most: 3, fills: false, current: "2")
-        #expect(Set(lines) == ["2", "3"])
-        #expect(WidgetView.countValues(most: 0, fills: false, current: "1") == ["1"])
-    }
-}

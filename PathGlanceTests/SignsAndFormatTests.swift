@@ -537,8 +537,8 @@ struct NoTildeTests {
 
     @Test func theLegendHasNoneAndNoOldMarks() {
         for shape in WidgetShape.allCases {
-            for item in WidgetView.legend(shape) {
-                let text = ([item.title, item.subtitle] + WidgetView.legendTips(item.id, shape: shape)).joined(separator: " ")
+            for item in WidgetWords.legend(shape) {
+                let text = ([item.title, item.subtitle] + WidgetWords.legendTips(item.id, shape: shape)).joined(separator: " ")
                 #expect(!text.contains("~") && !text.contains("33rd?") && !text.contains("33rd!"), "\(shape) \(item.id)")
             }
         }
@@ -560,8 +560,6 @@ struct TrainCountTests {
 
     @Test func eightTheMostMeansAsManyAsFit() {
         #expect(Board.mostPerLine == 8 && WidgetStyle().maxTimes == 8)
-        #expect(WidgetView.trainsValue(8, most: Board.mostPerLine, fills: true) == "As many as fit")
-        #expect((1...7).map { WidgetView.trainsValue($0, most: Board.mostPerLine, fills: true) } == ["1", "2", "3", "4", "5", "6", "7"])
         #expect(WidgetStyle().trainSummary == "All that fit" && WidgetStyle().fillCap == nil)
         // A look saved before the stepper existed has no number: as many as fit.
         #expect((try? JSONDecoder().decode(WidgetStyle.self, from: Data("{}".utf8)))?.maxTimes == 8)
@@ -1074,33 +1072,33 @@ struct TopRowTests {
 struct LegendEntryTests {
     @Test func theSignHasAnEntryForEachWeightOnEveryShape() {
         for shape in WidgetShape.allCases {
-            let items = WidgetView.legend(shape)
+            let items = WidgetWords.legend(shape)
             let small = items.first { $0.id == "legend-small" }
             let big = items.first { $0.id == "legend-big" }
             #expect(small?.symbol == WarningSign.small && small?.subtitle == "Small issue or short delay", "\(shape)")
             #expect(big?.symbol == WarningSign.big && big?.subtitle == "Big issue or long delay", "\(shape)")
         }
-        #expect(WidgetView.legend(.rectangle).map(\.id) == ["legend-refresh", "legend-small", "legend-big", "legend-arrival"])
-        #expect(WidgetView.legend(.round).map(\.id) == ["legend-now", "legend-small", "legend-big", "legend-from"])
-        #expect(WidgetView.legend(.inline).map(\.id) == ["legend-from", "legend-arrival", "legend-small", "legend-big", "legend-fit"])
+        #expect(WidgetWords.legend(.rectangle).map(\.id) == ["legend-refresh", "legend-small", "legend-big", "legend-arrival"])
+        #expect(WidgetWords.legend(.round).map(\.id) == ["legend-now", "legend-small", "legend-big", "legend-from"])
+        #expect(WidgetWords.legend(.inline).map(\.id) == ["legend-from", "legend-arrival", "legend-small", "legend-big", "legend-fit"])
     }
 
     @Test func everyEntryHasOneOrTwoSentencesOfItsOwn() {
         for shape in WidgetShape.allCases {
-            for item in WidgetView.legend(shape) {
-                let tips = WidgetView.legendTips(item.id, shape: shape)
+            for item in WidgetWords.legend(shape) {
+                let tips = WidgetWords.legendTips(item.id, shape: shape)
                 #expect((1...2).contains(tips.count), "\(shape) \(item.id)")
                 #expect(tips.allSatisfy { $0.count > 20 && $0.hasSuffix(".") }, "\(shape) \(item.id)")
                 #expect(!tips.contains(item.subtitle), "The explanation says more than the entry does")
             }
         }
-        #expect(WidgetView.legendTips("legend-nothing", shape: .rectangle).isEmpty)
+        #expect(WidgetWords.legendTips("legend-nothing", shape: .rectangle).isEmpty)
     }
 
     @Test func theSignsExplanationsNameTheMinutesAndTheWords() {
-        let small = WidgetView.legendTips("legend-small", shape: .rectangle).joined(separator: " ")
-        let big = WidgetView.legendTips("legend-big", shape: .rectangle).joined(separator: " ")
+        let small = WidgetWords.legendTips("legend-small", shape: .rectangle).joined(separator: " ")
+        let big = WidgetWords.legendTips("legend-big", shape: .rectangle).joined(separator: " ")
         #expect(small.contains("10 to 29 minutes") && big.contains("30 minutes") && big.contains("suspended"))
-        #expect(small.contains("left of From") && WidgetView.legendTips("legend-small", shape: .round).joined().contains("top of the circle"))
+        #expect(small.contains("left of From") && WidgetWords.legendTips("legend-small", shape: .round).joined().contains("top of the circle"))
     }
 }

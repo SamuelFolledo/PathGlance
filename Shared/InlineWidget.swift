@@ -62,6 +62,16 @@ struct InlineLook: Hashable, Codable, Sendable {
         style.showsRide = showsRide && showsMinutes
         return style
     }
+
+    /// The look for a moment so long after the timeline was made that a count would be a
+    /// guess: clock times. An arrival that was waiting for clock times does not appear
+    /// because the entry is old.
+    var stale: InlineLook {
+        var look = self
+        look.showArrival = showArrival && !showsMinutes
+        look.showsMinutes = false
+        return look
+    }
 }
 
 extension InlineLook {

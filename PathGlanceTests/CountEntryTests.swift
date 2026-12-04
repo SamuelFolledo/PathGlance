@@ -68,12 +68,13 @@ struct CountEntryTests {
         #expect(trains.widest == ["8", "As many\nas fit"])
         #expect(lines.widest == ["3"])
         #expect(CountEntry.stacked("As many as fit") == "As many\nas fit" && CountEntry.stacked("3") == "3")
+        #expect(CountEntry.stacked("Two words") == "Two words", "Two words still fit on one line")
         #expect(CountEntry(most: 0).most == 1, "A range always has 1 in it")
     }
 
     @Test func theWidgetTabsRowsUseIt() {
-        #expect(WidgetView.trainsValue(8, most: Board.mostPerLine, fills: true) == trains.resting(8))
-        #expect(WidgetView.trainsValue(2, most: RoundLook.mostTrains, fills: false) == "2")
+        #expect(CountEntry(most: Board.mostPerLine, topMeans: WidgetWords.asManyAsFit).resting(8) == "As many as fit")
+        #expect(CountEntry(most: RoundLook.mostTrains).resting(2) == "2", "Round and Inline have a hard limit: their top value is a number")
         #expect(Board.mostPerLine == 8 && RoundLook.mostTrains == 2 && InlineLook.mostTrains == 4)
         #expect(WidgetStyle.mostLines == 3 && RoundLook.mostLines == 2 && InlineLook.mostLines == 2)
     }

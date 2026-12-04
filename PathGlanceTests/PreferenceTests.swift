@@ -65,7 +65,7 @@ struct PreferenceTests {
 
     @Test func restoreAsksWhatToKeepWithNothingTicked() {
         var kept: Set<SharedStore.Kept>?
-        let guide = SettingsSheet.restoreGuide { kept = $0 }
+        let guide = SettingsText.restoreGuide { kept = $0 }
         #expect(guide.options.map(\.id) == ["favoriteStops", "mutedIssues", "presets"])
         #expect(!guide.canBeSilenced)
         guide.onConfirm?(["mutedIssues", "nonsense"])

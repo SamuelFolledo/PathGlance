@@ -621,7 +621,6 @@ struct WaitingOptionNoteTests {
             #expect(!lowered.contains("timetable") && !lowered.contains("alert"), "\(note)")
             #expect(!note.isEmpty)
         }
-        #expect(WidgetView.linesTitle == "Number of lines to show" && WidgetView.trainsTitle == "Number of trains to show")
     }
 }
 

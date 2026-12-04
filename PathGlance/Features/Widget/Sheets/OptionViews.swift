@@ -13,9 +13,7 @@ struct MutedKindRows: View {
             } label: {
                 Label(kind.pluralTitle, systemImage: kind.symbolName)
             }
-            .infoPopover("Mute \(kind.pluralTitle.lowercased())",
-                         "Checked: these stay in the Issues tab but leave its badge, the banners on Trains and the lock screen widgets.",
-                         kind == .delay ? "Muting delays also hides the warning signs for late trains." : "Elevator notices start out muted.")
+            .infoPopover(SettingsText.muteTips(kind).title, tips: SettingsText.muteTips(kind).tips, effect: nil)
             .accessibilityIdentifier("mute-\(kind.rawValue)")
         }
     }

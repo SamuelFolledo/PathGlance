@@ -61,7 +61,7 @@ struct LinesPreferredRows: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowHeight = max($0, 1) }
         // The row has already moved `index - startIndex` places in the layout; the rest
         // of the finger's travel is made up here.
-        .offset(y: isDragging ? translation - CGFloat(index - startIndex) * rowHeight : 0)
+        .offset(y: isDragging ? ReorderDrag.offset(translation: translation, index: index, start: startIndex, rowHeight: rowHeight) : 0)
         .zIndex(isDragging ? 1 : 0)
         .infoPopover("Trains to \(station.name)",
                      "Drag the handle to put the line you care about first. The first line leads the tabs and the widgets.",
@@ -80,11 +80,9 @@ struct LinesPreferredRows: View {
                     startIndex = order.firstIndex(of: station) ?? 0
                 }
                 translation = value.translation.height
-                let wanted = min(max(startIndex + Int((translation / rowHeight).rounded()), 0), order.count - 1)
-                if let current = order.firstIndex(of: station), wanted != current {
-                    withMotion(Theme.Motion.row) {
-                        order.move(fromOffsets: IndexSet(integer: current), toOffset: wanted > current ? wanted + 1 : wanted)
-                    }
+                let wanted = ReorderDrag.wanted(start: startIndex, translation: translation, rowHeight: rowHeight, count: order.count)
+                if let moved = ReorderDrag.moved(order, station, to: wanted) {
+                    withMotion(Theme.Motion.row) { order = moved }
                 }
             }
             .onEnded { _ in finishDrag() }
@@ -101,11 +99,7 @@ struct LinesPreferredRows: View {
     }
 
     private func move(_ station: Station, by step: Int) {
-        var changed = model.lineOrder
-        guard let current = changed.firstIndex(of: station) else { return }
-        let wanted = current + step
-        guard changed.indices.contains(wanted) else { return }
-        changed.swapAt(current, wanted)
+        guard let changed = ReorderDrag.stepped(model.lineOrder, station, by: step) else { return }
         withMotion(Theme.Motion.rows(2)) { order = changed }
         model.lineOrder = changed
     }
@@ -115,16 +109,7 @@ struct LinesPreferredRows: View {
             model.setTarget(station, shown: true)
         } else {
             // Hiding a line changes the widgets and the tabs, so it is explained first.
-            model.ask(Guide(
-                id: "hide-line",
-                title: "Hide trains to \(station.name)?",
-                points: [
-                    "They leave the lock screen widgets and the tabs on Trains.",
-                    "A station left with one line gives it the whole rectangle widget, with more times.",
-                    "A station whose only line this is still shows it.",
-                ],
-                confirm: "Hide"
-            ) { model.setTarget(station, shown: false) })
+            model.ask(SettingsText.hideLineGuide(station) { model.setTarget(station, shown: false) })
         }
     }
 }
