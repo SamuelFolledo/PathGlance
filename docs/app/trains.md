@@ -1,6 +1,6 @@
 # Trains
 
-> **Where:** first tab · **Code:** `TrainsView` (`PathGlance/Features/Trains/TrainsView.swift`), `TrainListPage`, `TrainColumn`, `TrainTimeText` (`TrainListPage.swift`), `TrainRows` (`TrainRows.swift`), the looks' rows (`TrainLookRows.swift`) · data: `TrainList`, `TrainListCache` (`Data/TrainList.swift`), `TrainsLook` (`Data/TrainsLook.swift`), `TrainChoice`, `ListWindow` (`Data/TrainChoice.swift`), `Board` (`Shared/Board.swift`)
+> **Where:** first tab · **Code:** `TrainsView` (`PathGlance/Features/Trains/TrainsView.swift`), `TrainListPage`, `TrainColumn`, `TrainTimeText` (`TrainListPage.swift`), `TrainRows` (`TrainRows.swift`), the looks' rows (`TrainLookRows.swift`) · data: `TrainList`, `TrainListCache` (`Data/TrainList.swift`), `TrainsLook` (`Data/TrainsLook.swift`), `TrainChoice`, `ListWindow` (`Data/TrainChoice.swift`), `Board` (`Shared/Board.swift`) · what the tab decides, away from its views: `TrainsBoard`, `TrainBanners`, `ColumnFit` (`TrainColumns.swift`), `TrainListPlace.swift`, `TrainStops.swift`, `TrainRowContext.swift`, `DateJump.swift` · **Rules:** [Rules: trains](../shared/rules-trains.md) has every rule on this page as a specification with worked examples; [Rules: issues](../shared/rules-issues.md) has the banners'
 
 ## Summary
 
@@ -12,6 +12,51 @@
 - A train row opens its stops; press and hold a row for what else can be done.
 - The train whose stops were opened last stays marked in the list. (2026-12-04)
 - A round button at the top right chooses one of seven looks for the list. Every look shows and does the same. (2026-12-04)
+- This page says what is on the screen and what each touch does. The arithmetic behind it (which trains, which is live or late, which columns fit, where the list rests) is in [Rules: trains](../shared/rules-trains.md), and is not repeated here.
+
+## Top to bottom
+
+| # | Piece | What it is | Section |
+|---|---|---|---|
+| 1 | Station title | "From Journal Square" with a down chevron; opens the station list | [Title](#title-from-journal-square) |
+| 2 | Look button | Round button at the top right; opens the menu of looks | [Look button](#look-button) |
+| 3 | Date | "Today · Wed, Nov 25" with a right chevron; opens the calendar | [Date](#date) |
+| 4 | Destination tabs | One per destination, the wait for its next train under each | [Destination tabs](#destination-tabs) |
+| 5 | Banners | One strip at a time, with dots | [Banners](#banners) |
+| 6 | "Hidden" line | Only while a column is hidden | [Column names](#column-names) |
+| 7 | Column names | Pinned over the list | [Column names](#column-names) |
+| 8 | The list | A page per destination, turned sideways; 22 days of trains, scrolled up and down | [Train rows](#train-rows) |
+| 9 | Back to now | Floating button at the bottom right, only when far from the present | [Back to now](#back-to-now) |
+| 10 | Tab bar | The station button and the three tabs, shared by every tab | [UI](../shared/ui.md) |
+
+Pieces 1 to 5 are the header and 6 to 7 the pinned bar: both lie over the list, which scrolls up under them ([Glass headers](../shared/ui.md#glass-headers)). Over the tab: the stops sheet, an issue's sheet, the note sheet, the calendar popup, the station list and the look menu (popovers).
+
+## States
+
+| State | When | What shows |
+|---|---|---|
+| No schedule, downloading | First launch, or the schedule file is missing, while the download runs | The station title, then centred: a spinner labelled "Downloading the schedule" and a disabled "Download schedule" button |
+| No schedule | No schedule and no download running | The station title, then "No schedule yet." in grey and a prominent "Download schedule" button. If the last download failed, its error text in red footnote type between the two |
+| Loading a list | A schedule is there but this destination's list has not been built yet | A spinner labelled "Loading trains" filling the page. The header and tabs are already there; the date shows the day of the anchor (`TrainListHeader.resting`) |
+| Normal | | Everything in the table above |
+| A day with no trains | The day has no train to this destination | Under the day's heading, one row: "No trains to \<destination name\> on this day." |
+| No next train | The schedule has no train to a destination in what is left of today or in tomorrow | That tab's wait reads "No trains" in grey |
+| End of service, last train of the night | | Nothing special: the list simply runs on into the next day's heading and trains. Overnight trains after midnight are listed under the next calendar day |
+| Old schedule | The schedule was last checked over 3 days ago | A banner "Schedule may be out of date": "Last checked Nov 26. PATH may have changed it since." |
+| Failed check | The latest schedule download failed and a schedule is on the phone | The same banner: "The latest check failed. Showing the schedule from Nov 26." The list is unchanged |
+| Live feed did not answer | | No dots, no late marks: the list is the schedule alone. Nothing says so on this tab |
+| Line suspended, or no live trains | See [A suspended or quiet line](#a-suspended-or-quiet-line) | A strip first among the banners; scheduled rows at 45% |
+| Scrolled on | The top of the list is past the next train | The station title leaves; the date takes its size |
+| Far from now | The lists stand over 3 hours from now | "Back to now" floats at the bottom right |
+
+The words of the empty states are in `TrainsView.emptyState` and `TrainListPage`; the banners' in `TrainBanners` and `AppModel.scheduleWarning`.
+
+## Refreshing
+
+- **Every 60 seconds** while the app is open, and at once when the station changes, the tab takes a fresh `now` and one shared look at PATH's two feeds (`SharedFeed.look`, at most 20 seconds old for the app). The waits on the tabs, the lists and the line's status follow.
+- **Pull down on a list** does the same and also reads the issue feed (`AppModel.refreshIssues`). The system's own pull-to-refresh spinner shows while it runs.
+- A list is rebuilt when its station, destination, favorite columns, schedule, the minute, the live arrivals (their count or the first one's time) or the open issues change (`TrainListPage.BuildKey`).
+- **Tapping the Trains tab while it is showing** closes any sheet and the calendar, ends a visit to another station, and jumps the lists to now.
 
 ## Header (design U7)
 
@@ -19,8 +64,15 @@ Chosen from round six on the design page. (decided 2026-11-25)
 
 ### Title: "From Journal Square"
 
-Centered, at every text size, on two lines if it needs them. Tap it for the station list (`StationMenu`), the same list the station button beside the tab bar and Settings open. Each station has a star at its end: tap it to make that station a favorite stop, with its own column of arrival times. The star does not choose the station and does not close the list; "Clear favorite stops" at the bottom appears once there is one. (star decided 2026-11-27) Choosing a station is explained first by the `change-station` guide ([guides](welcome-and-guides.md)). (decided 2026-11-23)
+Centered, at every text size, on two lines if it needs them: "From \<station name\>" in bold title-3 type with a small down chevron. VoiceOver: "From Journal Square. Change station" (`StationChoice.buttonLabel`). Tap it for the station list (`StationMenu`), the same list the station button beside the tab bar and Settings open. Each station has a star at its end: tap it to make that station a favorite stop, with its own column of arrival times. The star does not choose the station and does not close the list; "Clear favorite stops" at the bottom appears once there is one. (star decided 2026-11-27) Choosing a station is explained first by the `change-station` guide ([guides](welcome-and-guides.md)). (decided 2026-11-23)
 
+- **The station list, top to bottom** (`StationMenu`, a popover):
+	1. "Nearest to you", which depends on location permission: the nearest station as a radio row with "Follows you" beside it; or "Use my location"; or "Turn on location in Settings"; or nothing ([Rules: trains](../shared/rules-trains.md#the-station-lists-nearest-to-you-section)).
+	2. "Always from" (with location) or "From" (without): all 13 stations as radio rows in the app's station order, the one in use marked, each with a star at its end.
+	3. "Clear favorite stops" in red, only when there is a favorite; it closes the list and asks first.
+	- Tapping a station (or the nearest row) closes the list and raises the `change-station` guide; the station changes on "Change".
+	- Tapping a star toggles that favorite; the list stays open and the station does not change. VoiceOver: "Add Newport to favorite stops" / "Remove Newport from favorite stops".
+- **Which station is in use:** one a widget tap sent the app to, else the chosen one, else the nearest, else Journal Square ([Rules: trains](../shared/rules-trains.md#which-station-is-in-use)).
 - **Which station is "nearest"** (`LocationService`, `Station.near`): a location fix only names a station when it is under five minutes old, accurate to within 1 km (with Precise Location off the phone reports several km, which cannot tell one Manhattan station from the next), and within 30 km of a station. Otherwise the last station found stays. Far from PATH, Settings says "You are far from PATH. Showing …". The widgets apply the same test to their own fix. (2026-11-30)
 - **Leaves on scroll:** once the row at the top of the list is later than the next train, the title goes and the date is drawn at the title's size in its place (`TrainList.isAhead`, `TrainListHeader`). (decided 2026-11-25)
 - **Returns:** at the next train, at any earlier train or day, and after "Back to now". (decided 2026-11-25)
@@ -32,34 +84,38 @@ Centered, at every text size, on two lines if it needs them. Tap it for the stat
 
 ### Look button
 
-The round button at the header's top right, where the Widget and Issues tabs have theirs and at the same height (`TrainsView.lookButton`, `trainsLookButton`; the owner, 2026-12-04). It opens the menu of [looks](#looks). Its symbol is `HeaderSymbol.look`, two stacked panes, which the Issues tab's button shares since 2026-12-04: both change how their tab looks. The station title and the date keep clear of it by its width at both sides, so they stay centered; a long station name wraps sooner for it.
+The round button at the header's top right, where the Widget and Issues tabs have theirs and at the same height (`TrainsView.lookButton`, `trainsLookButton`; the owner, 2026-12-04). It opens the menu of [looks](#looks). VoiceOver: label "Look of the list", value the look's name. Press and hold for its explanation: title "Look of the list", "Chooses how the trains are drawn: on a card or plain, on a timeline, with large times, in small rows, by the hour, or a card for each train." and "Every look shows the same trains and times and works the same way. Your choice is remembered." Its symbol is `HeaderSymbol.look` (`rectangle.grid.1x2`), two stacked panes, which the Issues tab's button shares since 2026-12-04: both change how their tab looks. The station title and the date keep clear of it by its width at both sides, so they stay centered; a long station name wraps sooner for it.
 
 ### Date
 
-"Today · Wed, Nov 25" with a right chevron, in the brand colour on every day. It names the day at the top of the list and changes as the list scrolls. Tap for the calendar. It is never hidden. (decided 2026-11-25)
+"Today · Wed, Nov 25" with a right chevron, in the brand colour on every day. It names the day at the top of the list and changes as the list scrolls ("Today · ", "Tomorrow · " or "Yesterday · " before the date for those three days, the bare date otherwise: `TrainList.dayTitle`). Bold subheadline type under the station; bold title-3 once it stands alone. One line, shrinking to 70% before it cuts. VoiceOver: "\<the date\>. Choose a date". Tap for the calendar. It is never hidden. (decided 2026-11-25)
 
-- **Calendar:** a month calendar in a small centered card (`AppSheet` style `.popup`). It opens on the day being viewed, which is highlighted; today keeps its own mark. "Stay on \<day\>" beside it closes the calendar without moving, since the system calendar does not report a tap on the day it already shows (2026-11-30). "Back to now" is a full-width button. (decided 2026-11-23)
+- **Calendar:** a month calendar in a small centered card (`AppSheet` style `.popup`), titled "Go to date". It opens on the day being viewed, which is highlighted; today keeps its own mark. "Stay on \<day\>" beside it closes the calendar without moving, since the system calendar does not report a tap on the day it already shows (2026-11-30). "Stay on \<day\>" and "Back to now" stand side by side under the calendar and share its width. (decided 2026-11-23; side by side since "Stay on" was added)
 - **Range:** a week back to two weeks ahead. (decided 2026-11-23)
+- **A pick** closes the calendar and carries every list there: today lands on the next train, any other day on its first train. It also takes the mark off the [marked train](#the-marked-train). "Stay on Dec 4" names the day shown; "Back to now" (symbol `clock.arrow.circlepath`) is the prominent one. The arithmetic is in [Rules: trains](../shared/rules-trains.md#the-date-jump).
 
 ### Destination tabs
 
-One tab per destination the station has trains to (`BoardRules` in `Shared/Board.swift`; the table is in the repo README). A destination hidden under Settings > Lines preferred has no tab, and the order set there is the order of the tabs, so the line put first is the one the tab opens on. (decided 2026-11-23, order 2026-11-27)
+One tab per destination the station has trains to (`BoardRules` in `Shared/Board.swift`; the table and the steps are in [Rules: trains](../shared/rules-trains.md#lines-and-their-order)). A tab is named by the destination's short label ("33rd", "WTC", "JSQ", "HOB", "NWK"); VoiceOver says the full station name, with the wait as its value. A destination hidden under Settings > Lines preferred has no tab, and the order set there is the order of the tabs, so the line put first is the one the tab opens on. (decided 2026-11-23, order 2026-11-27)
 
 - **Look:** plain text on a hairline, the selected tab underlined in the brand colour (`UnderlineTabs` in `DesignSystem/UI/Tabs`). Not a segmented control and not pills. (decided 2026-11-25)
-- **Next train:** under each name, always stacked, scrolled or not: "Now", "4 min", or the clock time once it is an hour or more away; "No trains" when there is none (`TrainList.waitText`). It is green, or yellow when that train is running late, on every tab; an unselected tab keeps the hue, only quieter. It uses the live feed where there is one and is worked out again every minute. (decided 2026-11-25; colour kept on unselected tabs 2026-11-26)
+- **Next train:** under each name, always stacked, scrolled or not: "Now", "4 min", or the clock time once it is an hour or more away; "No trains" in grey when there is none (`TrainsBoard.tabWait`, `TrainList.waitText`). It is green, or yellow when that train is running late (2 minutes or more behind the schedule), on every tab; an unselected tab keeps the hue, only quieter. It uses the live feed where there is one and is worked out again every minute. (decided 2026-11-25; colour kept on unselected tabs 2026-11-26)
 - **Type:** the name is body size and bold, the wait under it is smaller and not bold. Set in `UnderlineTabs`, so every use of the tabs matches. (decided 2026-11-26)
+- **Turning:** a tap on a tab slides to its page (`Theme.Motion.page`, 0.35 s) and the underline moves (`Theme.Motion.mark`, 0.25 s). A sideways swipe on the list turns one page; the tab follows once the swipe has come to rest. The new page stands at the same time of day as the one left ([one anchor for all the lists](../shared/rules-trains.md#one-anchor-for-all-the-lists)). When lines are reordered or hidden in Settings, the page follows the tab that is underlined.
 
 ### Banners
 
 Under the tabs, above the column names: one strip per thing worth knowing before you read the times (`IssueBannerStack` in `DesignSystem/UI/Banner`, design IN). (decided 2026-11-26)
 
-- **What shows:** open issues whose kind is not muted and whose text names this station or a line from it to the destination on screen (`IssueMatcher` in `Data/IssueMatch.swift`), the station's own first; then the holiday-schedule note for the day on screen. An issue whose text names neither stays on the Issues tab only.
+- **What shows, in this order** (`TrainBanners.items`): the line's status strip when the line is suspended or has no live trains; open issues whose kind is not muted and whose text names this station or a line from it to the destination on screen (`IssueMatcher` in `Shared/IssueMatch.swift`), the station's own first; the holiday-schedule note for the day on screen; the old-schedule warning. An issue whose text names neither stays on the Issues tab only. Every strip's id, symbol, colour and words are in [Rules: issues](../shared/rules-issues.md#banners-on-the-trains-tab).
 - **One at a time:** each banner is the full width, with no peek of the next. Swipe sideways for the next or back; dots under them say how many there are.
-- **Each banner:** icon, title, PATH's latest words, when they came, and an X.
+- **Each banner:** icon, title (two lines at most), PATH's latest words without the time PATH puts in front (two lines at most), when they came, and an X. The fill is the strip's colour at 14% with a border at 45%, corners of 14. VoiceOver reads the text as one button with the hint "Shows the details"; the X says "Hide until tomorrow"; the dots say "Notice 2 of 3".
 - **X:** puts that banner away until tomorrow (`AppModel.dismissBanner`), here and in the stops sheet. Restore defaults brings them back.
 - **News brings it back.** A closed issue's banner returns the same day when PATH posts another update about it, unless that update only says the issue is over ("final update", "resolved", "service has resumed", "on or close to schedule" and the like; "residual delays" still counts as news). The reading is `BannerRules.saysOver`, a list of phrases guessed from how PATH writes; it will need tuning against real alerts. A delay the app measured itself is re-measured every few minutes, which is not news: closed, it stays closed. (2026-11-29)
-- **Tap:** opens the issue's sheet (see [Issues](issues.md)); the holiday note opens a short explanation.
-- The same banners, less the holiday note, sit at the top of a train's stops sheet.
+- **Tap:** opens the issue's sheet (see [Issues](issues.md#an-issues-sheet)); the holiday note opens a short explanation in a sheet titled "Holiday schedule": the note's own words, then "PATH runs a different schedule on some holidays and does not always publish which. The app works it out from the live trains on the day and remembers it for next year."
+	- **As the code stands, the status strip and the old-schedule warning open that same sheet**, with the "Holiday schedule" title and the holiday paragraph under their own words (`TrainBanners.opened` answers `.note` for every strip that is not an issue). It reads as a fault. See [Open questions](#open-questions).
+- **A train's stops sheet** carries the issue banners only: no status strip, no holiday note, no schedule warning (`TrainsView.issueBanners`).
+- **When a banner goes or comes**, the stack changes with `Theme.Motion.content` (0.35 s). After an X the next banner takes its place, or the one before when it was the last.
 - **An old schedule says so.** After the issues and the holiday note comes "Schedule may be out of date" when the schedule on the phone was last checked more than three days ago, or the latest check failed (`AppModel.scheduleWarning`). Until 2026-11-30 a failed check was only said in Settings, so a schedule could go weeks out of date unnoticed. Its X puts it away for the day like any banner.
 - **How a day's schedule is learned.** The holiday note comes from `DayTypeLog`, which scores live trains against the three schedules. Since 2026-11-30 the app records what it sees too (before, only a widget did, so a phone without one never learned a holiday); each train counts once however often it is seen; and a day is only decided from at least three looks spread over half an hour, so one disrupted moment cannot switch the day. Last year's answer for a holiday is carried forward only when that year ran something other than its ordinary schedule, and a weekday answer is never put on a Saturday or Sunday. A holiday with nothing to go on still shows the calendar's schedule with the note; whether it should default to a weekend schedule is an open question in [`todos.md`](../todos.md).
 
@@ -67,18 +123,20 @@ Under the tabs, above the column names: one strip per thing worth knowing before
 
 Plain text above the list card, no pill and no panel (`TrainListPage`), pinned right under the header. When scrolled on, the rows pass under them, blurred by the header's fade, which ends 14 points below the names. (decided 2026-11-25; the fade 2026-12-03) The holiday warning that sat above them is now a banner. (2026-11-26)
 
-- **Tap a name** to hide that stop's column. Hidden names wait in a "Hidden" line above, struck through; tap one to bring its column back. Your own station, the first column, cannot be hidden. The choice is remembered (`hiddenColumns`) and Restore defaults clears it. (decided 2026-11-26)
-- **Two columns at least.** One column of times says when a train leaves and nothing about where it gets to. A tap that would hide the last column beside your station is refused: the name shakes and the phone gives its error tap (`AppModel.canHideColumn`, `Shake`). The same goes for "Hide" in a row's press-and-hold menu. (decided 2026-11-27)
+- **Tap a name** to hide that stop's column (`Theme.Motion.several`, 0.35 s). Hidden names wait in a "Hidden" line above (an eye-slash symbol, the word "Hidden", then each name struck through in a small capsule); tap one to bring its column back. A name is the stop's short name ("J Sq", "Newport", "33rd"), semibold footnote in grey. VoiceOver: a column's name is the full station name with the hint "Hides this column", or "The last column next to your station always shows" when it cannot be hidden; a hidden name says "Show the Newport column". Your own station, the first column, cannot be hidden. The choice is remembered (`hiddenColumns`) and Restore defaults clears it. (decided 2026-11-26)
+- **Two columns at least.** One column of times says when a train leaves and nothing about where it gets to. A tap that would hide the last column beside your station is refused: the name shakes (5 points side to side, three times, over `Theme.Motion.shake`, 0.4 s) and the phone gives its error tap (`AppModel.canHideColumn`, `Shake`). The same goes for "Hide" in a row's press-and-hold menu. (decided 2026-11-27)
 
-- **Columns:** your station, each favorite stop on the way, then the destination. Each column is exactly as wide as the widest time it can hold, and the space left over is shared equally between the columns however many there are (`TrainColumn`). Leading columns that do not fit are left out, which is what happens at large text. (decided 2026-11-23)
+- **Columns:** your station, each favorite stop on the way, then the destination. Each column is exactly as wide as the widest time it can hold, and the space left over is shared equally between the columns however many there are (`TrainColumn`). Leading columns that do not fit are left out, which is what happens at large text. (decided 2026-11-23) A column is 76 points at the default text size and grows with it; the arithmetic, with examples, is in [Rules: trains](../shared/rules-trains.md#the-columns-that-fit).
 
 ## A suspended or quiet line
 
-Proposed 2026-11-30, awaiting the owner. When the line on screen is suspended (an open, unmuted PATH suspension names it and no live train says otherwise) or has no live trains (inferred; see [Widget](widget.md#a-line-that-is-suspended-or-has-no-live-trains)), a strip sits first among the banners: "Suspended" in red or "No live trains" in orange, each saying the times below are the schedule (`TrainsView.statusBanner`, `status(of:)`). Scheduled rows are greyed like trains that have gone; live rows are not (`TrainListPage.dimsScheduled`). The strip can be closed for the day like any banner.
+Proposed 2026-11-30; the two signals were confirmed by the owner on 2026-12-02 ([Data](../shared/data.md#two-signals-that-a-line-is-not-running)). When the line on screen is suspended (an open, unmuted PATH suspension names it and no live train says otherwise) or has no live trains (inferred; see [Widget](widget.md#a-line-that-is-suspended-or-has-no-live-trains)), a strip sits first among the banners: "Suspended" in red or "No live trains" in orange, each saying the times below are the schedule (`TrainsView.statusBanner`, `status(of:)`). Scheduled rows are greyed like trains that have gone; live rows are not (`TrainListPage.dimsScheduled`). The strip can be closed for the day like any banner; closing it does not bring the rows back to full strength. Their words: "Suspended" with "PATH says trains to 33rd Street are not running. The times below are the schedule."; "No live trains" with "PATH's live feed shows no trains to 33rd Street right now. The times below are the schedule." The exact conditions are in [Rules: trains](../shared/rules-trains.md#a-lines-status-on-the-trains-tab).
 
 ## Train rows
 
-One row per train (`TrainRows`), one section per day; the line where a day ends is in the brand colour for today.
+One row per train (`TrainRows`), 22 days one after another. Each day begins with a heading row, its title in bold subheadline type: in the brand colour for today, grey for any other day. The list draws five kinds of row, all one height (`TrainList.slots`): a day's heading, "No trains to \<destination\> on this day.", an hour's heading (By hour only), a route note ("From here: to 33rd via Hob", in the brand colour between two hairlines) and a train.
+
+- **A train's row:** the departure time under your station's column name, then the arrival at each column's stop; an em dash where the train does not call. Whether times carry AM and PM follows the "Show AM and PM" choice (on by default).
 
 - **Every time is set the same**: semibold, at body size, in the primary color, whichever column it is in (`TrainTimeText.font`; the owner, 2026-12-03). Until then only the first column was, and the arrival columns were grey and regular. The last column sits against the right edge.
 - **What still marks a row:** a train that has left, or a scheduled train on a suspended or quiet line, is drawn at 45% (the whole row); a live train has its dot in the left margin, green on time and yellow when late; a late train has the schedule time struck through in grey with the live time under it in yellow. None of that changed on 2026-12-03.
@@ -86,9 +144,44 @@ One row per train (`TrainRows`), one section per day; the line where a day ends 
 - **Which scheduled train a live one replaces** (`BoardPlan.apply(realtime:)`, since 2026-11-30). Each live train takes the place of one scheduled train: the latest one it could be, from ten minutes before it to three after. Scheduled trains before the first live one go too, since the feed says nothing leaves sooner. Every other scheduled train stays. Before, every scheduled train up to four minutes after the last live one was dropped, which hid real trains wherever two services reach the same stop (Exchange Place to World Trade Center: a live train 18 minutes out hid the ones at 7 and 12). A prediction more than 90 minutes out is ignored, two for the same second are one row, and a message PATH wrote more than three minutes ago is left out (`RealtimeFeed.parse` reads each message's own "lastUpdated").
 - **Clock changes.** A scheduled time is the time on the clock in New York, so on the two days a year the clocks change every train is still where the schedule prints it (`PathTime.DayAnchor`). Counted as minutes from midnight, as before 2026-11-30, every train after 2 AM would have been an hour off on those days.
 - **A schedule page that is not whole is refused** (`WebTimetableImporter`): besides the older checks, every line must run in both directions on each kind of day (Hoboken to World Trade Center on weekdays only), and no train may take over three hours, which is what a mistyped AM or PM looks like. The schedule already on the phone stays.
-- **Tap:** opens the train's stops in a sheet. The arrows, or a sideways swipe, step to the train before or after.
-- **Press and hold** (`TrainRowAction`): show every stop; hide a column; remove a favorite stop; show hidden columns; show or hide AM/PM; "Favorite stops", which opens the station list where each stop has its star (it opened a sheet of check rows until 2026-11-30); "Report a wrong time", an email about this train.
-- **Back to now:** once scrolled well away from the present, a way back is offered.
+- **Tap:** marks the row and opens the train's stops in a sheet ([The stops sheet](#the-stops-sheet)).
+- **Press and hold** opens the system's context menu (`TrainRows.menu`, `TrainRowAction`), top to bottom:
+
+	| Item | Symbol | Shown | Does |
+	|---|---|---|---|
+	| Show every stop | `list.bullet` | always | The same as a tap |
+	| *Section "Columns"* | | only when the list has a favorite's column | |
+	| Hide \<stop name\> | `eye.slash` | one per favorite column | Hides that column, or refuses with the shake and error tap when it is the last beside your station |
+	| Unfavorite \<stop name\> | `star.slash` (destructive) | one per favorite column | Removes the favorite and its column |
+	| Show hidden columns | `eye` | only while a column is hidden | Shows them all |
+	| Hide AM and PM / Show AM and PM | `clock` | always | Toggles it, for the list and the stops sheet |
+	| Favorite stops | `star` | always | Brings Trains forward, closes any sheet and opens the station list from the station button, where each stop has its star (it opened a sheet of check rows until 2026-11-30) |
+	| Report a wrong time | `envelope` | always | Opens an email to the developer about this train (subject and lines in [Rules: trains](../shared/rules-trains.md#words-every-look-shares)) |
+
+- **VoiceOver** reads a row as one button: "Departs 7:10 AM, 33rd Street 7:33 AM", with ", live" or ", live, 3 minutes late" after the departure, every column's stop it calls at (hidden by width or not), "Departed" for one that has left, the hint "Shows every stop", and "selected" on the marked row (`TrainRowWords.spoken`). The live dot alone says "Live" or "Live, running late". A day's and an hour's heading are headings; a route note says "From here, trains run to 33rd via Hob".
+
+### Back to now
+
+Once the lists stand more than three hours from now, either way (`TrainsBoard.isAway`), a glass button floats at the bottom right, 16 points from the side and 12 above the tab bar: "Back to now" with the symbol `clock.arrow.trianglehead.counterclockwise.rotate.90`, 36 points high. It scales and fades in and out (`Theme.Motion.mark`, 0.25 s). A tap takes the mark off the marked train and scrolls every list to the next train (`Theme.Motion.scroll`, 0.45 s).
+
+## The stops sheet
+
+`StopsView`, `StopsPage` (`TrainsView.swift`); `TrainStepper`, `TrainStops` (`TrainStops.swift`). The app's own sheet ([Sheet](../shared/ui.md#sheet)): it rises to about half height, pulls up to full and down to close.
+
+Top to bottom:
+
+1. **Title:** "Today · J Sq to 33rd": the train's day ("Today", "Tomorrow", "Yesterday" or "Thu, Nov 26"), then the short names of where from and to.
+2. **Issue banners** for this station and destination, as on the tab (issues only).
+3. **The arrows row:** a round "Earlier train" button (`chevron.left`), the train's departure time large (bold title-2, with AM or PM always) with the live dot beside it when live and "To 33rd" or "To J Sq via Hob" under it in grey, then a round "Later train" button (`chevron.right`). An arrow is disabled at the end of the list. The time changes with a rolling-digits transition.
+4. **A notice**, when there is one: for a late train a yellow panel with the hourglass symbol, "Running +7m late. Later stops are moved by the same amount."; for a train that has left, "This train has left." in grey.
+5. **The stops:** your station first with the departure time, then every stop the train makes in order with its arrival there, a hairline under each. Your station and the destination are semibold with their times in the primary colour; the stops between are regular with grey times. A favorite stop has a small yellow star (VoiceOver: "Favorite"). For a late train every row shows the schedule's time struck through in dim yellow and the live time in semibold yellow.
+6. "Stop times are not available for this train." when the schedule has no ride times for it.
+
+A train that has left is drawn at 55%.
+
+- **Stepping:** the arrows, or a sideways swipe that follows the finger, go to the train before or after in the whole list (it runs on across days). The sheet's title and time change in place (`Theme.Motion.content`, 0.35 s), and the mark in the list moves with them.
+- **Press and hold a stop** (not your own station): "Favorite Newport" (`star`) or "Unfavorite Newport" (`star.slash`), and "Hide AM and PM" / "Show AM and PM" (`clock`).
+- **Closing** it leaves the mark on the train it showed last and brings that row into view if it is not ([The marked train](#the-marked-train)).
 
 ## The marked train
 
@@ -124,7 +217,9 @@ The menu behind the [look button](#look-button) lists seven looks as radio rows;
 - **One height for every child, within a look** (see [Row heights](#row-heights)). That is why an hour's heading is as high as a train, and a day's heading in Cards as high as a card.
 - **A late train in a look with one line for its times** (Compact, Cards) has the schedule time struck through before the live one, side by side, running over into the room beside the column instead of widening it. Elsewhere it is over the live time, as before.
 - **Changing look keeps the list where it is**: the scroll view is laid out afresh at the row it was on.
-- **"Wait" is said for an hour.** "Now" under a minute, "in 4 min" up to 59; from an hour on, and for a train that has left, nothing: the clock time says it.
+- **"Wait" is said for an hour.** "Now" under a minute, "in 4 min" up to 59; from an hour on, and for a train that has left, nothing: the clock time says it. It is a small capsule, green, or yellow for a late train (`WaitChip`).
+- **The menu's rows** are radio rows with the look's name and a few words beside it: Default "as it was", Plain "no card", Timeline "rail and dots", Countdown "big times", Compact "more trains", By hour "hour headings", Cards "one per train".
+- **What each look draws, slot by slot,** with its margins, fonts and the words of its second lines, is in [Rules: trains](../shared/rules-trains.md#the-seven-looks).
 - `testEveryLookOfTheTrainList` goes through all seven, opens a train in each, and keeps a picture of each at rest, with a train marked and scrolled, in dark mode, and at rest and scrolled in light (`F1-` to `F7-`).
 
 ### What a change of look costs
@@ -152,6 +247,31 @@ The owner saw the app lag once after a change of look and could not make it happ
 ## Accessibility
 
 - **The rows of a tab that is not showing are hidden from VoiceOver by the list's own page** (`TrainListPage`, 2026-12-04). All three tabs stay alive under the one showing (`ContentView.page`), which marks the others hidden; that did not reach the train rows, which stayed in the accessibility tree at their places on screen while the Widget or Issues tab showed. Seen in a UI test's element tree, where they are the likely reason a preset card under them counted as not hittable; the build before had the same.
+
+- **What VoiceOver says** for the title, the date, the tabs, the look button, the column names, the banners and a row is given with each of those above. The identifiers UI tests use (`originMenu`, `dayBar`, `destinationPicker`, `trainsLookButton`, `trainsLook-<raw value>`, `column-<station>`, `showColumn-<station>`, `backToNow`, `stopsTime`, `earlierTrain`, `laterTrain`, `delayBanner`, `stayOnDay`, `calendarBackToNow`, `issueBanner`, `issueBannerDismiss`, `issueBannerDots`, `station-<station>`, `star-<station>`, `station-nearest`, `menuClearFavorites`) are not read out.
+- **Text size:** every row's height, the column width and the fonts grow with the text size; columns that no longer fit give way from the left.
+- **Reduce Motion:** none of the animations below run.
+
+## Animations
+
+| What moves | Token | Seconds |
+|---|---|---|
+| The station title leaving or returning (fade and slide from the top), the date growing | `Theme.Motion.several` | 0.35 |
+| A tab's underline; "Back to now" appearing | `Theme.Motion.mark` | 0.25 |
+| The page turning after a tap on a tab | `Theme.Motion.page` | 0.35 |
+| A column hidden or brought back | `Theme.Motion.several` | 0.35 |
+| A column's name refusing | `Theme.Motion.shake` | 0.4 |
+| The list carried to another time by a jump, and the marked row brought into view | `Theme.Motion.scroll` | 0.45 |
+| A banner going or coming; the stops sheet stepping to another train | `Theme.Motion.content` | 0.35 |
+| A sheet rising or closing | `Theme.Motion.sheet` | 0.3 |
+
+The curves are in [UI: Motion](../shared/ui.md#motion). A list that moves because live times changed its rows, or because another destination's list was scrolled, moves without animation.
+
+## Open questions
+
+- **The status strip and the old-schedule warning open the holiday note's sheet** (see [Banners](#banners)). Found while documenting the tab on 2026-12-04; not decided. The likely fix is a sheet of their own, or none.
+- **The "no live trains" strip can blink off after 40 minutes** of a continuing gap, for four minutes, because of how a first sighting is forgotten ([Rules: issues](../shared/rules-issues.md#no-live-trains-inferred)). Not decided.
+- **The lag after a change of look** is found and not fixed ([above](#what-a-change-of-look-costs)).
 
 ## Row heights
 
