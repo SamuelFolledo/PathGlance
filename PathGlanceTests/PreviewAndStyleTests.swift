@@ -222,10 +222,16 @@ struct InlineRoomTests {
 
 /// The owner saw the Large preset's text run past its preview card. Whatever the font,
 /// size, options or phone, the rectangle's text has to stay inside the widget's frame.
+///
+/// The widget's view is laid out in the room iOS leaves inside its slot, 8 points in
+/// from every side (the owner's decision, 2026-12-04): 156 by 60 points on the widest
+/// phones, 144 by 56 on the others (assumed: the same 8 points). Text taller than the
+/// room runs into the margin and is cut only at the slot's own edge.
 @MainActor @Suite("No rectangle look is taller than its widget")
 struct RectangleFitTests {
-    /// The widget's two sizes: most phones, and the widest.
-    private let sizes = [CGSize(width: 160, height: 72), CGSize(width: 172, height: 76)]
+    /// Each phone's room for the view and the slot round it: most phones, and the widest.
+    private let rooms = [(room: CGSize(width: 144, height: 56), slot: CGSize(width: 160, height: 72)),
+                         (room: CGSize(width: 156, height: 60), slot: CGSize(width: 172, height: 76))]
 
     private func height(_ look: WidgetLook, width: CGFloat) -> CGFloat {
         let view = BoardWidgetView(board: SampleBoard.board(style: look.style), fetchedAt: SampleBoard.now, fontStyle: look.font, style: look.style,
@@ -234,16 +240,32 @@ struct RectangleFitTests {
         return UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: 1000)).height
     }
 
-    @Test func everyPresetFitsBothWidgetSizes() {
-        for preset in WidgetPreset.builtIn {
-            for size in sizes {
-                let tall = height(preset.look, width: size.width)
-                #expect(tall <= size.height + 0.5, "\(preset.name) is \(tall) points tall in a \(size.height)-point widget")
-            }
+    @Test func theRoomIsTheSlotLessEightPointsAtEverySide() {
+        #expect(StripMetrics.contentMargin == 8)
+        #expect(StripMetrics.rectangleContentSize(screenWidth: 440) == CGSize(width: 156, height: 60), "As in the owner's lock screen photos")
+        #expect(StripMetrics.rectangleContentSize(screenWidth: 430) == CGSize(width: 156, height: 60))
+        #expect(StripMetrics.rectangleContentSize(screenWidth: 402) == CGSize(width: 144, height: 56), "The same margin, assumed, on other phones")
+        for width in StripMetricsTests.widths {
+            let slot = StripMetrics.rectangleSize(screenWidth: width), room = StripMetrics.rectangleContentSize(screenWidth: width)
+            #expect(rooms.contains { $0.room == room && $0.slot == slot })
+            // The strip is still spaced by the slot: the cards stand where the lock screen's do.
+            #expect(StripMetrics.make(.rectangle, screenWidth: width).itemWidth == slot.width)
         }
     }
 
-    @Test func everyFontAtEverySizeFitsWithEveryOptionThatAddsHeight() {
+    @Test func everyPresetFitsTheRoomOnTheWidestPhonesAndIsWithinAPointOfItOnTheOthers() {
+        for preset in WidgetPreset.builtIn {
+            let wide = height(preset.look, width: 156)
+            #expect(wide <= 60, "\(preset.name) is \(wide) points tall in the 60-point room")
+            // Large, Next train and Next two are 57 points tall: one over the 56 assumed
+            // for other phones, half a point into the margin above and below, uncut.
+            let narrow = height(preset.look, width: 144)
+            #expect(narrow <= 56 + 1, "\(preset.name) is \(narrow) points tall in the 56-point room")
+        }
+        #expect(Set(WidgetPreset.builtIn.filter { height($0.look, width: 144) > 56 }.map(\.id)) == ["large", "arrivals", "nexttwo"])
+    }
+
+    @Test func noFontAtAnySizeIsCutWithEveryOptionThatAddsHeight() {
         for font in WidgetFontStyle.allCases {
             for density in WidgetDensity.allCases {
                 for showsHeader in [true, false] {
@@ -253,14 +275,62 @@ struct RectangleFitTests {
                         style.lines = showsHeader ? 2 : 3
                         style.boldTimes = bold
                         style.showsMinutes = bold
-                        for size in sizes {
-                            let tall = height(WidgetLook(font: font, style: style), width: size.width)
-                            #expect(tall <= size.height + 0.5, "\(font.name) \(density.name) header \(showsHeader) bold \(bold): \(tall) in \(size.height)")
+                        for (room, slot) in rooms {
+                            let tall = height(WidgetLook(font: font, style: style), width: room.width)
+                            #expect(tall <= slot.height + 0.5, "\(font.name) \(density.name) header \(showsHeader) bold \(bold): \(tall) in a \(slot.height)-point slot")
                         }
                     }
                 }
             }
         }
+    }
+
+    /// How many trains each line of a preset names in the room, on the sample trains:
+    /// the widget's own view says which of its candidates fits.
+    private func fitted(_ look: WidgetLook, width: CGFloat) async -> Int? {
+        final class Box { var value: Int? }
+        let box = Box()
+        let view = BoardWidgetView(board: SampleBoard.board(style: look.style), fetchedAt: SampleBoard.now, fontStyle: look.font, style: look.style,
+                                   slides: .default, header: { $0 }, tapArea: { _ in EmptyView() })
+            .frame(width: width)
+            .onPreferenceChange(FittedChoiceKey.self) { box.value = $0 }
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return nil }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 300, height: 200)
+        window.rootViewController = UIHostingController(rootView: view)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        for _ in 0..<40 where box.value == nil { try? await Task.sleep(for: .milliseconds(25)) }
+        window.isHidden = true
+        return box.value
+    }
+
+    /// Trains on each line: in the whole slot, as the preview drew it until 2026-12-04,
+    /// then in the room, on the widest phones (172, 156) and on the others (160, 144).
+    static let trains: [(id: String, wideSlot: Int, wideRoom: Int, slot: Int, room: Int)] = [
+        ("default", 3, 3, 3, 2), ("packed", 5, 4, 4, 4), ("large", 3, 3, 3, 2), ("arrivals", 1, 1, 1, 1),
+        ("board", 4, 4, 4, 3), ("timetable", 3, 3, 3, 3), ("soft", 3, 3, 3, 2), ("commuter", 3, 2, 2, 2),
+        ("nexttwo", 2, 2, 2, 2), ("terminal", 3, 2, 3, 2), ("headline", 3, 3, 3, 3), ("threelines", 3, 3, 3, 3),
+        ("countdown", 5, 4, 4, 4), ("ridetime", 3, 2, 2, 2), ("myline", 3, 2, 2, 2), ("nightowl", 2, 1, 1, 1),
+    ]
+
+    @Test func everyPresetNamesThisManyTrainsInTheRoom() async {
+        #expect(RectangleFitTests.trains.map(\.id) == WidgetPreset.builtIn.map(\.id))
+        for (preset, row) in zip(WidgetPreset.builtIn, RectangleFitTests.trains) {
+            #expect(await fitted(preset.look, width: 156) == row.wideRoom, "\(preset.name) in 156 points")
+            #expect(await fitted(preset.look, width: 144) == row.room, "\(preset.name) in 144 points")
+        }
+    }
+
+    @Test func theSmallerRoomOnlyEverTakesTrainsAwayAndNeverTheFirst() async {
+        for (preset, row) in zip(WidgetPreset.builtIn, RectangleFitTests.trains) {
+            #expect(await fitted(preset.look, width: 172) == row.wideSlot, "\(preset.name) in the whole 172-point slot")
+            #expect(row.wideRoom <= row.wideSlot && row.room <= row.slot && row.wideRoom >= 1 && row.room >= 1)
+        }
+        // The presets whose look changed on the widest phones, and on the others.
+        #expect(RectangleFitTests.trains.filter { $0.wideRoom != $0.wideSlot }.map(\.id)
+            == ["packed", "commuter", "terminal", "countdown", "ridetime", "myline", "nightowl"])
+        #expect(RectangleFitTests.trains.filter { $0.room != $0.slot }.map(\.id) == ["default", "large", "board", "soft", "terminal"])
     }
 }
 

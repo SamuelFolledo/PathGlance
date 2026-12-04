@@ -1850,6 +1850,33 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["saveLook"].waitForNonExistence(timeout: 5))
     }
 
+    /// Every Rectangle preset in the room the lock screen gives it: the card keeps the
+    /// slot's size and place in the strip, and the widget's text stands inside it with
+    /// the margin iOS keeps. Keeps a picture of each pair of cards (`R1-` to `R8-`).
+    func testEveryRectanglePresetInTheLockScreensRoom() {
+        launch(tab: "widget", extra: ["-sampleWidgetData", "YES", "-resetWidgetLooks", "YES", "-widgetLegendHidden", "YES"])
+        let strip = app.descendants(matching: .any)["lockScreenPreview"].firstMatch
+        XCTAssertTrue(strip.waitForExistence(timeout: 30))
+        XCTAssertTrue(presetCard("default").waitForSelected(timeout: 10))
+        // Two cards whole on screen, a slot's width each and a slot's pitch apart, as before.
+        let wide = app.frame.width >= 430
+        XCTAssertEqual(presetCard("default").frame.width, wide ? 172 : 160, accuracy: 0.5, "The card is the slot's width")
+        XCTAssertEqual(presetCard("packed").frame.minX - presetCard("default").frame.minX, wide ? 196 : 184, accuracy: 24, "and a slot's pitch from the next")
+        // The chosen card's top row is the widget's own: it starts the margin in from the card's edge.
+        let refresh = app.buttons["previewRefresh"].firstMatch
+        if refresh.exists {
+            XCTAssertEqual(refresh.frame.width, wide ? 156 : 144, accuracy: 1, "The widget's top row is as wide as the room: the slot less 8 points at each side")
+        }
+        let ids = ["default", "packed", "large", "arrivals", "board", "timetable", "soft", "commuter", "nexttwo", "terminal", "headline", "threelines",
+                   "countdown", "ridetime", "myline", "nightowl"]
+        for (index, id) in ids.enumerated() where index % 2 == 0 {
+            choosePreset(id)
+            _ = app.buttons["no-such-button"].waitForExistence(timeout: 1.2)
+            shot("R\(index / 2 + 1)-rectangle-\(id)-\(ids[index + 1])")
+        }
+        app.buttons["cancelLook"].tap()
+    }
+
     /// A phone left on Round's "Minutes" or Inline's "Clock times", which drew the same as
     /// Default and were removed, opens on Default; neither card is in its strip any more.
     /// Keeps the two strips' pictures (`M1-`, `M2-`).

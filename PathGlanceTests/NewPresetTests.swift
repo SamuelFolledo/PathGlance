@@ -186,7 +186,9 @@ struct AlertMarkTests {
 /// either side as well as above and below.
 @MainActor @Suite("No rectangle preset draws outside its widget")
 struct RectangleInkTests {
-    private let sizes = [CGSize(width: 160, height: 72), CGSize(width: 172, height: 76)]
+    /// The room the view is laid out in on each phone; the slot is 8 points more at
+    /// every side, and nothing may be drawn past the slot.
+    private let sizes = [CGSize(width: 144, height: 56), CGSize(width: 156, height: 60)]
     private let margin: CGFloat = 30
 
     /// Whether anything is drawn in the `margin` around a widget-sized frame holding `look`.
@@ -194,6 +196,7 @@ struct RectangleInkTests {
         let view = BoardWidgetView(board: board, fetchedAt: SampleBoard.now, fontStyle: look.font, style: look.style,
                                    header: { $0 }, tapArea: { _ in EmptyView() })
             .frame(width: size.width, height: size.height, alignment: .leading)
+            .padding(StripMetrics.contentMargin)
             .foregroundStyle(.white)
             .padding(margin)
             .background(.black)

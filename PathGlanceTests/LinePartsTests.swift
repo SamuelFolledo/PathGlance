@@ -254,7 +254,7 @@ struct LinePartsFitTests {
             return UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: 1000))
         }
         for preset in WidgetPreset.builtIn {
-            for width: CGFloat in [160, 172] {
+            for width: CGFloat in [144, 156, 160, 172] {
                 #expect(size(preset.look, width: width, slides: .default) == size(preset.look, width: width, slides: nil), "\(preset.name) at \(width)")
             }
         }

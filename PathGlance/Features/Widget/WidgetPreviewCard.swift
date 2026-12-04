@@ -2,8 +2,8 @@ import SwiftUI
 import Combine
 
 /// The rectangular lock screen widget, drawn in the app by the same view the widget uses
-/// and at the widget's real size, then enlarged. That makes it accurate: the same number
-/// of times fit here as on the lock screen. (The widget uses fixed type sizes, so neither
+/// and in the room the widget really has: its slot less the margin iOS keeps inside it.
+/// That makes it accurate: the same number of times fit here as on the lock screen. (The widget uses fixed type sizes, so neither
 /// the phone's text size setting nor the app's text size slider changes it.)
 ///
 /// It behaves like the widget too: the top row refreshes it, a line opens that
@@ -29,9 +29,16 @@ struct WidgetPreviewCard: View {
         _change = StateObject(wrappedValue: LookChange(look))
     }
 
-    /// The rectangular lock screen widget's size in points: a little larger on the widest phones.
+    /// The rectangular lock screen widget's slot in points: a little larger on the widest
+    /// phones. The card is this size, so the strip's spacing is the lock screen's.
     static var widgetSize: CGSize {
         StripMetrics.rectangleSize(screenWidth: PhoneScreen.bounds.width)
+    }
+
+    /// The room inside the slot that the widget's view is laid out in: iOS keeps a margin
+    /// at every side (`StripMetrics.contentMargin`). The lines are fitted to this width.
+    static var contentSize: CGSize {
+        StripMetrics.rectangleContentSize(screenWidth: PhoneScreen.bounds.width)
     }
 
     private var station: Station { model.station(nearest: location.station) }
@@ -49,7 +56,7 @@ struct WidgetPreviewCard: View {
         let shown = change.shown
         let board = board(shown)
         GeometryReader { proxy in
-            let size = WidgetPreviewCard.widgetSize
+            let size = WidgetPreviewCard.widgetSize, room = WidgetPreviewCard.contentSize
             let scale = min(proxy.size.width / size.width, maxScale)
             content(board, look: shown)
                 // A row or a word that comes or goes is animated in place and the others
@@ -58,8 +65,13 @@ struct WidgetPreviewCard: View {
                 .swapsOnChange(of: shown.styleKey)
                 // Being chosen or not changes nothing that is drawn, so nothing moves for it.
                 .transaction(value: isInteractive) { $0.animation = nil }
-                .frame(width: size.width, height: size.height, alignment: .leading)
-                // The widget's frame: nothing is drawn past it on the lock screen either.
+                // Laid out in the room iOS leaves inside the slot, as on the lock screen:
+                // as many trains fit in a line here as there.
+                .frame(width: room.width, height: room.height, alignment: .leading)
+                // The slot itself, with the margin round the room. Nothing is drawn past
+                // it on the lock screen either; text taller than the room runs into the
+                // margin before it is cut.
+                .frame(width: size.width, height: size.height)
                 .clipped()
                 .scaleEffect(scale, anchor: .topLeading)
                 .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)

@@ -23,14 +23,19 @@
 
 The preview is a strip of the shape's presets, each drawn **at the size and spacing it has on the lock screen** (`Carousel` laid out by `StripMetrics`, see [UI](../shared/ui.md); the owner, 2026-12-03, replacing the one enlarged card in the middle of 2026-11-26). The preset's name is under each card and dots are under the row. It replaces the "Presets" row and its sheet.
 
-- **Measured from the owner's lock screen photo** (2026-12-02, a 440-point-wide phone with two Rectangle widgets side by side): the first widget's text starts 43.7 points in and the second's 196 points after it. With the widget 172 points wide that is **36 points clear at each side and 24 between the two**. Other phones keep the margin's share of the width (36/440) and the widgets their real size (160 × 72 and 72 below 430 points wide), so the gap is what is left. **The 172 is iOS's documented size for the slot. The photo's text block is 155 points wide: iOS insets a widget's content 8 points at each side (settled 2026-12-04 from the Round crop, where the circle is 60 points in a 76-point slot). The Round preview allows for it; the Rectangle preview does not yet.**
+- **Measured from the owner's lock screen photo** (2026-12-02, a 440-point-wide phone with two Rectangle widgets side by side): the first widget's text starts 43.7 points in and the second's 196 points after it. With the widget 172 points wide that is **36 points clear at each side and 24 between the two**. Other phones keep the margin's share of the width (36/440) and the widgets their real size (160 × 72 and 72 below 430 points wide), so the gap is what is left. **The 172 is iOS's documented size for the slot. The photo's text block is 155 points wide: iOS insets a widget's content 8 points at each side (settled 2026-12-04 from the Round crop, where the circle is 60 points in a 76-point slot). Both previews allow for it: the Round since that morning, the Rectangle since that evening.**
 - **Rectangle: two cards whole on screen**, side by side as in the photo, and only a sliver of the next (12 points on the owner's phone) at the edge. Text is never shrunk.
 - **Nothing is drawn behind a preview** (the owner, 2026-12-03, later the same day): the navy card every preview stood on is gone from all three shapes, because the lock screen has no such thing and it misled. The text stands straight on the strip in the app's own text color; the chosen item is marked only by its outline or ring and its tinted name.
 - **The room at the two sides is equal**, wherever the strip rests: the first whole card is as far from the left edge as the last whole card is from the right, so the same amount of a neighbour shows at each side (`StripMetrics.sideMargin`; with the first preset chosen nothing is there to peek in at the left, and the room stays).
 - **Round: four circles whole on screen**, in the band the two rectangles fill. Each is only the dim circle iOS draws, a plain grey (0.35), with no card behind it. The chosen one has a ring a little outside it.
 	- **The circle is drawn at the size it really has: its slot less 8 points at every side** (`StripMetrics.contentMargin`, `roundContentSize`; 2026-12-04). The four slots are still 76 points wide (72 below 430) and spaced as before; the circle in each is 60 (56). Until then the widget's view was drawn in the whole slot, so its text had 8 points more room on every side than on the lock screen, which is the extra padding the owner saw.
 	- **Measured, not assumed:** in the owner's lock screen crop (`marketing/lockscreen/lock-round.png`, 3x, a 440-point phone) the circle is 180 pixels across, 60 points, and "21m, 42" has shrunk to the 46 points the view leaves it. iOS keeps a margin inside every lock screen widget's slot; the widget's own view, circle included, is laid out in what is left. The view, its insets (7 points at each side of the text) and its font sizes are the widget's own: the preview draws the very same view at the same size. The 56 for smaller phones is the same 8 points taken from 72, not measured.
-	- **The Rectangle has the same margin and its preview does not allow for it yet.** In the same photos its text starts 7.7 points inside its slot and its top row is 155 points wide, which is 172 less 8 at each side. The preview and `RectangleFitTests` still use the whole slot (172 × 76, 160 × 72), so the real widget may fit one train fewer on a line than the preview shows, and has 60 points of height, not 76. See [Open questions](#open-questions).
+	- **The Rectangle is drawn and fitted in the same margin** (the owner's decision, 2026-12-04; `StripMetrics.rectangleContentSize`, `WidgetPreviewCard.contentSize`). In the same photos its text starts 7.7 points inside its slot and its top row is 155 points wide, which is 172 less 8 at each side. The widget's view is laid out in **156 × 60 points** on the widest phones, centered in its 172 × 76 card; how many trains fit in a line is decided in that width, as on the lock screen. Until then the preview and the fit tests used the whole slot, so the real widget could show one train fewer than the preview.
+		- **One number sets it**: `StripMetrics.contentMargin`, 8, for the Round and the Rectangle alike.
+		- **The card keeps the slot's size and place**, so the strip is spaced as the lock screen is (36 points at the sides and 24 between on a 440-point phone) and the chosen card's outline stands where it stood; the text now has the margin's air inside it. `contentMarginsDisabled` is not used: the widget keeps the margin iOS gives it.
+		- **Nothing new decides what shows.** The widget's own fitting rules do, in the smaller width: a line names fewer trains, never smaller text. See [what changed](#what-the-smaller-room-changed).
+		- **Taller than the room is not cut at the room.** The margin is room iOS leaves, not an edge: text taller than 60 points runs into it and is cut only at the slot's edge, in the preview as (it is assumed) on the lock screen. Every preset is at most 57 points tall; of all the fonts, sizes and options the tallest is 68.3 (Condensed, Regular, three lines), inside the 76.
+		- **Other phones are assumed, not measured:** below 430 points wide the slot is 160 × 72 and the room is taken to be 144 × 56, the same 8 points. Large, Next train and Next two are 57 points tall there, half a point into the margin above and below, uncut.
 - **Inline: one line, centered,** as wide as the line above the clock (`InlineRoom`), plain text with nothing behind it and no clock under it. The date and the text are centered together as one line, as iOS does (the text was held to the left of its room until 2026-12-03).
 	- **The chosen line is outlined, and the strip is tall enough to swipe** (the owner, 2026-12-04). The line is 28 points high, which made the strip hard to catch with a finger. It now has 8 points above and below it inside an outline like the Rectangle's, and 6 more outside (`StripMetrics.inlinePadding`, `inlineOverflow`, `inlineSwipeHeight`): 56 points above the name where a swipe can land. Until then it had no outline, on the reasoning that the one line on screen is the chosen one.
 - **The first preset leads**, so at the start nothing peeks in from the left. On every shape it is **Default**: what a fresh install shows and what Restore defaults returns to (Round and Inline since 2026-12-04).
@@ -43,7 +48,7 @@ The preview is a strip of the shape's presets, each drawn **at the size and spac
 - Backdrops never take a tap (`allowsHitTesting(false)`): an earlier backdrop under the strip swallowed taps meant for the cards.
 
 - **Each card is the widget itself**, drawn by the widget's own view at its real size, not enlarged (it was enlarged 1.6 times until 2026-12-03). All cards read one `PreviewFeed`. What they draw from is the [Live switch](#live-or-sample-trains)'s choice: sample trains, or this phone's trains now.
-- **Nothing is drawn past the widget's frame:** each card clips to it, as the lock screen does. `RectangleFitTests` measures every Rectangle preset, and every font at every size with the options that add height, against both widget sizes (160 × 72 and 172 × 76). The owner saw the Large preset's text run past its card on 2026-12-02; no look measured taller than its widget, so that was not reproduced.
+- **Nothing is drawn past the widget's frame:** each card clips to it, as the lock screen does. `RectangleFitTests` measures every Rectangle preset against the room (156 × 60 and 144 × 56), every font at every size with the options that add height against the slot (172 × 76 and 160 × 72), and pins how many trains each preset names in the room; `RectangleInkTests` looks for ink outside the slot. The owner saw the Large preset's text run past its card on 2026-12-02; no look measured taller than its widget, so that was not reproduced.
 - **The chosen rectangle card behaves like the widget:** the top row refreshes, a line opens that destination's trains. Neighbours are pictures.
 	- **Every card is drawn the same way; only the chosen one takes touches** (`WidgetPreviewCard`, 2026-12-03). The owner saw the first row jump up and down when a swipe along the strip handed the choice to another card. It was the newly chosen card's top row: chosen, it was a button, and not chosen, bare text, so changing the choice took the row out and put it back, and it slid as any row that comes or goes does. Seen in a recording of the simulator before the fix and gone after it. The settings under the strip were not moving: `testSwipingThePresetStripDoesNotMoveTheSettings` holds that, and the strip's height, for Rectangle and Round. Round and Inline cards never differed between chosen and not.
 - **Edits stay with their preset.** An option changed while a preset is in the middle changes that preset: the card stays where it is and its name gains "· Edited". Save sends it to the widget and keeps it with the preset (`PresetBook.edits`, by preset id, one book per shape). A preset back at its built-in values has no entry. (decided 2026-11-27, replacing the Custom card of 2026-11-26)
@@ -75,6 +80,33 @@ The preview is a strip of the shape's presets, each drawn **at the size and spac
 | Night owl (`nightowl`) | AM or PM after every time: "11:50 PM, 12:10 AM" | Standard | Compact | Full, AM and PM on every time | no | as many as fit |
 
 Source: `WidgetPreset.builtIn`. Sixteen: the last four were added on 2026-12-02 from ideas the owner asked to see built, under working names until they pick (ids do not depend on the names). My line and Night owl brought two options with them: one line alone (now Number of lines to show at 1, with Fill the room off) and "Show AM and PM after every time" (see Look settings). The preset definitions were moved to the new fields on 2026-12-02 with nothing changed in what they draw; `PresetTableTests` pins every field of every preset and what each reads on the sample trains. Three lines is the only one with From station off, added 2026-11-29 to use the room it leaves. Roomy was added and removed the same day; anyone on it is back on Default. (decided 2026-11-23; still waiting for the owner's approval of the set)
+
+### What the smaller room changed
+
+Trains named on each line, on the sample trains, before (the whole slot) and after (the room inside it), from `RectangleFitTests.trains`. Nothing else about a preset changed: no font, size or row.
+
+| Preset | Widest phones: 172 → 156 points | Other phones: 160 → 144 points |
+|---|---|---|
+| Default | 3 → 3 | 3 → **2** |
+| Packed | 5 → **4** | 4 → 4 |
+| Large | 3 → 3 | 3 → **2** |
+| Next train | 1 → 1 | 1 → 1 |
+| Departure board | 4 → 4 | 4 → **3** |
+| Schedule | 3 → 3 | 3 → 3 |
+| Soft | 3 → 3 | 3 → **2** |
+| Commuter | 3 → **2** | 2 → 2 |
+| Next two | 2 → 2 | 2 → 2 |
+| Terminal | 3 → **2** | 3 → **2** |
+| Headline | 3 → 3 | 3 → 3 |
+| Three lines | 3 → 3 | 3 → 3 |
+| Countdown | 5 → **4** | 4 → 4 |
+| Ride time | 3 → **2** | 2 → 2 |
+| My line | 3 → **2** | 2 → 2 |
+| Night owl | 2 → **1** | 1 → 1 |
+
+- **On the widest phones, the owner's among them, seven presets name one train fewer**: Packed, Commuter, Terminal, Countdown, Ride time, My line and Night owl. This is what the lock screen was already showing.
+- **On other phones five do**: Default, Large, Departure board, Soft and Terminal. That rests on the assumed 144-point room; if iOS leaves those phones more, the preview now shows one train too few where it showed one too many.
+- Night owl, made to show AM and PM after every time, has room for one time a line on every phone.
 
 ### Round presets
 
@@ -400,5 +432,5 @@ The sheet has no subtitle under its title, and no row that is only text: what a 
 - **The sixteen rectangle presets**, the seven round and the six inline ones still wait for approval.
 - **Round and Inline when live times cannot be read:** they show nothing since "~" was removed. The Rectangle says "Schedule".
 - **The warning sign's size inside a line of text** on a real lock screen: it is drawn at the text's own size and has only been seen in the app's preview.
-- **The Rectangle's real room is 156 × 60 points on the widest phones, not 172 × 76** (2026-12-04, from the lock screen crops: iOS keeps 8 points clear inside the slot). The Round preview now allows for it; the Rectangle preview and its fit tests do not. Three ways: draw the Rectangle preview and measure its fit in the smaller room (accurate, but fewer trains will show in the app and some large looks may no longer fit the height); ask iOS for the whole slot with `contentMarginsDisabled()` on the widgets (the preview becomes right as it is, the real widgets change, and text would touch the slot's edge); or leave it and say the preview is a little generous. Not decided.
+- **The Rectangle's room on phones under 430 points wide** is taken to be 144 × 56, the same 8 points as the 156 × 60 measured on the owner's phone. Not measured. The other choices of 2026-12-04 (asking iOS for the whole slot with `contentMarginsDisabled()`, or leaving the preview generous) were turned down by the owner in favor of drawing the real room.
 - **Not seen on a real lock screen:** the round and inline widgets, three lines and the Large size have only been drawn in the app's preview.

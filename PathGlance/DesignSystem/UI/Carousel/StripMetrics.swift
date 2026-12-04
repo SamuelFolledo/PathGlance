@@ -39,9 +39,20 @@ struct StripMetrics: Equatable {
     /// room round it, without counting the name under it.
     static var inlineSwipeHeight: CGFloat { inlineLineHeight + 2 * inlinePadding + 2 * inlineOverflow }
 
-    /// The rectangular lock screen widget's size: a little larger on the widest phones.
+    /// The rectangular lock screen widget's slot: a little larger on the widest phones.
+    /// This is the size iOS documents, and what the cards across the screen are spaced by.
     static func rectangleSize(screenWidth: CGFloat) -> CGSize {
         screenWidth >= 430 ? CGSize(width: 172, height: 76) : CGSize(width: 160, height: 72)
+    }
+
+    /// The room the Rectangle widget's own view is laid out in: its slot less the margin
+    /// at each side, 156 by 60 points on the widest phones (the owner's decision,
+    /// 2026-12-04, from their lock screen photos). What fits in a line is decided in
+    /// this width, in the preview as on the lock screen. The 144 by 56 of other phones
+    /// is the same 8 points taken from their slot, not measured.
+    static func rectangleContentSize(screenWidth: CGFloat) -> CGSize {
+        let slot = rectangleSize(screenWidth: screenWidth)
+        return CGSize(width: slot.width - 2 * contentMargin, height: slot.height - 2 * contentMargin)
     }
 
     /// The round lock screen widget's slot: a little larger on the widest phones. This
@@ -54,7 +65,8 @@ struct StripMetrics: Equatable {
     /// widget's own view, its dim circle included, is drawn in what is left. Measured on
     /// the owner's lock screen (`marketing/lockscreen/lock-round.png`, 3x, 2026-12-02):
     /// the Round widget's circle is 180 pixels across, 60 points in a 76-point slot. The
-    /// Rectangle in the same photo starts its text 7.7 points inside its slot.
+    /// Rectangle in the same photo starts its text 7.7 points inside its slot and its top
+    /// row is 155 points wide. This one number sets both previews' room.
     static let contentMargin: CGFloat = 8
 
     /// The circle the Round widget really draws in: its slot less the margin at each side.
