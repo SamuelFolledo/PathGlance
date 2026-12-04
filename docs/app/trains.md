@@ -127,6 +127,28 @@ The menu behind the [look button](#look-button) lists seven looks as radio rows;
 - **"Wait" is said for an hour.** "Now" under a minute, "in 4 min" up to 59; from an hour on, and for a train that has left, nothing: the clock time says it.
 - `testEveryLookOfTheTrainList` goes through all seven, opens a train in each, and keeps a picture of each at rest, with a train marked and scrolled, in dark mode, and at rest and scrolled in light (`F1-` to `F7-`).
 
+### What a change of look costs
+
+The owner saw the app lag once after a change of look and could not make it happen again (2026-12-04). It was looked for and found; **it is not fixed yet.**
+
+- **Where the time goes.** A list is a lazy stack of every train for 22 days, about 2,260 children, told to stand at a child by its id (`TrainRows`, `scrollPosition(id:)`). To stand there the stack lays out every child above it, and it does so each time the list is laid out afresh. A change of look lays every opened list out afresh (`.id(look)`: another look has rows of another height).
+- **Measured** (2026-12-04, in the simulator, a Debug build on an Apple silicon Mac, from inside the app; a phone is slower):
+
+	| Where the list stands | Children above | A list's first drawing | A change of look |
+	|---|---|---|---|
+	| At its very top, a week ago | 1 | 45 ms | 40 to 55 ms |
+	| At the present | about 780 | 310 to 340 ms | 260 to 285 ms |
+	| Two weeks ahead | about 2,140 | 730 to 750 ms | 600 to 630 ms |
+
+	That is for one list. Each line whose tab has been opened has a list of its own, and a change of look pays for every one of them at once: with three lines opened, about 0.8 s at the present and near 2 s two weeks ahead. **This is the likeliest reason it lagged once and not again:** it takes having opened the other lines' tabs, or having scrolled well ahead, before the change.
+- **Turning to another line's tab** pays the same once, the first time that line's list is drawn (310 to 340 ms at the present). After that a turn costs nothing: the list is there.
+- **What it is not.** Working out what the list draws (`TrainList.slots`) takes 0.7 ms, 3 ms by the hour; the lists themselves are built off the main thread (65 ms for all 22 days, and every day but today is kept). No animation runs over the rows, and no row is drawn that is not on screen.
+- **Tried, and taken back the same day:**
+	- Giving each child one fixed view type: 15% quicker, not enough to keep.
+	- Giving each child a fixed width and height: no quicker. The stack still makes every child above.
+	- **Handing the stack only the children near where the list stands**, with plain room of their height above and below: a change of look fell to 10 to 25 ms wherever the list stood. But a list drawn that way no longer went to its child when first drawn: it stayed at its very top, on empty room. Making it work means carrying the list by distance and not by id, which is how the list keeps its place in every other case (live times arriving, the date jump, the marked train, the other lines following). That could not be tried by touch or by a UI test in this round, so it was not shipped. The trial's code is not kept in the repo; what it was is in [todos](../todos.md#bugs-found-not-fixed).
+- **Held where it is** by `TrainLookCostTests`: the list's working-out stays far under a frame, and a first drawing and a change of look at the present stay under about twice what was measured.
+
 ## Accessibility
 
 - **The rows of a tab that is not showing are hidden from VoiceOver by the list's own page** (`TrainListPage`, 2026-12-04). All three tabs stay alive under the one showing (`ContentView.page`), which marks the others hidden; that did not reach the train rows, which stayed in the accessibility tree at their places on screen while the Widget or Issues tab showed. Seen in a UI test's element tree, where they are the likely reason a preset card under them counted as not hittable; the build before had the same.

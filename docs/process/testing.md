@@ -97,6 +97,11 @@ scripts/coverage.py /tmp/pg.xcresult
 
 The logic files grew by about 2,200 lines: that is what moved out of the views. No logic file is under 85%; the lowest are `DateJump.swift` (85.7%: the two fallbacks for a calendar that cannot add a day), `AppInfo.swift` (87.0%) and `WidgetSupport.swift` (92.5%).
 
+**After the evening's pass (2026-12-04):** 834 unit tests. Logic files 97.5% of 6,611 lines; view files 57.5% of 12,376; app and Shared together 71.5%; with the widget extension's file 70.2%. No logic file is under 85%.
+
+- **A test may host a view to measure it or to ask what it chose**, in a window of its own: `RectangleFitTests.fitted` reads which train count the widget's own view fits in a width (`FittedChoiceKey`), and `TrainLookCostTests` times a list's first drawing and a change of look. Both run inside the app like every unit test; neither touches the app's own screens.
+- **A limit on time is about twice what was measured**, with the measurement in the test's comment, and the quickest of three goes is taken: a slower Mac passes, a change that doubles the cost does not.
+
 ### What is not covered, and why
 
 - **View files** (57%): drawing. The UI tests walk every screen and keep a picture of each step.
