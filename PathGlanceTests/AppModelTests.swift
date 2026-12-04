@@ -396,8 +396,8 @@ extension StoredState {
             #expect(model.favoriteStops.isEmpty, "Only the presets were kept")
 
             model.restoreDefaults()
-            #expect(model.inlinePresetID == "clock" && model.inlineLook == InlineLook())
-            #expect(model.roundPresetID == "minutes" && model.roundLook == RoundLook())
+            #expect(model.inlinePresetID == "default" && model.inlineLook == InlineLook())
+            #expect(model.roundPresetID == "default" && model.roundLook == RoundLook())
             #expect(model.inlinePresets.edits.isEmpty && SharedStore.inlineLook == InlineLook())
         }
     }
@@ -407,11 +407,11 @@ extension StoredState {
     @Test func theInlineWidgetKeepsItsOwnPresetsAndEdits() {
         StoredState.fresh {
             let model = AppModel()
-            #expect(model.inlinePresetID == "clock" && model.presetID(.inline) == "clock")
+            #expect(model.inlinePresetID == "default" && model.presetID(.inline) == "default")
             #expect(!model.canRestorePreset(.inline))
 
             model.selectPreset("packed", shape: .inline)
-            #expect(model.inlineLook == InlinePreset.builtIn[3].look)
+            #expect(model.inlineLook == InlinePreset.builtIn[4].look)
             #expect(model.hasUnsavedLook)
             #expect(SharedStore.inlineLook == InlineLook(), "The widget waits for Save")
             model.inlineLook.maxTrains = 2
@@ -419,7 +419,7 @@ extension StoredState {
             model.saveLook()
             #expect(SharedStore.inlineLook.maxTrains == 2 && !SharedStore.inlineLook.showsFrom)
             #expect(model.inlinePresets.selected == "packed" && model.inlinePresets.edits.keys.sorted() == ["packed"])
-            #expect(model.presetID == "default" && model.roundPresetID == "minutes", "The other shapes are untouched")
+            #expect(model.presetID == "default" && model.roundPresetID == "default", "The other shapes are untouched")
 
             // The next launch is on the same preset with the same edit.
             let next = AppModel()
@@ -428,7 +428,7 @@ extension StoredState {
 
             // Restore preset is an edit: Cancel undoes it, Save sends it.
             model.restorePreset(.inline)
-            #expect(model.inlineLook == InlinePreset.builtIn[3].look)
+            #expect(model.inlineLook == InlinePreset.builtIn[4].look)
             model.revertLook()
             #expect(model.inlineLook.maxTrains == 2)
             model.restorePreset(.inline)
@@ -443,7 +443,7 @@ extension StoredState {
             for shape in [WidgetShape.rectangle, .round, .inline] {
                 model.selectPreset("no-such-preset", shape: shape)
             }
-            #expect(model.presetID == "default" && model.roundPresetID == "minutes" && model.inlinePresetID == "clock")
+            #expect(model.presetID == "default" && model.roundPresetID == "default" && model.inlinePresetID == "default")
             #expect(!model.hasUnsavedLook)
 
             // Tapping the card already in hand keeps what is being edited on it.
@@ -451,8 +451,8 @@ extension StoredState {
             model.roundLook.skipNext = true
             model.inlineLook.skipNext = true
             model.selectPreset("default", shape: .rectangle)
-            model.selectPreset("minutes", shape: .round)
-            model.selectPreset("clock", shape: .inline)
+            model.selectPreset("default", shape: .round)
+            model.selectPreset("default", shape: .inline)
             #expect(model.look.font == .serif && model.roundLook.skipNext && model.inlineLook.skipNext)
         }
     }
@@ -466,7 +466,7 @@ extension StoredState {
             SharedStore.roundLook = RoundLook(content: .minutes, showsFrom: false)
             let model = AppModel()
             #expect(model.presetID == "default" && model.look == WidgetLook())
-            #expect(model.roundPresetID == "minutes" && model.roundLook == RoundLook())
+            #expect(model.roundPresetID == "default" && model.roundLook == RoundLook())
             #expect(SharedStore.widgetLook == WidgetLook(), "The lock screen is redrawn with the preset the app now shows")
             #expect(SharedStore.roundLook == RoundLook())
             #expect(!model.hasUnsavedLook && !model.isEdited(preset: "default", shape: .rectangle))

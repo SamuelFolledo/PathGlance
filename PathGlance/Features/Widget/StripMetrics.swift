@@ -30,6 +30,14 @@ struct StripMetrics: Equatable {
     static let leastSpacing: CGFloat = 8
     /// Between two Inline lines: the next one only just shows.
     static let inlineSpacing: CGFloat = 12
+    /// The Inline line itself, and the room kept above and below it inside the chosen
+    /// one's outline and outside it: the line alone was too short to swipe with ease.
+    static let inlineLineHeight: CGFloat = 28
+    static let inlinePadding: CGFloat = 8
+    static let inlineOverflow: CGFloat = 6
+    /// How tall the Inline strip's swipe area is at least: the outlined line and the
+    /// room round it, without counting the name under it.
+    static var inlineSwipeHeight: CGFloat { inlineLineHeight + 2 * inlinePadding + 2 * inlineOverflow }
 
     /// The rectangular lock screen widget's size: a little larger on the widest phones.
     static func rectangleSize(screenWidth: CGFloat) -> CGSize {
@@ -69,7 +77,7 @@ struct StripMetrics: Equatable {
         case .inline:
             // The line above the clock: one, centered, nearly as wide as the screen.
             let width = InlineRoom.lineWidth(screenWidth: screenWidth)
-            return StripMetrics(itemWidth: width, itemHeight: 28, spacing: inlineSpacing, sideMargin: max((screenWidth - width) / 2, 0), perScreen: 1)
+            return StripMetrics(itemWidth: width, itemHeight: inlineLineHeight, spacing: inlineSpacing, sideMargin: max((screenWidth - width) / 2, 0), perScreen: 1)
         }
     }
 
@@ -91,6 +99,12 @@ struct StripMetrics: Equatable {
     func firstVisible(offset: CGFloat, count: Int) -> Int {
         guard pitch > 0 else { return 0 }
         return min(max(Int((offset / pitch).rounded()), 0), max(count - perScreen, 0))
+    }
+
+    /// How far the strip is scrolled when card `leading` is the first whole one: the
+    /// reverse of `firstVisible`, less the side margin the strip starts inset by.
+    func offset(leading: Int) -> CGFloat {
+        CGFloat(max(leading, 0)) * pitch - sideMargin
     }
 
     /// The cards that are whole on screen when `first` leads them.

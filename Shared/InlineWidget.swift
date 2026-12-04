@@ -109,7 +109,13 @@ struct InlinePreset: Identifiable, Hashable, Sendable {
     let detail: String
     let look: InlineLook
 
+    /// "Default" leads, as on the Rectangle: what a fresh install shows and what Restore
+    /// defaults returns to. It holds the same values as Clock times, which stays, under
+    /// its own id and name, so a look saved on Clock times is neither lost nor renamed
+    /// (2026-12-04).
     static let builtIn: [InlinePreset] = [
+        InlinePreset(id: "default", name: "Default", detail: "From, the line and its next two trains, as the widget starts",
+                     look: InlineLook()),
         InlinePreset(id: "clock", name: "Clock times", detail: "From, the line and its next two trains",
                      look: InlineLook()),
         InlinePreset(id: "arrival", name: "Arrival", detail: "When the next train leaves and arrives",

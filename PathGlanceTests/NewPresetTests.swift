@@ -29,8 +29,10 @@ struct NewPresetTests {
         #expect(RoundPreset.builtIn.last?.id == "bare")
         #expect(InlinePreset.builtIn.last?.id == "bothlines")
         #expect(Set(WidgetPreset.builtIn.map(\.look)).count == WidgetPreset.builtIn.count)
-        #expect(Set(RoundPreset.builtIn.map(\.look)).count == RoundPreset.builtIn.count)
-        #expect(Set(InlinePreset.builtIn.map(\.look)).count == InlinePreset.builtIn.count)
+        // Default leads Round and Inline with the values of the preset that led before
+        // it (2026-12-04); every other look is its own.
+        #expect(Set(RoundPreset.builtIn.dropFirst().map(\.look)).count == RoundPreset.builtIn.count - 1)
+        #expect(Set(InlinePreset.builtIn.dropFirst().map(\.look)).count == InlinePreset.builtIn.count - 1)
     }
 
     @Test func countdownCountsBothLinesWithTheUnitOnce() {

@@ -135,6 +135,7 @@ struct WidgetView: View {
                     if !pinsPreview {
                         carousel(shape)
                             .padding(.horizontal, -Theme.Spacing.contentSide)
+                            .padding(.bottom, -PageDotMetrics.reachBelow)
                     }
                     Color.clear
                         .frame(height: 0)
@@ -149,7 +150,9 @@ struct WidgetView: View {
                     }
                 }
                 .padding(.horizontal, Theme.Spacing.contentSide)
-                .padding(.top, Theme.Spacing.md)
+                // The pinned strip ends with the room its dots' touch reaches down into:
+                // the first row starts as far under the dots as it always did.
+                .padding(.top, Theme.Spacing.md - (pinsPreview ? PageDotMetrics.reachBelow : 0))
                 .padding(.bottom, 80)
                 // Every row a setting adds or takes away slides, and the rows under it
                 // move to make room, whichever control made the change.
@@ -166,7 +169,9 @@ struct WidgetView: View {
             // The presets stay put under the tabs, so every change is seen as it is
             // made. One fade runs from the top of the screen to a little under the dots,
             // which are the last pinned thing: the fade's reach is measured from them.
-            .underGlassHeader {
+            // The strip's last `reachBelow` points are only room for a touch on a dot, so
+            // the fade's reach is shortened by as much and ends where it always did.
+            .underGlassHeader(style: WidgetView.fadeStyle) {
                 if pinsPreview {
                     carousel(shape)
                         .padding(.top, Theme.Spacing.xs)
@@ -178,6 +183,14 @@ struct WidgetView: View {
             }
         }
     }
+
+    /// The standard fade, ending 14 points under the dots: its reach is counted from the
+    /// strip's lower edge, which is `PageDotMetrics.reachBelow` under them.
+    static let fadeStyle: HeaderFadeStyle = {
+        var style = HeaderFadeStyle.standard
+        style.reach -= PageDotMetrics.reachBelow
+        return style
+    }()
 
     /// Everything a shape's settings show, as one value: when it changes, rows may have
     /// come or gone.
@@ -320,7 +333,7 @@ struct WidgetView: View {
                 PresetCard(id: $0.id, name: $0.name, look: model.look(forPreset: $0.id), isEdited: model.isEdited(preset: $0.id, shape: .rectangle))
             }
             let outset = metrics.outlineOutset
-            Carousel(items: cards, selection: selection(.rectangle), metrics: metrics, overflow: outset + 2, noun: "Preset") { card, isSelected in
+            Carousel(items: cards, selection: selection(.rectangle), metrics: metrics, overflow: outset + 2, noun: "Preset", names: cards.map(\.name)) { card, isSelected in
                 VStack(spacing: 6 + outset) {
                     // The text stands straight on the strip, as it does on a wallpaper:
                     // the lock screen puts no card behind a widget. Only the chosen one
@@ -349,7 +362,7 @@ struct WidgetView: View {
             let cards = RoundPreset.builtIn.map {
                 PresetCard(id: $0.id, name: $0.name, look: model.roundLook(forPreset: $0.id), isEdited: model.isEdited(preset: $0.id, shape: .round))
             }
-            Carousel(items: cards, selection: selection(.round), metrics: metrics, overflow: WidgetView.ringGap + 2, noun: "Preset") { card, isSelected in
+            Carousel(items: cards, selection: selection(.round), metrics: metrics, overflow: WidgetView.ringGap + 2, noun: "Preset", names: cards.map(\.name)) { card, isSelected in
                 VStack(spacing: 6 + WidgetView.ringGap) {
                     // Only the dim circle iOS draws, as on the lock screen: no card behind it.
                     RoundPreviewCard(look: card.look.resolved(rectangle: model.look))
@@ -377,10 +390,23 @@ struct WidgetView: View {
             let cards = InlinePreset.builtIn.map {
                 PresetCard(id: $0.id, name: $0.name, look: model.inlineLook(forPreset: $0.id), isEdited: model.isEdited(preset: $0.id, shape: .inline))
             }
-            Carousel(items: cards, selection: selection(.inline), metrics: metrics, noun: "Preset") { card, isSelected in
+            let outset = metrics.outlineOutset
+            // Room above and below the line makes the strip tall enough to swipe with
+            // ease (the line alone is 28 points), and holds the chosen one's outline.
+            Carousel(items: cards, selection: selection(.inline), metrics: metrics, overflow: StripMetrics.inlineOverflow, noun: "Preset", names: cards.map(\.name)) { card, isSelected in
                 VStack(spacing: 6) {
                     // Plain text on the strip, as above the lock screen's clock.
                     InlinePreviewCard(look: card.look)
+                        .padding(.vertical, StripMetrics.inlinePadding)
+                        .overlay {
+                            if isSelected {
+                                // The chosen one is outlined, as on the other shapes.
+                                RoundedRectangle(cornerRadius: WidgetView.cardRadius)
+                                    .strokeBorder(Theme.Colors.brand, lineWidth: 2)
+                                    .padding(.horizontal, -outset)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                         .accessibilityHidden(!isSelected)
                     presetName(card.name, id: "inline-\(card.id)", isSelected: isSelected, isEdited: card.isEdited, width: metrics.itemWidth)
                 }
@@ -389,7 +415,7 @@ struct WidgetView: View {
             .accessibilityIdentifier("inlinePreview")
             .infoPopover("Inline preview",
                          "This is the line above the lock screen clock, at its real size. iOS keeps a short date in front and sets the line in its own font, size and weight, so this widget has no font settings.",
-                         "Swipe for another preset. It follows one line, chosen under Line Format.",
+                         "Tap one to choose it, or swipe for another preset. It follows one line, chosen under Line Format.",
                          "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.")
         }
     }

@@ -153,6 +153,13 @@ Open work, in one list. No tickets, no board.
 - [ ] With every line suspended and the station row hidden, the Rectangle has nowhere to put a sign about the station and shows none. Decide whether it should lead the first row anyway (2026-12-04)
 - [ ] A line's last stop closed shows on the widget only when PATH's text names the line too; an issue naming only the far station is on the Issues tab alone. Decide whether the widget should work out which lines end there (2026-12-04)
 
+## Feedback of 2026-12-04
+
+- [x] Round and Inline: a "Default" preset first, as on the Rectangle; Minutes and Clock times stay as they were (2026-12-04)
+	- [ ] Default and Minutes (Round), Default and Clock times (Inline) draw the same. Owner to say whether the older two stay (2026-12-04)
+- [x] Inline strip: taller, so it can be swiped, and the chosen line outlined (2026-12-04)
+- [x] A tap on a dot under a preset strip goes to that preset and chooses it (2026-12-04)
+
 ## Later, not now
 
 - [ ] Landscape: the app looks bad on its side, and on the Widget tab the neighbouring tab's page peeks in at the edge, which must never show. Decide between fixing the layout and locking the app to portrait (2026-12-04)

@@ -106,8 +106,8 @@ extension StoredState {
         SharedStore.hiddenTargets = [.hoboken]
         SharedStore.lineOrder = [.newark, .hoboken, .journalSquare, .worldTradeCenter, .thirtyThirdStreet]
         SharedStore.widgetLook = WidgetPreset.builtIn[1].look
-        SharedStore.roundLook = RoundPreset.builtIn[1].look
-        SharedStore.inlineLook = InlinePreset.builtIn[1].look
+        SharedStore.roundLook = RoundPreset.builtIn[2].look
+        SharedStore.inlineLook = InlinePreset.builtIn[2].look
         SharedStore.roundLine = .worldTradeCenter
         SharedStore.inlineLine = .worldTradeCenter
     }
@@ -134,8 +134,8 @@ extension StoredState {
             #expect((SharedStore.lineOrder.first == .newark) == (kept == .favoriteStops))
             #expect((SharedStore.mutedKinds == [.delay]) == (kept == .mutedIssues))
             #expect((SharedStore.widgetLook == WidgetPreset.builtIn[1].look) == (kept == .presets))
-            #expect((SharedStore.roundLook == RoundPreset.builtIn[1].look) == (kept == .presets))
-            #expect((SharedStore.inlineLook == InlinePreset.builtIn[1].look) == (kept == .presets))
+            #expect((SharedStore.roundLook == RoundPreset.builtIn[2].look) == (kept == .presets))
+            #expect((SharedStore.inlineLook == InlinePreset.builtIn[2].look) == (kept == .presets))
             #expect((SharedStore.roundLine == .worldTradeCenter) == (kept == .presets))
             #expect((SharedStore.inlineLine == .worldTradeCenter) == (kept == .presets))
             #expect(SharedStore.manualStation == nil && SharedStore.useRealtime, "Never kept")

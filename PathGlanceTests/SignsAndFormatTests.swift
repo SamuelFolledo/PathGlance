@@ -117,6 +117,7 @@ struct PresetTableTests {
     ]
 
     static let rounds: [(id: String, name: String, changes: [String: String], reads: [String])] = [
+        ("default", "Default", [:], ["JSQ", "4 min", "33rd"]),
         ("minutes", "Minutes", [:], ["JSQ", "4 min", "33rd"]),
         ("clock", "Clock time", ["showsMinutes": "false"], ["JSQ", "9:20", "33rd"]),
         ("nexttwo", "Next two", ["font": "rounded", "maxTrains": "2"], ["JSQ", "4m, 14", "33rd"]),
@@ -159,6 +160,7 @@ struct PresetTableTests {
     ]
 
     static let inlines: [(id: String, name: String, changes: [String: String], reads: [String])] = [
+        ("default", "Default", [:], ["JSQ → 33rd 9:20, 9:30", "JSQ → 33rd 9:20"]),
         ("clock", "Clock times", [:], ["JSQ → 33rd 9:20, 9:30", "JSQ → 33rd 9:20"]),
         ("arrival", "Arrival", ["showArrival": "true", "maxTrains": "1"], ["JSQ → 33rd 9:20 → 9:42"]),
         ("minutes", "Minutes", ["showsMinutes": "true"], ["JSQ → 33rd in 4 min, 14", "JSQ → 33rd in 4 min"]),
@@ -823,13 +825,13 @@ struct LookMigrationTests {
         }
     }
 
-    @Test func aSelectionOfARemovedRoundPresetFallsBackToMinutes() {
+    @Test func aSelectionOfARemovedRoundPresetFallsBackToTheFirst() {
         let rounds = RoundPreset.builtIn.map { (id: $0.id, look: $0.look) }
         for removed in ["badge", "thereby"] {
             let edited = RoundLook(content: .minutes, font: .serif, showsFrom: false)
             let book = PresetBook.resolve(saved: edited, storedID: removed, storedEdits: [removed: edited, "clock": RoundLook(content: .clock, font: .serif, showsMinutes: false)],
-                                          custom: nil, builtIn: rounds, fallback: "minutes")
-            #expect(book.selected == "minutes", "\(removed)")
+                                          custom: nil, builtIn: rounds, fallback: "default")
+            #expect(book.selected == "default", "\(removed)")
             #expect(book.edits.keys.sorted() == ["clock"], "Edits to a preset that is gone go with it; the others stay")
         }
     }
@@ -870,13 +872,13 @@ extension StoredState {
         }
     }
 
-    @Test func aPhoneLeftOnBadgeOpensOnMinutes() {
+    @Test func aPhoneLeftOnBadgeOpensOnDefault() {
         StoredState.fresh {
             UserDefaults.standard.set("badge", forKey: "roundPresetID")
             SharedStore.defaults.set("badge", forKey: "roundContent")
             SharedStore.defaults.set(false, forKey: "roundShowsFrom")
             let model = AppModel()
-            #expect(model.roundPresetID == "minutes" && model.roundLook == RoundLook())
+            #expect(model.roundPresetID == "default" && model.roundLook == RoundLook())
             #expect(SharedStore.roundLook == RoundLook(), "The lock screen is sent the preset the app now shows")
             #expect(!model.hasUnsavedLook)
         }

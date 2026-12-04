@@ -2,24 +2,90 @@ import SwiftUI
 
 /// The row of dots under something that pages: one per page, the current one solid.
 /// Hidden when there is only one page.
+///
+/// With `onSelect` each dot is a button that goes to its page. A dot stays 6 points
+/// across; what takes the touch is a column as wide as the dots' pitch and
+/// `PageDotMetrics.hitHeight` tall around it. Sideways and upward that room stands out
+/// past the row's own frame, so nothing beside or above the row moves. Downward it is
+/// real room, `PageDotMetrics.reachBelow`, which whoever places the row takes back (see
+/// `Carousel` and the Widget tab's pinned strip): a touch below a pinned bar's own frame
+/// goes to what scrolls under it, so the room has to be inside the bar.
 struct PageDots: View {
     let count: Int
     let index: Int
     /// What a page is called, for VoiceOver: "Notice 2 of 3".
     var noun = "Page"
+    /// Each page's own name, read after its number: "Preset 2 of 17, Packed".
+    var names: [String] = []
+    /// A dot was tapped. Without it the dots only show where things stand.
+    var onSelect: ((Int) -> Void)?
 
     var body: some View {
         if count > 1 {
-            HStack(spacing: 6) {
-                ForEach(0..<count, id: \.self) { dot in
-                    Circle()
-                        .fill(dot == index ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
-                        .frame(width: 6, height: 6)
+            if let onSelect {
+                HStack(spacing: 0) {
+                    ForEach(0..<count, id: \.self) { dot in
+                        Button {
+                            onSelect(dot)
+                        } label: {
+                            Circle()
+                                .fill(dot == index ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                                .frame(width: PageDotMetrics.dot, height: PageDotMetrics.dot)
+                                // The first and last dots take the touch a little past
+                                // the row's ends too.
+                                .padding(.leading, dot == 0 ? PageDotMetrics.endReach : PageDotMetrics.spacing / 2)
+                                .padding(.trailing, dot == count - 1 ? PageDotMetrics.endReach : PageDotMetrics.spacing / 2)
+                                .padding(.top, PageDotMetrics.reachAbove)
+                                .padding(.bottom, PageDotMetrics.reachBelow)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(PageDotMetrics.label(noun: noun, page: dot, count: count, names: names))
+                        .accessibilityAddTraits(dot == index ? .isSelected : [])
+                        .accessibilityIdentifier("pageDot-\(dot)")
+                    }
                 }
+                // Laid out as the bare dots are: the room the touch takes is given back.
+                .padding(.horizontal, -PageDotMetrics.endReach)
+                .padding(.top, -PageDotMetrics.reachAbove)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("pageDots")
+            } else {
+                HStack(spacing: PageDotMetrics.spacing) {
+                    ForEach(0..<count, id: \.self) { dot in
+                        Circle()
+                            .fill(dot == index ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                            .frame(width: PageDotMetrics.dot, height: PageDotMetrics.dot)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(noun) \(index + 1) of \(count)")
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(noun) \(index + 1) of \(count)")
         }
+    }
+}
+
+/// The page dots' numbers, and what a dot is called. Apart from the view so they can be tested.
+enum PageDotMetrics {
+    /// A dot's width and height, and the gap between two.
+    static let dot: CGFloat = 6
+    static let spacing: CGFloat = 6
+    /// How far above and below a dot its touch reaches: 44 points in all. More below
+    /// than above, where the cards' names are. The room below is laid out; the room
+    /// above is not.
+    static let reachAbove: CGFloat = 14
+    static let reachBelow: CGFloat = 24
+    /// How far past the first and last dots the touch reaches.
+    static let endReach: CGFloat = 16
+    static var hitHeight: CGFloat { reachAbove + dot + reachBelow }
+    /// From one dot's leading edge to the next one's: the width each dot's touch has.
+    static var pitch: CGFloat { dot + spacing }
+
+    /// "Preset 2 of 17, Packed": which page a dot goes to.
+    static func label(noun: String, page: Int, count: Int, names: [String]) -> String {
+        let place = "\(noun) \(page + 1) of \(count)"
+        guard names.indices.contains(page), !names[page].isEmpty else { return place }
+        return "\(place), \(names[page])"
     }
 }
 
@@ -39,6 +105,8 @@ struct Carousel<Item: Identifiable, Card: View>: View {
     /// (its backdrop, the ring round the chosen one): a scroll view cuts off the rest.
     var overflow: CGFloat = 0
     var noun = "Page"
+    /// Each card's name, for the dot that goes to it.
+    var names: [String] = []
     /// Draws one card. The flag says whether it is the chosen one.
     @ViewBuilder let card: (Item, Bool) -> Card
 
@@ -87,7 +155,11 @@ struct Carousel<Item: Identifiable, Card: View>: View {
                 if phase == .idle { settle() }
             }
 
-            PageDots(count: items.count, index: index, noun: noun)
+            // A dot goes to its card and chooses it, as a tap on the card does. Under the
+            // dots is the room their touch reaches down into (`PageDotMetrics.reachBelow`).
+            PageDots(count: items.count, index: index, noun: noun, names: names) { place in
+                if items.indices.contains(place), place != index { choose(place) }
+            }
         }
         .onAppear { show(index, animated: false) }
         .onChange(of: selection) { show(index, animated: true) }
@@ -104,7 +176,9 @@ struct Carousel<Item: Identifiable, Card: View>: View {
         let leading = metrics.first(showing: place, from: first, count: items.count)
         guard leading != first, items.indices.contains(leading) else { return }
         withAnimation(animated && !reduceMotion ? Theme.Motion.page : nil) {
-            position.scrollTo(id: items[leading].id, anchor: .leading)
+            // By distance, not by card: asked to bring a far card to the leading edge
+            // (a tap on a dot), the strip came to rest one card short.
+            position.scrollTo(x: metrics.offset(leading: leading))
         }
     }
 

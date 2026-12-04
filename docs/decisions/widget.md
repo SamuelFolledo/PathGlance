@@ -6,6 +6,12 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 ## 2026-12-04
 
+*Seventh round: the owner's feedback of 2026-12-04. Built, unit-tested and seen in the simulator, dark mode.*
+
+- <a id="d-20261204-06"></a>**Round and Inline have a "Default" preset, first, as the Rectangle does.** It is what a fresh install shows and what Restore defaults returns to. It was added as a new first item (`default`) and not made by renaming: Minutes (Round) and Clock times (Inline) held the default values and led their strips, and they stay, with their ids, names and looks, so a look saved on one is neither lost nor shown under another name. The cost is that Default and the preset after it draw the same until one is edited. A phone already on Minutes or Clock times stays there. → [Widget](../app/widget.md#round-presets)
+- <a id="d-20261204-07"></a>**The Inline strip is taller, and its chosen line is outlined.** The line alone was 28 points and hard to swipe; it now has 8 points above and below inside an outline like the Rectangle's, and 6 more outside it, 56 points of swipe room above the name. This replaces "it has no outline" of 2026-12-03. → [Widget](../app/widget.md#preview-and-presets)
+- <a id="d-20261204-08"></a>**A tap on a dot under a strip goes to that preset and chooses it.** The dots look as they did; each takes touches in a column 12 points wide (the dots' pitch; the first and last 16 points further out) and 44 tall. → [Widget](../app/widget.md#preview-and-presets), [UI](../shared/ui.md#rows)
+
 *Sixth round: the owner's answers of the evening of 2026-12-03. Built, unit-tested and seen in the simulator, dark mode.*
 
 - <a id="d-20261204-01"></a>**Words slide on the Rectangle and Inline previews** (the owner said yes on 2026-12-03). A setting that adds or removes a word or a part (AM and PM, units, the arrival, the ride time, a train, compact text, the station, a warning sign) makes what is to its right slide and the new part fade in. Each line is drawn in the previews as separate parts with stable identities (`LineParts`), laid over the widget's own text, which still decides what fits (`SlidingFit`); the widgets draw one text as before. When a different number of trains fits, the trains that stay slide and the ones that leave fade out. Only a change of typeface, size or weight still fades the whole drawing, and text shrunk because not even one train fits. This replaces "Words in a line still fade" of 2026-12-03. → [Widget](../app/widget.md#how-a-change-is-shown-in-the-preview)

@@ -76,8 +76,10 @@ struct LineRangeTests {
         #expect(names(RoundLook()).contains("lines") && names(RoundLook()).contains("showsArrival") && names(RoundLook()).contains("lineBelow"))
         // No two presets of a shape are the same values under two names.
         #expect(Set(WidgetPreset.builtIn.map(\.look)).count == WidgetPreset.builtIn.count)
-        #expect(Set(RoundPreset.builtIn.map(\.look)).count == RoundPreset.builtIn.count)
-        #expect(Set(InlinePreset.builtIn.map(\.look)).count == InlinePreset.builtIn.count)
+        // Default leads Round and Inline with the values of the preset that led before
+        // it (2026-12-04); every other look is its own.
+        #expect(Set(RoundPreset.builtIn.dropFirst().map(\.look)).count == RoundPreset.builtIn.count - 1)
+        #expect(Set(InlinePreset.builtIn.dropFirst().map(\.look)).count == InlinePreset.builtIn.count - 1)
     }
 
     /// Turning one Round preset's values into another's makes it that preset: nothing

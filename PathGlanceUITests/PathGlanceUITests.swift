@@ -490,7 +490,7 @@ final class PathGlanceUITests: XCTestCase {
     // MARK: Widget
 
     func testWidgetLookIsEditedThenSaved() {
-        launch(tab: "widget")
+        launch(tab: "widget", extra: ["-resetWidgetLooks", "YES"])
         let picker = app.descendants(matching: .any)["shapePicker"].firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
         let save = app.buttons["saveLook"]
@@ -643,7 +643,7 @@ final class PathGlanceUITests: XCTestCase {
         shot("14-round-edited")
         app.buttons["cancelLook"].tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
-        expectSelected(preset("round-minutes"))
+        expectSelected(preset("round-default"))
 
         // A swipe under the carousel goes back to the rectangle.
         let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.7))
@@ -660,7 +660,7 @@ final class PathGlanceUITests: XCTestCase {
     /// The Inline tab has its own presets and options; the rectangle and the circle have
     /// presets that use the room the station leaves.
     func testInlineTabAndPresetsWithoutTheStation() {
-        launch(tab: "widget")
+        launch(tab: "widget", extra: ["-resetWidgetLooks", "YES"])
         let picker = app.descendants(matching: .any)["shapePicker"].firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
         let save = app.buttons["saveLook"]
@@ -690,9 +690,11 @@ final class PathGlanceUITests: XCTestCase {
 
         // Round: the new presets, and the station on top of the default one.
         picker.buttons["Round widget"].tap()
-        XCTAssertTrue(preset("round-minutes").waitForExistence(timeout: 5))
+        XCTAssertTrue(preset("round-default").waitForExistence(timeout: 5))
+        expectSelected(preset("round-default"))
+        XCTAssertLessThan(preset("round-default").frame.minX, preset("round-minutes").frame.minX, "Default leads the Round strip, Minutes after it")
         XCTAssertFalse(preset("round-ring").exists, "The countdown ring is gone")
-        shot("43a-round-minutes-with-station")
+        shot("43a-round-default-with-station")
         for (number, id) in [(43, "clock"), (44, "nexttwo"), (45, "twolines"), (46, "arrival"), (47, "bignumber")] {
             turn(through: [id], prefix: "round-")
             XCTAssertTrue(app.buttons["roundShowsFrom"].exists, "\(id) offers Show the station from")
@@ -711,7 +713,9 @@ final class PathGlanceUITests: XCTestCase {
 
         // Inline: five presets, no font, and an edit that stays with its preset.
         picker.buttons["Inline widget"].tap()
-        XCTAssertTrue(preset("inline-clock").waitForExistence(timeout: 5))
+        XCTAssertTrue(preset("inline-default").waitForExistence(timeout: 5))
+        expectSelected(preset("inline-default"))
+        XCTAssertTrue(preset("inline-clock").exists, "Clock times is still there, after Default")
         shot("49-inline-tab")
         // The Rectangle's page still exists off to the side; none of its font rows is on this one.
         let screen = app.windows.firstMatch.frame
@@ -721,7 +725,7 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["inlineFontNote"].exists, "Inline has no Font section: iOS sets its font")
         XCTAssertFalse(app.descendants(matching: .any)["fold-inline-font"].firstMatch.exists)
         XCTAssertTrue(app.descendants(matching: .any)["inlineMaxTrains"].firstMatch.exists && app.buttons["inlineLine-first"].exists)
-        for (number, id) in [(50, "arrival"), (51, "minutes"), (52, "packed"), (53, "three")] {
+        for (number, id) in [(50, "clock"), (50, "arrival"), (51, "minutes"), (52, "packed"), (53, "three")] {
             turn(through: [id], prefix: "inline-")
             shot("\(number)-inline-\(id)")
         }
@@ -750,7 +754,7 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertFalse(preset("inline-three").label.contains("edited"))
         cancel.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
-        expectSelected(preset("inline-clock"))
+        expectSelected(preset("inline-default"))
     }
 
     /// Which line the circle follows is an edit like any other: it waits for Save, and
@@ -956,10 +960,10 @@ final class PathGlanceUITests: XCTestCase {
         guard !live, size == "0" else { return }
         app.buttons["cancelLook"].tap()
         app.descendants(matching: .any)["shapePicker"].firstMatch.buttons["Round widget"].tap()
-        walk(["minutes", "clock", "nexttwo", "twolines", "arrival", "bignumber", "bare"], prefix: "round-", tag: "1")
+        walk(["default", "minutes", "clock", "nexttwo", "twolines", "arrival", "bignumber", "bare"], prefix: "round-", tag: "1")
         app.buttons["cancelLook"].tap()
         app.descendants(matching: .any)["shapePicker"].firstMatch.buttons["Inline widget"].tap()
-        walk(["clock", "arrival", "minutes", "packed", "three", "bothlines"], prefix: "inline-", tag: "2")
+        walk(["default", "clock", "arrival", "minutes", "packed", "three", "bothlines"], prefix: "inline-", tag: "2")
     }
 
     /// What scrolls passes up under each tab's header, and the header still works over it.
@@ -1051,7 +1055,7 @@ final class PathGlanceUITests: XCTestCase {
         // One swipe carries the Round strip to its end, and a swipe on a strip at its end
         // turns the page to the next shape instead.
         for (shape, strip, first, section, swipes) in [("Rectangle", "lockScreenPreview", "default", "fold-widget-font", 3),
-                                                       ("Round", "roundPreview", "round-minutes", "fold-round-font", 1)] {
+                                                       ("Round", "roundPreview", "round-default", "fold-round-font", 1)] {
             shapes.buttons["\(shape) widget"].tap()
             let heading = app.buttons[section]
             XCTAssertTrue(heading.waitForExistence(timeout: 10), "\(section) is the first thing under the strip")
@@ -1074,6 +1078,80 @@ final class PathGlanceUITests: XCTestCase {
             app.buttons["cancelLook"].tap()
             XCTAssertTrue(app.buttons["saveLook"].waitForNonExistence(timeout: 5))
         }
+    }
+
+    /// Default leads the Round and Inline strips as it does the Rectangle's; the chosen
+    /// Inline line is outlined and its strip is tall enough to swipe; and a tap on a dot
+    /// under a strip goes to that preset and chooses it.
+    func testDefaultLeadsEveryStripAndDotsChooseAPreset() {
+        launch(tab: "widget", extra: ["-sampleWidgetData", "YES", "-resetWidgetLooks", "YES", "-widgetLegendHidden", "YES", "-foldedSections", "()"])
+        let shapes = app.descendants(matching: .any)["shapePicker"].firstMatch
+        XCTAssertTrue(shapes.waitForExistence(timeout: 30))
+        let cancel = app.buttons["cancelLook"]
+        func pause(_ seconds: TimeInterval = 0.8) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
+        /// The dots of the strip on screen: every strip has its own row of them.
+        func dot(_ index: Int, strip name: String) -> XCUIElement {
+            let preview = app.descendants(matching: .any)[name].firstMatch
+            return preview.buttons.matching(identifier: "pageDot-\(index)").firstMatch
+        }
+
+        // Rectangle: the last dot brings the last preset on screen and chooses it.
+        XCTAssertTrue(presetCard("default").waitForSelected(timeout: 10))
+        let lastRectangle = dot(15, strip: "lockScreenPreview")
+        XCTAssertTrue(lastRectangle.waitForExistence(timeout: 5), "Every preset has a dot")
+        XCTAssertTrue(lastRectangle.label.hasPrefix("Preset 16 of 16"), lastRectangle.label)
+        XCTAssertGreaterThanOrEqual(lastRectangle.frame.height, 44, "A dot's touch is tall enough to hit")
+        lastRectangle.tap()
+        XCTAssertTrue(presetCard("nightowl").waitForSelected(timeout: 5), "The dot chose the last preset")
+        pause()
+        let width = app.frame.width
+        shot("C1-rectangle-dot-chose-last")
+        let landed = presetCard("nightowl").frame
+        XCTAssertTrue(landed.minX >= 0 && landed.maxX <= width, "and brought it whole on screen: \(landed)")
+        // A tap a little under a dot still lands on it: its touch stands out past the dot.
+        let third = dot(2, strip: "lockScreenPreview")
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: third.frame.midX, dy: third.frame.midY + 10)).tap()
+        XCTAssertTrue(presetCard("large").waitForSelected(timeout: 5), "A tap just under the third dot chose the third preset")
+        dot(0, strip: "lockScreenPreview").tap()
+        XCTAssertTrue(presetCard("default").waitForSelected(timeout: 5))
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5), "Back on the saved preset there is nothing to save")
+
+        // Round: Default first and chosen, Minutes right after it.
+        shapes.buttons["Round widget"].tap()
+        XCTAssertTrue(presetCard("round-default").waitForSelected(timeout: 10), "A fresh Round widget is on Default")
+        XCTAssertLessThan(presetCard("round-default").frame.minX, presetCard("round-minutes").frame.minX)
+        XCTAssertEqual(presetCard("round-default").label, "Default")
+        XCTAssertEqual(presetCard("round-minutes").label, "Minutes")
+        pause()
+        shot("C2-round-strip-default-first")
+        dot(7, strip: "roundPreview").tap()
+        XCTAssertTrue(presetCard("round-bare").waitForSelected(timeout: 5))
+        pause()
+        shot("C2a-round-dot-chose-last")
+        cancel.tap()
+        XCTAssertTrue(presetCard("round-default").waitForSelected(timeout: 5))
+
+        // Inline: Default first, outlined, on a strip tall enough to swipe.
+        shapes.buttons["Inline widget"].tap()
+        XCTAssertTrue(presetCard("inline-default").waitForSelected(timeout: 10), "A fresh Inline widget is on Default")
+        XCTAssertEqual(presetCard("inline-default").label, "Default")
+        let inline = app.descendants(matching: .any)["inlinePreview"].firstMatch
+        let name = presetCard("inline-default")
+        XCTAssertGreaterThanOrEqual(name.frame.minY - inline.frame.minY, 44, "The room above the name, where a swipe lands, is at least 44 points tall")
+        pause()
+        shot("C3-inline-strip-default-first-outlined")
+        // A swipe that starts well above the text still moves the strip.
+        let high = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: inline.frame.midX + 80, dy: inline.frame.minY + 5))
+        high.press(forDuration: 0.05, thenDragTo: high.withOffset(CGVector(dx: -inline.frame.width * 0.55, dy: 0)))
+        pause()
+        XCTAssertTrue(presetCard("inline-clock").waitForSelected(timeout: 5), "The strip moved on to Clock times")
+        shot("C3a-inline-swiped-to-clock-times")
+        dot(6, strip: "inlinePreview").tap()
+        XCTAssertTrue(presetCard("inline-bothlines").waitForSelected(timeout: 5))
+        pause()
+        shot("C3b-inline-dot-chose-last")
+        cancel.tap()
+        XCTAssertTrue(presetCard("inline-default").waitForSelected(timeout: 5))
     }
 
     /// Every identifier on screen, from one look at it: asking for each row by itself

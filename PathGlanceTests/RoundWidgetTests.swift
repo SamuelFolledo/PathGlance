@@ -18,8 +18,8 @@ struct RoundWidgetTests {
         RoundFace.make(board: board, content: content, line: line, now: now)
     }
 
-    @Test func sevenPresetsCoveringEveryContent() {
-        #expect(RoundPreset.builtIn.map(\.id) == ["minutes", "clock", "nexttwo", "twolines", "arrival", "bignumber", "bare"])
+    @Test func defaultThenSevenPresetsCoveringEveryContent() {
+        #expect(RoundPreset.builtIn.map(\.id) == ["default", "minutes", "clock", "nexttwo", "twolines", "arrival", "bignumber", "bare"])
         // Each kind of face older builds had is a preset that is only a set of values.
         let presets = Dictionary(uniqueKeysWithValues: RoundPreset.builtIn.map { ($0.id, $0.look) })
         #expect(presets["minutes"] == RoundLook(content: .minutes))
@@ -28,7 +28,7 @@ struct RoundWidgetTests {
         #expect(presets["twolines"] == RoundLook(content: .twoLines, font: .condensed, showsFrom: false))
         #expect(presets["arrival"] == RoundLook(content: .arrival))
         #expect(presets["bignumber"] == RoundLook(content: .bigNumber, showsFrom: false))
-        #expect(Set(RoundPreset.builtIn.map(\.look)).count == RoundPreset.builtIn.count, "No two presets are the same values")
+        #expect(Set(RoundPreset.builtIn.dropFirst().map(\.look)).count == RoundPreset.builtIn.count - 1, "After Default, no two presets are the same values")
         // From station is on wherever the preset was not made to use its room.
         #expect(RoundPreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["twolines", "bignumber"])
         #expect(RoundPreset.matching(RoundLook()) == RoundPreset.builtIn[0])
@@ -186,7 +186,7 @@ extension StoredState {
     @Test func anEditStaysWithItsPresetOnceSaved() {
         keepingDefaults {
             let model = AppModel()
-            #expect(model.presetID == "default" && model.roundPresetID == "minutes")
+            #expect(model.presetID == "default" && model.roundPresetID == "default")
             #expect(!model.canRestorePreset(.rectangle))
 
             // An edit changes the preset in hand, not some other card.
@@ -224,12 +224,12 @@ extension StoredState {
             // The same on the round widget, which keeps its own.
             model.roundLook.skipNext = true
             model.selectPreset("clock", shape: .round)
-            #expect(model.roundLook == RoundPreset.builtIn[1].look)
-            #expect(!model.isEdited(preset: "minutes", shape: .round))
+            #expect(model.roundLook == RoundPreset.builtIn[2].look)
+            #expect(!model.isEdited(preset: "default", shape: .round))
 
             // Cancel goes back to the presets the widgets are on.
             model.revertLook()
-            #expect(model.presetID == "default" && model.roundPresetID == "minutes")
+            #expect(model.presetID == "default" && model.roundPresetID == "default")
             #expect(!model.hasUnsavedLook)
         }
     }
@@ -270,7 +270,7 @@ extension StoredState {
             model.selectPreset("packed", shape: .rectangle)
             model.saveLook()
             #expect(!model.hasUnsavedLook)
-            #expect(SharedStore.roundLook == RoundPreset.builtIn[2].look)
+            #expect(SharedStore.roundLook == RoundPreset.builtIn[3].look)
             #expect(SharedStore.widgetLook == WidgetPreset.builtIn[1].look)
             #expect(model.presets.selected == "packed" && model.roundPresets.selected == "nexttwo")
         }
@@ -308,13 +308,13 @@ extension StoredState {
 
     @Test func anOlderSpareCustomLookBecomesEditsOnTheFirst() {
         let mine = RoundLook(content: .minutes, font: .monospaced)
-        let book = PresetBook.resolve(saved: RoundPreset.builtIn[1].look, storedID: nil, storedEdits: [:], custom: mine, builtIn: rounds, fallback: "minutes")
+        let book = PresetBook.resolve(saved: RoundPreset.builtIn[2].look, storedID: nil, storedEdits: [:], custom: mine, builtIn: rounds, fallback: "default")
         #expect(book.selected == "clock", "The widget stays on the preset it shows")
-        #expect(book.edits == ["minutes": mine])
+        #expect(book.edits == ["default": mine])
 
         // The first preset cannot be both in use as built and edited: what shows is kept.
-        let onFirst = PresetBook.resolve(saved: RoundLook(), storedID: nil, storedEdits: [:], custom: mine, builtIn: rounds, fallback: "minutes")
-        #expect(onFirst.selected == "minutes" && onFirst.edits.isEmpty)
+        let onFirst = PresetBook.resolve(saved: RoundLook(), storedID: nil, storedEdits: [:], custom: mine, builtIn: rounds, fallback: "default")
+        #expect(onFirst.selected == "default" && onFirst.edits.isEmpty)
     }
 
     @Test func whatTheWidgetDrawsWinsOverAStaleBook() {
@@ -449,9 +449,9 @@ struct InlineWidgetTests {
 
     private func preset(_ id: String) -> InlineLook { InlinePreset.builtIn.first { $0.id == id }!.look }
 
-    @Test func sixPresetsThatAllDiffer() {
-        #expect(InlinePreset.builtIn.map(\.id) == ["clock", "arrival", "minutes", "packed", "three", "bothlines"])
-        #expect(Set(InlinePreset.builtIn.map(\.look)).count == 6)
+    @Test func defaultThenSixPresetsThatAllDiffer() {
+        #expect(InlinePreset.builtIn.map(\.id) == ["default", "clock", "arrival", "minutes", "packed", "three", "bothlines"])
+        #expect(Set(InlinePreset.builtIn.dropFirst().map(\.look)).count == 6)
         #expect(InlinePreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["packed", "three", "bothlines"])
     }
 
