@@ -4,6 +4,15 @@ Decisions about the Trains tab: its header, banners, train list and rows, the st
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-04
+
+*Seventh round: the owner's feedback of 2026-12-04. Built, unit-tested and seen in the simulator, dark and light.*
+
+- <a id="d-20261204-11"></a>**The train whose stops were opened stays marked in the list**, with the brand color laid quietly behind its row. The mark follows the stops sheet's arrows from train to train. When the sheet closes, the list scrolls only if the marked row is not in view (under the header, its fade, the column names or the tab bar, or off screen); in view, nothing moves. → [Trains](../app/trains.md#the-marked-train)
+- <a id="d-20261204-12"></a>**The mark stays until its list is left behind**: another train is tapped, another destination or station comes on screen, a day is picked in the calendar, or "Back to now" is used. Closing the sheet, scrolling, and the Trains tab tapped again leave it. It is not kept between launches. (The owner's suggestion, taken as given; the station was added to it.) → [Trains](../app/trains.md#the-marked-train)
+- <a id="d-20261204-13"></a>**The list has seven looks, chosen from a round button at the header's top right**: Default (as it was), Plain (no card), Timeline, Countdown, Compact, By hour and Cards. Every look keeps everything the tab shows and does; the choice is remembered and Restore defaults returns to Default. The five new ones are the builder's designs, for the owner to try and thin out. → [Trains](../app/trains.md#looks)
+- <a id="d-20261204-14"></a>**A look is one case and one row view, drawing the same slots.** What the list draws (`TrainList.slots`), each train's ride and route, the wait and the hour headings are worked out once with the list; a look only lays a row out. Every child of the list keeps one height within a look, as the lazy list needs. → [Trains](../app/trains.md#looks)
+
 ## 2026-12-03
 
 *Fifth round, after the owner saw the fourth on their phone. Built and seen in the simulator, dark and light.*

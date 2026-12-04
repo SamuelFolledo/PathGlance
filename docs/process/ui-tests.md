@@ -31,6 +31,7 @@ Add `-only-testing:PathGlanceTests` for the unit tests alone. Unit tests that ch
 | `-foldedSections "(settings-lines)"` | Starts with exactly those sections folded |
 | `-sampleWidgetData YES` | The Widget tab's previews draw the sample trains (`SampleBoard`) whatever "Live" was left on |
 | `-widgetPreviewLive YES` or `NO` | Starts with the "Live" switch on or off |
+| `-trainsLook standard` | Starts the train list in that look (`TrainsLook`'s raw value), whatever is stored. `launch()` in the UI tests always passes it, unless called with `keepsLook: true` (the test that the look is remembered) |
 | `-motionScale 8` | Debug builds: the previews' changes run that many times slower, so a picture can catch one part way |
 
 ## Screenshots

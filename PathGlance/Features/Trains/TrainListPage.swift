@@ -12,6 +12,11 @@ struct TrainListPage: View {
     let dayTypes: DayTypeLog
     /// The line is suspended or has no live trains: scheduled rows are greyed.
     var dimsScheduled = false
+    /// The train whose stops were opened last, when it is in this list: its row is marked.
+    var chosenID: Double?
+    /// Goes up when the stops sheet is closed: the marked row is then brought into view
+    /// if it is not in view already.
+    var reveals = 0
     let onSelectTrain: (TrainTime, [TrainTime]) -> Void
     /// Called with the day at the top of the list and whether it has been scrolled on.
     let onHeader: (TrainListHeader) -> Void
@@ -27,6 +32,11 @@ struct TrainListPage: View {
     /// How many times a tap to hide each column has been turned down. Each one is a shake.
     @State private var refusals: [Station: Int] = [:]
     @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 76
+    /// Where the list stands on screen, as its scroll view last said.
+    @State private var window = ListWindowBox()
+
+    /// How the tab draws its lists.
+    private var look: TrainsLook { model.trainsLook }
 
     /// What the tab's header should show, while this is the list on screen.
     private var header: TrainListHeader? {
@@ -65,14 +75,15 @@ struct TrainListPage: View {
                 let hidesTarget = model.hiddenColumns.contains(target)
                 let visible = hidesTarget ? Array(list.columns.dropLast()) : list.columns
                 // The page is the screen's width: a margin each side, then the card's own.
-                let fit = max(1, Int((proxy.size.width - 4 * Theme.Spacing.contentSide) / columnWidth) - 1)
+                let fit = max(1, Int((proxy.size.width - 2 * look.margin - look.leading - look.trailing) / columnWidth) - 1)
                 let skipped = max(0, visible.count - fit)
 
                 VStack(spacing: 0) {
                     // Equatable: scrolling changes `topID` many times a second, and the
                     // rows must not be laid out again for that.
-                    TrainRows(list: list, origin: origin, target: target, skipped: skipped, hidesTarget: hidesTarget, moves: moves,
-                              showsPeriod: model.showsPeriod, hasHiddenColumns: !model.hiddenColumns.isEmpty, dimsScheduled: dimsScheduled, topID: $topID,
+                    TrainRows(list: list, origin: origin, target: target, look: look, skipped: skipped, hidesTarget: hidesTarget, moves: moves,
+                              showsPeriod: model.showsPeriod, hasHiddenColumns: !model.hiddenColumns.isEmpty, dimsScheduled: dimsScheduled,
+                              chosenID: chosenID, topID: $topID, window: window,
                               onSelectTrain: { onSelectTrain($0, list.trains) },
                               onMenu: handle,
                               onSettle: { if isSelected { model.listAnchor = TrainList.time(of: $0) } },
@@ -110,7 +121,7 @@ struct TrainListPage: View {
                 move(to: model.listAnchor, in: built)
             } else if restedAtNow {
                 if built.rowID(for: now) != topID { move(to: now, in: built) }
-            } else if let top = topID, !built.hasRow(top) {
+            } else if let top = topID, !built.hasRow(top), !(look.groupsByHour && built.hasSlot(top, byHour: true)) {
                 move(to: Date(timeIntervalSince1970: top), in: built)
             }
         }
@@ -119,6 +130,23 @@ struct TrainListPage: View {
         }
         .onChange(of: model.jumpCount) {
             move(to: model.listAnchor, in: list, animated: isSelected)
+        }
+        .onChange(of: reveals) {
+            if isSelected { revealChosen() }
+        }
+    }
+
+    /// The stops sheet was closed: the marked train's row is brought into view if it is
+    /// under the header, its fade, the column names or the tab bar, or off screen. In
+    /// view already, nothing moves (`ListWindow.reveal`).
+    private func revealChosen() {
+        guard let list, let chosenID else { return }
+        let slots = list.slots(byHour: look.groupsByHour)
+        guard let index = slots.firstIndex(where: { $0.id == chosenID }),
+              let top = window.window.reveal(index: index, rowHeight: window.rowHeight), slots.indices.contains(top) else { return }
+        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : Theme.Motion.scroll) {
+            topID = slots[top].id
+            moves += 1
         }
     }
 
@@ -217,13 +245,13 @@ struct TrainListPage: View {
                 .padding(.top, 4)
             }
             HStack(spacing: 0) {
-                TrainColumn(header: origin.shortName, sample: sampleTime, place: .first) {
+                TrainColumn(header: origin.shortName, sample: sampleTime, place: .first, font: look.firstTimeFont) {
                     Text(origin.shortName)
                         .padding(.vertical, 6)
                 }
                 ForEach(columns) { stop in
                     Spacer(minLength: 4)
-                    TrainColumn(header: stop.shortName, sample: sampleTime, place: stop == columns.last ? .last : .middle) {
+                    TrainColumn(header: stop.shortName, sample: sampleTime, place: stop == columns.last ? .last : .middle, font: look.timeFont) {
                         Button {
                             if canHide {
                                 withMotion(Theme.Motion.several) { _ = model.hiddenColumns.insert(stop) }
@@ -248,8 +276,10 @@ struct TrainListPage: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
         }
-        // The page's margin, then the card's: the names stand over the rows' times.
-        .padding(.horizontal, 2 * Theme.Spacing.contentSide)
+        // The page's margin, then the row's own: the names stand over the rows' times,
+        // whichever look the rows are drawn in.
+        .padding(.leading, look.margin + look.leading)
+        .padding(.trailing, look.margin + look.trailing)
         .padding(.top, 2)
     }
 }
@@ -276,246 +306,9 @@ enum TrainRowAction {
     case report(TrainTime)
 }
 
-/// The scrolling rows of a train list. Redrawn only when the list itself changes.
-private struct TrainRows: View, Equatable {
-    let list: TrainList
-    let origin: Station
-    let target: Station
-    /// Leading columns left out because they do not fit.
-    let skipped: Int
-    /// The destination's column was hidden with a tap on its name.
-    let hidesTarget: Bool
-    /// Changes when the list was moved in code, which must reach the scroll view.
-    let moves: Int
-    /// AM and PM after each time.
-    let showsPeriod: Bool
-    let hasHiddenColumns: Bool
-    /// The line is suspended or has no live trains: scheduled rows are greyed.
-    var dimsScheduled = false
-    @Binding var topID: Double?
-    let onSelectTrain: (TrainTime) -> Void
-    let onMenu: (TrainRowAction) -> Void
-    let onSettle: (Double) -> Void
-    let onRefresh: () async -> Void
-
-    /// Every child of the list is this high: room for a late train's two lines.
-    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 44
-
-    static func == (lhs: TrainRows, rhs: TrainRows) -> Bool {
-        lhs.list.version == rhs.list.version && lhs.skipped == rhs.skipped && lhs.hidesTarget == rhs.hidesTarget && lhs.moves == rhs.moves
-            && lhs.showsPeriod == rhs.showsPeriod && lhs.hasHiddenColumns == rhs.hasHiddenColumns
-            && lhs.origin == rhs.origin && lhs.target == rhs.target && lhs.dimsScheduled == rhs.dimsScheduled
-    }
-
-    private func clock(_ date: Date) -> String {
-        showsPeriod ? CompactTimes.clockWithPeriod(date) : CompactTimes.clock(date)
-    }
-
-    var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(list.days) { day in
-                    dayHeading(day)
-                        .id(day.headerID)
-                    if day.rows.isEmpty {
-                        rowHigh(alignment: .leading) {
-                            Text("No trains to \(target.name) on this day.")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.6)
-                                .padding(.horizontal, Theme.Spacing.contentSide)
-                        }
-                    }
-                    ForEach(day.rows) { row in
-                        rowView(row)
-                            .id(row.id)
-                    }
-                }
-            }
-            .scrollTargetLayout()
-            // The card is part of what scrolls: its grey and its rounded top go up under
-            // the header with the rows. (Until 2026-12-03 it stood still behind them, and
-            // rows that passed its top edge were left on the page's own color.)
-            .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(.rect(cornerRadius: Theme.Radius.card))
-            .padding(.horizontal, Theme.Spacing.contentSide)
-        }
-        .scrollPosition(id: $topID, anchor: .top)
-        .onScrollPhaseChange { _, phase in
-            // Once scrolling settles, the other destinations' lists follow this one.
-            if phase == .idle, let topID { onSettle(topID) }
-        }
-        .refreshable { await onRefresh() }
-    }
-
-    /// Where one day ends and the next begins. Today's is in the accent color.
-    private func dayHeading(_ day: TrainList.Day) -> some View {
-        rowHigh(alignment: .bottomLeading) {
-            Text(day.title)
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(day.isToday ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                .padding(.horizontal, Theme.Spacing.contentSide)
-                .padding(.bottom, 6)
-        }
-        .background(Color(.tertiarySystemGroupedBackground))
-        .accessibilityAddTraits(.isHeader)
-    }
-
-    /// Gives `content` exactly the height of a train row. The stack is lazy and guesses
-    /// the height of the rows it has not drawn from the ones it has. A shorter heading or
-    /// a taller late train among the few on screen changed that guess for the week of
-    /// rows above, and when it scrolled away the list was thrown hours back. With every
-    /// child the same height the guess is exact.
-    private func rowHigh<Content: View>(alignment: Alignment, @ViewBuilder _ content: () -> Content) -> some View {
-        content()
-            .frame(maxWidth: .infinity, alignment: alignment)
-            .frame(height: rowHeight, alignment: alignment)
-    }
-
-    @ViewBuilder
-    private func rowView(_ row: TrainList.Row) -> some View {
-        switch row.kind {
-        case .routeChange(let name):
-            rowHigh(alignment: .center) {
-                HStack(spacing: Theme.Spacing.sm) {
-                    Rectangle().fill(.tint).frame(height: 1)
-                    // Says what the line means: from this train on, the route is another.
-                    Text("From here: to \(name)")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tint)
-                        .fixedSize()
-                    Rectangle().fill(.tint).frame(height: 1)
-                }
-                .padding(.horizontal, Theme.Spacing.contentSide)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("From here, trains run to \(name)")
-        case .train(let train, let allCells):
-            let cells = Array((hidesTarget ? Array(allCells.dropLast()) : allCells).dropFirst(skipped))
-            let delay = TimeInterval(train.isLate ? train.delayMinutes * 60 : 0)
-            Button {
-                onSelectTrain(train)
-            } label: {
-                let stops = Array((hidesTarget ? Array(list.columns.dropLast()) : list.columns).dropFirst(skipped))
-                let sample = TrainColumn<Text>.sampleTime(showsPeriod: showsPeriod)
-                HStack(alignment: .center, spacing: 0) {
-                    TrainColumn(header: origin.shortName, sample: sample, place: .first) {
-                        TrainTimeText(time: train.time, lateBy: delay, clock: clock)
-                    }
-                    ForEach(Array(cells.enumerated()), id: \.offset) { index, arrival in
-                        // The last column is pushed to the right edge.
-                        let isLast = index == cells.count - 1
-                        Spacer(minLength: 4)
-                        TrainColumn(header: index < stops.count ? stops[index].shortName : "", sample: sample, place: isLast ? .last : .middle) {
-                            if let arrival {
-                                TrainTimeText(time: arrival, lateBy: delay, clock: clock, isTrailing: isLast)
-                            } else {
-                                Text("—")
-                                    .font(TrainTimeText.font)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(.horizontal, Theme.Spacing.contentSide)
-                // One height for every row, late (two lines) or not: see `rowHigh`.
-                .frame(height: rowHeight)
-                // The live dot sits in the margin, level with the middle of the row, so
-                // the times line up with the rows that have none.
-                .overlay(alignment: .leading) {
-                    if train.isLive {
-                        // Green: a live time, on schedule. Yellow: a live time, running late.
-                        StatusDot(color: train.isLate ? .yellow : .green, label: train.isLate ? "Live, running late" : "Live")
-                            .padding(.leading, (Theme.Spacing.contentSide - Theme.Size.dot) / 2)
-                    }
-                }
-                .contentShape(.rect)
-                // A train that has gone is still there to look at, a little greyed.
-                .opacity(row.isPast || (dimsScheduled && !train.isLive) ? 0.45 : 1)
-            }
-            .buttonStyle(.plain)
-            .overlay(alignment: .bottom) {
-                Divider().padding(.leading, Theme.Spacing.contentSide)
-            }
-            .contextMenu { menu(train) }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spoken(train, cells: allCells, isPast: row.isPast))
-            .accessibilityHint("Shows every stop")
-            .accessibilityAddTraits(.isButton)
-        }
-    }
-
-    /// The long-press menu: what can be done about this train and about the columns.
-    @ViewBuilder
-    private func menu(_ train: TrainTime) -> some View {
-        Button {
-            onSelectTrain(train)
-        } label: {
-            Label("Show every stop", systemImage: "list.bullet")
-        }
-        let stops = list.columns.filter { $0 != target }
-        if !stops.isEmpty {
-            Section("Columns") {
-                ForEach(stops) { stop in
-                    Button {
-                        onMenu(.hideColumn(stop))
-                    } label: {
-                        Label("Hide \(stop.name)", systemImage: "eye.slash")
-                    }
-                }
-                ForEach(stops) { stop in
-                    Button(role: .destructive) {
-                        onMenu(.unfavorite(stop))
-                    } label: {
-                        Label("Unfavorite \(stop.name)", systemImage: "star.slash")
-                    }
-                }
-            }
-        }
-        Section {
-            if hasHiddenColumns {
-                Button {
-                    onMenu(.showHiddenColumns)
-                } label: {
-                    Label("Show hidden columns", systemImage: "eye")
-                }
-            }
-            Button {
-                onMenu(.togglePeriod)
-            } label: {
-                Label(showsPeriod ? "Hide AM and PM" : "Show AM and PM", systemImage: "clock")
-            }
-            Button {
-                onMenu(.editFavorites)
-            } label: {
-                Label("Favorite stops", systemImage: "star")
-            }
-        }
-        Section {
-            Button {
-                onMenu(.report(train))
-            } label: {
-                Label("Report a wrong time", systemImage: "envelope")
-            }
-        }
-    }
-
-    private func spoken(_ train: TrainTime, cells: [Date?], isPast: Bool) -> String {
-        var parts = [(isPast ? "Departed " : "Departs ") + CompactTimes.clockWithPeriod(train.time)
-                     + (train.isLive ? (train.isLate ? ", live, \(train.delayMinutes) minutes late" : ", live") : "")]
-        for (stop, arrival) in zip(list.columns, cells) {
-            if let arrival { parts.append("\(stop.name) \(CompactTimes.clockWithPeriod(arrival))") }
-        }
-        return parts.joined(separator: ", ")
-    }
-}
-
 /// One time in a train row. When the train is late, the timetable time is struck through
-/// and the live time sits under it in yellow.
+/// and the live time sits under it in yellow; `inline`, in a look whose rows have one line
+/// for it, the struck time stands before the live one instead.
 struct TrainTimeText: View {
     /// The time the train is now due.
     let time: Date
@@ -527,21 +320,35 @@ struct TrainTimeText: View {
     static let font: Font = .body.weight(.semibold)
     /// In the last column, which is set against the right edge.
     var isTrailing = false
+    /// The look's own font for a time.
+    var font: Font = TrainTimeText.font
+    var inline = false
 
     var body: some View {
-        if lateBy > 0 {
+        if lateBy > 0, inline {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(clock(time.addingTimeInterval(-lateBy)))
+                    .font(.caption)
+                    .strikethrough()
+                    .foregroundStyle(.secondary)
+                Text(clock(time))
+                    .font(font)
+                    .foregroundStyle(.yellow)
+            }
+            .fixedSize()
+        } else if lateBy > 0 {
             VStack(alignment: isTrailing ? .trailing : .leading, spacing: 0) {
                 Text(clock(time.addingTimeInterval(-lateBy)))
                     .font(.subheadline)
                     .strikethrough()
                     .foregroundStyle(.secondary)
                 Text(clock(time))
-                    .font(TrainTimeText.font)
+                    .font(font)
                     .foregroundStyle(.yellow)
             }
         } else {
             Text(clock(time))
-                .font(TrainTimeText.font)
+                .font(font)
                 .foregroundStyle(.primary)
         }
     }
@@ -558,6 +365,11 @@ struct TrainColumn<Content: View>: View {
     /// The widest time a row can show.
     let sample: String
     let place: Place
+    /// The font of the times in this column, which sets its width.
+    var font: Font = TrainTimeText.font
+    /// What is in the column may be wider than the column (a late train's two times
+    /// side by side): it then runs over into the room beside it instead of widening it.
+    var overflows = false
     @ViewBuilder let content: Content
 
     private var alignment: Alignment {
@@ -568,21 +380,37 @@ struct TrainColumn<Content: View>: View {
         }
     }
 
-    var body: some View {
-        ZStack(alignment: alignment) {
-            // Never seen: these only give the column its width.
-            Group {
-                Text(header)
-                    .font(.footnote.weight(.semibold))
-                Text(sample)
-                    .font(TrainTimeText.font)
-                    .monospacedDigit()
-            }
-            .lineLimit(1)
-            .hidden()
-            .accessibilityHidden(true)
-            content
+    private var overflowAlignment: Alignment {
+        switch place {
+        case .first: return .leading
+        case .middle: return .center
+        case .last: return .trailing
         }
+    }
+
+    var body: some View {
+        if overflows {
+            sizing.overlay(alignment: overflowAlignment) { content.fixedSize() }
+        } else {
+            ZStack(alignment: alignment) {
+                sizing
+                content
+            }
+        }
+    }
+
+    /// Never seen: these only give the column its width.
+    private var sizing: some View {
+        ZStack {
+            Text(header)
+                .font(.footnote.weight(.semibold))
+            Text(sample)
+                .font(font)
+                .monospacedDigit()
+        }
+        .lineLimit(1)
+        .hidden()
+        .accessibilityHidden(true)
     }
 
     /// "10:00 PM", or "10:00" without the period: no time is wider.

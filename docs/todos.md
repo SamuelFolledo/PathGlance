@@ -161,6 +161,10 @@ Open work, in one list. No tickets, no board.
 - [x] A tap on a dot under a preset strip goes to that preset and chooses it (2026-12-04)
 - [x] The two "Number of … to show" rows: a field that can be typed into beside the stepper, digits only, Cancel and Save over the keypad, held to the row's range (2026-12-04)
 	- [ ] Feel the warning tap on a phone when a typed number is changed; the simulator has no haptics (2026-12-04)
+- [x] Trains: the train whose stops were opened stays marked, the mark follows the sheet's arrows, and the list scrolls to it on closing only when it is out of view (2026-12-04)
+- [x] Trains: a button at the top right with a menu of seven looks for the list (Default, Plain, Timeline, Countdown, Compact, By hour, Cards), remembered (2026-12-04)
+	- [ ] Owner to try the seven looks and say which to keep; each is one case of `TrainsLook` and one view to remove (2026-12-04)
+	- [ ] The looks have not been seen with a favorite stop's column, a late train or large text; `TrainTimesLine` is the same code as before in five of them (2026-12-04)
 
 ## Later, not now
 

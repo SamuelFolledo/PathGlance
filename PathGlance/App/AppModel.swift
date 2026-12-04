@@ -329,6 +329,11 @@ final class AppModel: ObservableObject {
     }
 
     /// Show AM and PM after times in the train list.
+    /// How the Trains tab draws its lists, chosen from the menu at the tab's top right.
+    @Published var trainsLook: TrainsLook {
+        didSet { UserDefaults.standard.set(trainsLook.rawValue, forKey: TrainsLook.key) }
+    }
+
     @Published var showsPeriod: Bool {
         didSet { UserDefaults.standard.set(showsPeriod, forKey: "showsPeriod") }
     }
@@ -436,6 +441,7 @@ final class AppModel: ObservableObject {
         savedRoundLine = SharedStore.roundLine
         hiddenColumns = Set((UserDefaults.standard.stringArray(forKey: "hiddenColumns") ?? []).compactMap(Station.init(rawValue:)))
         showsPeriod = UserDefaults.standard.object(forKey: "showsPeriod") as? Bool ?? true
+        trainsLook = TrainsLook.stored(UserDefaults.standard.string(forKey: TrainsLook.key))
         var folded = UserDefaults.standard.stringArray(forKey: "foldedSections").map(Set.init) ?? AppModel.defaultFoldedSections
         // Sections added since start folded once, for people who already have a saved set.
         if !UserDefaults.standard.bool(forKey: "foldedNewSectionsOnce") {
@@ -583,7 +589,7 @@ final class AppModel: ObservableObject {
     func restoreDefaults(keeping kept: Set<SharedStore.Kept> = []) {
         SharedStore.restoreDefaults(keeping: kept)
         Guide.showAllAgain()
-        var keys = ["textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden", "locationOfferDeclined"]
+        var keys = ["textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden", "locationOfferDeclined", TrainsLook.key]
         if !kept.contains(.presets) { keys += AppModel.presetKeys }
         if !kept.contains(.favoriteStops) { keys.append("hiddenColumns") }
         for key in keys {
@@ -613,6 +619,7 @@ final class AppModel: ObservableObject {
         showsLiveData = false
         if !kept.contains(.favoriteStops) { hiddenColumns = [] }
         showsPeriod = true
+        trainsLook = .standard
         foldedSections = AppModel.defaultFoldedSections
         dismissedBanners = [:]
         issuesAsList = false

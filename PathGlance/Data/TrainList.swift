@@ -19,6 +19,10 @@ struct TrainList: Sendable {
         var kind: Kind
         /// Already gone: drawn dimmed.
         var isPast = false
+        /// Minutes this train takes from the station to the destination, by the schedule.
+        var ride: Int?
+        /// Where this train ends, as the stops sheet names it: "33rd", "J Sq via Hob".
+        var route = ""
 
         var train: TrainTime? {
             if case .train(let train, _) = kind { return train }
@@ -61,6 +65,8 @@ struct TrainList: Sendable {
     var delayMinutes = 0
     /// Changes whenever the rows do, so views can skip redrawing an unchanged list.
     var version = UUID()
+    /// The moment the list was built for: waits are counted from it.
+    var now = Date()
 
     /// Every train in the list, in order.
     var trains: [TrainTime] { days.flatMap { $0.rows.compactMap(\.train) } }
@@ -139,7 +145,7 @@ struct TrainList: Sendable {
                     return train.time.addingTimeInterval(TimeInterval(minutes * 60))
                 }
                 rows.append(Row(id: train.time.timeIntervalSince1970, kind: .train(train, cells: cells),
-                                isPast: !train.isLive && train.time <= cutoff))
+                                isPast: !train.isLive && train.time <= cutoff, ride: toTarget, route: info.name))
             }
 
             return Day(id: ymd, date: date, title: TrainList.dayTitle(date, now: now), isToday: isToday,
@@ -150,6 +156,7 @@ struct TrainList: Sendable {
         func list(arrivals: [RealtimeArrival], issues: [Issue], cached: [Int: Day] = [:]) -> TrainList {
             var list = TrainList()
             list.columns = columns
+            list.now = now
 
             var plan = BoardPlan(station: origin, targets: [target], schedule: schedule, now: now, limit: 600)
             plan.apply(realtime: arrivals, now: now)
@@ -216,6 +223,115 @@ struct TrainList: Sendable {
         if seconds < 60 { return "Now" }
         if seconds < 60 * 60 { return "\(Int(seconds / 60)) min" }
         return CompactTimes.clockWithPeriod(time)
+    }
+
+    /// How long until a train, for a row that says so: "Now", "in 4 min". Nothing for a
+    /// train that has left, and nothing from an hour on, where the clock time says it better.
+    static func waitChip(until time: Date, now: Date) -> String? {
+        let seconds = time.timeIntervalSince(now)
+        if seconds < -BoardPlan.grace || seconds >= 60 * 60 { return nil }
+        return seconds < 60 ? "Now" : "in \(Int(seconds / 60)) min"
+    }
+
+    /// "22 min": how long a ride of `minutes` takes, for a row that says so.
+    static func rideText(_ minutes: Int?) -> String? {
+        guard let minutes, minutes > 0 else { return nil }
+        return minutes < 60 ? "\(minutes) min" : "\(minutes / 60) hr \(minutes % 60) min"
+    }
+
+    /// Minutes from a train's departure to its arrival at a later stop.
+    static func rideMinutes(from departure: Date, to arrival: Date?) -> Int? {
+        guard let arrival, arrival > departure else { return nil }
+        return Int((arrival.timeIntervalSince(departure) / 60).rounded())
+    }
+
+    /// "9 AM": the heading over an hour's trains.
+    static func hourTitle(_ hour: Int) -> String {
+        let hour = ((hour % 24) + 24) % 24
+        return "\(hour % 12 == 0 ? 12 : hour % 12) \(hour < 12 ? "AM" : "PM")"
+    }
+
+    /// "6 trains", "1 train".
+    static func trainCount(_ count: Int) -> String {
+        count == 1 ? "1 train" : "\(count) trains"
+    }
+
+    // MARK: Slots
+
+    /// One child of the list as it is drawn: every look draws the same slots, each at
+    /// the look's one height, so a slot's place in the list follows from its number.
+    struct Slot: Identifiable, Sendable {
+        enum Kind: Sendable {
+            /// "Today · Sun, Nov 22": where a day begins.
+            case day(title: String, isToday: Bool)
+            /// A day with no trains to this destination says so.
+            case noTrains
+            /// "9 AM", over that hour's trains, with how many there are. Only in a look
+            /// that groups by hour.
+            case hour(title: String, trains: Int)
+            /// The routing changes here: "J Sq via Hob".
+            case route(String)
+            /// A train: when it leaves, when it reaches each column's stop, how long it
+            /// rides to the destination and where it ends.
+            case train(TrainTime, cells: [Date?], ride: Int?, route: String)
+        }
+
+        /// Seconds since 1970, in the order drawn: a row's own id, a day's `headerID`.
+        var id: Double
+        var kind: Kind
+        /// A train already gone: drawn dimmed.
+        var isPast = false
+
+        var isTrain: Bool {
+            if case .train = kind { return true }
+            return false
+        }
+    }
+
+    /// Everything the list draws, top to bottom. With `byHour`, each hour's trains come
+    /// under a heading of their own.
+    func slots(byHour: Bool) -> [Slot] {
+        var slots: [Slot] = []
+        slots.reserveCapacity(days.reduce(days.count) { $0 + $1.rows.count } + (byHour ? days.count * 24 : 0))
+        let calendar = PathTime.calendar
+        for day in days {
+            slots.append(Slot(id: day.headerID, kind: .day(title: day.title, isToday: day.isToday)))
+            if day.rows.isEmpty {
+                slots.append(Slot(id: day.headerID + 0.5, kind: .noTrains))
+                continue
+            }
+            // How many trains each hour of the day has.
+            var perHour: [Int: Int] = [:]
+            if byHour {
+                for row in day.rows where row.train != nil {
+                    perHour[calendar.component(.hour, from: Date(timeIntervalSince1970: row.id)), default: 0] += 1
+                }
+            }
+            var hourShown: Int?
+            for row in day.rows {
+                if byHour {
+                    // A route note stands half a second before the train it introduces.
+                    let hour = calendar.component(.hour, from: Date(timeIntervalSince1970: row.train == nil ? row.id + 0.5 : row.id))
+                    if hour != hourShown {
+                        hourShown = hour
+                        slots.append(Slot(id: row.id - 0.25, kind: .hour(title: TrainList.hourTitle(hour), trains: perHour[hour] ?? 0)))
+                    }
+                }
+                switch row.kind {
+                case .routeChange(let name):
+                    slots.append(Slot(id: row.id, kind: .route(name)))
+                case .train(let train, let cells):
+                    slots.append(Slot(id: row.id, kind: .train(train, cells: cells, ride: row.ride, route: row.route), isPast: row.isPast))
+                }
+            }
+        }
+        return slots
+    }
+
+    /// Whether the list draws something with this id: a train, a heading, a note.
+    func hasSlot(_ id: Double, byHour: Bool) -> Bool {
+        hasRow(id) || days.contains { $0.headerID == id || ($0.rows.isEmpty && $0.headerID + 0.5 == id) }
+            || (byHour && slots(byHour: true).contains { $0.id == id })
     }
 
     /// Whether the list has been scrolled on past the next train. A minute and a half of

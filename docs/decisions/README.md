@@ -9,10 +9,14 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-26 decisions, in [`trains.md`](trains.md).
+30 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-04 | [The train whose stops were opened stays marked; the list moves only if it is out of view](trains.md#d-20261204-11) | built |
+| 2026-12-04 | [The mark stays until its list is left behind](trains.md#d-20261204-12) | built |
+| 2026-12-04 | [The list has seven looks, chosen from a button at the header's top right](trains.md#d-20261204-13) | built |
+| 2026-12-04 | [A look is one case and one row view, drawing the same slots](trains.md#d-20261204-14) | built |
 | 2026-12-03 | [The Trains card scrolls with its rows under the header's fade](trains.md#d-20261203-02) | built |
 | 2026-12-03 | [Every time in a train row is semibold and in the primary color](trains.md#d-20261203-03) | built |
 | 2026-12-03 | [The Trains date bar keeps sliding away as it does](trains.md#d-20261203-08) | built |

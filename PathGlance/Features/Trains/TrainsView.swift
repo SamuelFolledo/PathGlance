@@ -23,6 +23,13 @@ struct TrainsView: View {
     @State private var header: TrainListHeader?
     /// The next train to each destination, for the waits on the tabs.
     @State private var nextTrains: [Station: TrainTime] = [:]
+    /// The train whose stops were opened last: its row stays marked in the list.
+    @State private var chosen: TrainChoice?
+    /// Goes up each time a sheet closes: the list then brings the marked row into view
+    /// if it is not there already.
+    @State private var reveals = 0
+    /// The menu of looks, at the header's top right.
+    @State private var showsLooks = false
 
     private enum Sheet: Identifiable {
         /// One train's stops, with the day's other trains to step through.
@@ -126,6 +133,8 @@ struct TrainsView: View {
                               banners: issueBanners(target: target),
                               onOpenBanner: open,
                               onDismissBanner: { model.dismissBanner($0.id, now: now) }) { other in
+                        // The mark in the list follows the sheet from train to train.
+                        chosen = TrainChoice.after(.stepped(other), current: chosen)
                         self.sheet = .stops(other, target: target, trains: trains)
                     }
                 }
@@ -146,8 +155,20 @@ struct TrainsView: View {
             DateJumpView(now: now, viewing: model.listAnchor, onStay: { datePicker = nil }) { date in
                 datePicker = nil
                 now = Date()
+                chosen = TrainChoice.after(.wentToDate, current: chosen)
                 model.jump(to: date)
             }
+        }
+        .onChange(of: sheet?.id) { _, open in
+            // A sheet was closed: the train it showed last stays marked, and is brought
+            // into view if the arrows carried it out of it.
+            if open == nil {
+                chosen = TrainChoice.after(.closed, current: chosen)
+                reveals += 1
+            }
+        }
+        .onChange(of: origin) { _, station in
+            chosen = TrainChoice.after(.station(station), current: chosen)
         }
         .task(id: WaitKey(origin: origin, hidden: model.hiddenTargets, order: model.lineOrder, imported: model.schedule?.importedAt, now: now,
                           arrivalCount: arrivals.count, firstArrival: arrivals.first?.arrival)) {
@@ -286,6 +307,7 @@ struct TrainsView: View {
     }
 
     private func backToNow() {
+        chosen = TrainChoice.after(.backToNow, current: chosen)
         now = Date()
         model.jump(to: now)
     }
@@ -347,10 +369,44 @@ struct TrainsView: View {
                 .accessibilityLabel("\(state.title). Choose a date")
                 .accessibilityIdentifier("dayBar")
             }
+            // The station and the date stay centered and clear of the button at the right.
+            .padding(.horizontal, Theme.Size.roundButton + Theme.Spacing.sm)
+        }
+        // Where the Widget and Issues tabs have their round button: level with the title.
+        // It is centered on a row as high as their titles' (`TabTitle`), so it stands at
+        // the same height on all three tabs.
+        .overlay(alignment: .topTrailing) {
+            Text(" ")
+                .font(.title3.weight(.bold))
+                .frame(minHeight: Theme.Size.roundButton)
+                .hidden()
+                .accessibilityHidden(true)
+                .overlay(alignment: .trailing) { lookButton.fixedSize() }
         }
         .padding(.horizontal, Theme.Spacing.contentSide)
         .padding(.top, Theme.Spacing.sm)
         .animation(reduceMotion ? nil : Theme.Motion.several, value: state.isAhead)
+    }
+
+    /// The round button at the header's top right: a menu of the looks the list can
+    /// take. The choice is kept (`AppModel.trainsLook`).
+    private var lookButton: some View {
+        RoundButton(symbol: "rectangle.grid.1x2", label: "Look of the list", isOn: showsLooks, identifier: "trainsLookButton") {
+            showsLooks.toggle()
+        }
+        .accessibilityValue(model.trainsLook.name)
+        .popover(isPresented: $showsLooks) {
+            PopoverMenu {
+                ForEach(TrainsLook.allCases) { look in
+                    PopoverRadioRow(title: look.name, detail: look.detail, isOn: model.trainsLook == look, identifier: "trainsLook-\(look.rawValue)") {
+                        model.trainsLook = look
+                        showsLooks = false
+                    }
+                }
+            }
+        }
+        .infoPopover("Look of the list", "Chooses how the trains are drawn: on a card or plain, on a timeline, with large times, in small rows, by the hour, or a card for each train.",
+                     "Every look shows the same trains and times and works the same way. Your choice is remembered.")
     }
 
     /// "Today · Thu, Dec 3 ›": small under the station, title-sized once it stands alone.
@@ -434,7 +490,11 @@ struct TrainsView: View {
                 ForEach(destinations, id: \.self) { target in
                     TrainListPage(origin: origin, target: target, isSelected: target == current, now: now,
                                   arrivals: arrivals, dayTypes: dayTypes, dimsScheduled: status(of: target) != nil,
-                                  onSelectTrain: { train, trains in sheet = .stops(train, target: target, trains: trains) },
+                                  chosenID: chosen?.row(origin: origin, target: target), reveals: reveals,
+                                  onSelectTrain: { train, trains in
+                                      chosen = TrainChoice.after(.opened(train, origin: origin, target: target), current: chosen)
+                                      sheet = .stops(train, target: target, trains: trains)
+                                  },
                                   onHeader: { header = $0 },
                                   onRefresh: {
                                       await reload()
@@ -454,6 +514,10 @@ struct TrainsView: View {
             // Only once the swipe has come to rest: changing the selection while the
             // page is still moving stops it and it springs back.
             if phase == .idle, let page, page != current { model.browseTarget = page }
+        }
+        .onChange(of: current) { _, target in
+            // Another destination's list is on screen: the mark does not follow there.
+            chosen = TrainChoice.after(.destination(target), current: chosen)
         }
         .onChange(of: model.browseTarget) { _, target in
             // A widget line was tapped.

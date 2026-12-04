@@ -11,9 +11,11 @@ final class PathGlanceUITests: XCTestCase {
         app = XCUIApplication()
     }
 
-    private func launch(tab: String = "trains", extra: [String] = []) {
+    private func launch(tab: String = "trains", extra: [String] = [], keepsLook: Bool = false) {
         // The welcome note has a test of its own; everywhere else it would be in the way.
-        app.launchArguments = ["-startTab", tab, "-skipWelcome", "YES"] + extra
+        // The train list starts in its default look, whatever a test that failed half way
+        // left chosen, unless the test is about the look being remembered.
+        app.launchArguments = ["-startTab", tab, "-skipWelcome", "YES"] + (keepsLook ? [] : ["-trainsLook", "standard"]) + extra
         app.launch()
     }
 
@@ -353,7 +355,7 @@ final class PathGlanceUITests: XCTestCase {
     /// sheet's arrows; and when the sheet closes the list only moves if the marked row is
     /// not in view.
     func testTheChosenTrainStaysMarkedAndComesIntoView() {
-        launch(extra: ["-trainsLook", "standard"])
+        launch()
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
         func pause(_ seconds: TimeInterval = 0.8) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
         let trains = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Depart'"))
@@ -440,7 +442,7 @@ final class PathGlanceUITests: XCTestCase {
     /// scrolled, dark and light.
     func testEveryLookOfTheTrainList() {
         let looks = ["standard", "plain", "timeline", "countdown", "compact", "hourly", "cards"]
-        launch(extra: ["-trainsLook", "standard", "-sampleBanners", "NO"])
+        launch(extra: ["-sampleBanners", "NO"])
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
         func pause(_ seconds: TimeInterval = 0.8) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
         let button = app.buttons["trainsLookButton"]
@@ -449,7 +451,16 @@ final class PathGlanceUITests: XCTestCase {
         let title = app.buttons["originMenu"]
         XCTAssertGreaterThan(button.frame.minX, title.frame.midX)
         XCTAssertLessThan(abs(button.frame.midY - title.frame.midY), 14, "Level with the station title")
-        XCTAssertEqual(button.frame.width, 32, accuracy: 1)
+        // The very place and size of the Widget tab's Settings button and the Issues tab's.
+        let place = button.frame
+        app.buttons["tab-widget"].tap()
+        let settings = app.buttons["settingsButton"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        XCTAssertEqual(settings.frame.minY, place.minY, accuracy: 1, "As high as the Widget tab's button")
+        XCTAssertEqual(settings.frame.maxX, place.maxX, accuracy: 1, "And as far right")
+        XCTAssertEqual(settings.frame.size.width, place.size.width, accuracy: 1)
+        app.buttons["tab-trains"].tap()
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
         let trains = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Depart'"))
         let later = app.buttons["laterTrain"]
         func choose(_ look: String) {
@@ -462,17 +473,24 @@ final class PathGlanceUITests: XCTestCase {
             pause(1.2)
         }
         func drag(_ distance: CGFloat) {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            // A drag down starts higher up, so the finger stays on the screen.
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: distance < 0 ? 0.7 : 0.4))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
             pause(1.2)
         }
         for (number, look) in looks.enumerated() {
             choose(look)
+            shot("F\(number + 1)-\(look)-dark-rest")
             // Everything the tab has is still there.
-            XCTAssertTrue(title.exists && app.buttons["dayBar"].exists && picker.exists, "\(look): station, date and tabs")
+            XCTAssertTrue(title.exists, "\(look): the station title")
+            XCTAssertTrue(app.buttons["dayBar"].exists && picker.exists, "\(look): date and tabs")
             XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'column-'")).firstMatch.exists, "\(look): column names")
             XCTAssertTrue(trains.firstMatch.waitForExistence(timeout: 10), "\(look): trains")
-            shot("F\(number + 1)-\(look)-dark-rest")
+            // The rows stand between the page's margins, as wide at the left as at the right.
+            let margin: CGFloat = look == "plain" ? 4 : 16
+            let rowFrame = trains.firstMatch.frame
+            XCTAssertEqual(rowFrame.minX, margin, accuracy: 1, "\(look): the rows start at the page's margin")
+            XCTAssertEqual(rowFrame.maxX, app.frame.width - margin, accuracy: 1, "\(look): and end at it")
             // A row opens its stops, and is marked afterwards.
             var onScreen: XCUIElement?
             for index in 0..<min(trains.count, 80) {
@@ -493,12 +511,13 @@ final class PathGlanceUITests: XCTestCase {
             drag(-330)
             XCTAssertTrue(app.buttons["dayBar"].exists && picker.exists, "\(look): the header stays when scrolled")
             shot("F\(number + 1)-\(look)-dark-scrolled")
-            drag(330)
+            // Back past the next train, so the station title returns for the next look.
+            drag(380)
         }
         // The choice is remembered by the next launch.
         XCTAssertEqual(button.value as? String, "Cards")
         app.terminate()
-        launch(extra: ["-sampleBanners", "NO"])
+        launch(extra: ["-sampleBanners", "NO"], keepsLook: true)
         XCTAssertTrue(button.waitForExistence(timeout: 30))
         XCTAssertEqual(button.value as? String, "Cards", "The look is remembered")
 
@@ -512,10 +531,59 @@ final class PathGlanceUITests: XCTestCase {
             shot("F\(number + 1)-\(look)-light-rest")
             drag(-330)
             shot("F\(number + 1)-\(look)-light-scrolled")
-            drag(330)
+            drag(380)
         }
         choose("standard")
         XCTAssertEqual(button.value as? String, "Default")
+    }
+
+    /// Where one day ends and the next begins, in each look: the last trains of the night,
+    /// the day's heading, the first trains of the morning, and "Back to now" over them.
+    func testEveryLookWhereADayBegins() {
+        launch(extra: ["-sampleBanners", "NO"])
+        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        func pause(_ seconds: TimeInterval = 0.8) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
+        let dayBar = app.buttons["dayBar"].firstMatch
+        XCTAssertTrue(dayBar.waitForExistence(timeout: 10))
+        // Tomorrow, or yesterday on the month's last day: the calendar shows one month.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        let today = Date()
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
+        let sameMonth = calendar.component(.month, from: tomorrow) == calendar.component(.month, from: today)
+        let other = sameMonth ? tomorrow : calendar.date(byAdding: .day, value: -1, to: today)!
+        let spoken = DateFormatter()
+        spoken.calendar = calendar
+        spoken.timeZone = calendar.timeZone
+        spoken.locale = Locale(identifier: "en_US")
+        spoken.dateFormat = "EEEE, MMMM d"
+        dayBar.tap()
+        let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", spoken.string(from: other))).firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 5), "The calendar has a cell for \(spoken.string(from: other))")
+        cell.tap()
+        XCTAssertTrue(dayBar.waitForLabel(prefix: sameMonth ? "Tomorrow" : "Yesterday", timeout: 8), "label is \(dayBar.label)")
+        pause()
+        let button = app.buttons["trainsLookButton"]
+        for (number, look) in ["standard", "plain", "timeline", "countdown", "compact", "hourly", "cards"].enumerated() {
+            button.tap()
+            let row = app.buttons["trainsLook-\(look)"]
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            row.tap()
+            XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+            pause(1.2)
+            // The day's first train leads the list; a pull down shows its heading and the night before.
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 230)))
+            pause(1.2)
+            XCTAssertTrue(app.buttons["backToNow"].exists, "\(look): Back to now is offered a day away")
+            shot("G\(number + 1)-\(look)-where-a-day-begins")
+            start.withOffset(CGVector(dx: 0, dy: 230)).press(forDuration: 0.05, thenDragTo: start)
+            pause(1.2)
+        }
+        button.tap()
+        app.buttons["trainsLook-standard"].tap()
+        app.buttons["backToNow"].tap()
+        XCTAssertTrue(dayBar.waitForLabel(prefix: "Today", timeout: 8))
     }
 
     func testDateJumpAndBackToNow() {

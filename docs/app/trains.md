@@ -1,6 +1,6 @@
 # Trains
 
-> **Where:** first tab · **Code:** `TrainsView` (`PathGlance/Features/Trains/TrainsView.swift`), `TrainListPage`, `TrainRows`, `TrainColumn` (`TrainListPage.swift`) · data: `TrainListCache` (`Data/TrainList.swift`), `Board` (`Shared/Board.swift`)
+> **Where:** first tab · **Code:** `TrainsView` (`PathGlance/Features/Trains/TrainsView.swift`), `TrainListPage`, `TrainColumn`, `TrainTimeText` (`TrainListPage.swift`), `TrainRows` (`TrainRows.swift`), the looks' rows (`TrainLookRows.swift`) · data: `TrainList`, `TrainListCache` (`Data/TrainList.swift`), `TrainsLook` (`Data/TrainsLook.swift`), `TrainChoice`, `ListWindow` (`Data/TrainChoice.swift`), `Board` (`Shared/Board.swift`)
 
 ## Summary
 
@@ -10,6 +10,8 @@
 - Swiping sideways turns to the next destination at the same time of the same day.
 - Live trains carry a dot: green on time, yellow when late.
 - A train row opens its stops; press and hold a row for what else can be done.
+- The train whose stops were opened last stays marked in the list. (2026-12-04)
+- A round button at the top right chooses one of seven looks for the list. Every look shows and does the same. (2026-12-04)
 
 ## Header (design U7)
 
@@ -27,6 +29,10 @@ Centered, at every text size, on two lines if it needs them. Tap it for the stat
 - **The card scrolls with its rows** (the owner, 2026-12-03). Its grey and its rounded top are part of the list (`TrainRows`), so under the header the rows are still on their card. Until then the card stood still behind the rows, starting where the header ended, and rows that passed its top edge were left on the page's black. Each page is now the full width of the screen with its own 16-point margins, so the header's fade runs from edge to edge; while a page is turned, the margins of both show between the two cards.
 - **A day's heading passing behind the station title** reads much like the date in the header ("Today · Thu, Dec 3", in the brand color). Under the system's effect it showed there as a faint copy of the date; our fade blurs it past reading at that height. `testHeadersLetContentShowThrough` puts one behind the column names and one behind the line tabs and keeps the pictures (`95a-`, `95b-`); it has not been photographed exactly behind the title. (2026-12-03)
 - **Live times do not count as scrolling.** When live times arrive, the row the list rests on can be replaced or a train can appear before it. A list resting at the present is put back at the present, and one whose top row is gone takes the row that stands where it was (`TrainListPage`'s build task, `TrainList.hasRow`). Without this the title could vanish at launch, briefly or until the next minute. It showed up as two UI tests failing once the app began reading a look at the feeds already on the phone, which makes live times arrive at once. (fixed 2026-11-30)
+
+### Look button
+
+The round button at the header's top right, where the Widget and Issues tabs have theirs and at the same height (`TrainsView.lookButton`, `trainsLookButton`; the owner, 2026-12-04). It opens the menu of [looks](#looks). The station title and the date keep clear of it by its width at both sides, so they stay centered; a long station name wraps sooner for it.
 
 ### Date
 
@@ -84,6 +90,43 @@ One row per train (`TrainRows`), one section per day; the line where a day ends 
 - **Press and hold** (`TrainRowAction`): show every stop; hide a column; remove a favorite stop; show hidden columns; show or hide AM/PM; "Favorite stops", which opens the station list where each stop has its star (it opened a sheet of check rows until 2026-11-30); "Report a wrong time", an email about this train.
 - **Back to now:** once scrolled well away from the present, a way back is offered.
 
+## The marked train
+
+`TrainChoice`, `ListWindow` (`Data/TrainChoice.swift`), `TrainListPage.revealChosen` (the owner, 2026-12-04)
+
+- **Tapping a train marks its row**: the brand color at 20% behind the whole row, edge to edge on the card (a rounded shape in Plain, the card itself with a thin outline in Cards). It is the look the tab bar and the station button give the thing picked, so it reads the same in light and dark. VoiceOver says the row is selected.
+- **The mark follows the stops sheet.** Its arrows, or a swipe in it, go to the train before or after, and the mark in the list moves with them. The list itself does not move while the sheet is open.
+- **When the sheet closes, the marked row is the train it showed last.** The list scrolls only if that row is not in view: under the header, the header's fade (14 points under the column names), the column names or the tab bar, or off screen. It then comes to rest with two rows above it. **In view already, nothing moves at all.**
+	- Whether it is in view is arithmetic, not a look at the screen: every child of the list is one height, so a row's place is its number times that height, against where the scroll view says it stands (`ListWindow.shows`, `reveal`; the list is lazy, so a row far away has no frame to ask for).
+- **The mark stays until its list is left behind** (`TrainChoice.after`): another train is tapped (the mark moves to it), another destination's tab or page comes on screen, the station changes, a day is picked in the calendar, or "Back to now" is used. Closing the sheet, scrolling, and tapping the Trains tab again leave it. It is not kept between launches.
+- A live time can take the marked train's place with a row at another minute; the mark then has no row to lie behind and shows nowhere until a train is tapped.
+- `testTheChosenTrainStaysMarkedAndComesIntoView` walks it and keeps the pictures (`E1-` to `E4-`).
+
+## Looks
+
+`TrainsLook` (`Data/TrainsLook.swift`), `TrainRows`, `TrainsLook.row` (`TrainLookRows.swift`), `AppModel.trainsLook` (the owner, 2026-12-04)
+
+The menu behind the [look button](#look-button) lists seven looks as radio rows; choosing one closes it. The choice is kept (`trainsLook` in the app's preferences) and Restore defaults returns to Default.
+
+| Look (`rawValue`) | What it is | Row height |
+|---|---|---|
+| **Default** (`standard`) | The list as it has always been: rows on one grey card | 44 |
+| **Plain** (`plain`) | The same rows straight on the page: no card, 4 points from the screen's edge, the marked row a rounded shape | 44 |
+| **Timeline** (`timeline`) | A rail down the left with a dot for each train: a brand ring for one to come, grey for one that has left, and the live dot, green or yellow, sits on the rail | 44 |
+| **Countdown** (`countdown`) | The departure large (title 2), with "in 4 min" under it for the next hour and where the train ends after that; under each arrival, how long the ride there takes | 60 |
+| **Compact** (`compact`) | Smaller text in rows of 30 points: about half as many trains again on a screen | 30 |
+| **By hour** (`hourly`) | A heading for each hour, "9 AM", with how many trains it has | 44 |
+| **Cards** (`cards`) | A card for each train: its times, then "To 33rd · 23 min ride" and the minutes left at the right | 72 |
+
+- **Every look keeps everything.** The header, the banners, the pinned column names and tapping one to hide a column, both times in every row and every favorite stop's column, the live dot, the struck-through schedule time of a late train, the greyed rows of trains that have left, the "From here" note, a day's heading, Back to now, a tap for the stops, the press-and-hold menu, the header's fade and the marked train are the same code in all seven. A look may add (a wait, a ride, an hour's count) and rearrange; it takes nothing away.
+- **A look is one case of `TrainsLook` and one row view.** The list is drawn by one view, `TrainRows`, from `TrainList.slots`: a day's heading, an hour's, a route note or a train. A look says how high a slot is, whether the rows lie on a card, how far the times stand from the edges (the pinned column names use the same numbers, so they stay over their columns), and which view draws a train (`TrainsLook.row`). Three views draw all seven: the line of times (`TrainTimesLine`: Default, Plain, Timeline, Compact, By hour), `CountdownTrainRow` and `CardTrainRow`.
+- **What a row shows is worked out once, with the list**, off the main thread: each train's ride to the destination and where it ends (`TrainList.Row.ride`, `route`), the hour headings and their counts (`slots(byHour:)`), and the wait from the moment the list was built for (`TrainList.waitChip`, `now`). No look works anything out for itself.
+- **One height for every child, within a look** (see [Row heights](#row-heights)). That is why an hour's heading is as high as a train, and a day's heading in Cards as high as a card.
+- **A late train in a look with one line for its times** (Compact, Cards) has the schedule time struck through before the live one, side by side, running over into the room beside the column instead of widening it. Elsewhere it is over the live time, as before.
+- **Changing look keeps the list where it is**: the scroll view is laid out afresh at the row it was on.
+- **"Wait" is said for an hour.** "Now" under a minute, "in 4 min" up to 59; from an hour on, and for a train that has left, nothing: the clock time says it.
+- `testEveryLookOfTheTrainList` goes through all seven, opens a train in each, and keeps a picture of each at rest, with a train marked and scrolled, in dark mode, and at rest and scrolled in light (`F1-` to `F7-`).
+
 ## Row heights
 
-Every child of the list (a train, a late train with its two lines, a day heading, a route note) is one fixed height that grows with the text size (`rowHeight`). This is not a look choice: the list is lazy, and unequal heights made it jump hours back on the first scroll. (decided 2026-11-27)
+Every child of the list (a train, a late train with its two lines, a day heading, an hour heading, a route note) is one fixed height that grows with the text size (`TrainRows.rowHeight`, from the look's `rowHeight`). This is not a look choice: the list is lazy, and unequal heights made it jump hours back on the first scroll. (decided 2026-11-27)
