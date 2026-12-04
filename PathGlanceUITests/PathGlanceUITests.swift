@@ -1848,6 +1848,37 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["saveLook"].waitForNonExistence(timeout: 5))
     }
 
+    /// The round button at each tab's top right: Trains and Issues both change how their
+    /// tab looks and carry the same symbol; the Widget tab's is a gear and opens Settings.
+    /// A symbol cannot be read from here, so this keeps the three pictures (`H1-` to
+    /// `H3-`) and checks what each button does.
+    func testTheHeaderButtonOnEveryTab() {
+        launch()
+        let look = app.buttons["trainsLookButton"]
+        XCTAssertTrue(look.waitForExistence(timeout: 30))
+        XCTAssertEqual(look.label, "Look of the list")
+        shot("H1-header-button-trains")
+        look.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["trainsLook-plain"].firstMatch.waitForExistence(timeout: 5), "It opens the menu of looks")
+        app.descendants(matching: .any)["trainsLook-standard"].firstMatch.tap()
+        app.buttons["tab-issues"].tap()
+        let toggle = app.buttons["issuesViewToggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        XCTAssertEqual(toggle.frame.size, look.frame.size, "The same button on both tabs")
+        shot("H2-header-button-issues")
+        let label = toggle.label
+        toggle.tap()
+        XCTAssertTrue(toggle.waitForLabelChange(from: label), "It switches between stops and a list")
+        toggle.tap()
+        app.buttons["tab-widget"].tap()
+        let settings = app.buttons["settingsButton"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        XCTAssertEqual(settings.label, "Settings")
+        shot("H3-header-button-widget")
+        settings.tap()
+        XCTAssertTrue(app.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 5), "The gear opens Settings")
+    }
+
     /// A legend entry explains itself, the banner around it explains the legend, and a
     /// row's own explanation still opens on a hold: never two at once.
     func testLegendEntriesExplainThemselves() {

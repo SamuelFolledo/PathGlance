@@ -59,8 +59,9 @@ struct IssuesView: View {
         .glassHeader {
             VStack(spacing: 0) {
                 TabTitle(title: "Issues") {
-                    // Shows the view a tap goes to.
-                    RoundButton(symbol: model.issuesAsList ? "point.topleft.down.to.point.bottomright.curvepath" : "list.bullet",
+                    // The same symbol as the Trains tab's button: both change how their
+                    // tab looks. What a tap goes to is in the label and the explanation.
+                    RoundButton(symbol: HeaderSymbol.look,
                                 label: model.issuesAsList ? "Show issues by stop" : "Show issues as a list", identifier: "issuesViewToggle") {
                         withMotion(Theme.Motion.content) { model.issuesAsList.toggle() }
                     }

@@ -202,6 +202,12 @@ struct BannerPagingTests {
 
 @Suite("Rows: holds, marks and words")
 struct RowRulesTests {
+    @Test func theTabsThatChangeTheirLookShareOneSymbolAndSettingsIsAGear() {
+        #expect(HeaderSymbol.look == "rectangle.grid.1x2")
+        #expect(HeaderSymbol.settings == "gearshape")
+        #expect(HeaderSymbol.look != HeaderSymbol.settings)
+    }
+
     @Test func anExplanationStandsDownWhenOneInsideItTookTheSameHold() {
         let now = Date(timeIntervalSinceReferenceDate: 1000)
         let outer = HoldMark()

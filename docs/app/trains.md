@@ -32,7 +32,7 @@ Centered, at every text size, on two lines if it needs them. Tap it for the stat
 
 ### Look button
 
-The round button at the header's top right, where the Widget and Issues tabs have theirs and at the same height (`TrainsView.lookButton`, `trainsLookButton`; the owner, 2026-12-04). It opens the menu of [looks](#looks). The station title and the date keep clear of it by its width at both sides, so they stay centered; a long station name wraps sooner for it.
+The round button at the header's top right, where the Widget and Issues tabs have theirs and at the same height (`TrainsView.lookButton`, `trainsLookButton`; the owner, 2026-12-04). It opens the menu of [looks](#looks). Its symbol is `HeaderSymbol.look`, two stacked panes, which the Issues tab's button shares since 2026-12-04: both change how their tab looks. The station title and the date keep clear of it by its width at both sides, so they stay centered; a long station name wraps sooner for it.
 
 ### Date
 

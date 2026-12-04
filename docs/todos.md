@@ -161,6 +161,7 @@ Open work, in one list. No tickets, no board.
 - [x] A tap on a dot under a preset strip goes to that preset and chooses it (2026-12-04)
 - [x] The two "Number of … to show" rows: a field that can be typed into beside the stepper, digits only, Cancel and Save over the keypad, held to the row's range (2026-12-04)
 	- [ ] Feel the warning tap on a phone when a typed number is changed; the simulator has no haptics (2026-12-04)
+- [x] One symbol on the Trains and Issues tabs' top-right buttons, and a gear on the Widget tab's (2026-12-04)
 - [x] The count rows after the owner tried them: a thin border and the stepper's height, no note under "Number of trains to show", a plain 8 at the most, Cancel and Save only once the number differs, zero refused as typed, and a touch anywhere else keeps the number and does its own job (2026-12-04)
 	- [x] Taps and swipes ignored for about a second after the keypad went: the touch was swallowed, and the unchanged count was written back, which redrew every screen. Both removed; about 200 ms of an unanswering main thread in the simulator became 0 to 50 ms (2026-12-04)
 	- [ ] **Not tried by touch.** No UI test was run in this round, and the simulator cannot be touched from the command line: that a tap, a scroll and a strip swipe each work on the first touch while the keypad closes was not seen, only reasoned and unit-tested (`OutsideTouchTests`). Owner to try on the phone; `testACountCanBeTypedAndIsHeldToItsRange` is rewritten for it and has not been run (2026-12-04)

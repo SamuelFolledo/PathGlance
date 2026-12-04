@@ -351,7 +351,7 @@ struct TrainsView: View {
     /// The round button at the header's top right: a menu of the looks the list can
     /// take. The choice is kept (`AppModel.trainsLook`).
     private var lookButton: some View {
-        RoundButton(symbol: "rectangle.grid.1x2", label: "Look of the list", isOn: showsLooks, identifier: "trainsLookButton") {
+        RoundButton(symbol: HeaderSymbol.look, label: "Look of the list", isOn: showsLooks, identifier: "trainsLookButton") {
             showsLooks.toggle()
         }
         .accessibilityValue(model.trainsLook.name)

@@ -21,6 +21,16 @@ final class HoldMark {
     }
 }
 
+/// The symbol on the round button at a tab's top right, by what the button does.
+enum HeaderSymbol {
+    /// "Change how this tab looks": the Trains tab's menu of looks and the Issues tab's
+    /// switch between stops and a list are the same kind of button, so they carry the
+    /// same symbol (the owner, 2026-12-04). Two stacked panes: a layout.
+    static let look = "rectangle.grid.1x2"
+    /// The Widget tab's button opens Settings.
+    static let settings = "gearshape"
+}
+
 /// The outline of a check mark. Round in a list of choices; square when the check stands
 /// alone in an alert or guide, or beside a section title ("Don't show this again").
 enum CheckShape {

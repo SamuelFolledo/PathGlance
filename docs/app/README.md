@@ -4,7 +4,7 @@
 
 ## Summary
 
-- Three tabs: **Trains**, **Issues**, **Widget**. Settings is a sheet opened from the Widget tab's menu button, not a tab. (decided 2026-11-23)
+- Three tabs: **Trains**, **Issues**, **Widget**. Settings is a sheet opened from the Widget tab's gear button, not a tab. (decided 2026-11-23)
 - The tab bar is the app's own, not the system's, for two things the system's cannot do: a station button beside it, and sheets that run on underneath it while it stays in view. (decided 2026-11-23)
 - The station button sits at the left of the tab bar and opens the station list (`StationMenu`). Tapping the tab already showing resets it. (decided 2026-11-23)
 - Tapped from the Issues or Widget tab, the station button first brings the Trains tab forward, then opens the list over it: choosing a station is about the trains. (decided 2026-11-25)

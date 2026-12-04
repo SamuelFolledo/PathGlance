@@ -23,7 +23,7 @@ private struct PresetCard<Look>: Identifiable {
 /// The Widget tab: the three lock screen widgets as they will look, and everything that
 /// changes them. Underline tabs pick the shape; under them the preview is a carousel of
 /// that shape's presets. Edits change the preset in hand, show in the preview at once, and
-/// reach the real widgets on Save, when they are also kept with that preset. The menu button opens the settings that are not
+/// reach the real widgets on Save, when they are also kept with that preset. The gear button opens the settings that are not
 /// about the widgets.
 struct WidgetView: View {
     @EnvironmentObject private var model: AppModel
@@ -48,7 +48,7 @@ struct WidgetView: View {
 
     private var titleRow: some View {
         TabTitle(title: "Widget") {
-            RoundButton(symbol: "line.3.horizontal", label: "Settings", identifier: "settingsButton") { showsSettings = SettingsItem() }
+            RoundButton(symbol: HeaderSymbol.settings, label: "Settings", identifier: "settingsButton") { showsSettings = SettingsItem() }
                 .infoPopover("Settings", "Your station, location and muted issues, the lines you prefer, the schedule, text size and restoring defaults.")
         }
         // Opposite the Settings button: live or sample trains in the previews.

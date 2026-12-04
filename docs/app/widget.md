@@ -1,6 +1,6 @@
 # Widget and Settings
 
-> **Where:** third tab; Settings is the sheet behind its menu button · **Code:** `WidgetView` (`PathGlance/Features/Widget/WidgetView.swift`), `SettingsSheet` (`SettingsSheet.swift`), `SettingNotes` (`SettingNotes.swift`), `LinesPreferredRows` (`Sheets/LinesPreferredRows.swift`), `MutedKindRows` (`Sheets/OptionViews.swift`), `TimetableArchiveView`, `DayTypeLogView` (`ArchiveViews.swift`), `WidgetPreviewCard`, `RoundPreviewCard`, `PreviewFeed` · widgets: `PathGlanceWidget/PathGlanceWidget.swift` · data: `WidgetLook`, `WidgetPreset` (`Shared/WidgetSupport.swift`), `WidgetShape`, `RoundLook`, `RoundPreset`, `RoundFace` (`Shared/RoundWidget.swift`), `LineParts`, `SlidingFit` (`Shared/LineParts.swift`), `WidgetStyle` (`Shared/Board.swift`), `PresetBook` (`PathGlance/Data/PresetBook.swift`)
+> **Where:** third tab; Settings is the sheet behind its gear button · **Code:** `WidgetView` (`PathGlance/Features/Widget/WidgetView.swift`), `SettingsSheet` (`SettingsSheet.swift`), `SettingNotes` (`SettingNotes.swift`), `LinesPreferredRows` (`Sheets/LinesPreferredRows.swift`), `MutedKindRows` (`Sheets/OptionViews.swift`), `TimetableArchiveView`, `DayTypeLogView` (`ArchiveViews.swift`), `WidgetPreviewCard`, `RoundPreviewCard`, `PreviewFeed` · widgets: `PathGlanceWidget/PathGlanceWidget.swift` · data: `WidgetLook`, `WidgetPreset` (`Shared/WidgetSupport.swift`), `WidgetShape`, `RoundLook`, `RoundPreset`, `RoundFace` (`Shared/RoundWidget.swift`), `LineParts`, `SlidingFit` (`Shared/LineParts.swift`), `WidgetStyle` (`Shared/Board.swift`), `PresetBook` (`PathGlance/Data/PresetBook.swift`)
 
 ## Summary
 
@@ -13,7 +13,7 @@
 
 ## Title and menu button
 
-"Widget", small and centered, with the round menu button at its right. The button has room above the pinned preview. (decided 2026-11-23)
+"Widget", small and centered, with the round Settings button at its right: a gear (`HeaderSymbol.settings`; three lines until 2026-12-04, which read as a menu and not as settings). The button has room above the pinned preview. (decided 2026-11-23)
 
 ## Shape tabs
 
@@ -367,7 +367,7 @@ Before the app has ever downloaded a schedule, the Rectangle says "Open PathGlan
 
 ## Settings sheet
 
-Opened by the menu button (`SettingsSheet`). Groups, top to bottom:
+Opened by the gear button (`SettingsSheet`). Groups, top to bottom:
 
 - **Preferences** (was "Station"):
 	- **From \<station\>**, with where it comes from and what the phone last found nearest on the line under it. Opens the station list.

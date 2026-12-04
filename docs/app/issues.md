@@ -13,7 +13,7 @@
 
 ## Title
 
-"Issues", small and centered (`TabTitle`). (decided 2026-11-23) At its right, a round button switches between the stops and the list; it shows the view a tap goes to. (2026-11-29)
+"Issues", small and centered (`TabTitle`). (decided 2026-11-23) At its right, a round button switches between the stops and the list. It carries the same symbol as the Trains tab's button (`HeaderSymbol.look`), since both change how their tab looks; until 2026-12-04 it showed the view a tap goes to. VoiceOver reads where the tap goes ("Show issues as a list", "Show issues by stop"). (2026-11-29, symbol 2026-12-04)
 
 ## Tabs
 
