@@ -205,7 +205,7 @@ Open work, in one list. No tickets, no board.
 
 - [x] Unit-test coverage of at least 85% of everything but views, and no logic in views (the owner, 2026-12-04)
 	- A file either draws or decides: what the views decided was moved into plain types in files of their own, each with unit tests; see [Where logic lives](process/testing.md) (2026-12-04)
-	- 810 unit tests (642 before). Logic files 97.3% of 6,583 lines (96.5% of 4,342 before); no logic file under 85%. `scripts/coverage.py` prints the tables and fails under the floor (2026-12-04)
+	- 811 unit tests (642 before). Logic files 97.5% of 6,583 lines (96.5% of 4,342 before); no logic file under 85%. `scripts/coverage.py` prints the tables and fails under the floor (2026-12-04)
 	- Duplicates merged: `CountRowTests` (it tested copies of `CountEntry.stacked` and `widest` that the app no longer called) and the lines asserting "8 means as many as fit" and the two row titles a second and third time (2026-12-04)
 - [ ] Still decided inside a view, small, left for a later pass (2026-12-04)
 	- `TrainsView`'s and `IssuesView`'s pager: when the page follows the tab and the tab the page (five `onChange` and scroll-phase handlers)

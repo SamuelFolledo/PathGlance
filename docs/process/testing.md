@@ -86,16 +86,16 @@ scripts/coverage.py /tmp/pg.xcresult
 
 ### Where it stands (2026-12-04)
 
-810 unit tests. Line coverage, from `scripts/coverage.py`:
+811 unit tests (642 before the pass). Line coverage, from `scripts/coverage.py`:
 
 | | Before the pass | After |
 |---|---|---|
-| Logic files | 96.5% of 4,342 lines | 97.3% of 6,583 lines |
+| Logic files | 96.5% of 4,342 lines | 97.5% of 6,583 lines |
 | View files | 59.5% of 14,084 lines | 57.0% of 12,251 lines |
-| App and Shared, every file | 68.2% | 71.1% |
-| With the widget extension's file | 66.9% | 69.9% |
+| App and Shared, every file | 68.2% | 71.2% |
+| With the widget extension's file | 66.9% | 70.0% |
 
-The logic files grew by about 2,200 lines: that is what moved out of the views. No logic file is under 85%; the lowest are `DateJump.swift` (85.7%: the two fallbacks for a calendar that cannot add a day) and `WidgetSupport.swift` (92.5%).
+The logic files grew by about 2,200 lines: that is what moved out of the views. No logic file is under 85%; the lowest are `DateJump.swift` (85.7%: the two fallbacks for a calendar that cannot add a day), `AppInfo.swift` (87.0%) and `WidgetSupport.swift` (92.5%).
 
 ### What is not covered, and why
 
@@ -103,6 +103,6 @@ The logic files grew by about 2,200 lines: that is what moved out of the views. 
 - **`PathGlanceWidget.swift`** (0%): the extension is not loaded by the tests. It holds the three `TimelineProvider`s' calls to WidgetKit, the sample entry and the three small views.
 - **`AppOrigin.storeEnvironment`** (`AppInfo.swift`): the one call to StoreKit, which has no answer in a test. `AppOrigin.load(isDebug:isSimulator:ask:)` takes the asking as a parameter so the rest is tested.
 - **`SharedStore`'s failure branches**: the App Group missing, a file that cannot be written or coordinated. They only log.
-- **`AppModel.offerLocation`'s wait** and the first lines of `init` for the `-resetWidgetLooks` launch argument.
+- **The first lines of `AppModel.init`** for the `-resetWidgetLooks` launch argument, which only the UI tests pass.
 
 Open work on coverage is in [todos](../todos.md#tests).

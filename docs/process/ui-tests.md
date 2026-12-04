@@ -56,6 +56,19 @@ Set `TEST_RUNNER_SHOT_DIR=/some/folder` to keep a screenshot of each UI test ste
 
 The unit tests run inside the app in the simulator and change its stored preferences; `StoredState.fresh` puts back what it found when a test ends. If the test process crashes in the middle, nothing is put back: `skipWelcome` stays on and the UI tests that follow see an app with no welcome note. This happened on 2026-11-30, from two threads adding to `FakeNet`'s list of requests at once (it is behind a lock now). If UI tests fail in ways that look like leftover state right after a crashed unit run, delete the app from the simulator or remove `skipWelcome` from its preferences.
 
+## State after the coverage pass (2026-12-04, afternoon)
+
+Unit tests: 811 of 811 (642 before). UI tests: one full run of 39, the four failures once more, then the one that failed again alone. App and widget targets: no warnings in a clean build (Debug, generic iOS device). No UI test was added: every flow whose view was rewired already had one. What moved and why is in [Where logic lives](testing.md).
+
+- **The full run: 35 of 39 passed** (101 minutes). It was the first run on code whose views hand their decisions to plain types.
+- **The rerun of the four: 3 of 4.** Nothing was changed between the two.
+	- `testInlineTabAndPresetsWithoutTheStation` (a tap on `inlineTimesMinutes` did not select it) and `testLiveSwitchFontStyleAndTheRoundCircle` (a tap on `roundShowsCircle` did not untick it): **not known.** Both are a tap on a settings row that did nothing, as on 2026-12-03 on two other tests. Both passed in the rerun.
+	- `testSettingsSheetDragsUpAndDownAndRestoresDefaults`: **not known**, as on six earlier days (`mutedIssues` not found after scrolling). Passed in the rerun.
+	- `testLinesPreferredReordersTheTabsAndExplainsHiding`: failed in the full run and in the rerun the same way, then **passed alone** with nothing changed. The two lines had been dragged and put back; then `line-newark` was looked for through sixteen drags of the sheet and was never in the tree, though the sheet's title was. It has failed this way in full runs before (2026-11-30, 2026-12-02). The cause is not known; it is not ruled out that the pass made it likelier, since the sheet's drag (`SheetDragTracker`) and the rows' reordering (`ReorderDrag`) are among the code that moved.
+- **After those: 39 of 39 have passed on the final code, but not in one run.**
+- **The pictures** (`/tmp/pathglance-shots/v7`) were compared with the morning's (`v6`) name by name: every picture has the same size, and the pairs that differed most were looked at side by side (the Widget tab's Line Format rows, the Trains list in two looks, the Settings sheet, the archive, a train's stops, an issue's sheet, the station list, the calendar, the Round tab). Nothing shifted, clipped, off-colour or ghosted; what differed was the time of day, PATH's own issues and how far a page had been scrolled.
+- **`xcodebuild test` did not exit** after three of about twenty-five unit runs, each time after every test had passed. It was killed; no result bundle is written then, so a coverage run has to be made again.
+
 ## State after the typed count, strips, marked train and looks pass (2026-12-04, later)
 
 Unit tests: 642 of 642. UI tests: one full run of 39, then the three failures once more, then single tests run to find out why two still failed. App and widget targets: no warnings in a clean build (Debug, generic iOS device).
