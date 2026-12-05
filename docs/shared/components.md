@@ -451,13 +451,15 @@ A row that belongs to the row above it (an option that only matters while the on
 - **The stepper** is **iOS**'s own: a capsule with − and + halves, 94 wide; the half that would leave the range is dimmed.
 - **The name keeps one line** at the default text size on a 402-point phone: the field, the stepper and the two gaps leave it 196 points of a card's 338, and "Number of trains to show" is 192.
 
-**The stepper.** − and + move the number by one, within 1 to the most. If the field is open it shows the new number.
+**Saved and pending.** The row never writes its count. The count is the **saved** number; what is typed or stepped is a **pending** number that the screen's `CountEditSession` holds (`CountDrafts`) and the field shows. The screen's Save hands the pending numbers over; its Cancel forgets them. Whatever reads the count (on the Widget tab, the previews and the widgets) does not change until Save.
+
+**The stepper.** − and + move the pending number by one, within 1 to the most. If the field is open it shows the new number.
 
 **Typing.**
 
 1. **A tap on the field** opens a numbers-only keypad. The field shows the row's number; the first digit typed takes the place of the whole number (as if it had been selected), and later digits go where the caret is. Deleting deletes.
 2. **Only digits get in**, whatever is typed, pasted or dictated: letters, spaces, signs and a decimal point are dropped, digits of other scripts become 0 to 9, and anything past three digits is cut (`CountEntry.digits`, `maxDigits`). Something with no digit in it at all changes nothing; it does not even clear what it was pasted over.
-3. **Each change is put right as it is made** (`CountEntry.typed`), and the widget's preview follows the number as it is typed:
+3. **Each change is put right as it is made** (`CountEntry.typed`); only the field changes:
 
 	| Typed | Field then reads | With a warning tap |
 	|---|---|---|
@@ -467,21 +469,20 @@ A row that belongs to the row above it (an option that only matters while the on
 	| A zero in front of a digit ("05") | The digit ("5") | No |
 	| Everything deleted | Empty, until typing ends | No |
 
-4. **Typing ends** one of four ways:
-	- **Save** on the edit bar, or **a touch anywhere else**, or **another tab**, or **another count's field**: the typed number is kept, held to 1 through the most. An empty field keeps the number from before.
-	- **Cancel** on the edit bar: the number from before typing began is put back. It is the only way back.
+4. **The keypad goes** by Save, by Cancel, or by **a touch anywhere else**, **another tab** or **another count's field**. Only Save changes the saved number; only Cancel forgets the pending one. Otherwise the pending number stays in the field, unsaved. A field left empty, or reading the saved number, shows the saved number: nothing is pending.
 
 **A touch anywhere else** puts the keypad away and then does what it would have done anyway: a tap taps, a scroll scrolls. Nothing lies over the screen to catch it. While the keypad is up the field watches every touch on the window without taking any (`OutsideTouch`): a touch that travels more than 10 points is a scroll or a swipe, and the keypad goes as it starts; a touch that lifts where it landed is a tap, and the keypad goes as it lifts. A touch on the field itself, or on the edit bar while it shows, is not "elsewhere". A second finger is not followed.
 
-**The edit bar** (`CountEditBar`). While any count is being typed, the tab bar gives up its place (it stays there, unseen, so the bottom edge keeps one height) and the bar's room rides up on the keypad. In it, centered, **Cancel** and **Save** appear only once the field reads another number than the row had (an emptied field counts); until then the room is empty and a touch there is the page's. They fade in and out in 0.25 s.
+**Cancel and Save** belong to the screen, and a screen has one pair. They show exactly while some row's pending number is a number and is not its saved one, or the screen has another change of its own waiting (`CountEditSession.showsButtons`; the screen says so with `screenHasChanges` and says what the two do with `onSave` and `onCancel`). An empty field is not a number and shows nothing.
 
-**`SaveCancelButtons`.** Side by side, 8 apart, each 40 high: "Cancel" with `arrow.uturn.backward` (a quiet glass button, 8 of padding at the sides) and "Save" with `checkmark` (the prominent, brand-filled one, 12 at the sides), both `headline`. The same pair floats over the bottom of the Widget tab while a look has unsaved changes (`LookSaveBar`, 12 above the tab bar, sliding up from the bottom edge), except while a count is typed.
+- **With the keypad up** (`CountEditBar`): the tab bar gives up its place (it stays there, unseen, so the bottom edge keeps one height) and the bar's room rides up on the keypad. The pair stands in it, centered; while there is nothing to save the room is empty and a touch there is the page's. They fade in and out in 0.25 s.
+- **With the keypad down** (`LookSaveBar`, on the Widget tab): the same pair floats over the bottom of the page, 12 above the tab bar, sliding up from the bottom edge.
 
-**A row writes its count only when it is another number**, so a keypad that closes with nothing changed redraws nothing.
+**`SaveCancelButtons`.** Side by side, 8 apart, each 40 high: "Cancel" with `arrow.uturn.backward` (a quiet glass button, 8 of padding at the sides) and "Save" with `checkmark` (the prominent, brand-filled one, 12 at the sides), both `headline`.
 
-**Accessibility.** The row is a container with the number as its value and the row's id as its identifier; the field is labelled with the row's name and is `<id>-field`. Over the keypad: Cancel is labelled "Cancel typing", `countCancel`; Save is `countSave`. On the Widget tab: "Cancel changes", `cancelLook`, `saveLook`.
+**Accessibility.** The row is a container with the number as its value and the row's id as its identifier; the field is labelled with the row's name and is `<id>-field`. The row's value is the pending number. Over the keypad: Cancel is labelled "Cancel changes", `countCancel`; Save is `countSave`. Under the page: "Cancel changes", `cancelLook`, `saveLook`.
 
-**Rules tested.** `CountEntryTests.swift`, suite "A typed count": `onlyDigitsGetIn` ("a1b2" is "12", "-3" is "3", "2.5" is "25", "٣" and "３" are "3", "½" and "²" are nothing), `aPasteWithNoDigitInItChangesNothing`, `aNumberOverTheMostBecomesTheMostAndSaysSo`, `anEmptyFieldWaitsUntilTypingEnds`, `zeroIsRefusedAtOnceAndTheFieldGoesBackToWhatItHeld`, `aZeroInFrontOfADigitIsDroppedAndAZeroAfterOneIsPartOfTheNumber`, `whatIsKeptWhenTypingEndsIsHeldToTheRange`, `theRowAlwaysReadsItsNumber`, `cancelAndSaveAreOfferedOnceTheFieldReadsAnotherNumber`. Suite "A touch elsewhere while typing": `aTapPutsTheKeypadAwayAsItLifts`, `aTouchThatTravelsIsASwipeAndPutsItAwayOnce`, `aTouchOnTheFieldOrOnTheBarIsNotElsewhere`, `aSecondFingerIsNotFollowed`. `CountEditSessionTests`: `saveAndCancelEachRunOnceAndEndTheEdit`, `openingAnotherRowKeepsTheNumberOfTheOneBeingTyped`, `cancelAndSaveShowOnlyWhileTheFieldDiffers`. `DesignSystemRulesTests.swift`, suite "Typing a count: what the keyboard proposes": `theFirstDigitIntoAFieldJustOpenedReplacesTheNumber` ("3" then "5" is "5", then "35"), `theFieldFollowsTheStepperWhileItIsOpen`.
+**Rules tested.** `CountEntryTests.swift`, suite "A typed count": `onlyDigitsGetIn` ("a1b2" is "12", "-3" is "3", "2.5" is "25", "٣" and "３" are "3", "½" and "²" are nothing), `aPasteWithNoDigitInItChangesNothing`, `aNumberOverTheMostBecomesTheMostAndSaysSo`, `anEmptyFieldWaitsUntilTypingEnds`, `zeroIsRefusedAtOnceAndTheFieldGoesBackToWhatItHeld`, `aZeroInFrontOfADigitIsDroppedAndAZeroAfterOneIsPartOfTheNumber`, `theRowAlwaysReadsItsNumber`. Suite "Pending counts" (`CountDraftsTests`): `theOwnersSequence` (saved 8: erase, 9, 2, dismiss, reopen, 4, 2, 8, erase, with the buttons at each step), `anEmptyFieldShowsTheSavedNumberAgainOnceTheKeypadGoes`, `aNumberTypedBackToTheSavedOneIsForgottenAtRest`, `aRefusedZeroLeavesWhatWasPending`, `eachRowIsComparedWithItsOwnSavedNumber`. Suite "A touch elsewhere while typing": `aTapPutsTheKeypadAwayAsItLifts`, `aTouchThatTravelsIsASwipeAndPutsItAwayOnce`, `aTouchOnTheFieldOrOnTheBarIsNotElsewhere`, `aSecondFingerIsNotFollowed`. `CountEditSessionTests`: `nothingButSaveChangesTheSavedNumber`, `cancelPutsEveryRowBackAndTellsTheScreen`, `theScreensOwnChangesShowTheSameButtons`, `theStepperChangesThePendingNumberOnly`, `anotherTabOrAnotherPresetPutsTheKeypadAwayOrForgets`. `LookSaveBarTests`: `theBarWiresTheSessionToTheTab`. `DesignSystemRulesTests.swift`, suite "Typing a count: what the keyboard proposes": `theFirstDigitIntoAFieldJustOpenedReplacesTheNumber` ("3" then "5" is "5", then "35").
 
 ### Other rows
 

@@ -1640,55 +1640,75 @@ final class PathGlanceUITests: XCTestCase {
     }
 
     /// A count can be typed: the field beside the stepper takes the numbers-only keypad
-    /// and only digits get in, never a zero and never more than the most. Cancel and
-    /// Save show once the number differs from the row's, and the row is already where
-    /// it will be then. Save keeps the number and so does a touch anywhere else; only
-    /// Cancel puts back the one from before.
+    /// and only digits get in, never a zero and never more than the most. What is typed
+    /// or stepped is pending: the preview and the widget keep the saved number until
+    /// Save. Cancel and Save show exactly while a pending number is a number and is not
+    /// the saved one, over the keypad or under the page, and the row is already where
+    /// it will be when they come. A touch anywhere else leaves the pending number in
+    /// the field and does its own job. The owner's sequence of 2026-12-04 is walked
+    /// step for step (`D1-` pictures).
     func testACountCanBeTypedAndIsHeldToItsRange() {
         launch(tab: "widget", extra: ["-sampleWidgetData", "YES", "-resetWidgetLooks", "YES", "-widgetLegendHidden", "YES", "-foldedSections", "()"])
         let shapes = app.descendants(matching: .any)["shapePicker"].firstMatch
         XCTAssertTrue(shapes.waitForExistence(timeout: 30))
         let save = app.buttons["countSave"], cancel = app.buttons["countCancel"]
+        let saveLook = app.buttons["saveLook"], cancelLook = app.buttons["cancelLook"]
         let keypad = app.keyboards.firstMatch
         func pause(_ seconds: TimeInterval = 0.8) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
         func field(_ id: String) -> XCUIElement { app.textFields["\(id)-field"] }
-        /// Opens a row's field: the keypad is up with no Cancel and Save, and the field
-        /// is in the clear under the strip.
-        func open(_ id: String, preview: String, shot name: String?) {
+        func reads(_ id: String) -> String { (field(id).value as? String) ?? "" }
+        /// Opens a row's field: the keypad is up, the field is in the clear under the
+        /// strip, and Cancel and Save are there only if something was pending already.
+        func open(_ id: String, preview: String, pending: Bool = false, shot name: String? = nil) {
             let row = app.descendants(matching: .any)[id].firstMatch
             revealBelowPreview(row, preview: preview)
             field(id).tap()
             XCTAssertTrue(keypad.waitForExistence(timeout: 5), "\(id): the keypad is up")
             pause(1.2)
-            XCTAssertFalse(save.exists || cancel.exists, "\(id): no Cancel or Save while the number is the row's")
+            XCTAssertEqual(save.exists, pending, "\(id): Cancel and Save over the keypad only while a pending number differs")
+            XCTAssertEqual(cancel.exists, pending)
             XCTAssertFalse(app.buttons["tab-trains"].exists, "\(id): the tab bar has given up its place")
             let strip = app.descendants(matching: .any)[preview].firstMatch.frame
             XCTAssertGreaterThan(field(id).frame.minY, strip.maxY - 16, "\(id): the field is clear of the pinned strip")
             XCTAssertFalse(app.keyboards.keys["a"].exists || app.keyboards.keys["A"].exists, "\(id): the keypad has numbers only")
             if let name { shot(name) }
         }
-        /// Types a number that differs: Cancel and Save appear over the keypad, and the
-        /// field has not moved to make room for them.
-        func change(_ id: String, to digit: String, reads: String, shot name: String?) {
+        /// Types into the open field and checks what it reads and whether the buttons show.
+        func type(_ id: String, _ keys: String, reads expected: String, buttons: Bool, shot name: String? = nil) {
             let before = field(id).frame
-            field(id).typeText(digit)
-            XCTAssertEqual(field(id).value as? String, reads)
-            XCTAssertTrue(save.waitForExistence(timeout: 5), "\(id): Save stands over the keypad once the number differs")
-            XCTAssertTrue(cancel.exists, "\(id): and Cancel beside it")
-            pause(0.6)
-            let frame = field(id).frame
-            XCTAssertEqual(frame.minY, before.minY, accuracy: 0.5, "\(id): the row did not scroll a second time for the bar")
-            XCTAssertLessThan(frame.maxY, save.frame.minY - 8, "\(id): the field is above Cancel and Save, with room between")
-            XCTAssertLessThan(save.frame.maxY, keypad.frame.minY + 1, "\(id): the bar is above the keypad")
+            field(id).typeText(keys)
+            XCTAssertEqual(reads(id), expected, "\(id): after \(keys)")
+            if buttons {
+                XCTAssertTrue(save.waitForExistence(timeout: 5), "\(id): \(expected) is not the saved number, so Save stands over the keypad")
+                XCTAssertTrue(cancel.exists)
+                pause(0.6)
+                let frame = field(id).frame
+                XCTAssertEqual(frame.minY, before.minY, accuracy: 0.5, "\(id): the row did not scroll a second time for the bar")
+                XCTAssertLessThan(frame.maxY, save.frame.minY - 8, "\(id): the field is above Cancel and Save, with room between")
+                XCTAssertLessThan(save.frame.maxY, keypad.frame.minY + 1, "\(id): the bar is above the keypad")
+            } else {
+                XCTAssertTrue(save.waitForNonExistence(timeout: 5), "\(id): \(expected.isEmpty ? "an empty field" : expected) offers nothing to save")
+                XCTAssertFalse(cancel.exists)
+            }
             if let name { shot(name) }
         }
-        func expectClosed(_ message: String) {
+        let erase = XCUIKeyboardKey.delete.rawValue
+        func expectClosed(_ message: String, buttons: Bool) {
             XCTAssertTrue(keypad.waitForNonExistence(timeout: 5), message)
-            XCTAssertFalse(save.exists)
+            XCTAssertFalse(save.exists, "The pair over the keypad went with it")
             XCTAssertTrue(app.buttons["tab-trains"].waitForExistence(timeout: 5), "The tab bar is back")
+            if buttons {
+                XCTAssertTrue(saveLook.waitForExistence(timeout: 5), "Cancel and Save stand under the page while a number is pending")
+            } else {
+                XCTAssertTrue(saveLook.waitForNonExistence(timeout: 5), "Nothing pending: no Cancel or Save")
+            }
+        }
+        /// The chosen Rectangle card's spoken lines: what the preview draws.
+        func previewText() -> String {
+            app.descendants(matching: .any)["lockScreenPreview"].firstMatch.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "|")
         }
 
-        // Rectangle, Number of trains: 8, the most, is a plain number.
+        // Rectangle, Number of trains. The saved number is 8, the most.
         let trains = "maxTimesStepper"
         let row = app.descendants(matching: .any)[trains].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 30))
@@ -1696,158 +1716,141 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertEqual(stepperValue(trains), "8")
         shot("D0-rectangle-trains-at-rest")
         let heightAtRest = row.frame.height
-        open(trains, preview: "lockScreenPreview", shot: "D1-rectangle-trains-keypad-no-bar")
-        XCTAssertEqual(field(trains).value as? String, "8")
+        let previewAtEight = previewText()
+
+        // The owner's sequence.
+        open(trains, preview: "lockScreenPreview", shot: "D1-01-opened-8-no-buttons")
+        XCTAssertEqual(reads(trains), "8")
         XCTAssertEqual(row.frame.height, heightAtRest, accuracy: 0.5, "The row keeps its height while typing")
-        // Letters do not get in, however they arrive, and bring no Cancel or Save.
-        field(trains).typeText("abc")
-        XCTAssertEqual(field(trains).value as? String, "8", "Letters are left out: the number that was there stays")
-        XCTAssertFalse(save.exists)
-        // Zero is refused at once: the field goes back to what it held.
-        field(trains).typeText("0")
-        XCTAssertEqual(field(trains).value as? String, "8", "0 is never a count")
-        XCTAssertFalse(save.exists, "and nothing changed")
-        change(trains, to: "3", reads: "3", shot: "D1a-rectangle-trains-changed-bar")
-        field(trains).typeText("x")
-        XCTAssertEqual(field(trains).value as? String, "3")
-        // Typed back to the row's number, the bar goes again.
-        field(trains).typeText(XCUIKeyboardKey.delete.rawValue)
-        XCTAssertEqual((field(trains).value as? String) ?? "", "", "The field can be emptied")
-        XCTAssertTrue(save.exists, "An emptied field differs from the row's number")
-        field(trains).typeText("0")
-        XCTAssertEqual((field(trains).value as? String) ?? "", "", "0 into an empty field leaves it empty")
-        field(trains).typeText("8")
-        XCTAssertTrue(save.waitForNonExistence(timeout: 5), "Back on the row's number: no Cancel or Save")
-        field(trains).typeText(XCUIKeyboardKey.delete.rawValue)
-        field(trains).typeText("3")
+        type(trains, erase, reads: "", buttons: false, shot: "D1-02-erased-no-buttons")
+        type(trains, "9", reads: "8", buttons: false, shot: "D1-03-typed-9-reads-8-no-buttons")
+        type(trains, "2", reads: "2", buttons: true, shot: "D1-04-typed-2-buttons")
+        XCTAssertEqual(previewText(), previewAtEight, "The preview keeps the saved number while 2 is only pending")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        expectClosed("A tap on the title put the keypad away", buttons: true)
+        XCTAssertEqual(stepperValue(trains), "2", "The field still reads 2")
+        XCTAssertEqual(previewText(), previewAtEight, "and the preview is still 8's")
+        shot("D1-05-keypad-gone-2-pending-buttons")
+        open(trains, preview: "lockScreenPreview", pending: true, shot: "D1-06-reopened-buttons-still-there")
+        XCTAssertEqual(reads(trains), "2")
+        type(trains, "4", reads: "4", buttons: true, shot: "D1-07-typed-4-buttons")
+        type(trains, erase + "2", reads: "2", buttons: true, shot: "D1-08-typed-2-buttons")
+        type(trains, erase + "8", reads: "8", buttons: false, shot: "D1-09-typed-8-no-buttons")
+        type(trains, erase, reads: "", buttons: false, shot: "D1-10-erased-no-buttons")
+        // An empty field shows the saved number again once the keypad goes.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        expectClosed("A tap on the title put the keypad away", buttons: false)
+        XCTAssertEqual(stepperValue(trains), "8")
+
+        // Save: the pending number becomes the saved one, and the preview follows.
+        open(trains, preview: "lockScreenPreview")
+        type(trains, "abc", reads: "8", buttons: false)
+        type(trains, "0", reads: "8", buttons: false)
+        type(trains, "3", reads: "3", buttons: true)
         save.tap()
-        expectClosed("Save puts the keypad away")
+        expectClosed("Save puts the keypad away", buttons: false)
         XCTAssertEqual(stepperValue(trains), "3")
-        XCTAssertTrue(app.buttons["saveLook"].waitForExistence(timeout: 5), "The look has a change to save, as after the stepper")
+        XCTAssertNotEqual(previewText(), previewAtEight, "Saved: the preview names three trains at the most")
+        shot("D1-11-saved-3")
+        let previewAtThree = previewText()
 
-        // Over the most becomes the most, a plain 8; the row has not changed.
-        open(trains, preview: "lockScreenPreview", shot: nil)
-        change(trains, to: "9", reads: "8", shot: nil)
-        save.tap()
-        expectClosed("Save puts the keypad away")
-        XCTAssertEqual(stepperValue(trains), "8")
-        revealBelowPreview(row)
-        XCTAssertEqual(row.frame.height, heightAtRest, accuracy: 0.5, "The row keeps its height")
-
-        // Cancel is the only way to put back the number from before.
-        open(trains, preview: "lockScreenPreview", shot: nil)
-        change(trains, to: "4", reads: "4", shot: nil)
+        // Cancel: every pending number goes back to the saved one.
+        open(trains, preview: "lockScreenPreview")
+        type(trains, "5", reads: "5", buttons: true)
         cancel.tap()
-        expectClosed("Cancel puts the keypad away")
-        XCTAssertEqual(stepperValue(trains), "8")
+        expectClosed("Cancel puts the keypad away", buttons: false)
+        XCTAssertEqual(stepperValue(trains), "3")
+        XCTAssertEqual(previewText(), previewAtThree)
 
-        // A tap anywhere else keeps the number, and is a tap on what it landed on.
+        // A tap anywhere else leaves the number pending, and is a tap on what it landed on.
         let skip = app.descendants(matching: .any)["skipNext"].firstMatch
         XCTAssertTrue(skip.exists)
         XCTAssertFalse(skip.isSelected)
-        open(trains, preview: "lockScreenPreview", shot: nil)
-        change(trains, to: "2", reads: "2", shot: nil)
+        open(trains, preview: "lockScreenPreview")
+        type(trains, "2", reads: "2", buttons: true)
         XCTAssertLessThan(skip.frame.maxY, save.frame.minY, "Skip the next train is in view over the bar")
-        let tapped = Date()
         skip.tap()
         XCTAssertTrue(skip.waitForSelected(timeout: 3), "The one tap that closed the keypad also ticked the row under it")
-        XCTContext.runActivity(named: "From the tap to the tick: \(String(format: "%.2f", Date().timeIntervalSince(tapped))) s") { _ in }
-        expectClosed("A tap elsewhere put the keypad away")
-        XCTAssertEqual(stepperValue(trains), "2", "and the typed number was kept")
+        expectClosed("A tap elsewhere put the keypad away", buttons: true)
+        XCTAssertEqual(stepperValue(trains), "2", "and the typed number is still in the field")
         // Straight away, with no wait, the next tap works too.
         skip.tap()
         pause(0.5)
         XCTAssertFalse(skip.isSelected, "The next tap is not lost either")
 
-        // With no change typed, a tap elsewhere still does its job.
-        open(trains, preview: "lockScreenPreview", shot: nil)
-        skip.tap()
-        XCTAssertTrue(skip.waitForSelected(timeout: 3))
-        expectClosed("A tap elsewhere put the keypad away")
-        XCTAssertEqual(stepperValue(trains), "2")
-        skip.tap()
-        pause(0.5)
-        XCTAssertFalse(skip.isSelected)
-
         // A touch that begins on a row and travels is a scroll: the keypad goes, the
         // page moves, and the row it began on is not also tapped.
-        open(trains, preview: "lockScreenPreview", shot: nil)
-        change(trains, to: "5", reads: "5", shot: nil)
+        open(trains, preview: "lockScreenPreview", pending: true)
+        type(trains, "5", reads: "5", buttons: true)
         let rowBefore = row.frame.minY
         let from = skip.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
         from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 70)))
-        expectClosed("A scroll put the keypad away")
+        expectClosed("A scroll put the keypad away", buttons: true)
         pause()
-        XCTAssertEqual(stepperValue(trains), "5", "The number was kept")
+        XCTAssertEqual(stepperValue(trains), "5", "The number is still pending")
         XCTAssertFalse(skip.isSelected, "A touch that became a scroll is not a tap where it began")
         XCTAssertGreaterThan(row.frame.minY, rowBefore + 20, "and it scrolled the page")
 
-        // A swipe on the strip swipes the strip.
-        revealBelowPreview(row)
-        open(trains, preview: "lockScreenPreview", shot: nil)
-        let strip = app.descendants(matching: .any)["lockScreenPreview"].firstMatch
-        let packed = presetCard("packed").frame.minX
-        swipeStrip(strip, forward: true)
-        expectClosed("A swipe on the strip put the keypad away")
-        XCTAssertLessThan(presetCard("packed").frame.minX, packed - 40, "and moved the strip")
-        swipeStrip(strip, forward: false)
-
-        // An empty field keeps the number from before, by Save or by a touch elsewhere.
-        open(trains, preview: "lockScreenPreview", shot: nil)
-        field(trains).typeText(XCUIKeyboardKey.delete.rawValue)
-        XCTAssertTrue(save.waitForExistence(timeout: 5))
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
-        expectClosed("A tap on the title put the keypad away")
-        XCTAssertEqual(stepperValue(trains), "5")
-        // The stepper and the field stay in step.
+        // The stepper counts from the pending number and changes only that.
         revealBelowPreview(row)
         step(trains, up: true)
         XCTAssertEqual(stepperValue(trains), "6")
-        XCTAssertEqual(field(trains).value as? String, "6")
+        XCTAssertEqual(reads(trains), "6")
+        XCTAssertEqual(previewText(), previewAtThree, "The preview waits for Save after the stepper too")
+        // The pair under the page is the same pair: Cancel drops the pending number.
+        cancelLook.tap()
+        XCTAssertTrue(saveLook.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(stepperValue(trains), "3")
+
+        // A swipe on the strip swipes the strip.
+        open(trains, preview: "lockScreenPreview")
+        let strip = app.descendants(matching: .any)["lockScreenPreview"].firstMatch
+        let packed = presetCard("packed").frame.minX
+        swipeStrip(strip, forward: true)
+        expectClosed("A swipe on the strip put the keypad away", buttons: false)
+        XCTAssertLessThan(presetCard("packed").frame.minX, packed - 40, "and moved the strip")
+        swipeStrip(strip, forward: false)
 
         // Number of lines on the Rectangle, 1 to 3.
         let lines = "linesStepper"
         open(lines, preview: "lockScreenPreview", shot: "D1c-rectangle-lines-keypad-no-bar")
-        change(lines, to: "7", reads: "3", shot: "D1d-rectangle-lines-changed-bar")
-        save.tap()
-        expectClosed("Save puts the keypad away")
-        XCTAssertEqual(stepperValue(lines), "3")
-        app.buttons["cancelLook"].tap()
-        XCTAssertTrue(app.buttons["saveLook"].waitForNonExistence(timeout: 5))
+        type(lines, "7", reads: "3", buttons: true, shot: "D1d-rectangle-lines-changed-bar")
+        cancel.tap()
+        expectClosed("Cancel puts the keypad away", buttons: false)
+        XCTAssertEqual(stepperValue(lines), "2")
 
         // Round and Inline: the same row.
         shapes.buttons["Round widget"].tap()
         XCTAssertTrue(presetCard("round-default").waitForSelected(timeout: 10))
         revealBelowPreview(app.descendants(matching: .any)["roundMaxTrains"].firstMatch, preview: "roundPreview")
         shot("D2-round-trains-at-rest")
+        XCTAssertEqual(stepperValue("roundMaxTrains"), "2", "Round's Default names two trains")
         open("roundMaxTrains", preview: "roundPreview", shot: "D2a-round-trains-keypad-no-bar")
-        change("roundMaxTrains", to: "5", reads: "2", shot: "D2b-round-trains-changed-bar")
-        save.tap()
-        expectClosed("Save puts the keypad away")
-        XCTAssertEqual(stepperValue("roundMaxTrains"), "2")
-        open("roundLines", preview: "roundPreview", shot: "D2c-round-lines-keypad-no-bar")
-        change("roundLines", to: "2", reads: "2", shot: "D2d-round-lines-changed-bar")
+        type("roundMaxTrains", "5", reads: "2", buttons: false)
+        type("roundMaxTrains", erase + "1", reads: "1", buttons: true, shot: "D2b-round-trains-changed-bar")
+        open("roundLines", preview: "roundPreview", pending: true, shot: "D2c-round-lines-keypad-bar-for-the-other-row")
+        type("roundLines", "2", reads: "2", buttons: true, shot: "D2d-round-lines-changed-bar")
         cancel.tap()
-        expectClosed("Cancel puts the keypad away")
+        expectClosed("Cancel puts the keypad away", buttons: false)
         XCTAssertEqual(stepperValue("roundLines"), "1")
-        app.buttons["cancelLook"].tap()
-        XCTAssertTrue(app.buttons["saveLook"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(stepperValue("roundMaxTrains"), "2", "Cancel put back both rows")
 
         shapes.buttons["Inline widget"].tap()
         XCTAssertTrue(presetCard("inline-default").waitForSelected(timeout: 10))
         revealBelowPreview(app.descendants(matching: .any)["inlineMaxTrains"].firstMatch, preview: "inlinePreview")
         shot("D3-inline-trains-at-rest")
+        let inlineSaved = stepperValue("inlineMaxTrains")
+        let inlineOther = inlineSaved == "1" ? "2" : "1"
         open("inlineMaxTrains", preview: "inlinePreview", shot: "D3a-inline-trains-keypad-no-bar")
-        change("inlineMaxTrains", to: "4", reads: "4", shot: "D3b-inline-trains-changed-bar")
+        type("inlineMaxTrains", "9", reads: "4", buttons: inlineSaved != "4", shot: "D3b-inline-trains-typed")
+        type("inlineMaxTrains", erase + inlineOther, reads: inlineOther, buttons: true)
         save.tap()
-        expectClosed("Save puts the keypad away")
-        XCTAssertEqual(stepperValue("inlineMaxTrains"), "4")
+        expectClosed("Save puts the keypad away", buttons: false)
+        XCTAssertEqual(stepperValue("inlineMaxTrains"), inlineOther)
         open("inlineLines", preview: "inlinePreview", shot: "D3c-inline-lines-keypad-no-bar")
-        change("inlineLines", to: "2", reads: "2", shot: "D3d-inline-lines-changed-bar")
+        type("inlineLines", "2", reads: "2", buttons: true, shot: "D3d-inline-lines-changed-bar")
         cancel.tap()
-        expectClosed("Cancel puts the keypad away")
-        app.buttons["cancelLook"].tap()
-        XCTAssertTrue(app.buttons["saveLook"].waitForNonExistence(timeout: 5))
+        expectClosed("Cancel puts the keypad away", buttons: false)
     }
 
     /// Every Rectangle preset in the room the lock screen gives it: the card keeps the

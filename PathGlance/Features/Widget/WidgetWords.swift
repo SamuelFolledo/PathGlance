@@ -103,7 +103,7 @@ enum WidgetWords {
     static let trainsTitle = "Number of trains to show"
     static let linesTitle = "Number of lines to show"
     /// The last tip of every count's explanation.
-    static let typingTip = "Tap the number to type it. Save keeps it, and so does a touch anywhere else. Cancel puts back the number from before."
+    static let typingTip = "Tap the number to type it. The preview and the widget change when you tap Save. Cancel puts back the saved number."
 
     /// A preset's name under its card, and as VoiceOver reads it.
     static func presetName(_ name: String, isEdited: Bool) -> (text: String, spoken: String) {

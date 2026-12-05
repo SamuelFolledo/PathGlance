@@ -101,6 +101,8 @@ The logic files grew by about 2,200 lines: that is what moved out of the views. 
 
 **After the one-line count row and the strip's fade (2026-12-04, night):** 837 unit tests (three new, `StripFadeTests`). Logic files 97.5% of 6,618 lines; view files 57.5% of 12,371; app and Shared together 71.5%; with the widget extension's file 70.3%. No logic file is under 85%. No UI test was run. The tests a port should take first are listed by rule in [Conformance](../port/conformance.md).
 
+**After the saved and pending counts (2026-12-04, late):** 842 unit tests. Logic files 97.5% of 6,678 lines; view files 58.2% of 12,378; app and Shared together 72.0%; with the widget extension's file 70.8%. No logic file is under 85% (`CountDrafts.swift` and `CountEntry.swift` are at 100%). No UI test was run.
+
 - **A test may host a view to measure it or to ask what it chose**, in a window of its own: `RectangleFitTests.fitted` reads which train count the widget's own view fits in a width (`FittedChoiceKey`), and `TrainLookCostTests` times a list's first drawing and a change of look. Both run inside the app like every unit test; neither touches the app's own screens.
 - **A limit on time is about twice what was measured**, with the measurement in the test's comment, and the quickest of three goes is taken: a slower Mac passes, a change that doubles the cost does not.
 

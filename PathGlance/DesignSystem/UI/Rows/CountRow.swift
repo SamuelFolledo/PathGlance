@@ -8,17 +8,21 @@ import UIKit.UIGestureRecognizerSubclass
 //
 //     CountRow(id: "copies", title: "Copies", note: "Up to 9", count: $copies, most: 9)
 //
-// Typing happens with a numbers-only keypad. Cancel and Save stand over it once the field
-// reads another number than the row's. The bar belongs to the screen, not the row: the
-// screen's root owns a `CountEditSession`, puts it in the environment and shows
-// `CountEditBar` at its bottom edge while `isEditing` (see `ContentView`).
+// The row never writes `count`. `count` is the saved number; what is typed or stepped is
+// a pending number, held by the screen's `CountEditSession` (`CountDrafts`), and the
+// field shows it. The screen's Save hands the pending numbers over; its Cancel forgets
+// them. Cancel and Save belong to the screen, not the row: the screen's root owns the
+// session, puts it in the environment and shows `CountEditBar` at its bottom edge while
+// the keypad is up (see `ContentView`), and the Widget tab shows the same two buttons
+// under its page while it is down (`LookSaveBar`).
 //
-// A touch anywhere else puts the keypad away, keeps the number, and goes on to do what it
-// would have done: nothing lies over the screen to catch it. The field watches the
-// window's touches while it holds the keypad (`TouchWatcher`, `OutsideTouch`).
+// A touch anywhere else puts the keypad away, leaves the pending number in the field,
+// and goes on to do what it would have done: nothing lies over the screen to catch it.
+// The field watches the window's touches while it holds the keypad (`TouchWatcher`,
+// `OutsideTouch`).
 //
-// The rules of what can be typed and what a number becomes are `CountEntry`, which is
-// plain values and is unit-tested.
+// The rules of what can be typed are `CountEntry`; what is pending and when Cancel and
+// Save are offered is `CountDrafts`. Both are plain values and unit-tested.
 
 /// A count with its name, and a note under it when it has one, at the left and, at the
 /// right, a bordered field holding what it is set to and then the system's stepper, the
@@ -37,10 +41,6 @@ struct CountRow: View {
     var onEditing: (Bool) -> Void = { _ in }
 
     @EnvironmentObject private var session: CountEditSession
-    @State private var isTyping = false
-    @State private var text = ""
-    /// The count when typing began: what Cancel goes back to.
-    @State private var before = 1
 
     init(id: String, title: String, note: String? = nil, count: Binding<Int>, most: Int, isEnabled: Bool = true,
          onEditing: @escaping (Bool) -> Void = { _ in }) {
@@ -53,7 +53,11 @@ struct CountRow: View {
         self.onEditing = onEditing
     }
 
-    private var value: Int { entry.clamped(count) }
+    /// The saved number: what Save last kept, and what everything but this row reads.
+    private var saved: Int { entry.clamped(count) }
+    /// The number the field shows: typed or stepped, saved or not.
+    private var pending: Int { session.drafts.pending(id, saved: saved) }
+    private var isTyping: Bool { session.owner == id }
 
     var body: some View {
         HStack(alignment: .center, spacing: CountRow.gap) {
@@ -70,7 +74,8 @@ struct CountRow: View {
             HStack(spacing: CountRow.gap) {
                 field
                     .frame(maxHeight: .infinity)
-                Stepper(title, value: Binding { value } set: { count = entry.clamped($0) }, in: 1...entry.most)
+                // The stepper counts from the pending number and changes only that.
+                Stepper(title, value: Binding { pending } set: { session.step(id, to: entry.clamped($0), saved: saved) }, in: 1...entry.most)
                     .labelsHidden()
                     .disabled(!isEnabled)
             }
@@ -79,38 +84,9 @@ struct CountRow: View {
         .padding(.vertical, 6)
         .overlay(alignment: .bottom) { Divider() }
         .accessibilityElement(children: .contain)
-        .accessibilityValue(entry.editing(value))
+        .accessibilityValue(entry.editing(pending))
         .accessibilityIdentifier(id)
-        .onChange(of: count) { _, new in
-            // The stepper moved while the field was open: the two stay in step.
-            if isTyping, let inStep = entry.inStep(text: text, count: new) { show(inStep) }
-        }
         .onChange(of: isTyping) { _, typing in onEditing(typing) }
-    }
-
-    /// The field took the keyboard. Its text is set in the same breath, so the field
-    /// never stands empty and the whole number is there to be selected.
-    private func begin() {
-        guard !isTyping else { return }
-        before = value
-        text = entry.editing(value)
-        isTyping = true
-        session.begin(id, save: save, cancel: cancel)
-    }
-
-    /// What the field reads while it is typed into. Cancel and Save are offered while
-    /// that is not the row's number from before.
-    private func show(_ new: String) {
-        text = new
-        session.changed(id, differs: entry.differs(new, before: before))
-    }
-
-    /// The field gave the keyboard up. If nobody said Save or Cancel (a touch elsewhere,
-    /// the system put the keyboard away, another row's field was opened), the number in
-    /// it is kept: only Cancel puts back the one from before.
-    private func end() {
-        if session.owner == id { session.save() }
-        isTyping = false
     }
 
     /// The value, in a thin border that says it can be typed into.
@@ -129,12 +105,13 @@ struct CountRow: View {
                     .strokeBorder(Color(.separator), lineWidth: CountRow.border)
             }
             .overlay {
-                DigitField(text: isTyping ? text : entry.editing(value), isFocused: isTyping, isEnabled: isEnabled,
-                           label: title, identifier: "\(id)-field", barFrame: { session.shownBarFrame }, onBegin: begin, onEnd: end) { proposed in
-                    let typed = entry.typed(proposed, from: text)
-                    show(typed.text)
-                    // The widget's preview follows as the number is typed; Cancel puts it back.
-                    if let value = typed.value { set(value) }
+                // What was typed, or the saved number: empty only while it is being typed into.
+                DigitField(text: session.drafts.text(id, saved: saved), isFocused: isTyping, isEnabled: isEnabled,
+                           label: title, identifier: "\(id)-field", barFrame: { session.shownBarFrame },
+                           onBegin: { session.begin(id) }, onEnd: { session.end(id) }) { proposed in
+                    let typed = entry.typed(proposed, from: session.drafts.text(id, saved: saved))
+                    // Only the field changes. Nothing that reads the count hears of it until Save.
+                    session.type(id, text: typed.text, saved: saved)
                     if typed.warns { CountRow.saysItChanged() }
                     return typed
                 }
@@ -158,29 +135,6 @@ struct CountRow: View {
     static let fieldSide: CGFloat = boxWidth + 2 * reach
     static let corner: CGFloat = 8
     static let border: CGFloat = 1
-
-    /// Save, or typing ended any other way but Cancel: the typed number, held to what
-    /// the row allows. An empty field keeps the number from before.
-    private func save() {
-        let saved = entry.saved(text, before: before)
-        set(saved.value)
-        text = entry.editing(saved.value)
-        if saved.corrected { CountRow.saysItChanged() }
-        isTyping = false
-    }
-
-    /// Cancel: the count from before the field was opened.
-    private func cancel() {
-        set(before)
-        isTyping = false
-    }
-
-    /// Hands the count on only when it is another number. Whoever holds it tells
-    /// everything that reads it to draw again, the same number or not: a keypad that
-    /// closes with nothing changed must not redraw the screen.
-    private func set(_ new: Int) {
-        if count != new { count = new }
-    }
 
     /// The tap that says "that is not the number you typed".
     private static func saysItChanged() {
@@ -416,20 +370,21 @@ struct SaveCancelButtons: View {
     }
 }
 
-/// Cancel and Save over the keypad while a count is typed: Cancel puts back the count
-/// from before, Save keeps the typed one. The screen's root lays it over its bottom bar,
-/// whose room it takes (see `ContentView`), so the row being typed into comes to rest
-/// once, where it will be when the buttons appear.
+/// Cancel and Save over the keypad while a count is typed. The screen's root lays it
+/// over its bottom bar, whose room it takes (see `ContentView`), so the row being typed
+/// into comes to rest once, where it will be when the buttons appear.
 ///
-/// The buttons show only once the field reads another number than the row's
-/// (`session.hasChange`). Until then nothing is there, and a touch is the page's.
+/// The buttons show only while there is something to save (`session.showsButtons`): a
+/// pending number that is not the saved one, or a change of the screen's own. Until
+/// then nothing is there, and a touch is the page's. They are the screen's Cancel and
+/// Save: they do what the pair under the page does when the keypad is down.
 struct CountEditBar: View {
     @ObservedObject var session: CountEditSession
 
     var body: some View {
         ZStack {
-            if session.hasChange {
-                SaveCancelButtons(cancelLabel: "Cancel typing", cancelID: "countCancel", saveID: "countSave") {
+            if session.showsButtons {
+                SaveCancelButtons(cancelLabel: "Cancel changes", cancelID: "countCancel", saveID: "countSave") {
                     session.cancel()
                 } onSave: {
                     session.save()
@@ -438,25 +393,46 @@ struct CountEditBar: View {
                 .transition(.opacity)
             }
         }
-        .animation(Theme.Motion.mark, value: session.hasChange)
+        .animation(Theme.Motion.mark, value: session.showsButtons)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
-/// The Widget tab's own Cancel and Save, over the bottom of the page while a look has
-/// unsaved changes. Not while a count is being typed: the keypad has its own. It watches
-/// the typing itself, so the tab is not drawn again each time the keypad comes or goes.
+/// The Widget tab's Cancel and Save, over the bottom of the page while the look has
+/// unsaved changes or a count has a pending number, and the keypad is down (with it up
+/// they stand over it: `CountEditBar`). One pair for the whole tab: Save keeps the
+/// pending numbers with every other change, Cancel drops them all.
+///
+/// It also tells the session what the tab's Save and Cancel do, whether the tab has
+/// changes of its own, and when the saved numbers changed under the rows (`resetKey`:
+/// another preset, or anything else that moved a count without a row), so that the tab
+/// itself is not drawn again each time the keypad comes or goes.
 struct LookSaveBar: View {
     let hasChanges: Bool
+    /// Changes when a saved count or the preset in hand does.
+    let resetKey: AnyHashable
+    /// The pending numbers that differ, by row id, then the tab's own save.
+    let onSave: ([String: Int]) -> Void
     let onCancel: () -> Void
-    let onSave: () -> Void
     @EnvironmentObject private var counts: CountEditSession
 
     var body: some View {
-        if hasChanges, !counts.isEditing {
-            SaveCancelButtons(cancelLabel: "Cancel changes", cancelID: "cancelLook", saveID: "saveLook", onCancel: onCancel, onSave: onSave)
+        ZStack {
+            if counts.showsButtons, !counts.isEditing {
+                SaveCancelButtons(cancelLabel: "Cancel changes", cancelID: "cancelLook", saveID: "saveLook") {
+                    counts.cancel()
+                } onSave: {
+                    counts.save()
+                }
                 .padding(.bottom, Theme.Spacing.md)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
+        .onAppear {
+            counts.onSave = onSave
+            counts.onCancel = onCancel
+        }
+        .onChange(of: hasChanges, initial: true) { _, has in counts.screenHasChanges = has }
+        .onChange(of: resetKey) { counts.dropDrafts() }
     }
 }

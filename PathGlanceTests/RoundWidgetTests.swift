@@ -276,6 +276,27 @@ extension StoredState {
         }
     }
 
+    @Test func pendingCountsReachTheLooksOnlyWithSave() {
+        keepingDefaults {
+            let model = AppModel()
+            let before = model.countsKey
+            #expect(AppModel.countRows == ["maxTimesStepper", "linesStepper", "roundMaxTrains", "roundLines", "inlineMaxTrains", "inlineLines"])
+            #expect(model.count("maxTimesStepper") == model.look.style.maxTimes && model.count("nothing") == nil)
+            // A number typed into a row is not in the model at all: nothing here has changed.
+            #expect(!model.hasUnsavedLook && model.countsKey == before)
+            model.saveLook(counts: ["maxTimesStepper": 5, "linesStepper": 1, "roundMaxTrains": 2, "roundLines": 2, "inlineMaxTrains": 3, "inlineLines": 2, "nothing": 9])
+            #expect(!model.hasUnsavedLook, "Saved with everything else")
+            #expect(SharedStore.widgetLook.style.maxTimes == 5 && SharedStore.widgetLook.style.linesSet == 1)
+            #expect(SharedStore.roundLook.trains == 2 && SharedStore.roundLook.linesSet == 2)
+            #expect(SharedStore.inlineLook.maxTrains == 3 && SharedStore.inlineLook.lines == 2)
+            #expect(model.countsKey != before, "The saved numbers changed: what was pending no longer applies")
+            #expect(AppModel.countRows.map { model.count($0) } == [5, 1, 2, 2, 3, 2])
+            let saved = model.countsKey
+            model.selectPreset("packed", shape: .rectangle)
+            #expect(model.countsKey != saved, "Another preset in hand")
+        }
+    }
+
     @Test func restoreDefaultsClearsEditsUnlessPresetsAreKept() {
         keepingDefaults {
             let model = AppModel()

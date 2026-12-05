@@ -305,14 +305,6 @@ struct CountProposalTests {
     @Test func aRangeOutsideTheTextIsRefused() {
         #expect(proposed("3", at: 4, "5") == nil)
     }
-
-    @Test func theFieldFollowsTheStepperWhileItIsOpen() {
-        let trains = CountEntry(most: 8)
-        #expect(trains.inStep(text: "3", count: 4) == "4")
-        #expect(trains.inStep(text: "4", count: 4) == nil, "Already in step: the caret is left alone")
-        #expect(trains.inStep(text: "", count: 2) == "2")
-        #expect(trains.inStep(text: "8", count: 12) == nil, "A count over the most is the most")
-    }
 }
 
 extension StoredState {

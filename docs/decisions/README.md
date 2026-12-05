@@ -67,17 +67,19 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Widget
 
-119 decisions, in [`widget.md`](widget.md).
+121 decisions, in [`widget.md`](widget.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-04 | [A count has a saved number and a pending one, and the preview waits for Save](widget.md#d-20261204-30) | built |
+| 2026-12-04 | [The Widget tab has one Cancel and one Save](widget.md#d-20261204-31) | built |
 | 2026-12-04 | [Nothing that scrolls is readable across a strip's dots or names](widget.md#d-20261204-27) | built |
 | 2026-12-04 | [A count row's name keeps one line](widget.md#d-20261204-28) | built |
 | 2026-12-04 | [The Rectangle is drawn and fitted in the room the lock screen gives it, 156 × 60 points](widget.md#d-20261204-25) | built |
 | 2026-12-04 | [Round's "Minutes" and Inline's "Clock times" are removed; whoever was on one moves to Default with their edits](widget.md#d-20261204-24) | built |
 | 2026-12-04 | [A count's field has a thin border and the stepper's height; the trains row has no note; the most is a plain number](widget.md#d-20261204-18) | built |
-| 2026-12-04 | [Cancel and Save show only once the typed number differs from the row's](widget.md#d-20261204-19) | built |
-| 2026-12-04 | [A touch anywhere else while a count is typed keeps the number and does its own job](widget.md#d-20261204-20) | built |
+| 2026-12-04 | [Cancel and Save show only once the typed number differs from the row's](widget.md#d-20261204-19) | built; in part replaced by [A count has a saved number and a pending one](widget.md#d-20261204-30) (2026-12-04) |
+| 2026-12-04 | [A touch anywhere else while a count is typed keeps the number and does its own job](widget.md#d-20261204-20) | built; in part replaced by [A count has a saved number and a pending one](widget.md#d-20261204-30) (2026-12-04) |
 | 2026-12-04 | [Zero is never a count: it is refused as it is typed](widget.md#d-20261204-21) | built |
 | 2026-12-04 | [The keypad going away redraws nothing that has not changed](widget.md#d-20261204-22) | built |
 | 2026-12-04 | [Round and Inline have a "Default" preset, first; Minutes and Clock times stay](widget.md#d-20261204-06) | built; "stay" replaced by [Minutes and Clock times are removed](widget.md#d-20261204-24) |

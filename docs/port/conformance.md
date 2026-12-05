@@ -131,7 +131,7 @@ Not ported as numbers: `PreviewAndStyleTests` / `RectangleFitTests` / `everyPres
 | The same ranges and rows on every preset | `SameSettingsTests` / `LineRangeTests` / all |
 | Notes under a setting | `SameSettingsTests` / `WaitingOptionNoteTests` / all |
 | A folded section's summary | `LogicGapTests` / `ShowSummaryTests` / all |
-| Typing a count | `CountEntryTests` / all three suites; `DesignSystemRulesTests` / `CountProposalTests` |
+| Typing a count: what gets in, saved against pending, when Cancel and Save show (start with `CountDraftsTests` / `theOwnersSequence`) | `CountEntryTests` / `CountEntryTests`, `CountDraftsTests`, `OutsideTouchTests`, `CountEditSessionTests`; `DesignSystemRulesTests` / `CountProposalTests` |
 | Edits stay with a preset; Save, Cancel, Restore | `RoundWidgetTests` / `anEditStaysWithItsPresetOnceSaved`, `turningToAnotherPresetDropsWhatWasNotSaved`, `restorePresetIsAnEditLikeAnyOther`, `saveSendsBothLooksAndCancelPutsBothBack`, `restoreDefaultsClearsEditsUnlessPresetsAreKept`; `WidgetOptionTests` / `ShapeOptionTests` / `everyInlineEditIsSentToTheWidgetOnSave` |
 | Looks saved by older builds; removed presets (only if the port reads an older install's data) | `SignsAndFormatTests` / `LookMigrationTests`, `StoredLookMigrationTests`; `SameSettingsTests` / `SameSettingsMigrationTests`; `DefaultPresetAndDotsTests` / `DefaultPresetTests`, `RetiredPresetTests`, `StoredDefaultPresetTests` |
 | The legend's entries and words | `TimeFormatTests` / `LegendTextTests`; `SignsAndFormatTests` / `LegendEntryTests`; `WidgetAndSettingsWordsTests` / `WidgetWordsTests` / all |

@@ -106,11 +106,13 @@ struct WidgetView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            // Cancel goes back to what the widgets show now.
-            LookSaveBar(hasChanges: model.hasUnsavedLook) {
+            // One Cancel and one Save for the tab. Save keeps the numbers pending in the
+            // count rows with every other change; Cancel goes back to what the widgets
+            // show now.
+            LookSaveBar(hasChanges: model.hasUnsavedLook, resetKey: AnyHashable(model.countsKey)) { counts in
+                model.saveLook(counts: counts)
+            } onCancel: {
                 withMotion(Theme.Motion.section) { model.revertLook() }
-            } onSave: {
-                model.saveLook()
             }
         }
         .animation(reduceMotion ? nil : Theme.Motion.sheet, value: model.hasUnsavedLook)

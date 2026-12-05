@@ -130,7 +130,7 @@ Four places only ([Tokens](../shared/tokens.md#haptics)): a medium tap when a ho
 
 **What iOS gives.** A field whose delegate sees every change before it is made, so a letter never appears; a numbers-only keypad; and a watcher on the window that sees every touch without taking it, so a touch elsewhere closes the keypad, keeps the number, and still does its own job.
 
-**A port keeps the rules** ([Presets and settings](../shared/presets-and-settings.md#typing-a-count)): digits only; the first digit into a field just opened replaces the number; over the most becomes the most with a warning; zero is refused as it is typed; an empty field keeps the number from before; Cancel and Save appear only once the field reads another number; only Cancel puts the old number back. On the web a numeric input with an input handler does it, and the "touch elsewhere" rule is a blur handler that does not swallow the click.
+**A port keeps the rules** ([Presets and settings](../shared/presets-and-settings.md#typing-a-count)): digits only; the first digit into a field just opened replaces the number; over the most becomes the most with a warning; zero is refused as it is typed; what is typed or stepped is pending and nothing that reads the count changes until Save; Cancel and Save show exactly while a pending number is a number and is not the saved one; an empty field shows the saved number again when the keypad goes. On the web a numeric input with an input handler does it, and the "touch elsewhere" rule is a blur handler that leaves the pending number in the field and does not swallow the click.
 
 ## Smaller things
 

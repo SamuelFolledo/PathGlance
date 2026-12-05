@@ -247,7 +247,7 @@ struct WidgetWordsTests {
     }
 
     @Test func aCountsExplanationSaysWhatKeepsAndWhatPutsBack() {
-        #expect(WidgetWords.typingTip == "Tap the number to type it. Save keeps it, and so does a touch anywhere else. Cancel puts back the number from before.")
+        #expect(WidgetWords.typingTip == "Tap the number to type it. The preview and the widget change when you tap Save. Cancel puts back the saved number.")
     }
 
     @Test func theLinesStepperShowsANumberItOffers() {

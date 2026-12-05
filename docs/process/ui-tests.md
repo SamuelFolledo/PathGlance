@@ -56,6 +56,19 @@ Set `TEST_RUNNER_SHOT_DIR=/some/folder` to keep a screenshot of each UI test ste
 
 The unit tests run inside the app in the simulator and change its stored preferences; `StoredState.fresh` puts back what it found when a test ends. If the test process crashes in the middle, nothing is put back: `skipWelcome` stays on and the UI tests that follow see an app with no welcome note. This happened on 2026-11-30, from two threads adding to `FakeNet`'s list of requests at once (it is behind a lock now). If UI tests fail in ways that look like leftover state right after a crashed unit run, delete the app from the simulator or remove `skipWelcome` from its preferences.
 
+## State after the one-line row, the strip's fade and the saved and pending counts (2026-12-04, night)
+
+Unit tests: 842 of 842 (834 before). **No UI test was run** (the owner's instruction; the owner runs them). The UI test code compiles. App and widget targets: no warnings in a clean build (Debug, the owner's phone as destination).
+
+- **Rewritten and not run:** `testACountCanBeTypedAndIsHeldToItsRange`. It walks the owner's sequence on the Rectangle's trains row (`D1-01-` to `D1-11-`): saved 8; erase, 9, 2, the keypad dismissed, the field reopened, 4, 2, 8, erase, with Cancel and Save checked at each step, over the keypad (`countSave`) and under the page (`saveLook`), and the chosen card's spoken text unchanged until Save. Then Save, Cancel, a tap and a scroll elsewhere, the stepper, a swipe on the strip, and the same rows on Round and Inline.
+- **Still true but changed in meaning, not run:** every test that presses a stepper (`step`) and reads it back (`stepperValue`) now reads the pending number; the preview in their pictures (`71-`, `73-`, `99b-`) no longer changes with the stepper.
+- **What was seen instead**, driven from inside the app as before (a probe test, not in the repo; pictures in the session's scratch folder, not kept):
+	- the two count rows' names on one line on all three shapes, at rest and while typed into, dark and light;
+	- the page scrolled 10, 22, 40, 75, 130 and 300 points under each strip, dark and light: nothing readable across the dots or the names;
+	- the owner's sequence on the Rectangle's trains row, dark: opened (8, no buttons), erased (empty, none), 9 (reads 8, none), 2 (buttons over the keypad), keypad dismissed (2 in the field, buttons under the page, tab bar back), reopened (2, buttons over the keypad), 4 (buttons), 2 (buttons), 8 (none), erased (none), dismissed empty (the row reads 8, no buttons).
+- **Not seen:** a tap on Save or on Cancel. The probe could not press a SwiftUI button from inside the app. That Save hands the pending numbers to the tab and Cancel tells it rests on `LookSaveBarTests` (the bar drawn in a window of its own), `CountEditSessionTests` and `pendingCountsReachTheLooksOnlyWithSave`. No real touch was made at all, as before.
+- **The simulator's preferences** `startTab`, `skipWelcome` and `widgetLegendHidden` were set for the pictures and deleted afterwards.
+
 ## State after the number rows, header buttons, presets and Rectangle room pass (2026-12-04, evening)
 
 Unit tests: 834 of 834 (811 before). **No UI test result stands for this pass.** Two UI tests were run once, early, before the owner's instruction to run none; after it none was run, and the owner runs the full set themselves. App and widget targets: no warnings in a clean build (Debug, the owner's phone as destination).

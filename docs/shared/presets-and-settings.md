@@ -276,7 +276,7 @@ Every row has an identifier (the "id" columns below; used by tests and worth kee
 | Layout | `showsHeader` | tick | Show the station from | `showsHeader` | † "The top row: the station the trains leave from at the left, when the widget last updated at the right." / "Tapping that row on the lock screen refreshes the widget." / "It takes priority for the room it needs: while it is shown the widget has two rows of trains, and three with it hidden." / "Off, two lines stand further apart." |
 
 - **Turning "Show the station from" off asks first** with the guide `hide-widget-header`: title "Hide the station row?", confirm "Hide", four points (`WidgetWords.hideHeaderGuide`): "The widget will show only its train lines, with nothing above them." / "This suits you if you always ride from the same station, or only care about certain lines." / "The time it last updated and the refresh tap are on that row, so they go too. A warning sign about your station moves to the first line." / "Tick Show the station from again to bring the row back." Turning it on asks nothing.
-- The typing tip, last on every count's explanation (`WidgetWords.typingTip`): "Tap the number to type it. Save keeps it, and so does a touch anywhere else. Cancel puts back the number from before."
+- The typing tip, last on every count's explanation (`WidgetWords.typingTip`): "Tap the number to type it. The preview and the widget change when you tap Save. Cancel puts back the saved number."
 
 ### Round rows
 
@@ -367,7 +367,7 @@ Inline's notes about room depend on what the preview can fit on this phone (`Inl
 
 ## Typing a count
 
-`CountEntry`, `CountRow`, `CountEditSession`, `OutsideTouch`. Pinned by `CountEntryTests`, `OutsideTouchTests`, `CountEditSessionTests` (`CountEntryTests.swift`) and `CountProposalTests` (`DesignSystemRulesTests.swift`). How the row is laid out is in [Widget and Settings](../app/widget.md#train-format) and [UI](ui.md#rows).
+`CountEntry`, `CountDrafts`, `CountRow`, `CountEditSession`, `OutsideTouch`. Pinned by `CountEntryTests`, `CountDraftsTests`, `OutsideTouchTests`, `CountEditSessionTests`, `LookSaveBarTests` (`CountEntryTests.swift`) and `CountProposalTests` (`DesignSystemRulesTests.swift`). How the row is laid out is in [Widget and Settings](../app/widget.md#train-format) and [UI](ui.md#rows).
 
 A count has a smallest value of 1 and a largest, `most` (8, 3, 2, 4, 2, 2 for the six rows). The stepper moves by 1 within the range. The field beside it:
 
@@ -380,18 +380,40 @@ A count has a smallest value of 1 and a largest, `most` (8, 3, 2, 4, 2, 2 for th
 | Zero | A change that would leave the field reading zero ("0", "00") is refused: the field goes back at once to what it held, and the phone gives a warning tap. The next digit still replaces the whole number. |
 | Over the most | The field shows the most and its value is the most; the phone gives the same warning tap. "30" on the Rectangle's trains becomes 8. |
 | Empty | Allowed while typing; it has no value yet. |
-| In range | The field shows the digits and the value is applied at once: the preview follows as you type. |
-| Stepper while open | The field follows the stepper (`inStep`). |
-| Cancel and Save bar | Shown over the keypad only while the field's text differs from the number the row had when it was opened (`differs`); an emptied field counts as differing. Identifiers `countCancel` (spoken "Cancel typing") and `countSave`. |
-| Save | Keeps what the field holds, held to 1…most. An empty field keeps the number from before. |
-| Cancel | Puts back the number from before the field was opened. It is the only thing that does. |
-| A touch anywhere else | Keeps the number, as Save does, and the touch does what it would have done. A touch that travels more than 10 points (`OutsideTouch.slop`) is a scroll or swipe and puts the keypad away as it starts; one that lifts where it landed is a tap and puts it away as it lifts. A touch on the field or on the shown bar is not "elsewhere". A second finger is not followed. |
+| In range | The field shows the digits. Nothing else changes: the number is pending. |
+| Saved and pending | Each row has a **saved** number (what Save last kept; what the previews and the widgets read) and a **pending** one (what the field shows). Typing, the stepper, a touch elsewhere, the keypad going and the field being opened again change only the pending one (`CountDrafts`). |
+| Stepper | − and + count from the pending number and change only that, with the keypad up or down. Stepped back to the saved number, nothing is pending. |
+| Cancel and Save | Shown exactly while some row's pending number is a number and is not its saved one, or the look has another unsaved change (`CountEditSession.showsButtons`). An empty field is not a number: it shows nothing. With the keypad up they stand over it (`countCancel`, `countSave`); with it down, over the bottom of the page (`cancelLook`, `saveLook`). One pair: both are spoken "Cancel changes" and "Save". |
+| Save | Every pending number that differs becomes its row's saved number, together with every other unsaved change of the look, and all of it goes to the widgets (`AppModel.saveLook(counts:)`). The keypad goes. |
+| Cancel | Every pending number is forgotten and every other unsaved change of the look is dropped (`revertLook`). The keypad goes. |
+| A touch anywhere else | The keypad goes, the pending number stays in the field, unsaved, and the touch does what it would have done. A touch that travels more than 10 points (`OutsideTouch.slop`) is a scroll or swipe and puts the keypad away as it starts; one that lifts where it landed is a tap and puts it away as it lifts. A touch on the field or on the bar is not "elsewhere". |
+| The keypad goes with the field empty, or reading the saved number | Nothing is pending: the row shows the saved number (`CountDrafts.rest`). |
+| Another count opened, another shape's page, another tab | The pending number waits in its field. |
+| Another preset chosen, or a saved count changed some other way | What was pending is forgotten (`AppModel.countsKey`). |
+| The app closed | What was pending is gone, like any unsaved change. |
+
+The owner's sequence of 2026-12-04, which `CountDraftsTests.theOwnersSequence` walks step for step. The saved number is 8, the most, throughout:
+
+| Step | Field reads | Cancel and Save | Preview |
+|---|---|---|---|
+| Open the field | 8 | no | 8's |
+| Erase | empty | no | 8's |
+| Type 9 | 8 (over the most, with a warning tap) | no | 8's |
+| Type 2 | 2 | yes | 8's |
+| Dismiss the keypad | 2 | yes, under the page | 8's |
+| Open the field again | 2 | yes | 8's |
+| Type 4 | 4 | yes | 8's |
+| Type 2 | 2 | yes | 8's |
+| Type 8 | 8 | no | 8's |
+| Erase | empty | no | 8's |
+| (from 2 pending) Save | 2 | no | 2's |
+| (from 2 pending) Cancel | 8 | no | 8's |
 | Another count opened, another tab | Keeps the number of the one being typed. |
 | Nothing changed | Closing the keypad with the same number writes nothing. |
 
 Examples (`CountEntryTests`): with most 8, typing "12" gives text "8", value 8, corrected, and so does a 20-digit paste; "8" is not a correction; with most 3, "9" gives "3"; "0" or "00" over "3" gives text "3", value 3, refused, and over an empty field leaves it empty; when typing ends, "5" keeps 5, "" with 2 before keeps 2, "20" keeps 8, "abc" with 2 before keeps 2.
 
-The Widget tab's own Save and Cancel are hidden while a count is being typed.
+There is no second pair of buttons: over the keypad and under the page it is the Widget tab's one Cancel and Save.
 
 ## Presets, edits, Save and Cancel
 
@@ -415,7 +437,7 @@ The Widget tab's own Save and Cancel are hidden while a count is being typed.
 | What a card draws (`look(forPreset:)`) | The preset in hand draws the look in hand; any other draws its saved edits, or its built-in look. |
 | "Edited" | A card reads "Name · Edited" (spoken "Name, edited") when the look it draws differs from the preset's built-in look (`isEdited`, `WidgetWords.presetName`). So an unsaved change shows it at once on the preset in hand. |
 | Another preset is chosen (`selectPreset`) | The preset in hand becomes it and the look in hand becomes that preset's saved edits or built-in look. What was not saved on the one left behind is dropped with no question. Choosing the one already in hand, or an unknown id, does nothing. |
-| Unsaved changes (`hasUnsavedLook`) | True when, for any shape, the look in hand differs from the saved look, or the preset in hand from the book's `selected`, or a line in hand from its saved line. While true, Cancel and Save show. |
+| Unsaved changes (`hasUnsavedLook`) | True when, for any shape, the look in hand differs from the saved look, or the preset in hand from the book's `selected`, or a line in hand from its saved line. While true, Cancel and Save show; they also show while a count row has a pending number that differs from its saved one ([Typing a count](#typing-a-count)). |
 | Save (`saveLook`) | For all three shapes at once: the book records the look in hand for the preset in hand (`selected` becomes it; a look equal to the built-in one clears that preset's entry); the saved look and saved line become the ones in hand; they are written to the storage the widgets read; every widget is told to rebuild its timeline. |
 | Cancel (`revertLook`) | For all three shapes: the preset in hand goes back to the book's `selected`, the look in hand to the saved look, the lines to the saved lines. |
 | Restore preset (`restorePreset`) | The look in hand becomes the built-in look of the preset in hand. It is an edit like any other: shown at once, sent by Save, undone by Cancel. Offered only when the preset in hand reads "Edited" (`canRestorePreset`). |

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import PathGlance
 
@@ -56,31 +57,11 @@ struct CountEntryTests {
         #expect(!trains.typed("5", from: "3").warns && trains.typed("9", from: "3").warns)
     }
 
-    @Test func whatIsKeptWhenTypingEndsIsHeldToTheRange() {
-        #expect(trains.saved("5", before: 2) == CountEntry.Saved(value: 5))
-        #expect(trains.saved("8", before: 2) == CountEntry.Saved(value: 8), "The most is the plain number")
-        #expect(trains.saved("", before: 2) == CountEntry.Saved(value: 2), "Empty keeps the count from before")
-        #expect(trains.saved("0", before: 2) == CountEntry.Saved(value: 1, corrected: true), "The field never holds it; if it did, under 1 becomes 1")
-        #expect(trains.saved("20", before: 2) == CountEntry.Saved(value: 8, corrected: true))
-        #expect(lines.saved("3", before: 1) == CountEntry.Saved(value: 3))
-        #expect(lines.saved("abc", before: 2) == CountEntry.Saved(value: 2), "Nothing typed is nothing changed")
-        #expect(lines.saved("", before: 9) == CountEntry.Saved(value: 3), "A count from before that is out of range is held to it too")
-    }
-
     @Test func theRowAlwaysReadsItsNumber() {
         #expect(trains.editing(8) == "8" && trains.editing(12) == "8", "The most is a number like the others")
         #expect(trains.editing(7) == "7")
         #expect(lines.editing(0) == "1")
         #expect(CountEntry(most: 0).most == 1, "A range always has 1 in it")
-    }
-
-    @Test func cancelAndSaveAreOfferedOnceTheFieldReadsAnotherNumber() {
-        #expect(!trains.differs("3", before: 3), "The keypad has just opened")
-        #expect(trains.differs("4", before: 3))
-        #expect(trains.differs("", before: 3), "An emptied field: Cancel is the plain way back")
-        #expect(!trains.differs(trains.typed("0", from: "3").text, before: 3), "A refused zero changed nothing")
-        #expect(!trains.differs(trains.typed("9", from: "8").text, before: 8), "Over the most, on the most already")
-        #expect(!trains.differs("8", before: 12), "A count over the most reads as the most")
     }
 
     @Test func theWidgetTabsRowsUseIt() {
@@ -137,57 +118,186 @@ struct OutsideTouchTests {
     }
 }
 
+/// A count row's two numbers: the saved one and the pending one in its field.
+@Suite("Pending counts")
+struct CountDraftsTests {
+    private let trains = CountEntry(most: 8)
+    private let row = "maxTimesStepper"
+
+    /// Types `raw` over what the field holds, as the row does: through the entry's rules.
+    private func type(_ raw: String, into drafts: inout CountDrafts, saved: Int) -> CountEntry.Typed {
+        let typed = trains.typed(raw, from: drafts.text(row, saved: saved))
+        drafts.type(row, text: typed.text, saved: saved)
+        return typed
+    }
+
+    /// The owner's sequence of 2026-12-04, step for step. The saved number is 8 until Save.
+    @Test func theOwnersSequence() {
+        var drafts = CountDrafts()
+        let saved = 8
+        #expect(drafts.text(row, saved: saved) == "8" && !drafts.hasChange, "The field opens on the saved number, with no buttons")
+
+        _ = type("", into: &drafts, saved: saved)
+        #expect(drafts.text(row, saved: saved) == "" && !drafts.hasChange, "Erased: no buttons")
+
+        let nine = type("9", into: &drafts, saved: saved)
+        #expect(nine.corrected && drafts.text(row, saved: saved) == "8" && !drafts.hasChange, "9 is over the most: it shows 8, which is the saved number")
+
+        _ = type("2", into: &drafts, saved: saved)
+        #expect(drafts.text(row, saved: saved) == "2" && drafts.hasChange, "2 is not 8: buttons")
+
+        drafts.rest(row)
+        #expect(drafts.hasChange && drafts.text(row, saved: saved) == "2" && drafts.pending(row, saved: saved) == 2, "The keypad went: the buttons stay and the field still reads 2")
+        #expect(saved == 8, "Nothing that reads the count has heard of the 2")
+
+        // The field is opened again: nothing changes by that alone.
+        #expect(drafts.hasChange && drafts.text(row, saved: saved) == "2", "Reopened: the buttons are still there, 2 is not 8")
+
+        _ = type("4", into: &drafts, saved: saved)
+        #expect(drafts.hasChange && drafts.changes == [row: 4])
+        _ = type("2", into: &drafts, saved: saved)
+        #expect(drafts.hasChange && drafts.changes == [row: 2], "2 again: still not 8, still buttons")
+        _ = type("8", into: &drafts, saved: saved)
+        #expect(!drafts.hasChange && drafts.changes.isEmpty, "8 is the saved number: no buttons")
+        _ = type("", into: &drafts, saved: saved)
+        #expect(!drafts.hasChange, "Erased: no buttons")
+    }
+
+    @Test func anEmptyFieldShowsTheSavedNumberAgainOnceTheKeypadGoes() {
+        var drafts = CountDrafts()
+        drafts.type(row, text: "", saved: 8)
+        #expect(drafts.text(row, saved: 8) == "" && drafts.pending(row, saved: 8) == 8, "Empty while typed into; the stepper still counts from 8")
+        drafts.rest(row)
+        #expect(drafts.text(row, saved: 8) == "8" && drafts.drafts.isEmpty)
+    }
+
+    @Test func aNumberTypedBackToTheSavedOneIsForgottenAtRest() {
+        var drafts = CountDrafts()
+        drafts.type(row, text: "8", saved: 8)
+        drafts.rest(row)
+        #expect(drafts.drafts.isEmpty)
+        drafts.type(row, text: "3", saved: 8)
+        drafts.rest(row)
+        #expect(drafts.drafts[row] == CountDrafts.Draft(text: "3", saved: 8), "A number that differs stays")
+    }
+
+    @Test func aRefusedZeroLeavesWhatWasPending() {
+        var drafts = CountDrafts()
+        _ = type("3", into: &drafts, saved: 8)
+        let zero = type("0", into: &drafts, saved: 8)
+        #expect(zero.refused && drafts.text(row, saved: 8) == "3" && drafts.changes == [row: 3])
+    }
+
+    @Test func eachRowIsComparedWithItsOwnSavedNumber() {
+        var drafts = CountDrafts()
+        drafts.type("a", text: "2", saved: 2)
+        drafts.type("b", text: "", saved: 1)
+        #expect(!drafts.hasChange)
+        drafts.type("b", text: "2", saved: 1)
+        #expect(drafts.hasChange && drafts.changes == ["b": 2], "Only what differs is handed to Save")
+        drafts.clear()
+        #expect(!drafts.hasChange && drafts.text("b", saved: 1) == "1")
+    }
+}
+
 @MainActor @Suite("Typing a count: Save, Cancel")
 struct CountEditSessionTests {
-    @Test func saveAndCancelEachRunOnceAndEndTheEdit() {
+    /// A session whose Save writes into `saved`, as a screen's would.
+    private func session(saved: [String: Int]) -> (CountEditSession, () -> [String: Int], () -> Int) {
         let session = CountEditSession()
-        var saved = 0, cancelled = 0
-        #expect(!session.isEditing)
-        session.begin("a", save: { saved += 1 }, cancel: { cancelled += 1 })
-        #expect(session.isEditing && session.owner == "a")
-        session.save()
-        session.save()
-        session.cancel()
-        #expect(saved == 1 && cancelled == 0 && !session.isEditing && session.owner == nil)
-
-        session.begin("a", save: { saved += 1 }, cancel: { cancelled += 1 })
-        session.cancel()
-        session.cancel()
-        #expect(saved == 1 && cancelled == 1 && !session.isEditing)
+        var numbers = saved
+        var cancels = 0
+        session.onSave = { changes in numbers.merge(changes) { _, new in new } }
+        session.onCancel = { cancels += 1 }
+        return (session, { numbers }, { cancels })
     }
 
-    @Test func openingAnotherRowKeepsTheNumberOfTheOneBeingTyped() {
-        let session = CountEditSession()
-        var log: [String] = []
-        session.begin("a", save: { log.append("save a") }, cancel: { log.append("cancel a") })
-        session.begin("b", save: { log.append("save b") }, cancel: { log.append("cancel b") })
-        #expect(log == ["save a"] && session.owner == "b" && session.isEditing, "Only Cancel discards")
-        session.cancel()
-        #expect(log == ["save a", "cancel b"])
+    @Test func nothingButSaveChangesTheSavedNumber() {
+        let (session, saved, _) = session(saved: ["a": 8])
+        session.begin("a")
+        #expect(session.isEditing && session.owner == "a" && !session.showsButtons, "The keypad opens without the buttons")
+        session.type("a", text: "2", saved: 8)
+        #expect(session.showsButtons && saved() == ["a": 8], "Typing changes only the field")
+        session.end("a")
+        #expect(!session.isEditing && session.showsButtons && saved() == ["a": 8], "A touch elsewhere: the keypad goes, the 2 stays pending")
+        session.begin("a")
+        #expect(session.showsButtons && session.drafts.text("a", saved: 8) == "2", "Opened again: nothing went away")
+        session.save()
+        #expect(saved() == ["a": 2] && !session.showsButtons && !session.isEditing, "Save: the pending number is the saved one, and the buttons go")
     }
 
-    @Test func cancelAndSaveShowOnlyWhileTheFieldDiffers() {
-        let session = CountEditSession()
+    @Test func cancelPutsEveryRowBackAndTellsTheScreen() {
+        let (session, saved, cancels) = session(saved: ["a": 8, "b": 1])
+        session.begin("a")
+        session.type("a", text: "2", saved: 8)
+        session.begin("b")
+        session.type("b", text: "3", saved: 1)
+        #expect(session.owner == "b" && session.drafts.changes == ["a": 2, "b": 3], "Another row's field: the first keeps its pending number")
+        session.cancel()
+        #expect(saved() == ["a": 8, "b": 1] && cancels() == 1 && !session.showsButtons && !session.isEditing)
+        #expect(session.drafts.text("a", saved: 8) == "8" && session.drafts.text("b", saved: 1) == "1")
+    }
+
+    @Test func theScreensOwnChangesShowTheSameButtons() {
+        let (session, _, _) = session(saved: ["a": 8])
         session.barFrame = CGRect(x: 0, y: 500, width: 400, height: 60)
-        session.begin("a", save: {}, cancel: {})
-        #expect(session.isEditing && !session.hasChange && session.shownBarFrame == nil, "The keypad opens without them")
-        session.changed("b", differs: true)
-        #expect(!session.hasChange, "Only the row being typed into says")
-        session.changed("a", differs: true)
-        #expect(session.hasChange && session.shownBarFrame == session.barFrame)
-        session.changed("a", differs: false)
-        #expect(!session.hasChange, "Typed back to the row's number")
-        session.changed("a", differs: true)
-        session.save()
-        #expect(!session.hasChange && !session.isEditing)
-        session.begin("a", save: {}, cancel: {})
-        #expect(!session.hasChange, "The next edit starts without them")
+        #expect(session.shownBarFrame == nil)
+        session.screenHasChanges = true
+        session.begin("a")
+        #expect(session.showsButtons && session.shownBarFrame == session.barFrame, "A tick waiting for Save is waiting over the keypad too")
+        session.screenHasChanges = false
+        session.type("a", text: "", saved: 8)
+        #expect(!session.showsButtons, "An empty field is not a change")
     }
 
-    @Test func cancelWithNothingBeingTypedDoesNothing() {
-        let session = CountEditSession()
-        session.cancel()
-        session.save()
+    @Test func theStepperChangesThePendingNumberOnly() {
+        let (session, saved, _) = session(saved: ["a": 3])
+        session.step("a", to: 4, saved: 3)
+        #expect(session.showsButtons && session.drafts.pending("a", saved: 3) == 4 && saved() == ["a": 3])
+        session.step("a", to: 3, saved: 3)
+        #expect(!session.showsButtons && session.drafts.drafts.isEmpty, "Stepped back to the saved number: nothing is pending")
+        session.begin("a")
+        session.step("a", to: 4, saved: 3)
+        #expect(session.drafts.text("a", saved: 3) == "4", "With the keypad up the field follows the stepper")
+    }
+
+    @Test func anotherTabOrAnotherPresetPutsTheKeypadAwayOrForgets() {
+        let (session, _, _) = session(saved: ["a": 8])
+        session.begin("a")
+        session.type("a", text: "5", saved: 8)
+        session.dismiss()
+        #expect(!session.isEditing && session.drafts.changes == ["a": 5], "Another tab: the number waits in its field")
+        session.dropDrafts()
+        #expect(!session.showsButtons, "Another preset: the saved numbers changed under the rows")
+        session.dismiss()
+        session.end("b")
         #expect(!session.isEditing)
+    }
+}
+
+/// The Widget tab's one pair of buttons, drawn for real: the bar tells the session what
+/// Save and Cancel do and whether the tab has changes of its own.
+@MainActor @Suite("The Widget tab's Cancel and Save")
+struct LookSaveBarTests {
+    @Test func theBarWiresTheSessionToTheTab() async {
+        final class Box { var saved: [String: Int]?; var cancels = 0 }
+        let box = Box()
+        let session = CountEditSession()
+        let bar = LookSaveBar(hasChanges: true, resetKey: AnyHashable(1)) { box.saved = $0 } onCancel: { box.cancels += 1 }
+            .environmentObject(session)
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 300, height: 200)
+        window.rootViewController = UIHostingController(rootView: bar)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        for _ in 0..<40 where !session.screenHasChanges { try? await Task.sleep(for: .milliseconds(25)) }
+        #expect(session.screenHasChanges && session.showsButtons, "The tab's own unsaved changes show the buttons")
+        session.type("maxTimesStepper", text: "2", saved: 8)
+        session.save()
+        #expect(box.saved == ["maxTimesStepper": 2], "Save hands the tab the pending numbers")
+        session.cancel()
+        #expect(box.cancels == 1)
+        window.isHidden = true
     }
 }

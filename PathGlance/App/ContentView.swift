@@ -25,8 +25,9 @@ struct ContentView: View {
             BottomBar(counts: counts)
         }
         .environmentObject(counts)
-        // Another tab came forward: like a touch anywhere else, it keeps the number.
-        .onChange(of: model.tab) { counts.save() }
+        // Another tab came forward: like a touch anywhere else, the keypad goes and the
+        // number stays in its field, unsaved.
+        .onChange(of: model.tab) { counts.dismiss() }
         .dynamicTypeSize(AppModel.textSize(system: systemTextSize, offset: model.textSizeOffset))
     }
 

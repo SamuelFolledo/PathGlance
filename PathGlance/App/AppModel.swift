@@ -272,6 +272,48 @@ final class AppModel: ObservableObject {
         inlineLine = savedInlineLine
     }
 
+    /// Everything a pending count was typed over: the six saved counts and the presets
+    /// in hand. When it changes without a row's doing, what was pending no longer applies.
+    var countsKey: [String] {
+        [presetID, roundPresetID, inlinePresetID] + AppModel.countRows.map { "\(count($0) ?? 0)" }
+    }
+
+    /// The count rows of the Widget tab, by id.
+    static let countRows = WidgetShape.allCases.flatMap(WidgetWords.countRows)
+
+    /// The count a row of the Widget tab sets, as it is being edited.
+    func count(_ row: String) -> Int? {
+        switch row {
+        case "maxTimesStepper": return look.style.maxTimes
+        case "linesStepper": return look.style.linesSet
+        case "roundMaxTrains": return roundLook.trains
+        case "roundLines": return roundLook.linesSet
+        case "inlineMaxTrains": return inlineLook.maxTrains
+        case "inlineLines": return inlineLook.lines
+        default: return nil
+        }
+    }
+
+    /// Sets the count of one of the Widget tab's rows. An id that is not one changes nothing.
+    func setCount(_ row: String, to value: Int) {
+        switch row {
+        case "maxTimesStepper": look.style.maxTimes = value
+        case "linesStepper": look.style.lines = value
+        case "roundMaxTrains": roundLook.trains = value
+        case "roundLines": roundLook.lines = value
+        case "inlineMaxTrains": inlineLook.maxTrains = value
+        case "inlineLines": inlineLook.lines = value
+        default: break
+        }
+    }
+
+    /// Save on the Widget tab: the numbers pending in its count rows, by row id, join
+    /// the look being edited, and all of it goes to the widgets.
+    func saveLook(counts: [String: Int]) {
+        for (row, value) in counts { setCount(row, to: value) }
+        saveLook()
+    }
+
     /// Sends the edited looks to the widgets, and keeps each with its preset.
     func saveLook() {
         presets.save(look, for: presetID, builtIn: AppModel.builtInLook(presetID))
