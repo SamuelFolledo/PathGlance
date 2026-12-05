@@ -355,18 +355,20 @@ Tests: `TrainsBoardTests.aLineIsSuspendedOnlyWhileNoLiveTrainSaysOtherwise` (the
 3. The station has at least one other live train.
 4. The latest of those other trains is later than the first of those scheduled departures plus 5 minutes (`tolerance`).
 
-**Across looks** (`confirm`). Inputs: whether it is missing now, when it was first seen (`since`, kept per station and target), `now`. Output: whether to show it, and the `since` to keep.
+**Across looks** (`confirm`). Inputs: whether it is missing now, what is remembered of the gap (a `Sighting`, kept per station and target: `since`, when it was first seen, and `seen`, the last look that saw it), `now`. Output: whether to show it, and the sighting to keep.
 
 | Case | Shows | Keeps |
 |---|---|---|
 | Not missing | no | nothing (a listed train ends it at once) |
-| Missing, no `since`; or `since` is in the future; or `since` is more than 40 minutes ago (`forgetAfter`) | no | `now` |
-| Missing, `since` under 4 minutes ago (`confirmAfter`) | no | `since` |
-| Missing, `since` 4 to 40 minutes ago | yes | `since` |
+| Missing, nothing remembered; or `since` or `seen` is in the future; or `seen` is more than 40 minutes ago (`forgetAfter`) | no | `since` = `seen` = `now` |
+| Missing, `since` under 4 minutes ago (`confirmAfter`) | no | `since`, `seen` = `now` |
+| Missing, `since` 4 minutes ago or more | yes | `since`, `seen` = `now` |
 
-**For a station** (`LiveGapLog.targets`): take the live arrivals at the station with `arrival > now − 30 s`; with none, nothing is inferred for any target. Otherwise run the two steps for each target. The first sightings are kept in a small shared file keyed `"<station raw value>><target raw value>"`, and written only by the process that made the look itself.
+**For a station** (`LiveGapLog.targets`): take the live arrivals at the station with `arrival > now − 30 s`; with none, nothing is inferred for any target. Otherwise run the two steps for each target. The sightings are kept in a small shared file keyed `"<station raw value>><target raw value>"`, and written only by the process that made the look itself.
 
-The 40 minutes here is how long a first sighting is remembered. Since a gap that is still seen keeps its original `since`, **a gap that has been showing stops showing once its first sighting is more than 40 minutes old, and has to last 4 minutes again from that look** before it shows again.
+**A gap that continues shows for as long as it continues** (2026-12-05). The 40 minutes are counted from the last look that saw the gap, not from the first: they only tell a gap that is still being watched from one left over from hours ago. Until then they were counted from the first sighting, so a gap still there stopped showing at 40 minutes and came back at 44.
+
+Examples (`LiveGapTests`): missing at every look, one look a minute for 90 minutes: shows at minutes 4 to 90 without a break, and the first sighting is kept throughout. One look every 20 minutes for two hours: no, then yes six times. Last seen at minute 30 and looked at again at minute 70: still the same gap; one second later: a new gap, not shown. A look in which the feed lists nothing at the station at all infers nothing and changes nothing that is remembered.
 
 On the Trains tab the line then gets an orange "No live trains" strip and its scheduled rows are dimmed; "Suspended" wins when both apply.
 
@@ -583,9 +585,15 @@ The dots say `"Notice <n> of <count>"` to a screen reader.
 
 ### What a tap opens
 
-`TrainBanners.opened`: an issue's banner opens the [issue's sheet](#an-issues-sheet) with its relevance tag. Any other strip opens a small sheet titled `"Holiday schedule"` that reads the strip's own words (`noteText`: the title, or `"<title>: <subtitle>"`) and then `"PATH runs a different schedule on some holidays and does not always publish which. The app works it out from the live trains on the day and remembers it for next year."`
+`TrainBanners.opened`: an issue's banner opens the [issue's sheet](#an-issues-sheet) with its relevance tag. Any other strip opens a small sheet of its own, told by the strip's id (`TrainBanners.note`): a title, the strip's words in bold, and a paragraph in grey. (2026-12-05; until then every one of them opened the holiday note's sheet.)
 
-That second sheet is written for the day note. **As the code stands, the "Suspended", "No live trains" and "Schedule may be out of date" strips open the same sheet, with the "Holiday schedule" title and the holiday paragraph under their own words.** This reads as a fault, not a choice; a port should give those strips a sheet of their own or none. It is listed under [Open questions](#open-questions).
+| Strip (id begins) | Title | In bold | Paragraph |
+|---|---|---|---|
+| `suspended-` | `Suspended` | the strip's subtitle | `PATH has posted an issue that says this line is suspended, and its live feed lists no train for it from your station. The schedule's times stay in the list, greyed, so you can see what would be running. This goes when PATH's issue ends or a live train for the line appears. PATH's own words are on the Issues tab.` |
+| `nolive-` | `No live trains` | the strip's subtitle | `This is the app's reading, not something PATH has said. The schedule has trains due soon, and for four minutes or more PATH's live feed has listed none for this line while it lists other trains at your station. The line may have stopped, or the feed may only be missing them. The schedule's times stay in the list, greyed. This goes as soon as the feed lists a train for the line.` |
+| `schedule-old-` | `Schedule may be out of date` | the strip's subtitle (the warning) | `PATH changes its schedule without notice, so the app checks for a new one by itself when it is opened. To check now, open Settings from the Widget tab and choose Update schedule now.` |
+| `daynote-` | `Holiday schedule` | the title, or `"<title>: <subtitle>"` (`noteText`) | `PATH runs a different schedule on some holidays and does not always publish which. The app works it out from the live trains on the day and remembers it for next year.` |
+| anything else | the strip's title | its subtitle, or its title when there is none | none |
 
 ### Dismissal
 
@@ -620,6 +628,5 @@ For screenshots and UI tests only (launch argument `-sampleBanners YES`), never 
 
 - **Every word list here is a judgement about PATH's wording**, not something checked against many real alerts or with PATH: the kinds and their order, the big words, the endings and "still affected" phrases, the station names. They will need tuning against real alerts. The line codes and the "suspended" wording are those seen in PATH's real alerts on 2026-11-29 ([Data](data.md#signal-1-paths-alert-says-the-line-is-suspended)).
 - **The "no live trains" thresholds** (20, 5, 4 and 40 minutes) are untested guesses; the rule has never been seen firing on a real outage ([Data](data.md#signal-2-the-live-feed-has-nothing-for-a-line-that-should-be-running)).
-- **The non-issue strips open the holiday sheet** (above). Found while writing this page on 2026-12-04; not decided.
 - **Not verified:** that two issues with the same relevance keep the order of the open-issues list (most recently started first) among the banners. The code sorts with a comparison that only puts `station` before `line`; whether equal ones keep their order depends on the platform's sort being stable. A port should use a stable sort so that they do.
 - **Not verified:** the exact text the system writes for dates with a time (`"Nov 24 at 4:12 PM"`). The tests compare after replacing a narrow no-break space (U+202F) before `PM` with a plain space; the words and order are as given, the spacing character is the platform's.

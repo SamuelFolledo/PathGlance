@@ -212,22 +212,96 @@ struct LiveGapTests {
     }
 
     /// Scenarios: first sighting (remember, show nothing); two minutes on (still too
-    /// soon); five minutes on (show); a train appears (forget at once); a sighting three
-    /// hours old (start over). Why: a mid-line station lists so few trains that one look
-    /// is weak evidence, so the gap must last before a rider is told anything.
+    /// soon); five minutes on (show); a train appears (forget at once); a sighting no
+    /// look has seen for three hours (start over). Why: a mid-line station lists so few
+    /// trains that one look is weak evidence, so the gap must last before a rider is
+    /// told anything.
     @Test func itIsShownOnlyOnceItHasLasted() {
-        let first = LiveGap.confirm(missing: true, since: nil, now: now)
-        #expect(!first.shows && first.since == now)
-        let soon = LiveGap.confirm(missing: true, since: now, now: now.addingTimeInterval(2 * 60))
-        #expect(!soon.shows && soon.since == now)
-        let later = LiveGap.confirm(missing: true, since: now, now: now.addingTimeInterval(5 * 60))
-        #expect(later.shows && later.since == now)
+        let seenNow = LiveGap.Sighting(since: now, seen: now)
+        let first = LiveGap.confirm(missing: true, sighting: nil, now: now)
+        #expect(!first.shows && first.sighting == seenNow)
+        let soon = LiveGap.confirm(missing: true, sighting: seenNow, now: now.addingTimeInterval(2 * 60))
+        #expect(!soon.shows && soon.sighting == LiveGap.Sighting(since: now, seen: now.addingTimeInterval(2 * 60)))
+        let later = LiveGap.confirm(missing: true, sighting: soon.sighting, now: now.addingTimeInterval(5 * 60))
+        #expect(later.shows && later.sighting == LiveGap.Sighting(since: now, seen: now.addingTimeInterval(5 * 60)))
         // The line coming back forgets it.
-        let back = LiveGap.confirm(missing: false, since: now, now: now.addingTimeInterval(5 * 60))
-        #expect(!back.shows && back.since == nil)
-        // A sighting from long ago starts over.
-        let stale = LiveGap.confirm(missing: true, since: now, now: now.addingTimeInterval(3 * 3600))
-        #expect(!stale.shows && stale.since == now.addingTimeInterval(3 * 3600))
+        let back = LiveGap.confirm(missing: false, sighting: later.sighting, now: now.addingTimeInterval(5 * 60))
+        #expect(!back.shows && back.sighting == nil)
+        // A sighting nothing has seen for a long time starts over.
+        let late = now.addingTimeInterval(3 * 3600)
+        let stale = LiveGap.confirm(missing: true, sighting: seenNow, now: late)
+        #expect(!stale.shows && stale.sighting == LiveGap.Sighting(since: late, seen: late))
+        // So does one from a clock that has since gone back.
+        let early = now.addingTimeInterval(-60)
+        #expect(LiveGap.confirm(missing: true, sighting: seenNow, now: early).sighting == LiveGap.Sighting(since: early, seen: early))
+    }
+
+    /// Scenario: the line stays missing and the app looks every minute for an hour and
+    /// a half. Why: until 2026-12-05 the strip went away at 40 minutes, when the first
+    /// sighting was forgotten although the gap was still being seen, and came back at
+    /// 44. A gap that continues shows for as long as it continues.
+    @Test func aGapThatContinuesShowsForAsLongAsItContinues() {
+        var sighting: LiveGap.Sighting?
+        var shown: [Int] = []
+        for minute in 0...90 {
+            let result = LiveGap.confirm(missing: true, sighting: sighting, now: now.addingTimeInterval(Double(minute) * 60))
+            sighting = result.sighting
+            if result.shows { shown.append(minute) }
+        }
+        #expect(shown == Array(4...90), "From the fourth minute on without a break")
+        #expect(shown.contains(40) && shown.contains(41) && shown.contains(43) && shown.contains(44), "Through the 40 and 44 minute marks")
+        #expect(sighting?.since == now, "The first sighting is kept all the while")
+        // Looked at only every 20 minutes (a widget's pace), it still does not lapse.
+        sighting = nil
+        let sparse = stride(from: 0, through: 120, by: 20).map { minute -> Bool in
+            let result = LiveGap.confirm(missing: true, sighting: sighting, now: now.addingTimeInterval(Double(minute) * 60))
+            sighting = result.sighting
+            return result.shows
+        }
+        #expect(sparse == [false, true, true, true, true, true, true])
+        // Not seen for more than 40 minutes (the app was closed): it is a new gap.
+        let reopened = LiveGap.confirm(missing: true, sighting: sighting, now: now.addingTimeInterval(161 * 60))
+        #expect(!reopened.shows && reopened.sighting?.since == now.addingTimeInterval(161 * 60), "41 minutes after the last look, at 120")
+    }
+
+    @Test func aGapNoLookHasSeenForFortyMinutesStartsOver() {
+        let seen = LiveGap.Sighting(since: now, seen: now.addingTimeInterval(30 * 60))
+        let within = LiveGap.confirm(missing: true, sighting: seen, now: now.addingTimeInterval(70 * 60))
+        #expect(within.shows, "Exactly 40 minutes since the last look: still the same gap")
+        let after = now.addingTimeInterval(70 * 60 + 1)
+        let over = LiveGap.confirm(missing: true, sighting: seen, now: after)
+        #expect(!over.shows && over.sighting == LiveGap.Sighting(since: after, seen: after))
+    }
+
+    /// The whole look at a station, minute after minute: 33rd has trains due and the
+    /// feed lists only World Trade Center trains.
+    @Test func aStationsLooksKeepTheStripThroughTheFortiethMinute() {
+        var log: [String: LiveGap.Sighting] = [:]
+        var shown: [Int] = []
+        for minute in 0...50 {
+            let moment = now.addingTimeInterval(Double(minute) * 60)
+            let live = [3, 14].map { RealtimeArrival(station: .journalSquare, headSign: "World Trade Center", arrival: moment.addingTimeInterval($0 * 60)) }
+            let result = LiveGapLog.look(station: .journalSquare, targets: [.thirtyThirdStreet, .worldTradeCenter], arrivals: live,
+                                         scheduled: { _ in [4, 14].map { moment.addingTimeInterval($0 * 60) } }, now: moment, log: &log)
+            if result == [.thirtyThirdStreet] { shown.append(minute) }
+        }
+        #expect(shown == Array(4...50))
+        #expect(log[LiveGapLog.key(.journalSquare, .thirtyThirdStreet)]?.since == now)
+        #expect(log[LiveGapLog.key(.journalSquare, .worldTradeCenter)] == nil, "A line with live trains has nothing remembered")
+        // A look in which the feed lists nothing at the station infers nothing and forgets nothing.
+        let before = log
+        #expect(LiveGapLog.look(station: .journalSquare, targets: [.thirtyThirdStreet], arrivals: [], scheduled: { _ in [] },
+                                now: now.addingTimeInterval(51 * 60), log: &log) == nil)
+        #expect(log == before)
+    }
+
+    @Test func whatWasKeptBeforeIsStillRead() throws {
+        // Until 2026-12-05 the file held the first sighting alone, as a bare date.
+        let old = try JSONEncoder().encode(["journalSquare>thirtyThirdStreet": now])
+        let read = try JSONDecoder().decode([String: LiveGap.Sighting].self, from: old)
+        #expect(read == ["journalSquare>thirtyThirdStreet": LiveGap.Sighting(since: now, seen: now)])
+        let kept = ["a>b": LiveGap.Sighting(since: now, seen: now.addingTimeInterval(600))]
+        #expect(try JSONDecoder().decode([String: LiveGap.Sighting].self, from: JSONEncoder().encode(kept)) == kept)
     }
 }
 

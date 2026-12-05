@@ -205,8 +205,10 @@ Open work, in one list. No tickets, no board.
 
 Found on 2026-12-04 while the rule pages were written against the code; documented as the code has them, none fixed:
 
-- [ ] A tap on the "Suspended", "No live trains" or "Schedule may be out of date" strip opens the sheet titled "Holiday schedule": `TrainBanners.opened` answers `.note` for every strip that is not an issue ([Train rules](shared/rules-trains.md)) (2026-12-04)
-- [ ] "No live trains" goes away after 40 minutes of a gap that is still there and comes back 4 minutes later: `LiveGap.confirm` starts over once the first sighting is older than `forgetAfter` ([Data](shared/data.md)) (2026-12-04)
+- [x] A tap on the "Suspended", "No live trains" or "Schedule may be out of date" strip opens the sheet titled "Holiday schedule": `TrainBanners.opened` answers `.note` for every strip that is not an issue ([Train rules](shared/rules-trains.md)) (2026-12-04)
+	- Fixed: each strip opens a sheet of its own, titled as the strip is, with a paragraph on why it is there (`TrainBanners.note`). Unit-tested; the sheets were not seen on screen (2026-12-05)
+- [x] "No live trains" goes away after 40 minutes of a gap that is still there and comes back 4 minutes later: `LiveGap.confirm` starts over once the first sighting is older than `forgetAfter` ([Data](shared/data.md)) (2026-12-04)
+	- Fixed: the 40 minutes are counted from the last look that saw the gap, so a gap that continues shows for as long as it does (`LiveGap.Sighting`, `LiveGap.confirm`). Unit-tested minute by minute through the 40 and 44 minute marks; never seen on a real outage, like the rest of the rule (2026-12-05)
 - [ ] An archived issue's row shows PATH's message with its leading time, which every other place strips (`IssueRow` reads `latestMessage`) ([Issue rules](shared/rules-issues.md)) (2026-12-04)
 - [ ] A delay the app measured between Hoboken and 33rd Street can show as a banner on the Journal Square to 33rd Street list: it is placed on both lines ([Issue rules](shared/rules-issues.md)) (2026-12-04)
 - [ ] Cancel and Save over the keypad fade in for 0.25 s with Reduce Motion on: `CountEditBar` does not check it ([UI](shared/ui.md#motion)) (2026-12-04)

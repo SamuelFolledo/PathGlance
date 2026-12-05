@@ -36,7 +36,8 @@ struct TrainsView: View {
         case stops(TrainTime, target: Station, trains: [TrainTime])
         /// An issue opened from a banner, with why it was shown.
         case issue(Issue, IssueRelevance?)
-        /// A banner that is not an issue: the holiday timetable note.
+        /// A banner that is not an issue: the line's status, the holiday note or the
+        /// old-schedule warning, each with a sheet of its own (`TrainBanners.note`).
         case note(IssueBannerItem)
 
         /// One id per kind: stepping to the next train changes the sheet's content in place.
@@ -140,12 +141,15 @@ struct TrainsView: View {
             case .issue(let issue, let relevance):
                 IssueDetailView(issue: issue, relevance: relevance)
             case .note(let item):
+                let note = TrainBanners.note(item)
                 VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-                    Text(TrainBanners.noteText(item))
+                    Text(note.text)
                         .font(.body.weight(.semibold))
-                    Text("PATH runs a different schedule on some holidays and does not always publish which. The app works it out from the live trains on the day and remembers it for next year.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    if !note.detail.isEmpty {
+                        Text(note.detail)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -200,7 +204,7 @@ struct TrainsView: View {
         switch sheet {
         case .stops(let train, let target, _): return TrainStops.title(train: train, origin: origin, target: target, now: now)
         case .issue(let issue, _): return issue.title
-        case .note: return "Holiday schedule"
+        case .note(let item): return TrainBanners.note(item).title
         }
     }
 

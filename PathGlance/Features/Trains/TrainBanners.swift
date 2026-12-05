@@ -46,7 +46,7 @@ enum TrainBanners {
     enum Opened: Equatable {
         /// An issue, with why it was shown.
         case issue(Issue, IssueRelevance?)
-        /// A strip that is not an issue: its own words.
+        /// A strip that is not an issue: a sheet of its own (`note`).
         case note
     }
 
@@ -67,5 +67,38 @@ enum TrainBanners {
     /// What the note's sheet reads at its top: the strip's title and what is under it.
     static func noteText(_ item: IssueBannerItem) -> String {
         item.subtitle.isEmpty ? item.title : "\(item.title): \(item.subtitle)"
+    }
+
+    /// The sheet a strip that is not an issue opens: its title, the strip's own words,
+    /// and what they mean.
+    struct Note: Equatable {
+        var title: String
+        /// The strip's words, in bold at the top.
+        var text: String
+        /// Why the strip is there and what makes it go. Empty when there is nothing to add.
+        var detail: String
+    }
+
+    /// The sheet for a strip, told by the strip's id (`status`, `dayNote` and
+    /// `scheduleWarning` make them). Each strip has a sheet of its own. Until 2026-12-05
+    /// every one of them opened the holiday note's, titled "Holiday schedule".
+    static func note(_ item: IssueBannerItem) -> Note {
+        if item.id.hasPrefix("suspended-") {
+            return Note(title: LineStatus.suspendedText, text: item.subtitle,
+                        detail: "PATH has posted an issue that says this line is suspended, and its live feed lists no train for it from your station. The schedule's times stay in the list, greyed, so you can see what would be running. This goes when PATH's issue ends or a live train for the line appears. PATH's own words are on the Issues tab.")
+        }
+        if item.id.hasPrefix("nolive-") {
+            return Note(title: LineStatus.noLiveText, text: item.subtitle,
+                        detail: "This is the app's reading, not something PATH has said. The schedule has trains due soon, and for four minutes or more PATH's live feed has listed none for this line while it lists other trains at your station. The line may have stopped, or the feed may only be missing them. The schedule's times stay in the list, greyed. This goes as soon as the feed lists a train for the line.")
+        }
+        if item.id.hasPrefix("schedule-old-") {
+            return Note(title: item.title, text: item.subtitle,
+                        detail: "PATH changes its schedule without notice, so the app checks for a new one by itself when it is opened. To check now, open Settings from the Widget tab and choose Update schedule now.")
+        }
+        if item.id.hasPrefix("daynote-") {
+            return Note(title: "Holiday schedule", text: noteText(item),
+                        detail: "PATH runs a different schedule on some holidays and does not always publish which. The app works it out from the live trains on the day and remembers it for next year.")
+        }
+        return Note(title: item.title, text: item.subtitle.isEmpty ? item.title : item.subtitle, detail: "")
     }
 }

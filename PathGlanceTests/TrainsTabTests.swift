@@ -162,6 +162,42 @@ struct TrainBannersTests {
         #expect(opened("daynote-20261126") == .note)
     }
 
+    @Test func everyStripThatIsNotAnIssueOpensASheetOfItsOwn() {
+        let suspended = TrainBanners.note(TrainBanners.status(.suspended, target: .thirtyThirdStreet, day: 20261124))
+        #expect(suspended.title == "Suspended")
+        #expect(suspended.text == "PATH says trains to 33rd Street are not running. The times below are the schedule.")
+        #expect(suspended.detail.contains("PATH has posted an issue") && suspended.detail.contains("Issues tab"))
+
+        let quiet = TrainBanners.note(TrainBanners.status(.noLive, target: .thirtyThirdStreet, day: 20261124))
+        #expect(quiet.title == "No live trains")
+        #expect(quiet.text == "PATH's live feed shows no trains to 33rd Street right now. The times below are the schedule.")
+        #expect(quiet.detail.contains("not something PATH has said") && quiet.detail.contains("four minutes"))
+        #expect(LiveGap.confirmAfter == 4 * 60, "The sheet says four minutes")
+
+        let old = TrainBanners.note(TrainBanners.scheduleWarning("Last checked Nov 26. PATH may have changed it since.", today: 20261201))
+        #expect(old.title == "Schedule may be out of date")
+        #expect(old.text == "Last checked Nov 26. PATH may have changed it since.")
+        #expect(old.detail.contains("Update schedule now"))
+
+        let holiday = TrainBanners.note(TrainBanners.dayNote("Thanksgiving: weekend schedule", day: 20261126))
+        #expect(holiday.title == "Holiday schedule")
+        #expect(holiday.text == "Thanksgiving: Weekend schedule")
+        #expect(holiday.detail == "PATH runs a different schedule on some holidays and does not always publish which. The app works it out from the live trains on the day and remembers it for next year.")
+
+        // Only the holiday strip says "Holiday schedule", and no two sheets read alike.
+        let all = [suspended, quiet, old, holiday]
+        #expect(all.filter { $0.title == "Holiday schedule" }.count == 1)
+        #expect(Set(all.map(\.title)).count == 4 && Set(all.map(\.detail)).count == 4)
+        #expect(all.allSatisfy { !$0.detail.contains("timetable") && !$0.detail.contains("alert") && !$0.text.isEmpty })
+    }
+
+    @Test func aStripNothingKnowsReadsItsOwnWords() {
+        let plain = TrainBanners.note(IssueBannerItem(id: "other", symbol: "", color: .orange, title: "A title", subtitle: "", time: ""))
+        #expect(plain == TrainBanners.Note(title: "A title", text: "A title", detail: ""))
+        let under = TrainBanners.note(IssueBannerItem(id: "other", symbol: "", color: .orange, title: "A title", subtitle: "Words under it", time: ""))
+        #expect(under.text == "Words under it" && under.detail.isEmpty)
+    }
+
     @Test func aNoteReadsItsTitleAndWhatIsUnderIt() {
         #expect(TrainBanners.noteText(TrainBanners.dayNote("Thanksgiving: weekend schedule", day: 1)) == "Thanksgiving: Weekend schedule")
         #expect(TrainBanners.noteText(TrainBanners.dayNote("Holiday schedule", day: 1)) == "Holiday schedule")

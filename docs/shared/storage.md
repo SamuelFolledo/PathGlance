@@ -147,7 +147,7 @@ All in the shared container folder. All JSON.
 | `issues.json` | every issue seen, open and ended | app, widgets | app, widgets | **yes** | ended issues dropped after 90 days |
 | `issues-active.json` | the open issues only | rewritten with every save of `issues.json` | widgets | under the same lock | |
 | `daytypes.json` | how each day's live trains matched the three schedules | app, widgets | app, widgets | **yes** | days older than two calendar years dropped |
-| `livegaps.json` | when each "no live trains" gap was first seen | app, widgets | app, widgets | no | an entry goes when its line has a train again |
+| `livegaps.json` | when each "no live trains" gap was first and last seen | app, widgets | app, widgets | no | an entry goes when its line has a train again |
 | `timetables/index.json` | the list of archived schedules | the app | the app | no | none |
 | `timetables/<id>.json` | one archived schedule | the app | the app | no | none |
 
@@ -323,7 +323,7 @@ Rules that live with the file:
 
 ### `livegaps.json`
 
-`LiveGapLog`: an object from `<from id>><to id>` to the moment the gap was first seen. Example: `{"journalSquare>thirtyThirdStreet": 817214400}`. An entry is removed as soon as the line has a live train again. Only the caller that made the look writes the file. The rule it serves is in [Data](data.md#signal-2-the-live-feed-has-nothing-for-a-line-that-should-be-running).
+`LiveGapLog`: an object from `<from id>><to id>` to what is remembered of the gap (`LiveGap.Sighting`): `since`, when it was first seen, and `seen`, the last look that saw it. Example: `{"journalSquare>thirtyThirdStreet": {"since": 817214400, "seen": 817216800}}`. Until 2026-12-05 the value was the first sighting alone, a bare number; one of those is still read, as a gap last seen when it was first seen. An entry is removed as soon as the line has a live train again. Only the caller that made the look writes the file. The rule it serves is in [Data](data.md#signal-2-the-live-feed-has-nothing-for-a-line-that-should-be-running).
 
 ### The schedule archive, `timetables/`
 

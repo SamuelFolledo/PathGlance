@@ -112,8 +112,15 @@ Under the tabs, above the column names: one strip per thing worth knowing before
 - **Each banner:** icon, title (two lines at most), PATH's latest words without the time PATH puts in front (two lines at most), when they came, and an X. The fill is the strip's colour at 14% with a border at 45%, corners of 14. VoiceOver reads the text as one button with the hint "Shows the details"; the X says "Hide until tomorrow"; the dots say "Notice 2 of 3".
 - **X:** puts that banner away until tomorrow (`AppModel.dismissBanner`), here and in the stops sheet. Restore defaults brings them back.
 - **News brings it back.** A closed issue's banner returns the same day when PATH posts another update about it, unless that update only says the issue is over ("final update", "resolved", "service has resumed", "on or close to schedule" and the like; "residual delays" still counts as news). The reading is `BannerRules.saysOver`, a list of phrases guessed from how PATH writes; it will need tuning against real alerts. A delay the app measured itself is re-measured every few minutes, which is not news: closed, it stays closed. (2026-11-29)
-- **Tap:** opens the issue's sheet (see [Issues](issues.md#an-issues-sheet)); the holiday note opens a short explanation in a sheet titled "Holiday schedule": the note's own words, then "PATH runs a different schedule on some holidays and does not always publish which. The app works it out from the live trains on the day and remembers it for next year."
-	- **As the code stands, the status strip and the old-schedule warning open that same sheet**, with the "Holiday schedule" title and the holiday paragraph under their own words (`TrainBanners.opened` answers `.note` for every strip that is not an issue). It reads as a fault. See [Open questions](#open-questions).
+- **Tap:** an issue's strip opens the issue's sheet (see [Issues](issues.md#an-issues-sheet)). Each of the other strips opens a short sheet of its own (`TrainBanners.note`): the strip's words in bold, then what they mean in grey. (2026-12-05; until then all four opened the holiday note's sheet, titled "Holiday schedule".)
+
+	| Strip | The sheet's title | In bold | Under it |
+	|---|---|---|---|
+	| Suspended | "Suspended" | the strip's second line: "PATH says trains to 33rd Street are not running. The times below are the schedule." | "PATH has posted an issue that says this line is suspended, and its live feed lists no train for it from your station. The schedule's times stay in the list, greyed, so you can see what would be running. This goes when PATH's issue ends or a live train for the line appears. PATH's own words are on the Issues tab." |
+	| No live trains | "No live trains" | the strip's second line: "PATH's live feed shows no trains to 33rd Street right now. The times below are the schedule." | "This is the app's reading, not something PATH has said. The schedule has trains due soon, and for four minutes or more PATH's live feed has listed none for this line while it lists other trains at your station. The line may have stopped, or the feed may only be missing them. The schedule's times stay in the list, greyed. This goes as soon as the feed lists a train for the line." |
+	| Old schedule | "Schedule may be out of date" | the warning: "Last checked Nov 26. PATH may have changed it since." | "PATH changes its schedule without notice, so the app checks for a new one by itself when it is opened. To check now, open Settings from the Widget tab and choose Update schedule now." |
+	| Holiday note | "Holiday schedule" | the note: "Thanksgiving: Weekend schedule" | "PATH runs a different schedule on some holidays and does not always publish which. The app works it out from the live trains on the day and remembers it for next year." |
+
 - **A train's stops sheet** carries the issue banners only: no status strip, no holiday note, no schedule warning (`TrainsView.issueBanners`).
 - **When a banner goes or comes**, the stack changes with `Theme.Motion.content` (0.35 s). After an X the next banner takes its place, or the one before when it was the last.
 - **An old schedule says so.** After the issues and the holiday note comes "Schedule may be out of date" when the schedule on the phone was last checked more than three days ago, or the latest check failed (`AppModel.scheduleWarning`). Until 2026-11-30 a failed check was only said in Settings, so a schedule could go weeks out of date unnoticed. Its X puts it away for the day like any banner.
@@ -287,8 +294,7 @@ The curves are in [UI: Motion](../shared/ui.md#motion). A list that moves becaus
 
 ## Open questions
 
-- **The status strip and the old-schedule warning open the holiday note's sheet** (see [Banners](#banners)). Found while documenting the tab on 2026-12-04; not decided. The likely fix is a sheet of their own, or none.
-- **The "no live trains" strip can blink off after 40 minutes** of a continuing gap, for four minutes, because of how a first sighting is forgotten ([Rules: issues](../shared/rules-issues.md#no-live-trains-inferred)). Not decided.
+None open. The two found on 2026-12-04 were settled on 2026-12-05: each strip has [a sheet of its own](#banners), and "No live trains" stays for as long as the gap does ([Rules: issues](../shared/rules-issues.md#no-live-trains-inferred)).
 
 ## Row heights
 

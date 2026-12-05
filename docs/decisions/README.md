@@ -9,12 +9,13 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-34 decisions, in [`trains.md`](trains.md).
+35 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
 | 2026-12-05 | [The train list is carried by distance, and only the trains near where it stands are drawn](trains.md#d-20261205-01) | built |
 | 2026-12-05 | [A line's list that is not on screen is left alone until it is](trains.md#d-20261205-02) | built |
+| 2026-12-05 | [Each strip that is not an issue opens a sheet of its own](trains.md#d-20261205-03) | built |
 | 2026-12-04 | [The lag after a change of look is found and measured, and not yet fixed](trains.md#d-20261204-26) | replaced by [2026-12-05](trains.md#d-20261205-01) |
 | 2026-12-04 | [The train whose stops were opened stays marked; the list moves only if it is out of view](trains.md#d-20261204-11) | built |
 | 2026-12-04 | [The mark stays until its list is left behind](trains.md#d-20261204-12) | built |
@@ -220,10 +221,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-45 decisions, in [`shared.md`](shared.md).
+46 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-05 | ["No live trains" stays for as long as the gap does](shared.md#d-20261205-04) | built |
 | 2026-12-04 | [The docs say enough to build the app again on Android or the web](shared.md#d-20261204-29) | built |
 | 2026-12-04 | [The Trains and Issues tabs' top-right buttons carry one symbol, and the Widget tab's is a gear](shared.md#d-20261204-23) | built |
 | 2026-12-04 | [A file either draws or decides, and what decides has unit tests](shared.md#d-20261204-16) | built |

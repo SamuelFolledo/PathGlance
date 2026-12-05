@@ -4,6 +4,10 @@ Decisions that reach more than one screen: headers, motion, popovers, sheets, ro
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-05
+
+- <a id="d-20261205-04"></a>**"No live trains" stays for as long as the gap does.** The 40 minutes after which a sighting is forgotten are counted from the last look that saw the gap, not from the first; before, a gap still there lost its strip at 40 minutes and got it back at 44. The file that keeps the sightings holds both moments, and still reads what was kept before. → [Rules: issues](../shared/rules-issues.md#no-live-trains-inferred), [Data](../shared/data.md#two-signals-that-a-line-is-not-running)
+
 ## 2026-12-04
 
 - <a id="d-20261204-29"></a>**The docs say enough to build the app again on Android or the web** (the owner: "enough doc ... so that we can implement this easily on Android/web, especially when we get Path's approval"). Platform-neutral rules live where the layout wants them, as new pages under `shared/` (data sources, storage, time and days, train rules, issue rules, widget rules, presets and settings, tokens, components) and `app/settings.md`; each rule has a worked example that names its unit test. `port/` holds only what is particular to a port: the reading order, what is iOS-only and what stands in for it, a module split, and the tests to port first. A statement that could not be checked is marked "Not verified:". → [Porting](../port/README.md)
