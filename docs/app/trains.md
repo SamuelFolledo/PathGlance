@@ -1,6 +1,6 @@
 # Trains
 
-> **Where:** first tab · **Code:** `TrainsView` (`PathGlance/Features/Trains/TrainsView.swift`), `TrainListPage`, `TrainColumn`, `TrainTimeText` (`TrainListPage.swift`), `TrainRows` (`TrainRows.swift`), the looks' rows (`TrainLookRows.swift`) · data: `TrainList`, `TrainListCache` (`Data/TrainList.swift`), `TrainsLook` (`Data/TrainsLook.swift`), `TrainChoice`, `ListWindow` (`Data/TrainChoice.swift`), `Board` (`Shared/Board.swift`) · what the tab decides, away from its views: `TrainsBoard`, `TrainBanners`, `ColumnFit` (`TrainColumns.swift`), `TrainListPlace.swift`, `TrainStops.swift`, `TrainRowContext.swift`, `DateJump.swift` · **Rules:** [Rules: trains](../shared/rules-trains.md) has every rule on this page as a specification with worked examples; [Rules: issues](../shared/rules-issues.md) has the banners'
+> **Where:** first tab · **Code:** `TrainsView` (`PathGlance/Features/Trains/TrainsView.swift`), `TrainListPage`, `TrainColumn`, `TrainTimeText` (`TrainListPage.swift`), `TrainRows` (`TrainRows.swift`), `TrainSlotView` and `TrainBlock` (`TrainSlotView.swift`), `ListFrame` (`Data/TrainListFrame.swift`), the looks' rows (`TrainLookRows.swift`) · data: `TrainList`, `TrainListCache` (`Data/TrainList.swift`), `TrainsLook` (`Data/TrainsLook.swift`), `TrainChoice`, `ListWindow` (`Data/TrainChoice.swift`), `Board` (`Shared/Board.swift`) · what the tab decides, away from its views: `TrainsBoard`, `TrainBanners`, `ColumnFit` (`TrainColumns.swift`), `TrainListPlace.swift`, `TrainStops.swift`, `TrainRowContext.swift`, `DateJump.swift` · **Rules:** [Rules: trains](../shared/rules-trains.md) has every rule on this page as a specification with worked examples; [Rules: issues](../shared/rules-issues.md) has the banners'
 
 ## Summary
 
@@ -145,7 +145,7 @@ One row per train (`TrainRows`), 22 days one after another. Each day begins with
 - **Clock changes.** A scheduled time is the time on the clock in New York, so on the two days a year the clocks change every train is still where the schedule prints it (`PathTime.DayAnchor`). Counted as minutes from midnight, as before 2026-11-30, every train after 2 AM would have been an hour off on those days.
 - **A schedule page that is not whole is refused** (`WebTimetableImporter`): besides the older checks, every line must run in both directions on each kind of day (Hoboken to World Trade Center on weekdays only), and no train may take over three hours, which is what a mistyped AM or PM looks like. The schedule already on the phone stays.
 - **Tap:** marks the row and opens the train's stops in a sheet ([The stops sheet](#the-stops-sheet)).
-- **Press and hold** opens the system's context menu (`TrainRows.menu`, `TrainRowAction`), top to bottom:
+- **Press and hold** opens the system's context menu (`TrainSlotView.menu`, `TrainRowAction`), top to bottom:
 
 	| Item | Symbol | Shown | Does |
 	|---|---|---|---|
@@ -224,25 +224,43 @@ The menu behind the [look button](#look-button) lists seven looks as radio rows;
 
 ### What a change of look costs
 
-The owner saw the app lag once after a change of look and could not make it happen again (2026-12-04). It was looked for and found; **it is not fixed yet.**
+The owner saw the app lag after a change of look (2026-12-04) and asked that it not lag, "even when switching segmented tab". It was found and measured that day and **fixed on 2026-12-05**.
 
-- **Where the time goes.** A list is a lazy stack of every train for 22 days, about 2,260 children, told to stand at a child by its id (`TrainRows`, `scrollPosition(id:)`). To stand there the stack lays out every child above it, and it does so each time the list is laid out afresh. A change of look lays every opened list out afresh (`.id(look)`: another look has rows of another height).
-- **Measured** (2026-12-04, in the simulator, a Debug build on an Apple silicon Mac, from inside the app; a phone is slower):
+- **Where the time went.** A list was one lazy stack of every train for 22 days, about 2,260 children, told to stand at a child by its id (`scrollPosition(id:)`). To stand there the stack laid out every child above it, each time the list was laid out afresh: a third of a second at the present, twice that two weeks ahead. A change of look laid every opened list out afresh, and so did every scroll that came to rest, for the other lines' lists, which follow the one on screen.
+- **How the list is drawn now** (`TrainRows`, `ListFrame` in `Data/TrainListFrame.swift`). Only the children near where the list stands are in the stack: what is on screen and about 600 points beyond each end, in blocks of 20 (`TrainBlock`, each a lazy stack of its own), with plain room of the others' height above and below. The pieces are always exactly as high as the whole list, so nothing that is drawn or not changes where anything lies. The list is put at a child **by distance, not by id**: every child is one height ([Row heights](#row-heights)), so a child's place is its number times that height, and the scroll view is told to go to that distance (`ScrollPosition`, counted from under the header and the column names).
+- **The list keeps its place** the same way in every case ([Rules: trains](../shared/rules-trains.md#the-lists-place-by-distance)): first drawn, another look, another text size, a move (a jump to a date, "Back to now", the marked train, following the list on screen), rows that came or went above it when live times arrived, and a banner that came or went over it. While it is being put somewhere, where it stands is not read until it is there.
+- **A list that is not on screen is not touched** (`ListStandby`). The other lines' lists take a new look, and follow the list on screen to another time of day, when they come on screen: their tab is tapped or a sideways swipe brings them in. Until 2026-12-05 each of them was laid out again at once on a change of look and each time the list on screen came to rest.
+- **A row is drawn again only when what it shows has changed** (`TrainSlotView` and `TrainBlock` are equatable): the blocks drawn change as the list scrolls, and the ones that stay are left alone.
+- **Measured** (in the simulator, a Debug build on an Apple silicon Mac; a phone is slower). One list's rows alone, in a window of their own, as `TrainLookCostTests` hosts them:
 
-	| Where the list stands | Children above | A list's first drawing | A change of look |
-	|---|---|---|---|
-	| At its very top, a week ago | 1 | 45 ms | 40 to 55 ms |
-	| At the present | about 780 | 310 to 340 ms | 260 to 285 ms |
-	| Two weeks ahead | about 2,140 | 730 to 750 ms | 600 to 630 ms |
+	| Where the list stands | A list's first drawing, before | now | A change of look, before | now |
+	|---|---|---|---|---|
+	| At its very top, a week ago | 38 to 47 ms | 45 ms | 33 to 62 ms | 34 to 66 ms |
+	| At the present | 318 to 333 ms | 48 to 55 ms | 248 to 313 ms | 46 to 112 ms |
+	| Two weeks ahead | 730 to 762 ms | 60 to 68 ms | 590 to 694 ms | 49 to 109 ms |
 
-	That is for one list. Each line whose tab has been opened has a list of its own, and a change of look pays for every one of them at once: with three lines opened, about 0.8 s at the present and near 2 s two weeks ahead. **This is the likeliest reason it lagged once and not again:** it takes having opened the other lines' tabs, or having scrolled well ahead, before the change.
-- **Turning to another line's tab** pays the same once, the first time that line's list is drawn (310 to 340 ms at the present). After that a turn costs nothing: the list is there.
-- **What it is not.** Working out what the list draws (`TrainList.slots`) takes 0.7 ms, 3 ms by the hour; the lists themselves are built off the main thread (65 ms for all 22 days, and every day but today is kept). No animation runs over the rows, and no row is drawn that is not on screen.
-- **Tried, and taken back the same day:**
-	- Giving each child one fixed view type: 15% quicker, not enough to keep.
-	- Giving each child a fixed width and height: no quicker. The stack still makes every child above.
-	- **Handing the stack only the children near where the list stands**, with plain room of their height above and below: a change of look fell to 10 to 25 ms wherever the list stood. But a list drawn that way no longer went to its child when first drawn: it stayed at its very top, on empty room. Making it work means carrying the list by distance and not by id, which is how the list keeps its place in every other case (live times arriving, the date jump, the marked train, the other lines following). That could not be tried by touch or by a UI test in this round, so it was not shipped. The trial's code is not kept in the repo; what it was is in [todos](../todos.md#bugs-found-not-fixed).
-- **Held where it is** by `TrainLookCostTests`: the list's working-out stays far under a frame, and a first drawing and a change of look at the present stay under about twice what was measured.
+	The slowest changes are to By hour and Compact, which put the most rows on screen; the first drawing of a run took 114 ms once, before anything had been drawn at all.
+
+	The whole Trains tab, driven from inside the app (the time the main thread is held by one change):
+
+	| What | Before | Now |
+	|---|---|---|
+	| A change of look, one line's list opened | 359 to 396 ms | 116 to 174 ms |
+	| A change of look, three lines' lists opened | 801 to 943 ms | 114 to 175 ms |
+	| A change of look two weeks ahead, three lists opened | 1,379 to 1,466 ms | 129 to 168 ms |
+	| A jump two weeks ahead | 584 ms | 133 ms |
+	| "Back to now" from there (Compact) | 598 ms | 283 ms |
+	| The other lists following a scroll that came to rest, three opened | not measured apart: two lists laid out afresh, by the first table 500 ms and more | 83 ms, the same as a change that draws nothing |
+	| A turn to a line's tab already opened | 135 ms | 106 ms |
+	| A step of 150 points while scrolling, on average | 10 ms | 10 to 11 ms |
+
+- **What is left is not the list.** Any change of the app's model, one that draws nothing new, holds the main thread for 65 to 86 ms in this build: every screen that reads the model works itself out again, the two tabs that are not showing included. That is most of what a change of look and a turn to another line now cost. It was measured and left alone on 2026-12-05; see [todos](../todos.md#bugs-found-not-fixed).
+- **What it is not.** Working out what the list draws (`TrainList.slots`) takes 0.7 ms, 3 ms by the hour, and is kept between drawings (`SlotMemo`); the lists themselves are built off the main thread (65 ms for all 22 days, and every day but today is kept).
+- **Tried on the way, and why not:**
+	- The near children in one lazy stack whose contents change as the list scrolls: the scroll view moved the list by a block's height each time children left the stack's top (880 points at a time). Blocks that never change inside are why it holds still.
+	- The near children in a plain stack: every one is made at once, about 3 ms each, so a first drawing cost more than before at the top.
+	- A scroll position handed to a freshly laid out list by a binding that answers something other than what it was last given: the scroll view and the binding corrected each other without end and the app hung.
+- **Held** by `TrainLookCostTests`: a first drawing and a change of look cost the same at the present and two weeks ahead, and under about twice what was measured; in every look and at two text sizes a list first drawn stands exactly at its child; a move, a change of text size and rows going above leave it exactly there; sixty scroll steps each stay where they were put.
 
 ## Accessibility
 
@@ -271,8 +289,7 @@ The curves are in [UI: Motion](../shared/ui.md#motion). A list that moves becaus
 
 - **The status strip and the old-schedule warning open the holiday note's sheet** (see [Banners](#banners)). Found while documenting the tab on 2026-12-04; not decided. The likely fix is a sheet of their own, or none.
 - **The "no live trains" strip can blink off after 40 minutes** of a continuing gap, for four minutes, because of how a first sighting is forgotten ([Rules: issues](../shared/rules-issues.md#no-live-trains-inferred)). Not decided.
-- **The lag after a change of look** is found and not fixed ([above](#what-a-change-of-look-costs)).
 
 ## Row heights
 
-Every child of the list (a train, a late train with its two lines, a day heading, an hour heading, a route note) is one fixed height that grows with the text size (`TrainRows.rowHeight`, from the look's `rowHeight`). This is not a look choice: the list is lazy, and unequal heights made it jump hours back on the first scroll. (decided 2026-11-27)
+Every child of the list (a train, a late train with its two lines, a day heading, an hour heading, a route note) is one fixed height that grows with the text size (`TrainsLook.rowHeight(scale:)`, from the look's `rowHeight`; the gap between two cards of the Cards look is inside it). This is not a look choice. It was decided on 2026-11-27 because the list was lazy and unequal heights made it jump hours back on the first scroll; since 2026-12-05 the list is put in its place by that height ([above](#what-a-change-of-look-costs)), so a child of another height would put every child under it in the wrong place. (decided 2026-11-27; relied on 2026-12-05)

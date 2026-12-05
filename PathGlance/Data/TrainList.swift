@@ -260,8 +260,8 @@ struct TrainList: Sendable {
 
     /// One child of the list as it is drawn: every look draws the same slots, each at
     /// the look's one height, so a slot's place in the list follows from its number.
-    struct Slot: Identifiable, Sendable {
-        enum Kind: Sendable {
+    struct Slot: Identifiable, Equatable, Sendable {
+        enum Kind: Equatable, Sendable {
             /// "Today · Sun, Nov 22": where a day begins.
             case day(title: String, isToday: Bool)
             /// A day with no trains to this destination says so.

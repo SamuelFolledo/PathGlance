@@ -1,8 +1,6 @@
 import CoreGraphics
 import Foundation
-import SwiftUI
 import Testing
-import UIKit
 @testable import PathGlance
 
 /// The train whose stops were opened last stays marked, and the list only moves for it
@@ -276,89 +274,5 @@ extension StoredState {
                 #expect(AppModel().trainsLook == .standard)
             }
         }
-    }
-}
-
-/// What a change of look, and a turn to another line's list, cost on the main thread.
-///
-/// Measured on 2026-12-04 in the simulator (Debug, an Apple silicon Mac), a list of 22
-/// days and about 2,260 children, resting at the present, which is a week down:
-///
-/// - working out what the list draws (`slots`): 0.7 ms, 3 ms by the hour;
-/// - building the whole list, which is done off the main thread: 65 ms;
-/// - drawing a list for the first time, and every change of look: 260 to 340 ms for
-///   each list that has been opened. The lazy stack lays out every child above the one
-///   the list stands at (about 780 at the present, 0.3 ms each), so two weeks ahead the
-///   same change takes 600 to 750 ms, and at the very top 45 ms.
-///
-/// The first two are held far under a frame here. The third is where the lag is, and it
-/// is held to no worse than it is: the limits are about twice what was measured, so a
-/// slower Mac passes and a change that doubles the cost does not.
-@MainActor @Suite("What switching look costs")
-struct TrainLookCostTests {
-    private let now = Fixture.date("2026-11-24 09:00")
-
-    private var list: TrainList {
-        TrainList.build(schedule: Fixture.schedule, origin: .journalSquare, target: .thirtyThirdStreet, favorites: [.newport],
-                        arrivals: [], issues: [], dayTypes: DayTypeLog(), now: now)
-    }
-
-    /// The quickest of three goes, in milliseconds: one slow go is the Mac, not the code.
-    private func quickest(_ body: () -> Void) -> Double {
-        (0..<3).map { _ in
-            let start = CACurrentMediaTime()
-            body()
-            return (CACurrentMediaTime() - start) * 1000
-        }.min() ?? 0
-    }
-
-    @Test func threeWeeksOfTrainsAreWorkedOutWellInsideAFrame() {
-        let list = list
-        #expect(list.days.count == AppModel.daysBack + AppModel.daysAhead + 1)
-        #expect(list.slots(byHour: false).count > 2000, "The list is as long as a real one")
-        #expect(quickest { _ = list.slots(byHour: false) } < 8, "Measured 0.7 ms")
-        #expect(quickest { _ = list.slots(byHour: true) } < 16, "Measured 3 ms: a calendar is asked the hour of every train")
-        #expect(quickest { _ = list.hasSlot(list.days[10].rows[5].id - 0.25, byHour: true) } < 16)
-    }
-
-    @Test func theWholeListIsBuiltInAFractionOfASecond() {
-        // Off the main thread in the app (`TrainListCache`), and all but today is kept.
-        #expect(quickest { _ = self.list } < 500, "Measured 65 ms")
-    }
-
-    @Test func aChangeOfLookAtThePresentIsNoSlowerThanItWas() async throws {
-        let list = list
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let scene = try #require(scenes.first)
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 402, height: 700)
-        var top: Double? = list.rowID(for: now)
-        let binding = Binding<Double?>(get: { top }, set: { top = $0 })
-        func rows(_ look: TrainsLook) -> AnyView {
-            AnyView(TrainRows(list: list, origin: .journalSquare, target: .thirtyThirdStreet, look: look, skipped: 0, hidesTarget: false, moves: 0,
-                              showsPeriod: true, hasHiddenColumns: false, topID: binding, window: ListWindowBox(),
-                              onSelectTrain: { _ in }, onMenu: { _ in }, onSettle: { _ in }, onRefresh: {}))
-        }
-        func drawn(_ body: () -> Void) -> Double {
-            let start = CACurrentMediaTime()
-            body()
-            window.layoutIfNeeded()
-            CATransaction.flush()
-            return (CACurrentMediaTime() - start) * 1000
-        }
-        let controller = UIHostingController(rootView: rows(.standard))
-        let first = drawn {
-            window.rootViewController = controller
-            window.isHidden = false
-        }
-        defer { window.isHidden = true }
-        #expect(first < 700, "A list's first drawing, at the present: measured 310 to 340 ms, took \(first)")
-        for look in [TrainsLook.countdown, .hourly, .standard] {
-            try await Task.sleep(for: .milliseconds(150))
-            let change = drawn { controller.rootView = rows(look) }
-            #expect(change < 600, "To \(look.name): measured 260 to 285 ms, took \(change)")
-        }
-        // The list still stands where it stood: the look changed, not the place.
-        #expect(top == list.rowID(for: now))
     }
 }

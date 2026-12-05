@@ -103,7 +103,9 @@ The logic files grew by about 2,200 lines: that is what moved out of the views. 
 
 **After the saved and pending counts (2026-12-04, late):** 842 unit tests. Logic files 97.5% of 6,678 lines; view files 58.2% of 12,378; app and Shared together 72.0%; with the widget extension's file 70.8%. No logic file is under 85% (`CountDrafts.swift` and `CountEntry.swift` are at 100%). No UI test was run.
 
-- **A test may host a view to measure it or to ask what it chose**, in a window of its own: `RectangleFitTests.fitted` reads which train count the widget's own view fits in a width (`FittedChoiceKey`), and `TrainLookCostTests` times a list's first drawing and a change of look. Both run inside the app like every unit test; neither touches the app's own screens.
+**After the train list was carried by distance (2026-12-05):** 879 unit tests. The list's arithmetic is a plain type (`ListFrame` and its neighbours in `Data/TrainListFrame.swift`, 99%), tested against every look, three text sizes and every day boundary of a real list; that the list on screen obeys it is tested by hosting the rows (`TrainLookCostTests`).
+
+- **A test may host a view to measure it or to ask what it chose**, in a window of its own: `RectangleFitTests.fitted` reads which train count the widget's own view fits in a width (`FittedChoiceKey`), and `TrainLookCostTests` times a list's first drawing and a change of look, and reads back from the hosted list's own scroll view where it stands. Both run inside the app like every unit test; neither touches the app's own screens.
 - **A limit on time is about twice what was measured**, with the measurement in the test's comment, and the quickest of three goes is taken: a slower Mac passes, a change that doubles the cost does not.
 
 ### What is not covered, and why

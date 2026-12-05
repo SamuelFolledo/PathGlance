@@ -1,0 +1,421 @@
+import CoreGraphics
+import Foundation
+import Testing
+@testable import PathGlance
+
+/// Where each child of a train list lies and which of them are drawn (`ListFrame`): the
+/// list is kept in its place by distance, so this arithmetic is what puts it there.
+@Suite("Where a train list's children lie")
+struct ListFrameTests {
+    private let now = Fixture.date("2026-11-24 09:00")
+    /// A row's scale in hundredths at the usual text size and at a large one.
+    static let scales: [CGFloat] = [100, 135, 235]
+
+    private var list: TrainList {
+        TrainList.build(schedule: Fixture.schedule, origin: .journalSquare, target: .thirtyThirdStreet, favorites: [.newport],
+                        arrivals: [], issues: [], dayTypes: DayTypeLog(), now: now)
+    }
+
+    private func window(top: CGFloat, height: CGFloat = 874, topInset: CGFloat = 208, bottomInset: CGFloat = 34) -> ListWindow {
+        ListWindow(offset: top - topInset, height: height, topInset: topInset, bottomInset: bottomInset)
+    }
+
+    @Test(arguments: TrainsLook.allCases)
+    func everyChildOfEveryLookIsOneHeightAtEveryTextSize(look: TrainsLook) {
+        let slots = list.slots(byHour: look.groupsByHour)
+        for scale in ListFrameTests.scales {
+            let frame = ListFrame(count: slots.count, look: look, scale: scale)
+            // The height the rows themselves are given.
+            #expect(frame.rowHeight == look.rowHeight(scale: scale))
+            #expect(frame.rowHeight == (look.rowHeight * scale / 100).rounded())
+            #expect(frame.height == CGFloat(slots.count) * frame.rowHeight)
+            for index in slots.indices {
+                let top = frame.top(of: index)
+                #expect(top == CGFloat(index) * frame.rowHeight)
+                // There and back, from the child's first point to its last.
+                guard frame.index(at: top) == index, frame.index(at: top + frame.rowHeight - 0.25) == index,
+                      frame.index(at: top + frame.rowHeight / 2) == index else {
+                    Issue.record("Child \(index) of \(look.name) at \(scale) is not found where it lies")
+                    return
+                }
+            }
+        }
+        #expect(look.rowHeight(scale: 135) > look.rowHeight(scale: 100), "A larger text size makes a higher row")
+    }
+
+    @Test(arguments: TrainsLook.allCases)
+    func aDaysHeadingAnHoursHeadingAndARouteNoteAreChildrenLikeATrain(look: TrainsLook) {
+        // Across the day boundaries: each day's heading lies one row under the last
+        // train of the day before, and its first train (or its hour's heading) one
+        // row under the heading.
+        let list = list
+        let slots = list.slots(byHour: look.groupsByHour)
+        let frame = ListFrame(count: slots.count, look: look, scale: 100)
+        var headings = 0
+        for day in list.days.dropFirst() {
+            let heading = TrainList.index(of: day.headerID, in: slots)
+            guard case .day = slots[heading].kind else {
+                Issue.record("No heading for \(day.title)")
+                continue
+            }
+            headings += 1
+            #expect(slots[heading - 1].isTrain, "The day before ends with a train")
+            #expect(frame.top(of: heading) - frame.top(of: heading - 1) == frame.rowHeight)
+            let firstTrain = TrainList.index(of: day.rows[0].id, in: slots)
+            #expect(firstTrain == heading + (look.groupsByHour ? 2 : 1), "By hour, the hour's heading stands between")
+            #expect(frame.index(at: frame.top(of: heading) + 1) == heading)
+        }
+        #expect(headings == list.days.count - 1)
+        // By hour there are more children, and so a longer list.
+        let plain = list.slots(byHour: false).count
+        #expect(look.groupsByHour ? slots.count > plain : slots.count == plain)
+    }
+
+    @Test func theGapBetweenCardsIsInsideTheRowsHeight() {
+        #expect(TrainRows.cardGap < TrainsLook.cards.rowHeight)
+        #expect(ListFrame(count: 10, look: .cards, scale: 100).height == CGFloat(720))
+    }
+
+    @Test func aPointAboveTheListIsItsFirstChildAndOneBelowItsLast() {
+        let frame = ListFrame(count: 100, rowHeight: 44)
+        #expect(frame.index(at: -500) == 0)
+        #expect(frame.index(at: 100 * 44 + 500) == 99)
+        #expect(ListFrame(count: 0, rowHeight: 44).index(at: 10) == 0)
+        #expect(ListFrame(count: -3, rowHeight: 0) == ListFrame(count: 0, rowHeight: 1), "Nonsense is held to an empty list")
+    }
+
+    @Test func theChildThatLeadsIsTheOneUnderTheHeader() {
+        let frame = ListFrame(count: 2000, rowHeight: 44)
+        #expect(frame.topIndex(window(top: 44 * 777)) == 777)
+        #expect(frame.topIndex(window(top: 44 * 777 - 0.4)) == 777, "A pixel's rounding is not another row")
+        #expect(frame.topIndex(window(top: 44 * 777 - 1)) == 776)
+        #expect(frame.topIndex(window(top: 44 * 777 + 43)) == 777, "Until the whole row has gone under the header")
+        #expect(frame.topIndex(window(top: 44 * 778)) == 778)
+        #expect(frame.topIndex(window(top: -60)) == 0, "Pulled down past the top")
+        #expect(window(top: 300).top == 300)
+    }
+
+    @Test(arguments: TrainsLook.allCases)
+    func aChildIsPutAtTheTopByItsDistanceAndTheListStopsAtItsEnd(look: TrainsLook) {
+        let count = list.slots(byHour: look.groupsByHour).count
+        for scale in ListFrameTests.scales {
+            let frame = ListFrame(count: count, look: look, scale: scale)
+            let resting = window(top: 0)
+            #expect(frame.place(top: 0, in: resting) == 0)
+            #expect(frame.place(top: 777, in: resting) == 777 * frame.rowHeight)
+            #expect(frame.topIndex(window(top: frame.place(top: 777, in: resting))) == 777, "Put there, that child leads")
+            // The last screenful: the list rests with its end at the tab bar.
+            let free = resting.height - resting.topInset - resting.bottomInset
+            #expect(frame.place(top: count - 1, in: resting) == frame.height - free)
+            #expect(frame.place(top: count + 50, in: resting) == frame.height - free)
+            #expect(frame.place(top: -4, in: resting) == 0)
+            // Before the scroll view has said how high it is, nothing is held back.
+            #expect(frame.place(top: count - 1, in: ListWindow()) == frame.top(of: count - 1))
+        }
+        // A list shorter than the screen rests at its top.
+        #expect(ListFrame(count: 3, look: look, scale: 100).place(top: 2, in: window(top: 0)) == 0)
+    }
+
+    @Test(arguments: TrainsLook.allCases)
+    func theChildrenDrawnAreWhatIsOnScreenAndAMarginInWholeBlocks(look: TrainsLook) {
+        let count = list.slots(byHour: look.groupsByHour).count
+        for scale in ListFrameTests.scales {
+            let frame = ListFrame(count: count, look: look, scale: scale)
+            for top in stride(from: CGFloat(0), to: frame.height, by: 3777) {
+                let place = window(top: top)
+                let rows = frame.rows(around: place)
+                let first = frame.index(at: place.offset), last = frame.index(at: place.offset + place.height)
+                #expect(rows.lowerBound <= max(first - frame.margin, 0) && rows.upperBound >= min(last + 1 + frame.margin, count))
+                #expect(rows.lowerBound % ListFrame.step == 0 && (rows.upperBound % ListFrame.step == 0 || rows.upperBound == count))
+                #expect(rows.lowerBound >= 0 && rows.upperBound <= count)
+                // Never more than the screen, the two margins and a block's rounding at each end.
+                #expect(rows.count <= last - first + 1 + 2 * (frame.margin + ListFrame.step))
+            }
+            #expect(CGFloat(frame.margin) * frame.rowHeight >= ListFrame.marginHeight, "The margin is a distance, whatever the rows' height")
+        }
+    }
+
+    @Test func theDrawnChildrenChangeOnceABlockAndNotWithEveryRow() {
+        let frame = ListFrame(count: 2260, rowHeight: 44)
+        var changes = 0
+        var last = frame.rows(around: window(top: 30000))
+        for step in 1...200 {
+            let rows = frame.rows(around: window(top: 30000 + CGFloat(step) * 44))
+            if rows != last { changes += 1 }
+            last = rows
+        }
+        #expect(changes >= 9 && changes <= 21, "200 rows scrolled, blocks of \(ListFrame.step): \(changes) changes")
+    }
+
+    @Test func aListNotYetMeasuredDrawsAScreenfulAndAnEmptyOneNothing() {
+        let frame = ListFrame(count: 2260, rowHeight: 44)
+        let rows = frame.rows(around: ListWindow())
+        #expect(rows.lowerBound == 0 && rows.count >= Int(ListFrame.assumedHeight / 44))
+        #expect(ListFrame(count: 0, rowHeight: 44).rows(around: window(top: 0)).isEmpty)
+        #expect(ListFrame(count: 0, rowHeight: 44).pieces([0..<10]).isEmpty)
+    }
+
+    @Test func theChildrenDrawnForAPlaceAreTheOnesDrawnOnceThere() {
+        let frame = ListFrame(count: 2260, rowHeight: 44)
+        let here = window(top: 44 * 100)
+        let there = window(top: frame.place(top: 1500, in: here))
+        #expect(frame.rows(top: 1500, in: here) == frame.rows(around: there))
+        #expect(frame.rows(top: 1500, in: here).contains(1500))
+        // At the end the list cannot go further, and what is drawn is what is there.
+        let end = frame.rows(top: 2259, in: here)
+        #expect(end.upperBound == 2260 && end.contains(2259))
+    }
+
+    @Test(arguments: TrainsLook.allCases)
+    func thePiecesAreAlwaysExactlyAsHighAsTheList(look: TrainsLook) {
+        let count = list.slots(byHour: look.groupsByHour).count
+        let frame = ListFrame(count: count, look: look, scale: 135)
+        let cases: [[Range<Int>]] = [[], [0..<40], [760..<820], [765..<815], [100..<140, 2000..<2040], [100..<140, 120..<180], [100..<140, 140..<160],
+                                     [2000..<2040, 100..<140], [count - 13..<count], [count - 5..<count + 40], [-10..<5], [300..<300]]
+        for ranges in cases {
+            let pieces = frame.pieces(ranges)
+            #expect(abs(pieces.reduce(0) { $0 + $1.height(rowHeight: frame.rowHeight) } - frame.height) < 0.001, "\(ranges)")
+            #expect(Set(pieces.map(\.id)).count == pieces.count, "Every piece has an id of its own")
+            // Top to bottom, nothing drawn twice, and every child asked for is drawn.
+            var reached = 0
+            var drawn = IndexSet()
+            for piece in pieces {
+                switch piece {
+                case .gap(_, let height):
+                    #expect(height > 0)
+                    reached += Int((height / frame.rowHeight).rounded())
+                case .rows(let id, let rows):
+                    #expect(rows.lowerBound == reached && rows.lowerBound == id * ListFrame.step && rows.count <= ListFrame.step && !rows.isEmpty)
+                    reached = rows.upperBound
+                    drawn.insert(integersIn: rows)
+                }
+            }
+            #expect(reached == count)
+            for range in ranges {
+                let wanted = range.clamped(to: 0..<count)
+                #expect(wanted.isEmpty || drawn.contains(integersIn: wanted), "\(ranges)")
+            }
+        }
+    }
+
+    @Test func aBlockIsTheSamePieceWhateverIsDrawnAroundIt() {
+        let frame = ListFrame(count: 2260, rowHeight: 44)
+        let before = frame.pieces([760..<840]), after = frame.pieces([780..<860]), far = frame.pieces([780..<860, 2000..<2040])
+        let block = ListFrame.Piece.rows(id: 40, 800..<820)
+        #expect(before.contains(block) && after.contains(block) && far.contains(block))
+        #expect(before.first == .gap(id: 0, height: 760 * 44) && before.last == .gap(id: 1, height: CGFloat(2260 - 840) * 44))
+        #expect(far.filter { if case .gap = $0 { return true } else { return false } }.count == 3, "Room above, between and below")
+        #expect(frame.pieces([0..<2260]).allSatisfy { if case .rows = $0 { return true } else { return false } }, "All of it drawn: no room left")
+        #expect(ListFrame.Piece.gap(id: 0, height: 5).id != ListFrame.Piece.rows(id: 0, 0..<20).id)
+        #expect(ListFrame.Piece.gap(id: 1, height: 5).height(rowHeight: 44) == 5)
+        #expect(ListFrame.Piece.rows(id: 0, 0..<20).height(rowHeight: 44) == 880)
+    }
+
+    @Test func thePartOfARowScrolledPastIsKeptWhenTheListIsPutBack() {
+        let frame = ListFrame(count: 2260, rowHeight: 44)
+        let place = window(top: 44 * 800 + 17)
+        #expect(frame.topIndex(place) == 800 && frame.part(place) == 17)
+        #expect(frame.part(window(top: 44 * 800)) == 0)
+        #expect(frame.part(window(top: -30)) == 0, "Pulled down past the top: nothing is scrolled past")
+        // Two rows came above the child that led the list: it is put back two rows
+        // down, the same 17 points past its top.
+        #expect(frame.place(top: 802, part: 17, in: place) == CGFloat(44 * 802 + 17))
+        #expect(frame.place(top: 797, part: 17, in: place) == CGFloat(44 * 797 + 17))
+        #expect(frame.place(top: 802, part: 900, in: place) == CGFloat(44 * 803), "Never more than the row itself")
+        #expect(frame.place(top: 802, part: -5, in: place) == CGFloat(44 * 802))
+        let aim = ListAim(index: 802, part: 17)
+        #expect(aim.step(frame: frame, window: window(top: 44 * 802 + 17), isMoving: false) == .arrived)
+        #expect(aim.step(frame: frame, window: place, isMoving: false) == .again(44 * 802 + 17))
+    }
+
+    // MARK: Finding a child by its id
+
+    @Test(arguments: [false, true])
+    func theChildrenAreInTheOrderOfTheirIdsAndFoundByThem(byHour: Bool) {
+        let slots = list.slots(byHour: byHour)
+        #expect(zip(slots, slots.dropFirst()).allSatisfy { $0.id < $1.id }, "A search by halves needs the ids in order")
+        for index in stride(from: 0, to: slots.count, by: 7) {
+            #expect(TrainList.index(of: slots[index].id, in: slots) == index)
+        }
+        #expect(TrainList.index(of: slots[slots.count - 1].id, in: slots) == slots.count - 1)
+        #expect(TrainList.index(of: 0, in: slots) == 0, "Before the list: its first child")
+        #expect(TrainList.index(of: .greatestFiniteMagnitude, in: slots) == slots.count - 1, "After it: its last")
+        #expect(TrainList.index(of: 5, in: []) == 0)
+    }
+
+    @Test func anHoursHeadingThatIsNoLongerDrawnGivesWayToTheTrainUnderIt() {
+        let list = list
+        let hourly = list.slots(byHour: true), plain = list.slots(byHour: false)
+        let heading = try! #require(hourly.firstIndex { if case .hour = $0.kind { return $0.id > now.timeIntervalSince1970 } else { return false } })
+        let under = TrainList.index(of: hourly[heading].id, in: plain)
+        #expect(plain[under].id == hourly[heading + 1].id, "The first train of that hour")
+        // And a train is the same train in both.
+        let train = try! #require(list.rowID(for: now))
+        #expect(hourly[TrainList.index(of: train, in: hourly)].id == train && plain[TrainList.index(of: train, in: plain)].id == train)
+    }
+
+    @Test func whatAListDrawsIsWorkedOutOnceForAListAndAGrouping() {
+        let memo = SlotMemo()
+        let list = list
+        let first = memo.slots(of: list, byHour: false)
+        #expect(first.map(\.id) == list.slots(byHour: false).map(\.id))
+        #expect(memo.slots(of: list, byHour: true).count > first.count, "Another grouping is worked out afresh")
+        #expect(memo.slots(of: list, byHour: false) == first)
+        var other = list
+        other.version = UUID()
+        other.days.removeLast()
+        #expect(memo.slots(of: other, byHour: false).count < first.count, "Another list is too")
+    }
+}
+
+/// Putting the list somewhere from code, and keeping it where it is when what is drawn
+/// changes under it.
+@Suite("Keeping a train list's place")
+struct ListPlaceTests {
+    private let frame = ListFrame(count: 2260, rowHeight: 44)
+    private func window(top: CGFloat, topInset: CGFloat = 208) -> ListWindow {
+        ListWindow(offset: top - topInset, height: 874, topInset: topInset, bottomInset: 34)
+    }
+    private func place(look: TrainsLook = .standard, rowHeight: CGFloat = 44, move: ListMove = ListMove(), version: UUID = ListPlaceTests.version) -> ListPlace {
+        ListPlace(version: version, look: look, rowHeight: rowHeight, move: move)
+    }
+    private static let version = UUID()
+
+    @Test func aListIsThereOnceItsScrollViewSaysSo() {
+        let aim = ListAim(index: 800)
+        #expect(aim.step(frame: frame, window: window(top: 44 * 800), isMoving: false) == .arrived)
+        #expect(aim.step(frame: frame, window: window(top: 44 * 800 + 0.7), isMoving: false) == .arrived, "To the pixel")
+        // The header's height is not part of it: the distance is counted from under it.
+        #expect(aim.step(frame: frame, window: window(top: 44 * 800, topInset: 0), isMoving: false) == .arrived)
+        // Near the end the list cannot put the child at the top, and is there all the same.
+        let end = ListAim(index: 2259)
+        #expect(end.step(frame: frame, window: window(top: frame.place(top: 2259, in: window(top: 0))), isMoving: false) == .arrived)
+    }
+
+    @Test func aListThatDidNotGoIsAskedAgainAFewTimesAndThenLeftAlone() {
+        var aim = ListAim(index: 800)
+        let elsewhere = window(top: 44 * 100)
+        #expect(aim.step(frame: frame, window: elsewhere, isMoving: false) == .again(44 * 800))
+        aim.tries = ListAim.mostTries - 1
+        #expect(aim.step(frame: frame, window: elsewhere, isMoving: false) == .again(44 * 800))
+        aim.tries = ListAim.mostTries
+        #expect(aim.step(frame: frame, window: elsewhere, isMoving: false) == .giveUp)
+    }
+
+    @Test func aListOnItsWayIsFollowedAndOneMovedByAnythingElseIsLeftToIt() {
+        let elsewhere = window(top: 44 * 100)
+        #expect(ListAim(index: 800, animated: true).step(frame: frame, window: elsewhere, isMoving: true) == .follow)
+        #expect(ListAim(index: 800, animated: true).step(frame: frame, window: elsewhere, isMoving: false) == .again(44 * 800),
+                "Its animation ended short: it is put there")
+        #expect(ListAim(index: 800).step(frame: frame, window: elsewhere, isMoving: true) == .giveUp, "Something else is scrolling it")
+        #expect(ListAim(index: 800, animated: true).step(frame: frame, window: window(top: 44 * 800), isMoving: true) == .arrived)
+    }
+
+    @Test func aMoveAskedForTwiceIsTwoMoves() {
+        let first = ListMove().next(to: 100, animated: false)
+        let second = first.next(to: 100, animated: false)
+        #expect(first != second && second.serial == 2 && second.id == 100)
+        #expect(first.next(to: 5, animated: true).animated)
+    }
+
+    @Test func aNewListGoesToWhereItWasToldOrToTheChildThatLedIt() {
+        #expect(ListSettle.after(nil, place(move: ListMove(id: 500, serial: 1)), top: 300, isAimed: false) == .go(500, animated: false))
+        #expect(ListSettle.after(nil, place(move: ListMove(id: 500, serial: 1, animated: true)), top: 300, isAimed: false) == .go(500, animated: false),
+                "A list first drawn is put there, not scrolled there")
+        #expect(ListSettle.after(nil, place(), top: 300, isAimed: false) == .go(300, animated: false))
+        #expect(ListSettle.after(nil, place(), top: nil, isAimed: false) == .go(nil, animated: false))
+    }
+
+    @Test func nothingChangedNothingMoves() {
+        #expect(ListSettle.after(place(), place(), top: 300, isAimed: false) == nil)
+        #expect(ListSettle.after(place(), place(), top: 300, isAimed: true) == nil)
+    }
+
+    @Test func aMoveGoesWhereItSaysWhateverElseChanged() {
+        let old = place(move: ListMove(id: 500, serial: 1))
+        let moved = ListMove(id: 900, serial: 2, animated: true)
+        #expect(ListSettle.after(old, place(move: moved), top: 300, isAimed: false) == .go(900, animated: true))
+        #expect(ListSettle.after(old, place(look: .cards, rowHeight: 72, move: moved, version: UUID()), top: 300, isAimed: false) == .go(900, animated: true))
+        #expect(ListSettle.after(old, place(move: ListMove(id: nil, serial: 2)), top: 300, isAimed: false) == .go(300, animated: false))
+    }
+
+    @Test func anotherLookOrTextSizePutsTheListAgainAtTheChildThatLedIt() {
+        #expect(ListSettle.after(place(), place(look: .cards, rowHeight: 72), top: 300, isAimed: false) == .stay)
+        #expect(ListSettle.after(place(), place(look: .plain), top: 300, isAimed: false) == .stay)
+        #expect(ListSettle.after(place(), place(rowHeight: 59), top: 300, isAimed: false) == .stay)
+    }
+
+    @Test func otherRowsAtTheSameHeightsOnlyShiftTheListUnlessItWasOnItsWay() {
+        #expect(ListSettle.after(place(), place(version: UUID()), top: 300, isAimed: false) == .shift)
+        #expect(ListSettle.after(place(), place(version: UUID()), top: 300, isAimed: true) == .stay)
+    }
+
+    @Test func aBannerComingOrGoingKeepsTheSameTrainUnderTheHeader() {
+        let before = window(top: 44 * 800)
+        // The header grew by a banner's height and the scroll view kept its offset.
+        var after = before
+        after.topInset += 60
+        #expect(after.keepingTop(of: before) == CGFloat(44 * 800))
+        // The scroll view moved with it by itself: nothing to do.
+        #expect(window(top: 44 * 800, topInset: 268).keepingTop(of: before) == nil)
+        // Nothing over the list changed: scrolling is just scrolling.
+        #expect(window(top: 44 * 900).keepingTop(of: before) == nil)
+        // At the very top, pulled down a little: never above the top.
+        let pulled = window(top: -30)
+        var grown = pulled
+        grown.topInset += 60
+        #expect(grown.keepingTop(of: pulled) == CGFloat(0))
+    }
+}
+
+/// A list that is not on screen is left alone until it is.
+@Suite("What a list off screen puts off")
+struct ListStandbyTests {
+    /// The looks a list is drawn in, one drawing after another.
+    private func looks(_ standby: inout ListStandby, _ drawings: [(TrainsLook, Bool)]) -> [TrainsLook] {
+        drawings.map { standby.look(wanted: $0.0, isActive: $0.1) }
+    }
+
+    @Test func theListOnScreenTakesANewLookAtOnce() {
+        var standby = ListStandby()
+        #expect(looks(&standby, [(.standard, true), (.cards, true)]) == [.standard, .cards])
+        #expect(standby.drawn == .cards)
+    }
+
+    @Test func aListNeverDrawnTakesTheLookThereIs() {
+        var standby = ListStandby()
+        #expect(looks(&standby, [(.compact, false)]) == [.compact])
+    }
+
+    @Test func aListOffScreenKeepsItsLookUntilItComesOnScreen() {
+        var standby = ListStandby()
+        // Two changes while off screen; then its tab is tapped, or a swipe brings it in;
+        // off screen again, it keeps what it took.
+        let drawn = looks(&standby, [(.standard, false), (.cards, false), (.hourly, false), (.hourly, true), (.hourly, false)])
+        #expect(drawn == [.standard, .standard, .standard, .hourly, .hourly])
+    }
+
+    @Test func aListOffScreenFollowsAMoveWhenItComesOnScreenAndOnlyOnce() {
+        var standby = ListStandby()
+        let nothingOwed = standby.cameOnScreen()
+        let first = standby.moved(isActive: false), second = standby.moved(isActive: false)
+        let owes = standby.owesMove
+        let follows = standby.cameOnScreen(), again = standby.cameOnScreen()
+        #expect(!nothingOwed, "Nothing was moved: nothing to catch up on")
+        #expect(!first && !second, "Off screen: not now, however many times the lists moved")
+        #expect(owes && follows)
+        #expect(!again, "It has followed")
+    }
+
+    @Test func aListOnScreenFollowsAMoveAtOnceAndOwesNothing() {
+        var standby = ListStandby()
+        let moves = standby.moved(isActive: true)
+        let owes = standby.owesMove, catchesUp = standby.cameOnScreen()
+        #expect(moves && !owes && !catchesUp)
+        // Owing one, then moved while on screen: that settles it.
+        _ = standby.moved(isActive: false)
+        let settles = standby.moved(isActive: true), after = standby.cameOnScreen()
+        #expect(settles && !after)
+        #expect(ListStandbyBox().value == ListStandby())
+    }
+}

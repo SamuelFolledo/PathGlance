@@ -27,16 +27,27 @@ struct TrainListPage: View {
     @EnvironmentObject private var model: AppModel
     @State private var list: TrainList?
     @State private var topID: Double?
-    /// Goes up each time the list is moved from here, so the rows take the new position.
-    @State private var moves = 0
+    /// The last move of the list asked for from here, for the rows to carry out.
+    @State private var place = ListMove()
     /// How many times a tap to hide each column has been turned down. Each one is a shake.
     @State private var refusals: [Station: Int] = [:]
     @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 76
     /// Where the list stands on screen, as its scroll view last said.
     @State private var window = ListWindowBox()
 
-    /// How the tab draws its lists.
-    private var look: TrainsLook { model.trainsLook }
+    /// What this list has put off while it was not on screen.
+    @State private var standby = ListStandbyBox()
+    /// The page is on screen, wholly or in part: its tab is showing or being swiped to.
+    @State private var isOnScreen = false
+
+    /// On screen, or the tab chosen: the list is kept up to date. Otherwise it waits.
+    private var isActive: Bool { isSelected || isOnScreen }
+
+    /// How this list is drawn: the tab's look, which a list that is not on screen takes
+    /// when it comes on screen (`ListStandby`).
+    private var look: TrainsLook {
+        standby.value.look(wanted: model.trainsLook, isActive: isActive)
+    }
 
     /// What the tab's header should show, while this is the list on screen.
     private var header: TrainListHeader? {
@@ -78,7 +89,7 @@ struct TrainListPage: View {
                 VStack(spacing: 0) {
                     // Equatable: scrolling changes `topID` many times a second, and the
                     // rows must not be laid out again for that.
-                    TrainRows(list: list, origin: origin, target: target, look: look, skipped: fit.skipped, hidesTarget: fit.hidesTarget, moves: moves,
+                    TrainRows(list: list, origin: origin, target: target, look: look, skipped: fit.skipped, hidesTarget: fit.hidesTarget, move: place,
                               showsPeriod: model.showsPeriod, hasHiddenColumns: !model.hiddenColumns.isEmpty, dimsScheduled: dimsScheduled,
                               chosenID: chosenID, topID: $topID, window: window,
                               onSelectTrain: { onSelectTrain($0, list.trains) },
@@ -120,15 +131,29 @@ struct TrainListPage: View {
                 move(to: time, in: built)
             }
         }
+        .onAppear {
+            isOnScreen = true
+            catchUp()
+        }
+        .onDisappear { isOnScreen = false }
+        .onChange(of: isSelected) { _, selected in
+            if selected { catchUp() }
+        }
         .onChange(of: model.listAnchor) { _, anchor in
-            if !isSelected { move(to: anchor, in: list) }
+            // The list on screen was scrolled: the others follow it, each when it is seen.
+            if !isSelected, standby.value.moved(isActive: isActive) { move(to: anchor, in: list) }
         }
         .onChange(of: model.jumpCount) {
-            move(to: model.listAnchor, in: list, animated: isSelected)
+            if standby.value.moved(isActive: isActive) { move(to: model.listAnchor, in: list, animated: isSelected) }
         }
         .onChange(of: reveals) {
             if isSelected { revealChosen() }
         }
+    }
+
+    /// The list came on screen: it goes to where the lists were moved while it was away.
+    private func catchUp() {
+        if standby.value.cameOnScreen() { move(to: model.listAnchor, in: list) }
     }
 
     /// The stops sheet was closed: the marked train's row is brought into view if it is
@@ -136,20 +161,16 @@ struct TrainListPage: View {
     /// view already, nothing moves (`ListWindow.reveal`).
     private func revealChosen() {
         guard let top = list?.reveal(chosen: chosenID, byHour: look.groupsByHour, window: window.window, rowHeight: window.rowHeight) else { return }
-        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : Theme.Motion.scroll) {
-            topID = top
-            moves += 1
-        }
+        topID = top
+        place = place.next(to: top, animated: !UIAccessibility.isReduceMotionEnabled)
     }
 
     /// Puts the first train at or after `time` at the top. The list on screen scrolls
     /// there; the others just take the position.
     private func move(to time: Date, in list: TrainList?, animated: Bool = false) {
         guard let id = list?.rowID(for: time) else { return }
-        withAnimation(animated && !UIAccessibility.isReduceMotionEnabled ? Theme.Motion.scroll : nil) {
-            topID = id
-            moves += 1
-        }
+        topID = id
+        place = place.next(to: id, animated: animated && !UIAccessibility.isReduceMotionEnabled)
     }
 
     /// Hides a stop's column, unless that would leave your station's column on its own:

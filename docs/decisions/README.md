@@ -9,11 +9,13 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-32 decisions, in [`trains.md`](trains.md).
+34 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
-| 2026-12-04 | [The lag after a change of look is found and measured, and not yet fixed](trains.md#d-20261204-26) | decided, not built |
+| 2026-12-05 | [The train list is carried by distance, and only the trains near where it stands are drawn](trains.md#d-20261205-01) | built |
+| 2026-12-05 | [A line's list that is not on screen is left alone until it is](trains.md#d-20261205-02) | built |
+| 2026-12-04 | [The lag after a change of look is found and measured, and not yet fixed](trains.md#d-20261204-26) | replaced by [2026-12-05](trains.md#d-20261205-01) |
 | 2026-12-04 | [The train whose stops were opened stays marked; the list moves only if it is out of view](trains.md#d-20261204-11) | built |
 | 2026-12-04 | [The mark stays until its list is left behind](trains.md#d-20261204-12) | built |
 | 2026-12-04 | [The list has seven looks, chosen from a button at the header's top right](trains.md#d-20261204-13) | built |

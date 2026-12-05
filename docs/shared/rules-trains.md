@@ -652,8 +652,8 @@ Tests: `TrainListPlaceTests.theHeaderIsTheDayAtTheTopAndWhetherItWasScrolledPast
 `AppModel.listAnchor` is one instant shared by every destination's list, so turning to another destination stays on the same day and hour. It starts at the launch moment.
 
 - When the list on screen stops scrolling, the anchor becomes the time of its top slot.
-- When the anchor changes, every list **not** on screen moves to `rowID(for: anchor)` without animation.
-- A **jump** (`AppModel.jump(to:)`: the calendar, "Back to now", the Trains tab tapped again, a widget tap) sets the anchor and moves every list to it; the list on screen scrolls there (`Theme.Motion.scroll`), the others just take the position.
+- When the anchor changes, every list **not** on screen has to move to `rowID(for: anchor)`, without animation. It does so when it comes on screen (its tab is tapped, or a sideways swipe brings it in), not before: a list that cannot be seen is not laid out again (`ListStandby.moved`, `cameOnScreen`; 2026-12-05). Until then it only remembers that it owes a move, however many times the anchor changed.
+- A **jump** (`AppModel.jump(to:)`: the calendar, "Back to now", the Trains tab tapped again, a widget tap) sets the anchor and moves every list to it; the list on screen scrolls there (`Theme.Motion.scroll`), the others take the position when they come on screen.
 - "Move to a time" always means: put `rowID(for: time)` at the top of the list, under the pinned column names.
 
 ### Staying at the present when the rows change
@@ -672,6 +672,48 @@ Tests: `TrainListPlaceTests.theFirstListGoesToWhereTheOthersStand`, `aListRestin
 ### Back to now
 
 `TrainsBoard.isAway(anchor, now)` = `|anchor − now| > 3 hours` (strictly more). While true, a floating "Back to now" button shows. Test: `TrainsBoardTests.backToNowIsOfferedOverThreeHoursAway` (exactly 3 hours either way: not offered; one second more: offered).
+
+## The list's place, by distance
+
+`ListFrame`, `ListAim`, `ListMove`, `ListPlace`, `ListSettle`, `ListStandby` (`Data/TrainListFrame.swift`); `ListWindow.top`, `keepingTop`. (2026-12-05)
+
+A list has about 2,260 slots. Drawing them all, or asking a lazy list to stand at one by its id, cost a third of a second and more each time ([Trains](../app/trains.md#what-a-change-of-look-costs)). So only the slots near where the list stands are drawn, and the list is put in its place by arithmetic. A port needs the same arithmetic wherever its list is not virtualised for it, and the same rules for where the list rests in any case.
+
+**The frame.** `count` slots, each `rowHeight` high: the look's height times the text size's scale, rounded (`TrainsLook.rowHeight(scale:)`). A day's heading, an hour's heading, a route note and a train are each one slot of that height; the 8-point gap between cards is inside it.
+
+| Asked | Answer |
+|---|---|
+| The list's height | `count × rowHeight` |
+| Where slot `i` begins | `i × rowHeight` |
+| The slot at distance `y` | `floor(y / rowHeight)`, held to `0 … count − 1` |
+| The list's free top (`ListWindow.top`) | `offset + topInset`: how far down the list the line right under the header and the column names lies |
+| The slot that leads the list | the slot at `top + 0.5` (half a point for pixel rounding) |
+| The part of it scrolled past | `top − i × rowHeight`, held to `0 … rowHeight` |
+| Where the free top goes for slot `i` to lead, `part` of it scrolled past | `i × rowHeight + part`, but never more than `height − (window height − topInset − bottomInset)`: near its end the list stops where it has no more to show. Before the window's height is known, nothing is held back |
+
+**What is drawn.** With the window at `offset` and `height` (1,000 points until the scroll view has said its own): the slots from the one at `offset` to the one at `offset + height`, widened by a margin of `ceil(600 / rowHeight)` slots at each end, then out to whole blocks of 20 (`ListFrame.rows(around:)`, `step`, `marginHeight`). The list is handed to the screen as pieces, top to bottom: room for the slots not drawn, then each block of 20 as a piece of its own, then room again (`ListFrame.pieces`). The pieces always add up to the list's height. A block is the same piece for as long as it is drawn (its id is its number, `i / 20`), so blocks that stay are not touched when others come and go.
+
+Examples (`ListFrameTests`), 2,260 slots of 44 points: the slots drawn change between 9 and 21 times in 200 rows scrolled; drawing 760 to 840 gives room of 33,440 points, blocks 38 to 41, room of 62,480 points; two far-apart runs give room above, between and below.
+
+**Putting the list somewhere** (`ListSettle.after`). What the list was last put in place for is remembered as `ListPlace`: the list's version, the look, the row height and the last move asked for. When that changes:
+
+| What changed | What the list does |
+|---|---|
+| Never drawn before | goes to the move's slot, or the slot that led it; never animated |
+| A move was asked for (`ListMove`, whatever else changed) | goes to the move's slot, animated if the move says so |
+| The look or the row height (text size), or the list was still on its way | is put again at the slot that led it, at that slot's top |
+| Only the rows (live times arrived) | when the slot that led it is now another number, it is put back at that slot with the same part scrolled past, so nothing is seen to move; otherwise nothing |
+| Nothing | nothing |
+
+A slot is found by its id by halving (`TrainList.index(of:in:)`; the ids are in order). An id the list no longer draws, such as an hour's heading in a look without them, gives the first slot after it; past the end, the last.
+
+**Until it is there** (`ListAim.step`). The scroll view is asked to go, and what it then says about where it stands is compared with what was asked (to one point). There: the list is its own again. Not there and being carried by its own animation: what it passes is drawn. Not there and still: asked again, four times at most. Not there and moved by anything else (a finger, an accessibility scroll): the move is given up. While a move is pending, the slot that leads the list is **not** read from where it stands: a look change reports the old offset against the new heights first, and reading it would name the wrong train.
+
+**An animated move draws both ends**: the slots where the list stands and the slots where it is going, with room between.
+
+**A banner that comes or goes** changes what lies over the list (`topInset`). At rest, the same train stays right under the column names: if the free top moved, it is put back (`ListWindow.keepingTop`).
+
+**A list off screen waits** (`ListStandby`). It keeps the look it was last drawn in and takes the tab's look when it comes on screen; a list never drawn takes the look there is. It follows a move of the anchor when it comes on screen, once.
 
 ## The date jump
 
