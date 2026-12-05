@@ -14,6 +14,7 @@ Start with the doc that owns the thing you are about to touch, then read why it 
 | Changing shared UI or data (headers, sheets, popovers, rows, colours, the live feed, the schedule) | [`shared/ui.md`](shared/ui.md) or [`shared/data.md`](shared/data.md) | [`decisions/shared.md`](decisions/shared.md) |
 | Wording or naming something | [`glossary.md`](glossary.md): the docs and the app say "schedule" and "issues" | |
 | Adding or moving code, or testing | [`process/testing.md`](process/testing.md): a view file only draws, what decides is a plain type in a file of its own with unit tests | [`process/ui-tests.md`](process/ui-tests.md) for running them |
+| Building the app on Android or the web | [`port/README.md`](port/README.md): the reading order, what is iOS-only, a module split, the tests to port first | the rule pages under `shared/` it sends you to |
 | Releasing | [`process/releases.md`](process/releases.md) | [`decisions/release.md`](decisions/release.md) |
 | Finding what is open | [`todos.md`](todos.md) | |
 | Finding why something is the way it is | the index, [`decisions/README.md`](decisions/README.md) | the entry it links to; a row marked `replaced` links to the decision that took its place |
@@ -26,6 +27,7 @@ Start with the doc that owns the thing you are about to touch, then read why it 
 |---|---|---|---|
 | [`app/`](app/README.md) | How the app behaves **now**, one doc per tab, laid out like the screen | you want to know what a screen does and why | a decision about that screen is made |
 | [`shared/`](shared/README.md) | Things used from more than one screen: the sheet, popovers, guides, rows, colours, and where the data comes from | a screen's doc links you here | a shared rule changes |
+| [`port/`](port/README.md) | What a port to Android or the web needs on top of `app/` and `shared/`: the reading order, what is iOS-only and what stands in for it, a module split, the conformance tests | you are building the app again somewhere else | a rule page is added, a test is renamed, or a platform is chosen |
 | [`glossary.md`](glossary.md) | The words used in the app and in code, and the one meaning of each | a name is unclear, or you are about to name something | a term is added or settled |
 | [`process/`](process/README.md) | How a build reaches TestFlight and the site, and how the tests are run | you are about to release or test | the way we work changes |
 | [`visuals/`](visuals/README.md) | Where the pictures are: icons, header options, tab ideas, wireframes | you would rather see it than read it | a design round is published |
@@ -43,6 +45,7 @@ Start with the doc that owns the thing you are about to touch, then read why it 
 | An idea not agreed yet | `ideas.md` | one dated line |
 | Any decision, once made | its owning doc, plus an entry in the screen's file under `decisions/` and one row in `decisions/README.md` | dated, with a link |
 | Something not decided yet | "Open questions" at the end of the doc that will own it, and a line in `todos.md` | the options, and the pick if there is one |
+| A rule a port must follow (inputs, outputs, examples) | the rule page under `shared/` that owns it (`rules-trains.md`, `rules-issues.md`, `rules-widgets.md`, `presets-and-settings.md`, `data-sources.md`, `storage.md`, `time-and-days.md`) | language-neutral, with a worked example that names its unit test |
 | A new word, or two words for one thing | `glossary.md` | one row |
 | A step in releasing or testing | `process/` | numbered steps |
 
@@ -53,12 +56,13 @@ Start with the doc that owns the thing you are about to touch, then read why it 
 - **Every doc starts with a summary** of its key decisions, then the sections.
 - **Each decision is dated** `(decided 2026-11-23)` so you can tell what is recent. A date is the day the decision was written down here, not necessarily the day it was first built.
 - **Names are the real ones in code** (`TrainsView`, `Guide`, `WidgetPreset`), so docs and code can be searched together.
-- **Only what the code confirms.** Anything still being chosen is under "Open questions", not written as if it were built.
+- **Only what the code confirms.** Anything still being chosen is under "Open questions", not written as if it were built. A statement that could not be checked is marked "Not verified:".
 
 ## Contents
 
-- **[The app](app/README.md)**: [Trains](app/trains.md) · [Issues](app/issues.md) · [Widget and Settings](app/widget.md) · [Welcome note and guides](app/welcome-and-guides.md)
-- **[Shared](shared/README.md)**: [UI](shared/ui.md) · [Data](shared/data.md)
+- **[The app](app/README.md)**: [Trains](app/trains.md) · [Issues](app/issues.md) · [Widget and Settings](app/widget.md) · [Settings, row by row](app/settings.md) · [Welcome note and guides](app/welcome-and-guides.md)
+- **[Shared](shared/README.md)**: [UI](shared/ui.md) · [Tokens](shared/tokens.md) · [Components](shared/components.md) · [Data](shared/data.md) · [Data sources](shared/data-sources.md) · [Storage](shared/storage.md) · [Time and days](shared/time-and-days.md) · [Train rules](shared/rules-trains.md) · [Issue rules](shared/rules-issues.md) · [Widget rules](shared/rules-widgets.md) · [Presets and settings](shared/presets-and-settings.md)
+- **[Porting](port/README.md)**: [Platforms](port/platforms.md) · [Modules](port/modules.md) · [Conformance](port/conformance.md)
 - [Glossary](glossary.md)
 - **[Process](process/README.md)**: [Releases](process/releases.md) · [Where logic lives and how it is tested](process/testing.md) · [UI tests](process/ui-tests.md) · [App Store listing](process/app-store-listing.md)
 - [Visuals](visuals/README.md)

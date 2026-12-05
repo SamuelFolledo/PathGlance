@@ -216,10 +216,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-44 decisions, in [`shared.md`](shared.md).
+45 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-04 | [The docs say enough to build the app again on Android or the web](shared.md#d-20261204-29) | built |
 | 2026-12-04 | [The Trains and Issues tabs' top-right buttons carry one symbol, and the Widget tab's is a gear](shared.md#d-20261204-23) | built |
 | 2026-12-04 | [A file either draws or decides, and what decides has unit tests](shared.md#d-20261204-16) | built |
 | 2026-12-04 | [The floor is 85% line coverage for every logic file, checked by `scripts/coverage.py`](shared.md#d-20261204-17) | built |

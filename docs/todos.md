@@ -203,6 +203,15 @@ Open work, in one list. No tickets, no board.
 
 ## Bugs found, not fixed
 
+Found on 2026-12-04 while the rule pages were written against the code; documented as the code has them, none fixed:
+
+- [ ] A tap on the "Suspended", "No live trains" or "Schedule may be out of date" strip opens the sheet titled "Holiday schedule": `TrainBanners.opened` answers `.note` for every strip that is not an issue ([Train rules](shared/rules-trains.md)) (2026-12-04)
+- [ ] "No live trains" goes away after 40 minutes of a gap that is still there and comes back 4 minutes later: `LiveGap.confirm` starts over once the first sighting is older than `forgetAfter` ([Data](shared/data.md)) (2026-12-04)
+- [ ] An archived issue's row shows PATH's message with its leading time, which every other place strips (`IssueRow` reads `latestMessage`) ([Issue rules](shared/rules-issues.md)) (2026-12-04)
+- [ ] A delay the app measured between Hoboken and 33rd Street can show as a banner on the Journal Square to 33rd Street list: it is placed on both lines ([Issue rules](shared/rules-issues.md)) (2026-12-04)
+- [ ] Cancel and Save over the keypad fade in for 0.25 s with Reduce Motion on: `CountEditBar` does not check it ([UI](shared/ui.md#motion)) (2026-12-04)
+- [ ] Comments in the code that the docs have overtaken: `LiveGap.swift` and `Board.swift` (`LineStatus`) say "awaiting the owner" (confirmed 2026-12-02); `InlineLook.showsMinutes` and `WidgetStyle.showsMinutes` give examples the code no longer writes; `PageDotMetrics.label` says "of 17" (2026-12-04)
+
 - [ ] **A change of look takes about 270 ms for each line's list that has been opened, at the present, and 600 ms two weeks ahead** (simulator; a phone is slower): the lazy stack lays out every child above the one the list stands at. Found and measured, not fixed; see [Trains](app/trains.md#what-a-change-of-look-costs). The fix that worked in a trial (only the children near where the list stands in the stack, room for the rest) needs the list carried by distance and not by id, and has to be tried by touch and by the UI tests before it ships. Smaller ways out, the owner's to choose: fewer days back (the cost is the children above the present; two days back and not seven would cut it to about a third), or changing only the list on screen at once and the others when they are turned to (2026-12-04)
 
 - [x] Settings does not open again once a guide has been shown from inside it and closed (seen with Restore defaults > Cancel and with the hide-line guide, in UI tests; the same happens on the commit before these changes). Relaunching clears it. Not yet tried by hand (2026-11-27)

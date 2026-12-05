@@ -14,7 +14,7 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 *Second round of feedback on TestFlight build 2, after the owner saw the three widgets on a real lock screen. All built; none of it seen on a lock screen yet.*
 
-- <a id="d-20261130-11"></a>"Support the app" (the tip links) shows in debug and TestFlight copies and is hidden in the App Store copy; the website keeps the links. A TestFlight copy is told by its receipt's name. → [Widget](../app/widget.md#settings) **Replaced** in part by [Where a copy came from is asked of StoreKit, not the receipt's name](settings.md#d-20261203-05) (2026-12-03).
+- <a id="d-20261130-11"></a>"Support the app" (the tip links) shows in debug and TestFlight copies and is hidden in the App Store copy; the website keeps the links. A TestFlight copy is told by its receipt's name. → [Widget](../app/widget.md#settings-sheet) **Replaced** in part by [Where a copy came from is asked of StoreKit, not the receipt's name](settings.md#d-20261203-05) (2026-12-03).
 
 ### Proposed, awaiting the owner's confirmation
 

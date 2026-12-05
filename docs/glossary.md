@@ -15,7 +15,7 @@ One meaning per word, in the app, in code and in these docs.
 | Kind | What an issue is about: delay, suspension, planned work, elevator or escalator, notice. | `IssueKind` |
 | Muted | A kind that is listed but not counted on the badge, shown as a banner on Trains or shown on the widgets. | `mutedKinds` |
 | Warning sign | The one mark the widgets show when something is wrong: an outline triangle for a small issue or a short delay (10 to 29 minutes), a filled one for a big issue or a long delay (30 or more). No sign means nothing is wrong. It replaced "?", "!" and "~" on 2026-12-02. | `DelayLevel`, `WarningSign`, `Issue.severity` |
-| Small issue, big issue | Big: PATH's words say suspended, no service, not running, bypassing a station or single-tracking. Small: any other issue about your line or station. | `IssueWording.bigWords` |
+| Small issue, big issue | Big: PATH's words say suspended, no service, not running, bypassing a station, single-tracking, or a station closed. Small: any other issue about your line or station. | `IssueWording.bigWords` |
 | Station issue, line issue | An issue that names the station you leave from, or a line code that runs from it. Read from PATH's wording. | `IssueMatcher.place`, `Board.stationSign` |
 | Top row | The Rectangle's first row: "From J Sq" at the left, the last update and the refresh symbol at the right. | `BoardHeader`, `WidgetStyle.showsHeader` |
 | Number of trains, number of lines | The two steppers that lead Train Format and Line Format. Trains at 8 on the Rectangle means as many as fit. | `WidgetStyle.maxTimes`, `WidgetStyle.lines`, `InlineLook.lines` |
