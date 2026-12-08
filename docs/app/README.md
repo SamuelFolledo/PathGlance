@@ -10,6 +10,7 @@
 - Tapped from the Issues or Widget tab, the station button first brings the Trains tab forward, then opens the list over it: choosing a station is about the trains. (decided 2026-11-25)
 - Issues and Widget have a small centered title pinned over the content with no background, so the list shows through above it (`glassHeader`, `TabTitle`; see [Glass headers](../shared/ui.md#glass-headers)). (decided 2026-11-23)
 - The first thing a new user sees is the welcome note. See [Welcome note and guides](welcome-and-guides.md). (decided 2026-11-23)
+- On a fresh install, a blue loading screen covers the app until the first schedule download ends. See [Loading screen](loading.md). (decided 2026-12-08)
 
 ## Pages
 
@@ -20,6 +21,7 @@
 | [Widget and Settings](widget.md) | The lock screen widget's look, presets, and the Settings sheet | `WidgetView`, `OptionViews.swift` |
 | [Settings](settings.md) | The Settings sheet row by row: labels, values, what each stores | `SettingsSheet`, `SettingsText` |
 | [Welcome note and guides](welcome-and-guides.md) | Every popup that explains before acting | `Guide`, `GuideView` |
+| [Loading screen](loading.md) | The blue screen while a fresh install waits for its first schedule | `FirstLoad`, `FirstLoadScreen`, `LoadingScreen` |
 
 ## Name
 

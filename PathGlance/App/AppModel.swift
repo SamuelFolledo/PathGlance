@@ -48,9 +48,22 @@ final class AppModel: ObservableObject {
         return "\(steps) \(offset > 0 ? "larger" : "smaller") than your phone's text size."
     }
 
-    @Published private(set) var schedule: ScheduleData?
+    @Published private(set) var schedule: ScheduleData? {
+        didSet { if schedule != nil { endFirstLoad() } }
+    }
     @Published private(set) var issues = IssueLog()
     @Published private(set) var isImporting = false
+    /// Whether the app opened on the loading screen (`FirstLoad`): no schedule on the
+    /// phone, or "-showLoadingScreen" on the command line.
+    private(set) var startsWithLoadingScreen = false
+    /// When the loading screen's wait ended: a schedule arrived, or the first download
+    /// ended without one. `nil` while it goes on. The screen goes once its train has left.
+    @Published private(set) var firstLoadEndedAt: Date?
+
+    private func endFirstLoad() {
+        guard startsWithLoadingScreen, firstLoadEndedAt == nil, !FirstLoad.isForced(UserDefaults.standard) else { return }
+        firstLoadEndedAt = Date()
+    }
     @Published var errorMessage: String?
 
     // MARK: Navigation
@@ -460,7 +473,10 @@ final class AppModel: ObservableObject {
             SharedStore.Kept.presets.keys.forEach(SharedStore.defaults.removeObject(forKey:))
             AppModel.presetKeys.forEach(UserDefaults.standard.removeObject(forKey:))
         }
-        schedule = SharedStore.loadSchedule()
+        let storedSchedule = SharedStore.loadSchedule()
+        schedule = storedSchedule
+        startsWithLoadingScreen = FirstLoad.shows(hasSchedule: storedSchedule != nil, firstTryFinished: false,
+                                                  forced: FirstLoad.isForced(UserDefaults.standard))
         issues = IssueLog.load()
         manualStation = SharedStore.manualStation
         mutedKinds = SharedStore.mutedKinds
@@ -517,6 +533,13 @@ final class AppModel: ObservableObject {
         default: break
         }
         if Guide.showsWelcomeAtLaunch() { showWelcome() }
+        // "-showLoadingScreen 3": the wait ends after 3 seconds, to see the train leave.
+        if let seconds = FirstLoad.forcedSeconds(UserDefaults.standard) {
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(seconds))
+                self?.firstLoadEndedAt = Date()
+            }
+        }
     }
 
     /// Selecting the tab already showing resets it.
@@ -778,7 +801,10 @@ final class AppModel: ObservableObject {
     func downloadSchedule() async {
         guard !isImporting else { return }
         isImporting = true
-        defer { isImporting = false }
+        defer {
+            isImporting = false
+            endFirstLoad()
+        }
         do {
             let fresh = try await WebTimetableImporter.download()
             // Saving, filing and reading back are file work: off the main thread.

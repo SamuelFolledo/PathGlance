@@ -21,6 +21,8 @@
 |---|---|---|---|
 | `AccentColor` (asset), `Theme.Colors.brand` | `#0080B8` | `#0095D3` | The app's tint: the chosen tab and the station button while its list is open (text, and a 15% wash behind), the underline of `UnderlineTabs` (3 points), filled check and radio marks, the prominent glass button (Save, a guide's confirming button), "Update schedule now", the slider and switches, `StationBadge`'s fill, the outline of the chosen preset card (2 points), the "Your station", "Your line" and "You" tags, the newest update's dot on an issue's rail, the elevator kind, the HOB-33 line, the marked train row (20% fill, 70% outline 1.5 points) and its ring on the stops rail, the "Email the developer" and "Welcome note" symbols |
 
+The [loading screen](../app/loading.md) is drawn in `Theme.Colors.brand` with white on it (the owner, 2026-12-08).
+
 Dark is the blue of PATH's logo; light is a little deeper so small blue text stays readable on white (decided 2026-11-23, see [UI](ui.md#colour)). The asset is sRGB, alpha 1. It is the target's global accent colour and is also set as the tint at the app's root (`MyApp`), so every system control already uses it. Never plain system blue, with one exception: PayPal's own blue on its row in Support the app.
 
 ### Surfaces

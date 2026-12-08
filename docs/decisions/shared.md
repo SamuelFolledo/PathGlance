@@ -4,6 +4,12 @@ Decisions that reach more than one screen: headers, motion, popovers, sheets, ro
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-08
+
+- <a id="d-20261208-01"></a>**A fresh install shows a blue loading screen until its first schedule download ends** (the owner picked E of five drawings on the design page: picture 83's PATH blue and white, the name higher, "Waiting to hear from PATH." on one bold line over the independence line halfway between the name and the bottom, 79's tabs and 72's train lengthened to five cars at the bottom, on a track across the whole screen). It shows only while there is no schedule and the first try has not ended, and goes after a failure too; under it nothing is visible to VoiceOver. → [Loading screen](../app/loading.md)
+- <a id="d-20261208-03"></a>**The loading screen's train makes one trip that follows the loading, on the accent colour** (the owner: quicker, "from left all the way to the right of the screen instead of just disappearing", 2.4 seconds, faster when loading is fast, slowing at the end when it is not; and the app's accent colour, not picture 83's #0082C6). It cruises at a whole trip in 2.4 s, slows to wait with its nose at the right edge while loading goes on, then speeds up to leave at twice cruise speed; the screen goes when it has left. → [Loading screen](../app/loading.md#the-train)
+- <a id="d-20261208-02"></a>**The loading screen and its train are design-system pieces that take everything as parameters** (`LoadingScreen`, `TrainLoader`); the timing (`TrainRun`), the figure (`TrainFigure`) and the layout (`LoadingLayout`) are logic with unit tests. Not in UsualSpots, so new to FolledoUI. → [Components](../shared/components.md#loading-screen)
+
 ## 2026-12-05
 
 - <a id="d-20261205-04"></a>**"No live trains" stays for as long as the gap does.** The 40 minutes after which a sighting is forgotten are counted from the last look that saw the gap, not from the first; before, a gap still there lost its strip at 40 minutes and got it back at 44. The file that keeps the sightings holds both moments, and still reads what was kept before. → [Rules: issues](../shared/rules-issues.md#no-live-trains-inferred), [Data](../shared/data.md#two-signals-that-a-line-is-not-running)

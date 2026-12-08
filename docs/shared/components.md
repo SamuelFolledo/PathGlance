@@ -356,6 +356,15 @@ With the system's Reduce Transparency on there is no fade: the page's colour sta
 
 **Rules tested** (`DesignSystemRulesTests.swift`, suite "Which banner of a stack shows"): with banners a, b, c: dismissing a shows b, b shows c, c shows b; the only banner leaves nothing; a stack on a banner that went returns to a.
 
+## Loading screen
+
+`LoadingScreen`, `LoadingTab`, `LoadingLayout`, `TrainLoader`, `TrainShape`, `TrainRun`, `TrainFigure` (`DesignSystem/UI/Loading/`). Nothing in it knows about PATH or the app: the name, the words, the tabs and the colours are handed in; PathGlance's are in `FirstLoadScreen`. (decided 2026-12-08)
+
+- **The screen:** the name a fifth of the way down (never closer than 24 points to the status bar), a bold one-line headline with a detail of any length under it halfway between the name and the bottom (two equal flexible spaces, each at least 24 points), then the tabs as symbols and names, then a `TrainLoader` across the whole width. One accessibility element, identifier `loadingScreen`. The numbers are in [Loading screen](../app/loading.md#the-screen-top-to-bottom).
+- **`TrainLoader`:** a 2-point track at 28% strength, filled behind a five-car train that makes one trip from off the left edge to off the right edge: 2.4 seconds at cruise speed, slowing to wait at the right edge while loading goes on, then speeding up to leave once `finishedAt` is set, after which it calls `onGone` (`TrainRun`). Still, about a third of the way, with Reduce Motion. Decorative, hidden from VoiceOver. Usable on its own as a loading bar anywhere.
+- **`TrainFigure`:** the train in units of a 10-high box: coaches 20 long, gaps of 2, a rounded lead car; 112 units for five cars.
+- **Not in UsualSpots' design system** (looked 2026-12-08: it has spinners only), so there is no shape to match; it would go up to FolledoUI as a new piece.
+
 ## Carousel and page dots
 
 **Purpose.** `Carousel` is a row of cards, several whole on screen and a sliver of the next at each edge; one card is the chosen one. It is used for the widget presets of all three shapes. `PageDots` are the dots under anything that pages.

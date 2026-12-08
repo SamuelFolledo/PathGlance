@@ -7,6 +7,9 @@ struct ContentView: View {
     @EnvironmentObject private var model: AppModel
     /// The phone's own text size, which the app follows.
     @Environment(\.dynamicTypeSize) private var systemTextSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Set when the loading screen's train has left after its wait.
+    @State private var loadingScreenDone = false
     /// The count being typed into a `CountRow`, if any, on whichever tab.
     @StateObject private var counts = CountEditSession()
 
@@ -24,11 +27,23 @@ struct ContentView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             BottomBar(counts: counts)
         }
+        // Under the loading screen nothing is there for VoiceOver or a UI test to find.
+        .accessibilityHidden(coveredByLoadingScreen)
+        .overlay {
+            if coveredByLoadingScreen {
+                FirstLoadScreen { loadingScreenDone = true }.transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : Theme.Motion.content, value: coveredByLoadingScreen)
         .environmentObject(counts)
         // Another tab came forward: like a touch anywhere else, the keypad goes and the
         // number stays in its field, unsaved.
         .onChange(of: model.tab) { counts.dismiss() }
         .dynamicTypeSize(AppModel.textSize(system: systemTextSize, offset: model.textSizeOffset))
+    }
+
+    private var coveredByLoadingScreen: Bool {
+        model.startsWithLoadingScreen && !loadingScreenDone
     }
 
     private func page<Content: View>(_ tab: AppTab, @ViewBuilder content: () -> Content) -> some View {
@@ -68,14 +83,15 @@ struct AppTabBar: View {
     @EnvironmentObject private var location: LocationService
     @State private var showsStations = false
 
-    private struct Item {
+    struct Item {
         let tab: AppTab
         let title: String
         let symbol: String
         let id: String
     }
 
-    private let items = [
+    /// The tabs, in order. The loading screen draws the same names and symbols.
+    static let items = [
         Item(tab: .trains, title: "Trains", symbol: "tram.fill", id: "tab-trains"),
         Item(tab: .issues, title: "Issues", symbol: "exclamationmark.triangle.fill", id: "tab-issues"),
         Item(tab: .widget, title: "Widget", symbol: "rectangle.on.rectangle", id: "tab-widget"),
@@ -104,7 +120,7 @@ struct AppTabBar: View {
 
     private var pill: some View {
         HStack(spacing: 0) {
-            ForEach(items, id: \.id) { item in
+            ForEach(Self.items, id: \.id) { item in
                 button(item)
             }
         }

@@ -1,0 +1,129 @@
+import CoreGraphics
+import Foundation
+import Testing
+@testable import PathGlance
+
+// The loading screen (the owner's pick E, 2026-12-08): when it shows, what it says, where
+// its name sits, and how its train makes its one trip (quick when loading is quick, waiting
+// at the right edge when it is slow) and is drawn.
+
+@Suite("When the loading screen shows")
+struct FirstLoadTests {
+    @Test func onlyWithoutAScheduleUntilTheFirstTryEnds() {
+        #expect(FirstLoad.shows(hasSchedule: false, firstTryFinished: false), "Fresh install, download running")
+        #expect(!FirstLoad.shows(hasSchedule: false, firstTryFinished: true), "The first try failed: the app shows itself")
+        #expect(!FirstLoad.shows(hasSchedule: true, firstTryFinished: false), "A schedule on the phone: never")
+        #expect(!FirstLoad.shows(hasSchedule: true, firstTryFinished: true))
+        #expect(FirstLoad.shows(hasSchedule: true, firstTryFinished: true, forced: true), "-showLoadingScreen keeps it")
+    }
+
+    @Test func itsWordsAreTheOwners() {
+        #expect(FirstLoad.headline == "Waiting to hear from PATH.")
+        #expect(FirstLoad.detail == "Independent app, not affiliated with PATH or the Port Authority of NY & NJ.")
+        #expect(FirstLoad.forceKey == "showLoadingScreen")
+    }
+
+    @Test func theLaunchArgumentKeepsItOrEndsItAfterSomeSeconds() throws {
+        let defaults = try #require(UserDefaults(suiteName: "FirstLoadTests"))
+        defer { defaults.removePersistentDomain(forName: "FirstLoadTests") }
+        #expect(!FirstLoad.isForced(defaults) && FirstLoad.forcedSeconds(defaults) == nil)
+        defaults.set("YES", forKey: FirstLoad.forceKey)
+        #expect(FirstLoad.isForced(defaults) && FirstLoad.forcedSeconds(defaults) == nil, "YES: for good")
+        defaults.set("3", forKey: FirstLoad.forceKey)
+        #expect(FirstLoad.isForced(defaults) && FirstLoad.forcedSeconds(defaults) == 3, "3: the wait ends after 3 s")
+    }
+
+    @Test func itDrawsTheTabBarsTabs() {
+        #expect(AppTabBar.items.map(\.title) == ["Trains", "Issues", "Widget"])
+        #expect(AppTabBar.items.map(\.symbol) == ["tram.fill", "exclamationmark.triangle.fill", "rectangle.on.rectangle"])
+    }
+}
+
+@Suite("Where the loading screen puts its name")
+struct LoadingLayoutTests {
+    @Test func aFifthOfTheWayDownButClearOfTheStatusBar() {
+        #expect(LoadingLayout.titleTop(height: 874, topInset: 62) == 874 * 0.2, "iPhone 17 Pro: 174.8, well below the status bar")
+        #expect(LoadingLayout.titleTop(height: 300, topInset: 62) == 86, "A short screen (on its side): never under the status bar")
+        #expect(LoadingLayout.titleTop(height: 0, topInset: 0) == 24)
+    }
+
+    @Test func theTrainIsTheDesignsShareOfTheTrack() {
+        let size = LoadingLayout.trainSize(trackWidth: 402, cars: 5)
+        #expect(abs(size.width - 402 * 96 / 176) < 0.001)
+        #expect(abs(size.width / size.height - 11.2) < 0.001, "The figure's own proportions, 112 by 10")
+        #expect(LoadingLayout.trainSize(trackWidth: 0, cars: 5) == .zero)
+    }
+}
+
+@Suite("A loading train's one trip")
+struct TrainRunTests {
+    // A 402-point track and a 219-point train: the nose meets the right edge at 402/621.
+    private let hold = TrainRun.hold(width: 402, trainWidth: 219)
+
+    @Test func theNoseMeetsTheRightEdgeAtHold() {
+        #expect(abs(hold - 402.0 / 621.0) < 1e-12)
+        #expect(abs(TrainRun.trainX(trip: hold, width: 402, trainWidth: 219) + 219 - 402) < 1e-9)
+        #expect(TrainRun.hold(width: 0, trainWidth: 0) == 1)
+    }
+
+    @Test func whileLoadingItCruisesThenWaitsAtTheRightEdge() {
+        #expect(TrainRun.waiting(0, hold: hold) == 0, "Starts with the whole train off the left edge")
+        #expect(abs(TrainRun.waiting(1, hold: hold) - 1 / 2.4) < 1e-12, "A whole trip in 2.4 s at cruise speed")
+        let bendTime = hold * TrainRun.slowFrom * 2.4
+        #expect(abs(TrainRun.waitingSpeed(bendTime + 1e-9, hold: hold) - TrainRun.speed) < 1e-6, "It slows without a jolt")
+        #expect(TrainRun.waiting(bendTime + 1, hold: hold) < TrainRun.waiting(bendTime, hold: hold) + TrainRun.speed, "Slower after the bend")
+        #expect(TrainRun.waiting(bendTime + 2, hold: hold) < hold, "It never quite reaches the edge")
+        #expect(TrainRun.waiting(60, hold: hold) <= hold && TrainRun.waiting(60, hold: hold) > hold - 1e-6,
+                "However long loading takes, it waits at the edge")
+        #expect(TrainRun.waiting(-1, hold: hold) == 0)
+    }
+
+    @Test func aQuickLoadIsAQuickTrip() {
+        let end = TrainRun.endTime(finishedAt: 0.3, hold: hold)
+        #expect(end < TrainRun.cruise, "Faster than a trip at cruise speed")
+        #expect(abs(TrainRun.progress(end, finishedAt: 0.3, hold: hold) - 1) < 1e-9, "Gone exactly when the screen may go")
+        #expect(TrainRun.progress(end + 5, finishedAt: 0.3, hold: hold) == 1, "And never further")
+        var last = 0.0
+        for step in 0...200 {
+            let trip = TrainRun.progress(Double(step) * end / 200, finishedAt: 0.3, hold: hold)
+            #expect(trip >= last - 1e-12, "Never backwards")
+            last = trip
+        }
+        let at = TrainRun.waiting(0.3, hold: hold)
+        #expect(abs(TrainRun.progress(0.3 + 1e-6, finishedAt: 0.3, hold: hold) - at) < 1e-5, "No jump when loading ends")
+    }
+
+    @Test func aSlowLoadEndsWithAShortRunOff() {
+        let exit = TrainRun.endTime(finishedAt: 10, hold: hold) - 10
+        #expect(exit >= TrainRun.shortestExit && exit < 1, "Off the edge in well under a second")
+        #expect(abs(TrainRun.progress(10 + exit, finishedAt: 10, hold: hold) - 1) < 1e-9)
+        #expect(TrainRun.progress(5, finishedAt: 10, hold: hold) == TrainRun.waiting(5, hold: hold), "Before the end it is still waiting")
+        #expect(TrainRun.endTime(finishedAt: -2, hold: hold) == TrainRun.endTime(finishedAt: 0, hold: hold), "Loading that ended before the start counts from the start")
+    }
+
+    @Test func theTrackFillsBehindTheNose() {
+        #expect(TrainRun.trainX(trip: 0, width: 402, trainWidth: 219) == -219, "Wholly off the left edge")
+        #expect(TrainRun.trainX(trip: 1, width: 402, trainWidth: 219) == 402, "Wholly off the right edge")
+        #expect(TrainRun.filled(trip: 0, width: 402, trainWidth: 219) == 0)
+        #expect(abs(TrainRun.filled(trip: hold, width: 402, trainWidth: 219) - 1) < 1e-9, "Full when the nose reaches the edge")
+        #expect(TrainRun.filled(trip: 1, width: 402, trainWidth: 219) == 1)
+        #expect(TrainRun.filled(trip: 0.5, width: 0, trainWidth: 219) == 0)
+        #expect(TrainRun.still > 0 && TrainRun.still < hold, "With Reduce Motion it stands on screen")
+    }
+}
+
+@Suite("The loading train's figure")
+struct TrainFigureTests {
+    @Test func fiveCarsAreTheDesignsBox() {
+        #expect(TrainFigure.width(cars: 5) == 112, "viewBox 0 0 112 10 on the design page")
+        #expect(TrainFigure.carStarts(cars: 5) == [1, 23, 45, 67, 89], "The lead car is the last")
+        #expect(TrainFigure.width(cars: 0) == TrainFigure.width(cars: 1), "Never less than one car")
+    }
+
+    @Test func eachCarHasThreeWindowsAndTwoWheels() {
+        #expect(TrainFigure.windows(carStart: 23).map(\.minX) == [25, 30, 35])
+        #expect(TrainFigure.windows(carStart: 1).allSatisfy { $0.width == 3 && $0.height == 2.4 && $0.minY == 2.6 })
+        #expect(TrainFigure.wheels(carStart: 1, isLead: false) == [CGPoint(x: 5, y: 9), CGPoint(x: 16, y: 9)])
+        #expect(TrainFigure.wheels(carStart: 89, isLead: true) == [CGPoint(x: 93, y: 9), CGPoint(x: 106, y: 9)])
+    }
+}
