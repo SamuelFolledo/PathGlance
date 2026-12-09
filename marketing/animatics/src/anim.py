@@ -100,54 +100,275 @@ def end_card(sub_text="Free beta · link in bio", question=""):
             f'<small{st(A("fadein", .4, .7))}>Unofficial. Not affiliated with PATH or the Port Authority of NY &amp; NJ.</small></div>')
 
 # ───────────────────────── the reels ─────────────────────────
+# ───────────────────────── text kinds, camera, spotlight (v1, Dec 8) ─────────────────────────
+# Three kinds of text, each with its own look (common short-form practice):
+#   subtitles  – what the narrator says: 1–4 words at a time, heavy white with a black outline, no box,
+#                the spoken word in yellow; lower third, inside the Reels/TikTok safe zone.
+#   annotations – callouts on the UI: PATH-blue pill, white text, a thin line to a blue ring round the thing.
+#   hook       – the opening headline: black on a white rounded box, top of the frame (Instagram "classic").
+# Safe zone (1080 x 1920, so 270 x 480 here): no text in the bottom 105 units (420 px) or the right 37.5 (150 px).
+SUB_TOP, SUB_BOTTOM, SAFE_RIGHT = 296, 375, 232
+ACCENT = "#0095D3"
+EXTRA_CSS = []          # per-scene camera keyframes, added to the CSS at build time
+_kf = [0]
+
+def hook(text, delay=-0.4):   # already up on the first frame (the cover)
+    return f'<div class="hook"{st(A("hookin", .4, delay, "cubic-bezier(.2,1.4,.4,1)"))}><span>{text}</span></div>'
+
+def _pill_w(text):
+    return len(text) * 6.4 + 22
+
+def _clip(px, py, pw, ph, x2, y2):
+    """Where the line from the pill's centre to (x2, y2) leaves the pill."""
+    cx, cy = px + pw / 2, py + ph / 2
+    dx, dy = x2 - cx, y2 - cy
+    if dx == 0 and dy == 0:
+        return cx, cy
+    t = min((pw / 2) / abs(dx) if dx else 9e9, (ph / 2) / abs(dy) if dy else 9e9)
+    return cx + dx * t, cy + dy * t
+
+def _edge(box, x1, y1, gap=3):
+    """The point on the ring nearest to (x1, y1), just outside it."""
+    x, y, w, h = box
+    px = min(max(x1, x), x + w); py = min(max(y1, y), y + h)
+    if x <= x1 <= x + w and y <= y1 <= y + h:
+        return x + w / 2, y + h / 2
+    dx, dy = px - x1, py - y1; n = max(1e-6, (dx * dx + dy * dy) ** .5)
+    return px - dx / n * gap, py - dy / n * gap
+
+def ann(text, box, pill, t, r=10, until=None, ring=True, aim=None, ring_until=None):
+    """A callout: a ring round `box` (x, y, w, h), a pill at `pill` (x, y) saying `text`, a line between.
+    Pops in at `t` (scene seconds); goes at `until`. `aim` overrides the point the line goes to."""
+    out = ""
+    if pill:
+        pw, ph = _pill_w(text), 22
+        px, py = pill
+        assert px >= 8 and px + pw <= SAFE_RIGHT + 2, (text, px, pw)
+        assert py + ph <= SUB_TOP or py >= SUB_BOTTOM, (text, py)
+        tx, ty = aim if aim else _edge(box, px + pw / 2, py + ph / 2)
+        x1, y1 = _clip(px, py, pw, ph, tx, ty)
+        out += (f'<svg class="conn" viewBox="0 0 270 480"><line x1="{x1:.1f}" y1="{y1:.1f}" x2="{tx:.1f}" y2="{ty:.1f}" pathLength="1" class="h"{st(A("draw", .25, t + .08))}/>'
+                f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{tx:.1f}" y2="{ty:.1f}" pathLength="1"{st(A("draw", .25, t + .08))}/>'
+                f'<circle cx="{tx:.1f}" cy="{ty:.1f}" r="2.6"{st(A("fadein", .1, t + .3))}/></svg>'
+                f'<div class="ann"{st(f"left:{px}px", f"top:{py}px", A("annpop", .42, t + .12, "linear"))}>{text}</div>')
+    pill_html = ""
+    if pill and ring_until is not None:      # the ring and the line go at ring_until; the pill stays
+        k = out.index('<div class="ann"'); pill_html = out[k:]; out = out[:k]
+    if ring:
+        x, y, w, h = box
+        out = f'<div class="aring"{st(f"left:{x}px", f"top:{y}px", f"width:{w}px", f"height:{h}px", f"border-radius:{r}px", A("ringpop", .35, t, "cubic-bezier(.2,1.4,.4,1)"))}></div>' + out
+    if ring_until is not None:
+        out = f'<div class="grp"{st(A("grpout", .25, ring_until, "ease", "").replace(" both", " forwards"))}>{out}</div>' + pill_html
+    if until is not None:
+        out = f'<div class="grp"{st(A("grpout", .25, until, "ease", "").replace(" both", " forwards"))}>{out}</div>'
+    return out
+
+def spot(box, t, r=14, until=None, dim=.62):
+    """Dims everything but `box`, with a soft edge."""
+    x, y, w, h = box
+    s = st(f"left:{x}px", f"top:{y}px", f"width:{w}px", f"height:{h}px", f"border-radius:{r}px",
+           f"box-shadow:0 0 0 999px rgba(0,0,0,{dim})", A("fadein", .35, t))
+    out = f'<div class="spot"{s}></div>'
+    if until is not None:
+        out = f'<div class="grp"{st(A("grpout", .3, until, "ease", "").replace(" both", " forwards"))}>{out}</div>'
+    return out
+
+def cam(d, keys, inner):
+    """A camera over `inner`: keys are (t, s, fx, fy, cx, cy): at time t, scale s with the content point
+    (fx, fy) on the screen point (cx, cy). Eased between keys; holds before the first and after the last."""
+    import hashlib
+    def tf(s, fx, fy, cx, cy):
+        return f"transform:translate({cx - s * fx:.2f}px,{cy - s * fy:.2f}px) scale({s})"
+    frames = []
+    for t, *k in keys:
+        frames.append(f"{max(0, min(100, t / d * 100)):.3f}%{{{tf(*k)};animation-timing-function:cubic-bezier(.45,0,.2,1)}}")
+    first, last = keys[0], keys[-1]
+    if first[0] > 0:
+        frames.insert(0, f"0%{{{tf(*first[1:])}}}")
+    if last[0] < d:
+        frames.append(f"100%{{{tf(*last[1:])}}}")
+    name = "cam" + hashlib.md5("".join(frames).encode()).hexdigest()[:8]
+    rule = f"@keyframes {name}{{{''.join(frames)}}}"
+    if rule not in EXTRA_CSS:
+        EXTRA_CSS.append(rule)
+    return f'<div class="cam"{st(A(name, d, 0, "linear"))}>{inner}</div>'
+
+def zm(s, fx, fy, cx, cy):
+    """Maps a content point or box to the screen under a held camera."""
+    def f(*v):
+        if len(v) == 2:
+            return (round(cx + s * (v[0] - fx), 1), round(cy + s * (v[1] - fy), 1))
+        x, y, w, h = v
+        return (round(cx + s * (x - fx), 1), round(cy + s * (y - fy), 1), round(w * s, 1), round(h * s, 1))
+    return f
+
+# The push in on the widgets used by R1, R3 and R5: 1.12x about the widget row, the most that keeps the
+# whole lock screen in frame (the clock, the inline line and both widgets; nothing cut at an edge).
+PUSH = (1.12, 137, 229, 135, 236)
+ZP = zm(*PUSH)
+
+# ───────────────────────── subtitles from the voice clips ─────────────────────────
+import re as _re
+WORDS = {}
+
+def _speech(f, dur):
+    out = subprocess.run(["ffmpeg", "-hide_banner", "-i", f, "-af", "silencedetect=noise=-38dB:d=0.12", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    ev = [(m.group(1), float(m.group(2))) for m in _re.finditer(r"silence_(start|end): ([0-9.]+)", out)]
+    segs, cur = [], 0.0
+    for k, v in ev:
+        if k == "start":
+            if v - cur > 0.04:
+                segs.append([cur, v])
+        else:
+            cur = v
+    if dur - cur > 0.08 and (not ev or ev[-1][0] == "end"):
+        segs.append([cur, dur])
+    return segs
+
+def align(text, f, dur, lead=0.15):
+    """Word start/end times (scene seconds; the clip starts `lead` in): phrases split at punctuation go to
+    the speech stretches silencedetect finds (merging the closest when there are more stretches than
+    phrases); within a phrase, words share the time by length."""
+    words = text.split()
+    phrases, cur = [], []
+    for w in words:
+        cur.append(w)
+        if w[-1] in ",.:?!":
+            phrases.append(cur); cur = []
+    if cur:
+        phrases.append(cur)
+    segs = _speech(f, dur)
+    while len(segs) > len(phrases):
+        gi = min(range(len(segs) - 1), key=lambda i: segs[i + 1][0] - segs[i][1])
+        segs[gi:gi + 2] = [[segs[gi][0], segs[gi + 1][1]]]
+    if len(segs) < len(phrases):   # fall back: the whole speech, shared by length
+        a, b = segs[0][0], segs[-1][1]
+        tot = sum(len(" ".join(p)) for p in phrases); t = a; segs = []
+        for p in phrases:
+            dt = (b - a) * len(" ".join(p)) / tot; segs.append([t, t + dt]); t += dt
+    res = []
+    for p, (a, b) in zip(phrases, segs):
+        weights = [len(w) + 1 for w in p]; tot = sum(weights); t = a
+        for w, wt in zip(p, weights):
+            dt = (b - a) * wt / tot
+            res.append((w, round(t + lead, 3), round(t + dt + lead, 3))); t += dt
+    return res
+
+class Words:
+    def __init__(self, ws):
+        self.ws = ws
+    def __call__(self, key, n=0, end=False):
+        k = key.lower()
+        hits = [w for w in self.ws if _re.sub(r"[^\w'-]", "", w[0].lower()) == k]
+        assert len(hits) > n, (key, [w[0] for w in self.ws])
+        return hits[n][2 if end else 1]
+
+def chunks(ws, maxw=4, maxc=20):
+    """One line each (at most 4 words, about 20 characters), broken at the phrases where it can be:
+    a phrase that fits is kept whole, short ones are joined, a long one is split evenly."""
+    phrases, cur = [], []
+    for w in ws:
+        cur.append(w)
+        if w[0][-1] in ",.:?!":
+            phrases.append(cur); cur = []
+    if cur:
+        phrases.append(cur)
+    L = lambda c: len(" ".join(x[0] for x in c))
+    pieces = []
+    for p in phrases:
+        if L(p) <= maxc and len(p) <= maxw:
+            pieces.append(p); continue
+        n = 2
+        while True:
+            size = -(-len(p) // n); parts = [p[k:k + size] for k in range(0, len(p), size)]
+            if all(L(q) <= maxc and len(q) <= maxw for q in parts) or n >= len(p):
+                break
+            n += 1
+        pieces += parts
+    out = []
+    for q in pieces:
+        if out and out[-1][-1][0][-1] not in ".:?!" and L(out[-1] + q) <= maxc and len(out[-1] + q) <= maxw:
+            out[-1] = out[-1] + q
+        else:
+            out.append(q)
+    return out
+
+def subtitles(ws, d):
+    cs = chunks(ws); html_ = ""
+    for i, c in enumerate(cs):
+        a = c[0][1] - 0.04
+        b = (cs[i + 1][0][1] - 0.04) if i + 1 < len(cs) else min(d - 0.05, c[-1][2] + 0.45)
+        words = " ".join(f'<span{st(f"animation:whl {max(.05, w[2] - w[1]):.3f}s linear {w[1] - a:.3f}s forwards")}>{html.escape(w[0])}</span>' for w in c)
+        html_ += f'<div class="sc"{st(f"animation:cshow {b - a:.3f}s linear {a:.3f}s both")}><p>{words}</p></div>'
+    a0 = cs[0][0][1] - 0.12; b0 = min(d - 0.02, cs[-1][-1][2] + 0.55)
+    scrim = f'<div class="scrim"{st(f"animation:scrim {b0 - a0:.3f}s linear {a0:.3f}s both")}></div>'
+    return f'{scrim}<div class="subs">{html_}</div>'
+
+def mini_lock(delay):
+    return (f'<div class="mls"{st(A("wake", .3, delay))}><div class="mc">7:05</div><div class="mr"><small>From J Sq: 7:05 AM</small>'
+            f'<b>33rd</b> 7:16, 7:30<br><b>WTC</b> 7:08, 7:14</div></div>')
+
+def end_card(sub_text="Free beta · link in bio", question=""):
+    q = f'<div class="endq"{st(A("pop", .4, 1.0))}>{question}</div>' if question else ""
+    return (f'<div class="bg app"></div><div class="end"><i class="icon"{st(A("pop", .45, .05))}></i><b{st(A("fadein", .4, .3))}>PathGlance</b>'
+            f'<span class="pill"{st(A("pop", .35, .55))}>{sub_text}</span>{q}'
+            f'<small{st(A("fadein", .4, .7))}>Unofficial. Not affiliated with PATH or the Port Authority of NY &amp; NJ.</small></div>')
+
+# ───────────────────────── the reels ─────────────────────────
+# Each layer is called with (d, w): the scene's length, and w("word") -> when that word is said (scene seconds).
+PHONE = (138, 270)   # the phone's screen centre in the street shot
+
 def R1():
-    zoom_static = st("transform:scale(1.5)", "transform-origin:14% 47%")
     s = []
     s.append(dict(title="Hook", min=2.2,
         voice="Next PATH train? Don't open anything.",
         cap="POV: you know your PATH train before you unlock",
-        screen="Live shot outside a station: the phone comes up in the hand and the lock screen wakes, widgets already there.",
+        screen="Live shot outside a station: the phone comes up in the hand and the lock screen wakes, widgets already there. The camera eases in on the phone.",
         sound="A tap as the screen wakes; the beat starts on it.",
-        layer=lambda d: street(mini_lock(.55), "phone rises, screen wakes") + cap("POV: you know your PATH train before you unlock", .2, 64)
+        layer=lambda d, w: cam(d, [(0, 1, 135, 240, 135, 240), (d, 1.14, *PHONE, 135, 262)], street(mini_lock(.55), "phone rises, screen wakes"))
+              + hook("POV: you know your PATH train before you unlock")
               + note("Screen wakes on the beat", 150, 150, .6)))
     s.append(dict(title="It's already there", min=3,
         voice="It's already on your lock screen, from the station you're nearest.",
-        cap="Next trains from the nearest station",
-        screen="Screen recording of the lock screen; slow push in on the Rectangle widget.",
-        sound="Push in, 1.4 s.",
-        layer=lambda d: lockscreen(wrap_style=st(A("push", 1.4, .3, "ease-in-out"), "transform-origin:14% 47%"))
-              + cap("Next trains from the nearest station", .5) + note("Push in on the Rectangle", 120, 170, .4)))
+        cap="Callout: Your nearest station",
+        screen="Screen recording of the lock screen; the camera pushes in on the Rectangle widget, then a callout names the station.",
+        sound="Push in, 1.2 s.",
+        layer=lambda d, w: cam(d, [(.25, 1, 135, 240, 135, 240), (1.45, *PUSH)], lockscreen())
+              + ann("Your nearest station", ZP(18.5, 196, 155, 17), (24, 166), max(1.5, w("station") - .1))))
     s.append(dict(title="Times drop off on their own", min=3,
         voice="When a train leaves, it drops off. No refreshing.",
-        cap="Gone when it leaves. No refresh.",
+        cap="Callout: Departed trains drop off",
         screen="Still pushed in. The clock turns 7:07 → 7:08, the 7:08 WTC train slides off and the next moves up.",
         sound="A soft whoosh as the time slides off.",
-        layer=lambda d: lockscreen(clock=f'<span class="flip"><span{st(A("flipout", .35, .9))}>7:07</span><span{st(A("flipin", .35, .9))}>7:08</span></span>',
+        layer=lambda d, w: cam(d, [(0, *PUSH)], lockscreen(clock=f'<span class="flip"><span{st(A("flipout", .35, w("leaves") - .15))}>7:07</span><span{st(A("flipin", .35, w("leaves") - .15))}>7:08</span></span>',
               head="From J Sq: 7:08 AM ↻",
-              l2=f'<b>WTC</b> <span class="dt"{st(A("drop", .8, 1.2))}>7:08,&nbsp;</span>7:14, 7:20<span class="dt"{st(A("grow", .6, 1.8))}>, 7:26</span>',
-              wrap_style=zoom_static) + cap("Gone when it leaves. No refresh.", .2)
-              + note("7:08 leaves → drops off", 120, 248, 1.1, "t")))
+              l2=f'<b>WTC</b> <span class="dt"{st(A("drop", .8, w("drops") - .1))}>7:08,&nbsp;</span>7:14, 7:20<span class="dt"{st(A("grow", .6, w("drops") + .5))}>, 7:26</span>'))
+              + ann("Departed trains drop off", ZP(20, 229, 154, 19), (16, 274), w("drops"))))
     s.append(dict(title="Three shapes", min=3.2,
         voice="Under the clock, in a circle, or one line above it.",
-        cap="Rectangle · Round · Inline",
-        screen="Pull back to the whole lock screen; a yellow ring lands on each widget in turn.",
-        sound="Three ticks, one per ring.",
-        layer=lambda d: lockscreen() + ring(14, 192, 160, 66, .1, 1.1, "Rectangle") + ring(182, 192, 72, 72, 1.1, 1.0, "Round", 40)
-              + ring(30, 46, 210, 22, 2.0, 1.1, "Inline", 8) + cap("Rectangle · Round · Inline", .2)))
+        cap="Callouts: Rectangle · Round · Inline",
+        screen="The camera pulls back to the whole lock screen; a callout lands on each widget as it is named.",
+        sound="Three ticks, one per callout.",
+        layer=lambda d, w: cam(d, [(0, *PUSH), (.55, 1, 135, 240, 135, 240)], lockscreen())
+              + ann("Rectangle", (14, 193, 164, 60), (16, 266), w("clock"))
+              + ann("Round", (184, 194, 72, 72), (176, 272), w("circle"), r=40)
+              + ann("Inline", (30, 45, 210, 22), (16, 14), w("line"), r=8)))
     s.append(dict(title="Live from PATH", min=3,
         voice="The next train or two are live, from PATH's own feed.",
-        cap="Green dot = live from PATH",
-        screen="Tap the WTC line on the widget; the app opens on that line. Hold on the green dot.",
+        cap="Callout: Live from PATH's feed",
+        screen="Tap the WTC line on the widget; the app opens on that line. A spotlight on the first train and its green dot.",
         sound="A tap; the list settles.",
-        layer=lambda d: lockscreen() + tap(60, 236, .1)
-              + f'<div class="cutin"{st(A("on", .01, .65))}>{trains_app(note("Live dot", 138, 128, 1.2, "l"))}</div>'
-              + cap("Green dot = live from PATH", .9)))
+        layer=lambda d, w: lockscreen() + tap(60, 236, .1)
+              + f'<div class="cutin"{st(A("on", .01, .65))}>{trains_app()}</div>'
+              + spot((12, 151, 246, 38), w("live") - .2, r=12)
+              + ann("Live from PATH's feed", (12, 160, 16, 20), (40, 210), w("live"), ring=False, aim=(19, 172))))
     s.append(dict(title="End card", min=2.6,
         voice="PathGlance. Free beta. Link in bio.",
         cap="PathGlance · Free beta · link in bio",
         screen="Icon, name, the call to action and the unofficial line.",
         sound="Beat resolves.",
-        layer=lambda d: end_card(), nosub=True))
+        layer=lambda d, w: end_card(), nosub=True))
     return s
 
 def R3():
@@ -159,117 +380,152 @@ def R3():
         dots = "".join(f'<i class="{"on" if i == 0 else ""}"></i>' for i in range(5))
         return f'<div class="track"{anim}>{cs}</div><div class="dots">{dots}<i class="dm"{anim.replace("swipe", "dotswipe")}></i></div>'
     rows_clock = radio_rows("Time Format", [("Clock times", True, ""), ("Minutes left", False, "")])
+    SW = (1.3, 135, 160, 135, 172)     # zoomed on the preset strip
     s = []
     s.append(dict(title="Hook", min=2,
         voice="Rate my PATH lock screen.",
-        cap="Rate my PATH lock screen",
-        screen="Widget tab, Rectangle page, Default chosen; Live off so the sample trains show.",
+        cap="Hook: Rate my PATH lock screen",
+        screen="Widget tab, Rectangle page, Default chosen; Live off so the sample trains show. A slow push in.",
         sound="Music starts.",
-        layer=lambda d: widget_app(strip(), rows_clock) + cap("Rate my PATH lock screen", .2, 352), nosub=True))
+        layer=lambda d, w: cam(d, [(0, 1, 135, 200, 135, 200), (d, 1.06, 135, 200, 135, 200)], widget_app(strip(), rows_clock))
+              + hook("Rate my PATH lock screen")))
     s.append(dict(title="Swipe the looks", min=3.4,
         voice="Swipe through ready-made looks.",
-        cap="Swipe through ready-made looks",
-        screen="Swipe the preset strip; each card snaps and the dots follow.",
+        cap="Callout: 5 ready-made looks",
+        screen="A spotlight on the preset strip; the strip swipes, each card snaps and the dots follow.",
         sound="A click per snap, on the beat.",
-        layer=lambda d: widget_app(strip(st(A("swipe", 3.0, .2, "ease-in-out"))), rows_clock)
-              + f'<i class="drag"{st(A("drag", 3.0, .2, "ease-in-out"))}></i>' + cap("Swipe through ready-made looks", .2, 352)
-              + note("Swipe ← snaps to each card", 130, 70, .3, "b"), nosub=True))
+        layer=lambda d, w: widget_app(strip(st(A("swipe", 3.0, .4, "ease-in-out"))), "") + f'<i class="drag"{st(A("drag", 3.0, .4, "ease-in-out"))}></i>'
+              + spot((4, 98, 262, 124), .1, r=16)
+              + ann("5 ready-made looks", (108, 207, 54, 14), (24, 240), max(.7, w("ready-made")), r=9)))
     s.append(dict(title="Clock times or minutes", min=3,
         voice="Clock times, or minutes left.",
-        cap="Clock times or minutes left",
-        screen="Under Time Format tap Minutes left: the preview turns red, then the new times come in green.",
+        cap="Callout: Now in minutes",
+        screen="Under Time Format tap Minutes left: a ring on the row, then a spotlight on the preview as it turns red and the new times come in green.",
         sound="A tap.",
-        layer=lambda d: widget_app(
+        layer=lambda d, w: (lambda tm: widget_app(
             f'<div class="track"><div class="wc on"><div class="pc"><small>From J Sq: 7:05 AM ↻</small>'
-            f'<div class="sw"><span{st(A("redout", .4, .9))}><b>33rd</b> 7:16, 7:30</span><span{st(A("greenin", .8, 1.3))}><b>33rd</b> 11, 25 min</span></div>'
-            f'<div class="sw"><span{st(A("redout", .4, .9))}><b>WTC</b> 7:08, 7:14</span><span{st(A("greenin", .8, 1.3))}><b>WTC</b> 3, 9 min</span></div></div><em>Default · Edited</em></div></div>',
-            radio_rows("Time Format", [("Clock times", True, st(A("radioff", .2, .8))), ("Minutes left", False, st(A("radion", .2, .8)))]))
-            + tap(30, 306, .6) + cap("Clock times or minutes left", .2, 352) + note("Tap Minutes left", 128, 296, .4, "l"), nosub=True))
+            f'<div class="sw"><span{st(A("redout", .4, tm + .3))}><b>33rd</b> 7:16, 7:30</span><span{st(A("greenin", .8, tm + .7))}><b>33rd</b> 11, 25 min</span></div>'
+            f'<div class="sw"><span{st(A("redout", .4, tm + .3))}><b>WTC</b> 7:08, 7:14</span><span{st(A("greenin", .8, tm + .7))}><b>WTC</b> 3, 9 min</span></div></div><em>Default · Edited</em></div></div>',
+            radio_rows("Time Format", [("Clock times", True, st(A("radioff", .2, tm + .2))), ("Minutes left", False, st(A("radion", .2, tm + .2)))]))
+            + tap(31, 307, tm) + ann("", (16, 293, 238, 30), None, tm - .05, r=10, until=tm + .9)
+            + spot((10, 102, 158, 66), tm + .7, r=16) + ann("Now in minutes", (14, 106, 150, 58), (24, 196), tm + .9, r=14, ring=False))(w("minutes"))))
     s.append(dict(title="The circle", min=2.6,
         voice="Or a circle for one line.",
-        cap="A circle for one line",
-        screen="Tap Round; the round presets come in.",
+        cap="Callout: One line, in a circle",
+        screen="Tap Round; the round presets come in; a callout on the chosen circle.",
         sound="Snap clicks.",
-        layer=lambda d: widget_app(
-            "".join(f'<div class="wcr{" on" if i == 1 else ""}"{st(A("pop", .3, .5 + i * .12))}><div class="rc">{t}</div><em>{n}</em></div>'
+        layer=lambda d, w: (lambda tc: widget_app(
+            "".join(f'<div class="wcr{" on" if i == 1 else ""}"{st(A("pop", .3, tc + .35 + i * .12))}><div class="rc">{t}</div><em>{n}</em></div>'
                     for i, (t, n) in enumerate([("JSQ<br><big>4 min</big><br>33rd", "Default"), ("JSQ<br><big>9:20</big><br>33rd", "Clock"),
                                                 ("33rd 4m<br>WTC 7m", "Two lines")])),
             radio_rows("Line Format", [("33rd", True, ""), ("WTC", False, "")]), shape="Round",
-            underline_anim=st(A("tabmove", .35, .15))) + tap(135, 68, .05) + cap("A circle for one line", .3, 352), nosub=True))
+            underline_anim=st(A("tabmove", .35, tc + .1))) + tap(135, 76, tc)
+            + ann("One line, in a circle", (86, 106, 64, 64), (52, 200), max(tc + .8, w("one")), r=32))(max(.05, w("circle") - .3))))
     s.append(dict(title="Save", min=3,
         voice="Save. Done.",
-        cap="Save. Done.",
-        screen="Cancel and Save slide up; tap Save; cut to the real lock screen with the new look.",
+        cap="Callout: Your new look",
+        screen="Cancel and Save slide up; a spotlight on Save; tap; cut to the lock screen with the new look and push in on it.",
         sound="A click on Save.",
-        layer=lambda d: widget_app(f'<div class="track"><div class="wc on">{preview_card("<b>33rd</b> 11, 25 min", "<b>WTC</b> 3, 9 min")}<em>Default · Edited</em></div></div>', rows_clock.replace('class="on"', 'class=""', 1))
-              + f'<div class="savebar"{st(A("slideup", .35, .1))}><span>Cancel</span><b>Save</b></div>' + tap(166, 394, .7)
-              + f'<div class="cutin"{st(A("on", .01, 1.1))}>{lockscreen(l1="<b>33rd</b> 11, 25 min", l2="<b>WTC</b> 3, 9 min")}</div>'
-              + cap("Save. Done.", 1.2), nosub=True))
+        layer=lambda d, w: (lambda ts, tcut: widget_app(f'<div class="track"><div class="wc on">{preview_card("<b>33rd</b> 11, 25 min", "<b>WTC</b> 3, 9 min")}<em>Default · Edited</em></div></div>', rows_clock.replace('class="on"', 'class=""', 1))
+              + f'<div class="savebar"{st(A("slideup", .35, .05))}><span>Cancel</span><b>Save</b></div>'
+              + spot((141, 378, 78, 38), .2, r=19, until=tcut - .05) + tap(180, 396, ts)
+              + f'<div class="cutin"{st(A("on", .01, tcut))}>{cam(d, [(tcut + .1, 1, 135, 240, 135, 240), (tcut + 1.0, *PUSH)], lockscreen(l1="<b>33rd</b> 11, 25 min", l2="<b>WTC</b> 3, 9 min"))}</div>'
+              + f'<div class="cutin"{st("z-index:8", A("on", .01, tcut))}>{ann("Your new look", ZP(20, 210, 150, 38), (24, 166), tcut + 1.05)}</div>')(w("save"), w("done") - .05)))
     s.append(dict(title="End card", min=2.4, voice="PathGlance. Free beta. Link in bio.", cap="PathGlance · Free beta · link in bio",
-        screen="Same end card as R1.", sound="Music out.", layer=lambda d: end_card(), nosub=True))
+        screen="Same end card as R1.", sound="Music out.", layer=lambda d, w: end_card(), nosub=True))
     return s
+
+# R5's ritual, drawn as the phone's screen filling the frame, with room on the left for the step callouts.
+STEPS = [("Unlock", "unlock", (138, 133, 102, 20)), ("Open an app", "open", (164, 136, 40, 40)),
+         ("Wait", "wait", (150, 122, 52, 52)), ("Scroll", "scroll", (120, 92, 140, 198))]
+STEP_Y = [112, 142, 172, 202]
+
+def ritual_screen(kind, t=0.0):
+    if kind == "unlock":
+        dots = "".join(f'<i{st(A("dotfill", .08, t + .1 + i * .07))}></i>' for i in range(6))
+        return f'<div class="rs"><div class="rpass"><b>Enter Passcode</b><span>{dots}</span></div></div>'
+    if kind == "open":
+        return '<div class="rs"><div class="rgrid">' + "".join(f'<i class="{"hot" if i == 4 else ""}"></i>' for i in range(9)) + "</div></div>"
+    if kind == "wait":
+        return '<div class="rs"><div class="rspin"><i></i></div></div>'
+    return f'<div class="rs"><div class="rscroll"><div{st(A("scrollup", 1.6, t, "linear"))}>' + "<i></i>" * 12 + "</div></div></div>"
 
 def R5():
     s = []
-    s.append(dict(title="Hook", min=3,
+    def hook_scene(d, w):
+        tz = w("unlock") - .2                        # the camera dives into the phone on "unlock"
+        street_ = cam(d, [(0, 1, *PHONE, *PHONE), (tz, 1.08, *PHONE, *PHONE), (tz + .45, 2.6, *PHONE, 135, 240)],
+                      street(f'<div class="pass"{st(A("fadein", .2, .3))}>Enter Passcode<br><span>● ● ● ○ ○ ○</span></div>', "hands only, thumb on the phone"))
+        screens = ""
+        for i, (label, key, box) in enumerate(STEPS):
+            a = w(key) - .08 if i else tz + .3
+            b = (w(STEPS[i + 1][1]) - .08) if i < 3 else d + 1
+            screens += f'<div class="ow"{st(A("show", b - a, a, "linear"))}>{ritual_screen(key, a)}</div>'
+        pills = "".join(ann(label, box, (14, STEP_Y[i]), max(tz + .45, w(key)), r=10 if i != 2 else 26,
+                            ring_until=(w(STEPS[i + 1][1]) - .12) if i < 3 else None) for i, (label, key, box) in enumerate(STEPS))
+        return street_ + f'<div class="cutin" style="z-index:3">{screens}</div>' + pills + hook("I got tired of this, so I built an app")
+    s.append(dict(title="Hook: the old way", min=3,
         voice="Every morning: unlock, open an app, wait, scroll. Just to see the next PATH train.",
-        cap="I got tired of this, so I built an app",
-        screen="Live shot, hands only (no face): a thumb jabbing at the phone on the way to the station.",
-        sound="Street sound under the voice.",
-        layer=lambda d: street(f'<div class="pass"{st(A("fadein", .2, .3))}>Enter Passcode<br><span>● ● ● ○ ○ ○</span></div>', "hands only, thumb on the phone")
-              + cap("I got tired of this, so I built an app", .2, 64)))
-    def oldway(d):
-        n = 4; seg = (d - .2) / n
-        scr = [('<div class="pass">Enter Passcode<br><span>● ● ● ● ● ●</span></div>', "unlock"),
-               ('<div class="grid">' + "<i></i>" * 16 + "</div>", "open"),
-               ('<div class="spin"><i></i></div>', "wait"),
-               ('<div class="scroll">' + "<i></i>" * 12 + "</div>", "scroll")]
-        out = '<div class="bg app"></div>'
-        for i, (h, w) in enumerate(scr):
-            last = i == n - 1
-            out += f'<div class="ow"{st(A("on" if last else "show", .01 if last else seg, .1 + i * seg))}>{h}</div>'
-        words = " ".join(f'<span{st(A("pop", .25, .1 + i * seg))}>{w}{" →" if i < n - 1 else ""}</span>' for i, (_, w) in enumerate(scr))
-        return out + f'<div class="cap words" style="top:282px">{words}</div>' + note("Drawn screens: no other company's app", 40, 40, .3, "b")
-    s.append(dict(title="The old way", min=3,
+        cap="Hook: I got tired of this, so I built an app · callouts: Unlock, Open an app, Wait, Scroll",
+        screen="Live shot, hands only (no face). On “unlock” the camera dives into the phone: passcode, a grid of apps, a spinner, a scrolling list, each named by a callout as it is said. All drawn, never another company's app.",
+        sound="Street sound under the voice; a tick per step.",
+        layer=hook_scene))
+    def fixed(d, w):
+        tf = w("fixed")
+        out = f'<div class="ow">{ritual_screen("scroll", -1.6)}</div>'
+        pills = ""
+        for i, (label, key, box) in enumerate(STEPS):
+            pw = _pill_w(label); dx = 135 - (14 + pw / 2); dy = 160 - (STEP_Y[i] + 11)
+            pills += (f'<div class="ann st"{st(f"left:14px", f"top:{STEP_Y[i]}px", f"--dx:{dx:.1f}px", f"--dy:{dy:.1f}px", A("collapse", .45, tf + .2 + i * .06, "cubic-bezier(.5,0,.75,0)"))}>'
+                      f'{label}<s{st(A("strike", .18, .12 + i * .09, "ease-out"))}></s></div>')
+        lock = (f'<div class="zphone"{st(A("phonein", .85, tf + .35, "cubic-bezier(.2,.8,.2,1)"))}>{lockscreen()}</div>')
+        return out + lock + pills + ann("Now: just look", (16, 192, 164, 60), (80, 164), tf + 1.1)
+    s.append(dict(title="So I fixed it", min=3,
         voice="So I fixed it.",
-        cap="unlock → open → wait → scroll",
-        screen="Four fast cuts: passcode, a grid of apps, a spinner, a scrolling list. All drawn, never another company's app.",
-        sound="Each cut on a beat, speeding up.",
-        layer=oldway))
+        cap="Callouts: the four steps struck out → Now: just look",
+        screen="The four step callouts are struck through and fold into one, “Now: just look”, as the lock screen, trains on it, zooms up to fill the frame.",
+        sound="A whoosh as the steps fold.",
+        layer=fixed))
     s.append(dict(title="Now: just look", min=3.4,
         voice="Now the next trains are right on my lock screen, from whichever station I'm nearest.",
-        cap="Now: just look",
-        screen="Screen recording of the lock screen with all three widgets.",
+        cap="Callouts: Next trains · Nearest station",
+        screen="Screen recording of the lock screen; push in on the Rectangle widget; callouts on the trains, then on the station.",
         sound="Music lifts.",
-        layer=lambda d: lockscreen() + ring(14, 192, 160, 66, .4, d - .5, "", 10) + cap("Now: just look", .2)))
+        layer=lambda d, w: cam(d, [(.3, 1, 135, 240, 135, 240), (1.4, *PUSH)], lockscreen())
+              + ann("Next trains", ZP(20, 211, 154, 37), (24, 274), max(1.5, w("trains")), until=w("whichever") - .1)
+              + ann("Nearest station", ZP(18.5, 196, 155, 17), (24, 166), w("nearest") - .1)))
     s.append(dict(title="No signal", min=3.4,
         voice="The schedule is saved on the phone, so it still works underground.",
-        cap="No signal? The schedule still shows",
+        cap="Callouts: Saved on the phone · No signal",
         screen="On the platform or train, no bars: the widget still lists the scheduled times.",
         sound="Train rumble.",
-        layer=lambda d: lockscreen(status='<span class="nos">No Service</span>', head="From J Sq: 7:05 AM")
-              + f'<div class="tunnel"{st(A("fadein", .5, 0))}></div>' + cap("No signal? The schedule still shows", .3)
-              + note("Scheduled times; live ones need signal", 70, 14, .6, "b")))
+        layer=lambda d, w: lockscreen(status='<span class="nos">No Service</span>', head="From J Sq: 7:05 AM")
+              + f'<div class="tunnel"{st(A("fadein", .5, 0))}></div>'
+              + ann("Saved on the phone", (14, 193, 164, 60), (24, 268), w("saved"))
+              + ann("No signal", (185, 9, 72, 22), (60, 14), w("underground") - .1, r=9)))
     s.append(dict(title="Issues, without the noise", min=3.6,
         voice="Service issues get their own tab. Elevator notices stay muted unless you want them.",
-        cap="Service issues in one tab",
-        screen="Issues tab, by line: a delay, and an elevator notice shown with the struck bell because that kind starts muted.",
+        cap="Callout: Muted: shown, not counted",
+        screen="Issues tab, by line: a delay, and an elevator notice shown with the struck bell because that kind starts muted. A ring on the Issues tab, then a spotlight on the muted notice.",
         sound="",
-        layer=lambda d: issues_app(note("Example issue (MK7)", 120, 128, .4, "b")) + ring(10, 200, 250, 50, 1.4, 1.6, "Muted", 10) + cap("Service issues in one tab", .2, 300)))
+        layer=lambda d, w: issues_app() + ann("", (128, 431, 64, 34), None, w("tab") - .1, r=17, until=w("elevator") - .2)
+              + spot((8, 187, 254, 58), w("elevator") - .1, r=16)
+              + ann("Muted: shown, not counted", (12, 191, 246, 50), (24, 256), w("muted") - .05, r=14, ring=False)))
     s.append(dict(title="No catch", min=3,
         voice="No account. No ads. Nothing tracked. And it's free.",
-        cap="No account · No ads · No tracking",
-        screen="Three lines tick in on a plain card.",
-        sound="Three ticks.",
-        layer=lambda d: '<div class="bg app"></div><div class="ticks">' + "".join(
-            f'<div{st(A("pop", .3, .2 + i * .6))}><i>✓</i>{t}</div>' for i, t in enumerate(["No account", "No ads", "Nothing tracked", "Free"])) + "</div>"))
+        cap="Each line ticks in as it is said",
+        screen="Four lines tick in on a plain card, each on its word.",
+        sound="Four ticks.",
+        layer=lambda d, w: '<div class="bg app"></div>' + cam(d, [(0, 1, 135, 200, 135, 200), (d, 1.05, 135, 200, 135, 200)], '<div class="ticks">' + "".join(
+            f'<div{st(A("pop", .3, w(k) - .12, "cubic-bezier(.2,1.4,.4,1)"))}><i>✓</i>{t}</div>' for t, k in [("No account", "account"), ("No ads", "ads"), ("Nothing tracked", "nothing"), ("Free", "free")]) + "</div>")))
     s.append(dict(title="End card and question", min=3.4,
         voice="It's in beta. Link in bio. Which station do you ride from?",
         cap="Which station do you ride from? ↓",
         screen="End card; the question stays on screen for the comments.",
         sound="Music out.",
-        layer=lambda d: end_card(question="Which station do you ride from? ↓"), nosub=True))
+        layer=lambda d, w: end_card(question="Which station do you ride from? ↓"), nosub=True))
     return s
+
 
 REELS = [("r1", "R1 · “Don’t unlock”", R1), ("r3", "R3 · “Make it yours”", R3), ("r5", "R5 · “I built my own PATH app”", R5)]
 
@@ -382,7 +638,7 @@ CSS = r"""
 .pv .grid{position:absolute;inset:60px 22px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-content:start}.pv .grid i{aspect-ratio:1;border-radius:12px;background:linear-gradient(140deg,#3a3f55,#23263a)}
 .pv .spin{position:absolute;inset:0;display:grid;place-items:center}.pv .spin i{width:40px;height:40px;border-radius:50%;border:4px solid #333;border-top-color:#fff;animation:spin .8s linear 0s infinite both}
 .pv .scroll{position:absolute;left:16px;right:16px;top:40px;display:flex;flex-direction:column;gap:10px;animation:scrollup 1.2s linear 0s both}.pv .scroll i{height:28px;border-radius:8px;background:#1c1c1e}
-.pv .ticks{position:absolute;left:40px;right:30px;top:140px;display:flex;flex-direction:column;gap:18px;font-size:20px;font-weight:800}.pv .ticks i{font-style:normal;color:#30d158;margin-right:10px}
+.pv .ticks{position:absolute;left:40px;right:30px;top:110px;display:flex;flex-direction:column;gap:18px;font-size:20px;font-weight:800}.pv .ticks i{font-style:normal;color:#30d158;margin-right:10px}
 /* end */
 .pv .end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px}
 .pv .end .icon{width:76px;height:76px;border-radius:22%;background:url(ICONURL) center/cover}.pv .end b{font-size:24px}
@@ -415,6 +671,45 @@ CSS = r"""
 @keyframes slideup{0%{opacity:0;transform:translateY(30px)}100%{opacity:1;transform:none}}
 @keyframes spin{0%{transform:none}100%{transform:rotate(360deg)}}
 @keyframes scrollup{0%{transform:none}100%{transform:translateY(-140px)}}
+
+/* v1: three kinds of text, the camera and the spotlight */
+.pv .hook{position:absolute;left:16px;right:40px;top:52px;text-align:center;z-index:20;line-height:1.42}
+.pv .hook>span{background:#fff;color:#000;font:800 15px/1.42 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;padding:3px 8px;border-radius:7px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.pv .subs{position:absolute;left:14px;right:40px;top:296px;height:79px;z-index:20;pointer-events:none}
+.pv .scrim{position:absolute;left:0;right:0;top:270px;height:131px;z-index:12;pointer-events:none;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.55) 32%,rgba(0,0,0,.55) 68%,rgba(0,0,0,0))}
+.pv .sc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center}
+.pv .sc p{margin:0;font:900 19px/1.14 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;color:#fff;letter-spacing:-.2px;
+ text-shadow:1.3px 0 0 #000,-1.3px 0 0 #000,0 1.3px 0 #000,0 -1.3px 0 #000,.95px .95px 0 #000,-.95px .95px 0 #000,.95px -.95px 0 #000,-.95px -.95px 0 #000,1.2px .5px 0 #000,-1.2px .5px 0 #000,1.2px -.5px 0 #000,-1.2px -.5px 0 #000,.5px 1.2px 0 #000,-.5px 1.2px 0 #000,.5px -1.2px 0 #000,-.5px -1.2px 0 #000,0 2px 6px rgba(0,0,0,.6),0 0 16px rgba(0,0,0,.75)}
+.pv .ann{position:absolute;z-index:14;background:#0095D3;color:#fff;font:650 11.5px/22px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;height:22px;padding:0 11px;border-radius:11px;white-space:nowrap;box-shadow:0 0 0 1.5px #fff,0 3px 10px rgba(0,0,0,.45);transform-origin:50% 50%}
+.pv .ann s{position:absolute;left:7px;right:7px;top:10px;height:2px;background:#fff;border-radius:1px;transform-origin:0 50%}
+.pv .aring{position:absolute;z-index:13;border:2.5px solid #0095D3;box-shadow:0 0 0 1.5px #fff,0 0 12px 1px rgba(0,149,211,.65)}
+.pv .conn{position:absolute;left:0;top:0;width:270px;height:480px;z-index:13;overflow:visible}
+.pv .conn line{stroke:#0095D3;stroke-width:2;stroke-linecap:round;stroke-dasharray:1 1;stroke-dashoffset:1;fill:none}
+.pv .conn line.h{stroke:#fff;stroke-width:4.2}
+.pv .conn circle{fill:#0095D3;stroke:#fff;stroke-width:1.2}
+.pv .grp{position:absolute;inset:0;z-index:13;pointer-events:none}
+.pv .spot{position:absolute;z-index:11;filter:blur(6px);pointer-events:none}
+.pv .cam{position:absolute;inset:0;transform-origin:0 0;overflow:visible}
+.pv .rs{position:absolute;inset:0;background:#07090f}
+.pv .rpass{position:absolute;left:118px;right:10px;top:110px;display:flex;flex-direction:column;align-items:center;gap:10px}.pv .rpass b{font-size:14px;font-weight:600}
+.pv .rpass span{display:flex;gap:7px}.pv .rpass i{width:9px;height:9px;border-radius:50%;border:1.5px solid #fff}
+.pv .rgrid{position:absolute;left:124px;top:96px;display:grid;grid-template-columns:repeat(3,32px);gap:12px}.pv .rgrid i{width:32px;height:32px;border-radius:9px;background:linear-gradient(140deg,#3a3f55,#23263a)}.pv .rgrid i.hot{background:linear-gradient(140deg,#6a74a0,#3d4366)}
+.pv .rspin{position:absolute;left:154px;top:126px;width:44px;height:44px;display:grid;place-items:center}.pv .rspin i{width:36px;height:36px;border-radius:50%;border:4px solid #333;border-top-color:#fff;animation:spin .8s linear 0s infinite both}
+.pv .rscroll{position:absolute;left:124px;right:14px;top:96px;height:190px;overflow:hidden}.pv .rscroll>div{display:flex;flex-direction:column;gap:9px}.pv .rscroll i{height:26px;border-radius:8px;background:#1c1c1e;flex:none}
+.pv .zphone{position:absolute;inset:0;overflow:hidden;z-index:5;transform-origin:50% 45%}
+@keyframes hookin{0%{opacity:0;transform:translateY(-8px) scale(.9)}100%{opacity:1;transform:none}}
+@keyframes cshow{0%{opacity:0;transform:scale(.88)}4%{opacity:1;transform:scale(1.05)}9%{transform:none}99.5%{opacity:1}100%{opacity:0}}
+@keyframes scrim{0%{opacity:0}8%{opacity:1}92%{opacity:1}100%{opacity:0}}
+@keyframes whl{0%{color:#FFD60A}99.9%{color:#FFD60A}100%{color:#fff}}
+@keyframes annpop{0%{opacity:0;transform:scale(.3)}55%{opacity:1;transform:scale(1.12)}78%{transform:scale(.96)}100%{opacity:1;transform:none}}
+@keyframes ringpop{0%{opacity:0;transform:scale(1.25)}100%{opacity:1;transform:none}}
+@keyframes draw{0%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
+@keyframes grpout{0%{opacity:1}100%{opacity:0}}
+@keyframes fadeout{0%{opacity:1}100%{opacity:0}}
+@keyframes dotfill{0%{background:transparent}100%{background:#fff}}
+@keyframes strike{0%{transform:scaleX(0)}100%{transform:none}}
+@keyframes collapse{0%{transform:none;opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+@keyframes phonein{0%{opacity:0;transform:scale(.42);border-radius:44px}20%{opacity:1}100%{opacity:1;transform:none;border-radius:0}}
 """
 
 JS = r"""
@@ -465,9 +760,11 @@ document.querySelectorAll('details').forEach(function(d){d.addEventListener('tog
 import re
 CLS = set("""L bg lockbg app zw stat nos inl clk flip rect dt rnd cap words sub nt tl tt tb shot tap ring cutin sky blds stairs hand ph fing thumb
 mls mc mr pass ahead utabs o list lh tr live tbar whead gear wtabs cur stripw track wc on pc sw wcr rc dots dm fold fc rr savebar drag isl is k w e
-mut tunnel ow grid spin scroll ticks end icon pill endq notes pv pvbox pvside pvctl tm nb vb pvbar fill tk fs fcell th pvdone""".split())
+mut tunnel ow grid spin scroll ticks end icon pill endq notes pv pvbox pvside pvctl tm nb vb pvbar fill tk fs fcell th pvdone
+hook subs scrim sc ann aring conn h grp spot cam rs rpass rgrid hot rspin rscroll st zphone""".split())
 KEYS = set(re.findall(r"@keyframes ([\w-]+)", CSS))
 def px_css(c):
+    KEYS.update(re.findall(r"@keyframes ([\w-]+)", c))
     c = re.sub(r"@keyframes ([\w-]+)", r"@keyframes ax-\1", c)
     c = re.sub(r"animation:([\w-]+)", lambda m: "animation:" + ("ax-" + m.group(1) if m.group(1) in KEYS else m.group(1)), c)
     return re.sub(r"\.([A-Za-z][\w-]*)(?![\w-])", lambda m: "." + ("ax-" + m.group(1) if m.group(1) in CLS else m.group(1)), c)
@@ -522,18 +819,22 @@ def voices(engine="say", kvoice="af_heart", speed=1.0):
 
 def scenes_with_times():
     vd = json.load(open(os.path.join(HERE, "durations.json")))
-    res = {}
+    res, caps = {}, {}
     for rid, name, fn in REELS:
         t, lst = 0.0, []
         for i, sc in enumerate(fn()):
             d = round(max(sc["min"], vd[f"{rid}-{i}"] + 0.45), 2)
-            lst.append(dict(sc, i=i, d=d, t0=round(t, 2)))
+            clip = os.path.join(HERE, "voice", f"{rid}-{i}.wav")
+            ws = align(sc["voice"], clip, vd[f"{rid}-{i}"]) if os.path.exists(clip) else []
+            caps[f"{rid}-{i}"] = ws
+            lst.append(dict(sc, i=i, d=d, t0=round(t, 2), ws=ws, W=Words(ws)))
             t += d
         res[rid] = (name, lst, round(t, 2))
+    json.dump(caps, open(os.path.join(HERE, "captions.json"), "w"), indent=1)
     return res
 
 def player(rid, lst):
-    layers = "".join(f'<div class="L" data-d="{s["d"]}" data-v="{esc(s["voice"])}">{s["layer"](s["d"])}{"" if s.get("nosub") else sub(esc(s["voice"]))}</div>' for s in lst)
+    layers = "".join(f'<div class="L" data-d="{s["d"]}" data-v="{esc(s["voice"])}">{s["layer"](s["d"], s["W"])}{"" if s.get("nosub") else subtitles(s["ws"], s["d"])}</div>' for s in lst)
     return f'<div class="pv notes" id="pv-{rid}" role="img" aria-label="Animatic">{layers}</div>'
 
 def fmt(t):
@@ -559,9 +860,11 @@ def board(rid, name, sub_title, brief, lst, T, q_tags, open_=False):
             f'<p class="s-brief">{brief}</p>{box}{rows}</details>')
 
 def standalone(rid, lst):
-    return ("<!DOCTYPE html><html><head><meta charset=utf-8><style>html,body{margin:0;background:#000}"
-            + px_css(CSS + ".pv{zoom:4;border:0;border-radius:0}").replace("ICONURL", ICON) + "</style></head><body>"
-            + px_html(player(rid, lst).replace('class="pv notes"', 'class="pv"')) + "<script>" + px_js(JS, False)
+    raw = player(rid, lst).replace('class="pv notes"', 'class="pv"')
+    css = px_css(CSS + "\n".join(EXTRA_CSS) + ".pv{zoom:4;border:0;border-radius:0}").replace("ICONURL", ICON)
+    body = px_html(raw)   # after px_css, so every keyframe name is known
+    return ("<!DOCTYPE html><html><head><meta charset=utf-8><style>html,body{margin:0;background:#000}" + css + "</style></head><body>"
+            + body + "<script>" + px_js(JS, False)
             + "window.P=PVengine.init(document.querySelector('.ax-pv'));window.DUR=P._T;window.seek=function(t){P.seek(t);return new Promise(function(r){requestAnimationFrame(function(){requestAnimationFrame(r)})})};</script></body></html>")
 
 if __name__ == "__main__":
@@ -579,7 +882,7 @@ if __name__ == "__main__":
         open(os.path.join(HERE, f"reel-{rid}.html"), "w").write(standalone(rid, lst))
         timing[rid] = dict(T=T, scenes=[dict(i=s["i"], t0=s["t0"], d=s["d"], voice=s["voice"]) for s in lst])
     json.dump(timing, open(os.path.join(HERE, "timing.json"), "w"), indent=1)
-    open(os.path.join(HERE, "anim.css"), "w").write(px_css(CSS).replace("ICONURL", ICON))
+    open(os.path.join(HERE, "anim.css"), "w").write(px_css(CSS + "\n".join(EXTRA_CSS)).replace("ICONURL", ICON))
     boards = {
         "r1": board("r1", res["r1"][0] + " — the hero reel", "Instagram Reel and YouTube Short · 9:16 · narrator voice",
                     "One idea: the train is already on your lock screen. Every claim is something the app does today; the times are the app's own sample trains.", res["r1"][1], res["r1"][2], {0: "MK8", 1: "MK3"}, True),
