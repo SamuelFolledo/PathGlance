@@ -23,7 +23,7 @@ esac
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SHOTS="$REPO_ROOT/landing/screenshots"
 ICON="$REPO_ROOT/landing/icon.png"
-ORDER=(trains stops widget presets issues)
+ORDER=(trains stops widget issues)  # presets.png was removed with 2759ca4
 
 paths=()
 for name in "${ORDER[@]}"; do
