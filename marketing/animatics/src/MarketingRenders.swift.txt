@@ -1,0 +1,88 @@
+// Reference copy of the TEMPORARY test that made real/*.png for the reel animatics (Dec 8, 2026).
+// To re-make the renders: copy into PathGlanceTests/ as ZZMarketingRendersTemp.swift, run it alone
+// (xcodebuild test ... -only-testing:PathGlanceTests/ZZMarketingRendersTemp), then delete it again.
+// It writes to the absolute `out` path (a simulator test process can write host paths).
+// t0.txt: one Unix time per line (r<i>_*); tl.txt: the one time for the live renders (L_*).
+import SwiftUI
+import Testing
+import UIKit
+@testable import PathGlance
+
+@MainActor @Suite("Marketing renders (temporary)")
+struct ZZMarketingRendersTemp {
+    let out = "/private/tmp/claude-501/s/808945957843/scratchpad/marketing/real/"
+
+    func save<V: View>(_ view: V, _ name: String) {
+        let renderer = ImageRenderer(content: view.environment(\.colorScheme, .dark))
+        renderer.scale = 6
+        renderer.isOpaque = false
+        guard let image = renderer.uiImage, let data = image.pngData() else { Issue.record("no image for \(name)"); return }
+        try? data.write(to: URL(fileURLWithPath: out + name + ".png"))
+    }
+
+    func rect(_ look: WidgetLook, _ board: Board, _ now: Date, _ name: String) {
+        save(BoardWidgetView(board: board, fetchedAt: now, fontStyle: look.font, style: look.style, header: { $0 }, tapArea: { _ in EmptyView() })
+                .frame(width: 156, height: 60, alignment: .leading).padding(StripMetrics.contentMargin)
+                .frame(width: 172, height: 76).clipped().foregroundStyle(.white), name)
+    }
+
+    func round(_ look: RoundLook, _ board: Board, _ now: Date, _ name: String) {
+        save(RoundWidgetView(face: RoundFace.make(board: board, look: look, line: nil, now: now), look: look)
+                .frame(width: 60, height: 60).clipShape(.rect).padding(8).foregroundStyle(.white), name)
+    }
+
+    func inline(_ look: InlineLook, _ board: Board, _ now: Date, _ name: String) {
+        save(HStack(spacing: InlineRoom.dateGap) {
+                Text(InlineRoom.datePrefix(now)).fixedSize()
+                InlineWidgetView(face: InlineFace.make(board: board, look: look, line: nil, now: now))
+            }
+            .font(.system(size: InlineRoom.fontSize(), weight: .regular))
+            .frame(width: InlineRoom.lineWidth(screenWidth: 440), height: 28, alignment: .center)
+            .foregroundStyle(.white), name)
+    }
+
+    @Test func renderSamplePresets() {
+        let now = SampleBoard.now
+        for preset in WidgetPreset.builtIn { rect(preset.look, SampleBoard.board(style: preset.look.style), now, "s_rect_\(preset.id)") }
+        for preset in RoundPreset.builtIn {
+            let look = preset.look.resolved(rectangle: WidgetLook())
+            round(look, SampleBoard.board(style: look.boardStyle), now, "s_round_\(preset.id)")
+        }
+        for preset in InlinePreset.builtIn { inline(preset.look, SampleBoard.board(style: preset.look.boardStyle), now, "s_inline_\(preset.id)") }
+    }
+
+    func boards(at now: Date, schedule: ScheduleData, live: [RealtimeArrival]?) -> (WidgetStyle) -> Board {
+        { style in
+            let targets = BoardRules.widgetTargets(from: .journalSquare, hidden: [], schedule: schedule, count: style.lineCount)
+            var plan = BoardPlan(station: .journalSquare, targets: targets, schedule: schedule, now: now)
+            plan.style = style
+            if let live { plan.apply(realtime: live, now: now) }
+            return plan.board(at: now)
+        }
+    }
+
+    func defaults(_ board: (WidgetStyle) -> Board, _ now: Date, _ prefix: String) {
+        let r = WidgetLook(); rect(r, board(r.style), now, "\(prefix)_rect_default")
+        let rl = RoundLook().resolved(rectangle: r); round(rl, board(rl.boardStyle), now, "\(prefix)_round_default")
+        let il = InlineLook(); inline(il, board(il.boardStyle), now, "\(prefix)_inline_default")
+    }
+
+    /// The real schedule from Journal Square at each moment in t0.txt (schedule times only).
+    @Test func renderRealBoards() throws {
+        let times = try String(contentsOfFile: out + "t0.txt", encoding: .utf8).split(separator: "\n").compactMap { Double($0) }
+        let schedule = try #require(SharedStore.loadSchedule())
+        for (i, t) in times.enumerated() {
+            let now = Date(timeIntervalSince1970: t)
+            defaults(boards(at: now, schedule: schedule, live: nil), now, "r\(i)")
+        }
+    }
+
+    /// With PATH's live times, at the moment in tl.txt: run right after taking the Trains screenshot.
+    @Test func renderLiveBoard() async throws {
+        let t = try #require(Double(String(contentsOfFile: out + "tl.txt", encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
+        let now = Date(timeIntervalSince1970: t)
+        let schedule = try #require(SharedStore.loadSchedule())
+        let feed = await SharedFeed.look(now: Date(), maxAge: SharedFeed.appAge, usesRealtime: true)
+        defaults(boards(at: now, schedule: schedule, live: feed.arrivals), now, "L")
+    }
+}

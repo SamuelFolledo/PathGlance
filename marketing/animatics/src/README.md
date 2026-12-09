@@ -77,3 +77,47 @@ Per reel:
   elevator notice (20.9 s); a slight push on the "no catch" list.
 
 `sheet.sh <id>` renders a 2 fps contact sheet (`sheet2-<id>.png`) to check a reel by eye.
+
+## v3 (Dec 8, 2026, night): real widgets, yellow callouts, word timing from Whisper
+
+- **Callouts are yellow** (`#FFD60A` pill, black bold text, yellow line and ring, a thin dark halo for
+  light wallpapers): the app's own background is blue. **Subtitles have no yellow:** the word being said
+  sits in a white rounded box with black text (the CapCut "box" highlight); the others stay white with
+  the outline.
+- **Exactly one word is lit while a subtitle is up:** the word being said, and in a pause the last one
+  said (the first word before any is). Each word is lit from its start to the next word's start
+  (`subtitles`). Every delay is in scene time, because the player seeks each animation by the scene's
+  clock (v1 and v2 counted from the chunk's start, which is why the highlight came and went).
+  `verify_hl.mjs reel-<id>.html` seeks every 0.1 s and counts the chunks up and the words lit.
+- **Word times come from faster-whisper** (`whisper_words.py`, model `base.en`, `word_timestamps=True`,
+  run in its own venv: `python3.13 -m venv whisper-venv && whisper-venv/bin/pip install faster-whisper`;
+  the audio is decoded with ffmpeg and passed as samples). `align` matches Whisper's words onto the
+  script's in order (difflib); a word heard differently takes the time of the word in its place, missed
+  words share the gap by length. `align_estimate` (silencedetect) is the fallback when a clip has no
+  Whisper result.
+- **The widgets are the app's own views**, rendered to `real/*.png` at 6x by a temporary Swift Testing
+  file (kept here as `MarketingRenders.swift.txt`; it was added to PathGlanceTests, run alone with
+  `-only-testing`, and deleted): `BoardWidgetView` in 156 × 60 inside the 172 × 76 slot, `RoundWidgetView`
+  in 60 inside 76, and the inline line (`InlineRoom.datePrefix` + `InlineWidgetView`, 22 pt, the
+  440-point phone's line width), white on transparent, dark scheme. `s_*` use `SampleBoard` (9:16 AM,
+  every built-in preset); `r<i>_*` use the real schedule from Journal Square at 10:47 PM + i minutes
+  (Dec 8); `L_*` add PATH's live times at 11:01 PM.
+- **The lock screen** is drawn on a 440-point phone (270 units = 440 points): wallpaper, big rounded
+  clock, and the renders in the real slots (Rectangle in columns 1–2, Round in column 3, Inline above
+  the clock, with iOS's 60-point dim circle drawn behind the Round). The clock and the widgets agree:
+  R3 is the 9:16 AM sample throughout; R1 and R5 use the real schedule at the moment of the app
+  screenshots (10:47 PM, 10:58–10:59 PM for the drop-off, 11:01 PM with live times next to the Trains
+  screenshot), because the app's Trains and Issues screens can only show the real time.
+- **App screens are simulator screenshots** (iPhone 17 Pro, dark, `real/trains1101.png`, `issues.png`,
+  `widget.png`; launch arguments `-skipWelcome YES`, `-startTab issues|widget`, `-sampleBanners YES`,
+  `-sampleWidgetData YES`, `-widgetLegendHidden YES`; the status bar pinned with `simctl status_bar`),
+  fitted to the frame's height.
+- **R5's trip planner is generic:** a neutral grey screen with iOS-style wheel pickers through PATH's
+  stations; no other app's name, icon or colours.
+- **No look is ever drawn over another** (v3.1): a widget's change of preset slides, as the app's
+  preset strip does (the old look out to the left, the new in from the right, 0.25 s, clipped square to
+  the widget as the app clips it; the Round's dim circle stays put), and a change of the whole lock
+  screen is a cut on the spoken word. Zooms into a new screen are opaque from their first frame.
+  `verify_ghost.mjs reel-<id>.html` seeks every 1/30 s and fails on two widget renders whose visible
+  areas overlap, or a half-transparent image over another.
+
