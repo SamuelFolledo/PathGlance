@@ -37,7 +37,7 @@ Every build has two sets of notes, both confirmed or edited in the script: **det
 
 ## The site
 
-`landing/` (`index.html`, `privacy.html`, `support.html`, `style.css`, `fonts/`, `screenshots/`) is uploaded to `samuelfolledo.com/apps/pathglance/`, except `index.html`: since 2026-12-09 that address is the portfolio site's app page (the site repo uploads it). `landing/releases.json` is the record of every build, newest first; `release_tool.py` reads and writes it and the version and TestFlight link in `index.html`. The in-app links (`AppInfo.website`, privacy, support) point at the same address.
+`landing/` (`index.html`, `privacy.html`, `support.html`, `style.css`, `fonts/`, `screenshots/`, `videos/`) is uploaded to `samuelfolledo.com/apps/pathglance/`, except `index.html`: since 2026-12-09 that address is the portfolio site's app page (the site repo uploads it). `landing/releases.json` is the record of every build, newest first; `release_tool.py` reads and writes it and the version and TestFlight link in `index.html`. The in-app links (`AppInfo.website`, privacy, support) point at the same address.
 
 It is styled to match samuelfolledo.com, the way the LT Pickleball Helper landing page is (restyled 2026-11-29): the site's fonts copied into `landing/fonts/`, the site's colour tokens, the site's header linking back, and the light and dark switch that shares the site's `theme` key. PATH blue (`--app`) is the app's own colour on buttons and marks. The upload is an `rsync` of the whole folder, so the fonts go with it. Three hooks in `index.html` must keep their ids: `testflight`, `testflight-note`, `app-version`.
 
@@ -65,12 +65,12 @@ Confirmed by the owner 2026-11-29; changed 2026-12-09, when the site renamed its
 | Part of samuelfolledo.com | Owner | Changed by | How |
 |---|---|---|---|
 | `/apps/pathglance/` itself, the app page (its `index.html`), and the rest of the site | the site repo | Samuel, or Claude in the site repo | `npm run add:project`, the site's `docs/guides/release-project.md` |
-| The other files under `/apps/pathglance/`: `privacy.html`, `support.html`, `releases.json`, `style.css`, `fonts/`, `screenshots/` | this repo | Samuel, or Claude in this repo | edit `landing/`, then `build_release.sh` option `s` (asked for each time), which uploads all of `landing/` but `index.html` |
+| The other files under `/apps/pathglance/`: `privacy.html`, `support.html`, `releases.json`, `style.css`, `fonts/`, `screenshots/`, `videos/` (the approved reels R5, R3, R1 as `.mp4` with a `.jpg` poster each, copied from `marketing/PathGlance Demos/final/` with `-movflags +faststart`; the site's app page plays them) | this repo | Samuel, or Claude in this repo | edit `landing/`, then `build_release.sh` option `s` (asked for each time), which uploads all of `landing/` but `index.html` |
 
 - **Neither side writes in the other's part.** This repo's upload skips `index.html`, so it neither overwrites nor deletes the site's page; this repo never edits the site repo.
-- **This repo uploads its files** on each TestFlight build (`releases.json`), and when the privacy or support page or the screenshots change (`s`).
+- **This repo uploads its files** on each TestFlight build (`releases.json`), and when the privacy or support page, the screenshots or the videos change (`s`).
 - **`landing/index.html` is no longer what visitors see.** `release_tool.py` still writes the version and TestFlight link into it, but it is not uploaded: the version and link on the live page come from the site repo.
-- **The site repo needs a change** when the project is first listed, when its status changes (in progress, beta, live), on a new version, when a store or TestFlight link is new, and when the screenshots change.
+- **The site repo needs a change** when the project is first listed, when its status changes (in progress, beta, live), on a new version, when a store or TestFlight link is new, when the screenshots change, and when a reel in `videos/` is added or replaced.
 - **The handoff** is one command. `scripts/site_handoff.sh [status] [testflight-url]` prints the site's `npm run add:project` command with this repo's icon and screenshot paths filled in. Paste it to whoever is working in the site repo. It only prints.
 - **If the site's look changes,** `landing/style.css` and `landing/fonts/` are copied from it by hand; nothing keeps them in step.
 
