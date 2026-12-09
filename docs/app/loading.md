@@ -34,7 +34,10 @@
 - Identifier `loadingScreen`.
 - `-showLoadingScreen YES` on the command line shows it and keeps it, for screenshots and tests; `-showLoadingScreen 3` shows it and ends its wait after 3 seconds, to see the train leave. Either way a schedule on the phone does not end it.
 
+## iOS's launch screen
+
+iOS's own launch screen (what shows before the app draws) is the accent colour too (`UILaunchScreen` → `UIColorName` = `AccentColor` in `Config/PathGlance-Info.plist`, in place of the generated white one), so a fresh install goes from blue to the same blue with no white flash. Every other launch shows the blue for a moment before the app. Decided 2026-12-08 by the owner, over keeping it white or making it black.
+
 ## Not done
 
-- iOS's own launch screen (before the app draws) is unchanged, so a fresh install goes from it to the blue. Making the launch screen blue too would make every launch blue, not only the first.
 - No least time beyond the trip: a quick first download is a quick trip (about 1.4 seconds at the shortest).
