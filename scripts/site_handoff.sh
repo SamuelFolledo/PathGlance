@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Prints the command that adds or updates PathGlance's project card on samuelfolledo.com.
 #
-# This repo owns the landing page at samuelfolledo.com/apps/pathglance/ (the landing/
-# folder, uploaded by build_release.sh). The site repo owns everything else, including the
-# card and page at /projects/pathglance/. This script never touches the site repo: it
+# This repo owns privacy.html, support.html and the other landing/ files under
+# samuelfolledo.com/apps/pathglance/ (uploaded by build_release.sh). The site repo owns everything
+# else, including the app page at /apps/pathglance/ itself (since 2026-12-09). This script never touches the site repo: it
 # prints the command for whoever works there (Samuel, or the Claude session in that repo)
 # to run from the site repo's root. See docs/process/releases.md.
 #
@@ -41,8 +41,7 @@ cat <<EOF
 npm run add:project -- --slug pathglance --title "PathGlance" \\
   --tagline "Next PATH trains on your iPhone lock screen" \\
   --category ios-app --status $STATUS --repo SamuelFolledo/PathGlance \\
-  --github https://github.com/SamuelFolledo/PathGlance \\
-  --website https://samuelfolledo.com/apps/pathglance/ \\$( [[ -n "$TESTFLIGHT" ]] && printf '\n  --testflight %s \\' "$TESTFLIGHT" )
+  --github https://github.com/SamuelFolledo/PathGlance \\$( [[ -n "$TESTFLIGHT" ]] && printf '\n  --testflight %s \\' "$TESTFLIGHT" )
   --icon "$ICON" \\
   --screenshots "$all" \\
   --card-from "$card" \\

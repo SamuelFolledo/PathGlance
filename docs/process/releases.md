@@ -37,7 +37,7 @@ Every build has two sets of notes, both confirmed or edited in the script: **det
 
 ## The site
 
-`landing/` (`index.html`, `privacy.html`, `support.html`, `style.css`, `fonts/`, `screenshots/`) is uploaded to `samuelfolledo.com/apps/pathglance/`. `landing/releases.json` is the record of every build, newest first; `release_tool.py` reads and writes it and the version and TestFlight link in `index.html`. The in-app links (`AppInfo.website`, privacy, support) point at the same address.
+`landing/` (`index.html`, `privacy.html`, `support.html`, `style.css`, `fonts/`, `screenshots/`) is uploaded to `samuelfolledo.com/apps/pathglance/`, except `index.html`: since 2026-12-09 that address is the portfolio site's app page (the site repo uploads it). `landing/releases.json` is the record of every build, newest first; `release_tool.py` reads and writes it and the version and TestFlight link in `index.html`. The in-app links (`AppInfo.website`, privacy, support) point at the same address.
 
 It is styled to match samuelfolledo.com, the way the LT Pickleball Helper landing page is (restyled 2026-11-29): the site's fonts copied into `landing/fonts/`, the site's colour tokens, the site's header linking back, and the light and dark switch that shares the site's `theme` key. PATH blue (`--app`) is the app's own colour on buttons and marks. The upload is an `rsync` of the whole folder, so the fonts go with it. Three hooks in `index.html` must keep their ids: `testflight`, `testflight-note`, `app-version`.
 

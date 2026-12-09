@@ -138,7 +138,9 @@ require_ssh_key() {
     fi
 }
 
-# deploy_site -- uploads landing/ to Dreamhost.
+# deploy_site -- uploads landing/ to Dreamhost, except index.html: samuelfolledo.com/apps/pathglance/
+# itself is the portfolio site's app page (site repo, 2026-12-09). The exclude also keeps
+# --delete from removing the site's index.html. privacy.html, support.html and the rest stay here.
 deploy_site() {
     if [[ ! -f "$LANDING/index.html" ]]; then
         echo "Error: $LANDING/index.html not found."; exit 1
@@ -149,7 +151,7 @@ deploy_site() {
     fi
     require_ssh_key
     ssh -i "$SSH_KEY" "${DREAMHOST_USER}@${DREAMHOST_HOST}" "mkdir -p '${DREAMHOST_BASE}'"
-    rsync -az --delete --exclude ".DS_Store" -e "ssh -i $SSH_KEY" \
+    rsync -az --delete --exclude ".DS_Store" --exclude "/index.html" -e "ssh -i $SSH_KEY" \
         "$LANDING/" "${DREAMHOST_USER}@${DREAMHOST_HOST}:${DREAMHOST_BASE}/"
     echo "Uploaded landing/ → ${SITE_URL}"
 }
