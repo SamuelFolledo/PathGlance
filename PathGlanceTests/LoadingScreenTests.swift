@@ -89,58 +89,78 @@ struct LoadingLayoutTests {
 
 @Suite("A loading train's one trip")
 struct TrainRunTests {
-    // A 402-point track and a 219-point train: the nose meets the right edge at 402/621.
-    private let hold = TrainRun.hold(width: 402, trainWidth: 219)
+    // A 402-point track and a 219-point five-car train: the nose meets the right edge at
+    // 402/621, and the last car (22 of the figure's 112 units) is all that is left at
+    // (621 - 219 * 22/112) / 621.
+    private let stops = TrainRun.stops(width: 402, trainWidth: 219, cars: 5)
 
-    @Test func theNoseMeetsTheRightEdgeAtHold() {
-        #expect(abs(hold - 402.0 / 621.0) < 1e-12)
-        #expect(abs(TrainRun.trainX(trip: hold, width: 402, trainWidth: 219) + 219 - 402) < 1e-9)
-        #expect(TrainRun.hold(width: 0, trainWidth: 0) == 1)
+    @Test func itSlowsFromTheRightEdgeTowardsItsLastCar() {
+        #expect(abs(stops.bend - 402.0 / 621.0) < 1e-12)
+        #expect(abs(TrainRun.trainX(trip: stops.bend, width: 402, trainWidth: 219) + 219 - 402) < 1e-9, "The nose at the right edge")
+        let lastCar = 219.0 * 22 / 112
+        #expect(abs(stops.hold - (621 - lastCar) / 621) < 1e-12)
+        #expect(abs(TrainRun.trainX(trip: stops.hold, width: 402, trainWidth: 219) + lastCar - 402) < 1e-9,
+                "Only the last car still on screen")
+        #expect(TrainRun.stops(width: 0, trainWidth: 0, cars: 5) == TrainRun.Stops(bend: 1, hold: 1))
     }
 
-    @Test func whileLoadingItCruisesThenWaitsAtTheRightEdge() {
-        #expect(TrainRun.waiting(0, hold: hold) == 0, "Starts with the whole train off the left edge")
-        #expect(abs(TrainRun.waiting(1, hold: hold) - 1 / 2.4) < 1e-12, "A whole trip in 2.4 s at cruise speed")
-        let bendTime = hold * TrainRun.slowFrom * 2.4
-        #expect(abs(TrainRun.waitingSpeed(bendTime + 1e-9, hold: hold) - TrainRun.speed) < 1e-6, "It slows without a jolt")
-        #expect(TrainRun.waiting(bendTime + 1, hold: hold) < TrainRun.waiting(bendTime, hold: hold) + TrainRun.speed, "Slower after the bend")
-        #expect(TrainRun.waiting(bendTime + 2, hold: hold) < hold, "It never quite reaches the edge")
-        #expect(TrainRun.waiting(60, hold: hold) <= hold && TrainRun.waiting(60, hold: hold) > hold - 1e-6,
-                "However long loading takes, it waits at the edge")
-        #expect(TrainRun.waiting(-1, hold: hold) == 0)
+    @Test func whileLoadingItRunsOffTheEdgeAndOnlyItsLastCarWaits() {
+        #expect(TrainRun.waiting(0, stops: stops) == 0, "Starts with the whole train off the left edge")
+        #expect(abs(TrainRun.waiting(1, stops: stops) - 1 / 2.4) < 1e-12, "A whole trip in 2.4 s at cruise speed")
+        let bendTime = stops.bend * 2.4
+        #expect(abs(TrainRun.waiting(bendTime, stops: stops) - stops.bend) < 1e-12, "Full speed until the nose meets the edge")
+        #expect(abs(TrainRun.waitingSpeed(bendTime + 1e-9, stops: stops) - TrainRun.speed) < 1e-6, "It slows without a jolt")
+        #expect(TrainRun.waiting(bendTime + 0.5, stops: stops) > stops.bend + 0.1, "And keeps going off the edge")
+        #expect(TrainRun.waiting(bendTime + 1, stops: stops) < TrainRun.waiting(bendTime, stops: stops) + TrainRun.speed, "Slower after the edge")
+        #expect(TrainRun.waiting(60, stops: stops) <= stops.hold && TrainRun.waiting(60, stops: stops) > stops.hold - 1e-6,
+                "However long loading takes, its last car waits at the edge")
+        #expect(TrainRun.waiting(-1, stops: stops) == 0)
     }
 
     @Test func aQuickLoadIsAQuickTrip() {
-        let end = TrainRun.endTime(finishedAt: 0.3, hold: hold)
+        let end = TrainRun.endTime(finishedAt: 0.3, stops: stops)
         #expect(end < TrainRun.cruise, "Faster than a trip at cruise speed")
-        #expect(abs(TrainRun.progress(end, finishedAt: 0.3, hold: hold) - 1) < 1e-9, "Gone exactly when the screen may go")
-        #expect(TrainRun.progress(end + 5, finishedAt: 0.3, hold: hold) == 1, "And never further")
+        #expect(abs(TrainRun.progress(end, finishedAt: 0.3, stops: stops) - 1) < 1e-9, "Gone exactly when the screen may go")
+        #expect(TrainRun.progress(end + 5, finishedAt: 0.3, stops: stops) == 1, "And never further")
         var last = 0.0
         for step in 0...200 {
-            let trip = TrainRun.progress(Double(step) * end / 200, finishedAt: 0.3, hold: hold)
+            let trip = TrainRun.progress(Double(step) * end / 200, finishedAt: 0.3, stops: stops)
             #expect(trip >= last - 1e-12, "Never backwards")
             last = trip
         }
-        let at = TrainRun.waiting(0.3, hold: hold)
-        #expect(abs(TrainRun.progress(0.3 + 1e-6, finishedAt: 0.3, hold: hold) - at) < 1e-5, "No jump when loading ends")
+        let at = TrainRun.waiting(0.3, stops: stops)
+        #expect(abs(TrainRun.progress(0.3 + 1e-6, finishedAt: 0.3, stops: stops) - at) < 1e-5, "No jump when loading ends")
+    }
+
+    @Test func aLoadEndingAnywhereLeavesWithoutStoppingOrGoingBack() {
+        for ended in stride(from: 0.0, through: 6, by: 0.25) {
+            let end = TrainRun.endTime(finishedAt: ended, stops: stops)
+            var last = 0.0
+            for step in 0...300 {
+                let trip = TrainRun.progress(Double(step) * end / 300, finishedAt: ended, stops: stops)
+                #expect(trip >= last - 1e-12, "Never backwards (loading ended at \(ended) s)")
+                last = trip
+            }
+            #expect(abs(last - 1) < 1e-9, "Gone at the end (loading ended at \(ended) s)")
+        }
     }
 
     @Test func aSlowLoadEndsWithAShortRunOff() {
-        let exit = TrainRun.endTime(finishedAt: 10, hold: hold) - 10
+        let exit = TrainRun.endTime(finishedAt: 10, stops: stops) - 10
         #expect(exit >= TrainRun.shortestExit && exit < 1, "Off the edge in well under a second")
-        #expect(abs(TrainRun.progress(10 + exit, finishedAt: 10, hold: hold) - 1) < 1e-9)
-        #expect(TrainRun.progress(5, finishedAt: 10, hold: hold) == TrainRun.waiting(5, hold: hold), "Before the end it is still waiting")
-        #expect(TrainRun.endTime(finishedAt: -2, hold: hold) == TrainRun.endTime(finishedAt: 0, hold: hold), "Loading that ended before the start counts from the start")
+        #expect(abs(TrainRun.progress(10 + exit, finishedAt: 10, stops: stops) - 1) < 1e-9)
+        #expect(TrainRun.progress(5, finishedAt: 10, stops: stops) == TrainRun.waiting(5, stops: stops), "Before the end it is still waiting")
+        #expect(TrainRun.endTime(finishedAt: -2, stops: stops) == TrainRun.endTime(finishedAt: 0, stops: stops), "Loading that ended before the start counts from the start")
     }
 
     @Test func theTrackFillsBehindTheNose() {
         #expect(TrainRun.trainX(trip: 0, width: 402, trainWidth: 219) == -219, "Wholly off the left edge")
         #expect(TrainRun.trainX(trip: 1, width: 402, trainWidth: 219) == 402, "Wholly off the right edge")
         #expect(TrainRun.filled(trip: 0, width: 402, trainWidth: 219) == 0)
-        #expect(abs(TrainRun.filled(trip: hold, width: 402, trainWidth: 219) - 1) < 1e-9, "Full when the nose reaches the edge")
+        #expect(abs(TrainRun.filled(trip: stops.bend, width: 402, trainWidth: 219) - 1) < 1e-9, "Full when the nose reaches the edge")
         #expect(TrainRun.filled(trip: 1, width: 402, trainWidth: 219) == 1)
         #expect(TrainRun.filled(trip: 0.5, width: 0, trainWidth: 219) == 0)
-        #expect(TrainRun.still > 0 && TrainRun.still < hold, "With Reduce Motion it stands on screen")
+        #expect(TrainRun.still > 0 && TrainRun.still < stops.bend, "With Reduce Motion it stands on screen")
     }
 }
 

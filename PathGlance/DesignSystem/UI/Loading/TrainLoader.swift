@@ -2,9 +2,9 @@ import SwiftUI
 
 /// A loading bar that is a train: a track across its whole width, and a train of `cars`
 /// cars that makes one trip from off the left edge to off the right edge, with the track
-/// filling in behind it (`TrainRun`). While loading goes on it slows and waits at the
-/// right edge; once `finishedAt` is set it speeds up and leaves, and `onGone` is called
-/// when it has. With Reduce Motion it stands still and `onGone` is called as soon as
+/// filling in behind it (`TrainRun`). While loading goes on it keeps going off the right
+/// edge, slowing so its last car waits there; once `finishedAt` is set it speeds up and
+/// leaves, and `onGone` is called when the last car is gone. With Reduce Motion it stands still and `onGone` is called as soon as
 /// loading ends. Decorative: it says nothing to VoiceOver.
 struct TrainLoader: View {
     var cars = 5
@@ -19,11 +19,11 @@ struct TrainLoader: View {
         GeometryReader { proxy in
             let width = proxy.size.width
             let train = LoadingLayout.trainSize(trackWidth: width, cars: cars)
-            let hold = TrainRun.hold(width: width, trainWidth: train.width)
+            let stops = TrainRun.stops(width: width, trainWidth: train.width, cars: cars)
             let ended = finishedAt.map { $0.timeIntervalSince(start) }
             TimelineView(.animation(paused: reduceMotion)) { context in
                 let trip = reduceMotion ? TrainRun.still
-                    : TrainRun.progress(context.date.timeIntervalSince(start), finishedAt: ended, hold: hold)
+                    : TrainRun.progress(context.date.timeIntervalSince(start), finishedAt: ended, stops: stops)
                 ZStack(alignment: .bottomLeading) {
                     Capsule().fill(color.opacity(0.28)).frame(height: 2)
                     Capsule().fill(color.opacity(0.9))
@@ -38,7 +38,7 @@ struct TrainLoader: View {
             // When loading ends, wait for the train to leave, then say so.
             .task(id: ended) {
                 guard let ended else { return }
-                let gone = reduceMotion ? ended : TrainRun.endTime(finishedAt: ended, hold: hold)
+                let gone = reduceMotion ? ended : TrainRun.endTime(finishedAt: ended, stops: stops)
                 let wait = gone - Date().timeIntervalSince(start)
                 if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
                 guard !Task.isCancelled else { return }
