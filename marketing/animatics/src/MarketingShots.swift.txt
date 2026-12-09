@@ -1,0 +1,97 @@
+// Reference copy of the TEMPORARY UI test that made real/ui/w_*.png and real/ui/frames.json for R3 (v4, Dec 9, 2026).
+// To re-make them: copy into PathGlanceUITests/ as ZZMarketingShotsTemp.swift, dark appearance, status bar pinned to 9:16
+// (xcrun simctl status_bar <sim> override --time 9:16), run it alone (-only-testing:PathGlanceUITests/ZZMarketingShotsTemp), delete it again.
+// TEMPORARY: screenshots of the Widget tab for the reel animatics (Dec 9, 2026). Not committed;
+// a reference copy lives in marketing/animatics/src/MarketingShots.swift.txt.
+import XCTest
+
+final class ZZMarketingShotsTemp: XCTestCase {
+    let out = "/private/tmp/claude-501/s/808945957843/scratchpad/marketing/real/ui/"
+    var app: XCUIApplication!
+    var frames: [String: [String: [Double]]] = [:]
+
+    func pause(_ s: TimeInterval) { _ = app.buttons["no-such-button"].waitForExistence(timeout: s) }
+
+    func el(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    func shot(_ name: String, _ ids: [String]) {
+        pause(1.2)
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: out + name + ".png"))
+        var f: [String: [Double]] = [:]
+        for id in ids {
+            let e = el(id)
+            if e.exists { let r = e.frame; f[id] = [r.minX, r.minY, r.width, r.height].map { Double($0) } }
+        }
+        frames[name] = f
+        let data = try? JSONSerialization.data(withJSONObject: frames, options: [.prettyPrinted, .sortedKeys])
+        try? data?.write(to: URL(fileURLWithPath: out + "frames.json"))
+    }
+
+    func dot(_ index: Int, _ strip: String) -> XCUIElement {
+        el(strip).buttons.matching(identifier: "pageDot-\(index)").firstMatch
+    }
+
+    func launch(reset: Bool) {
+        app = XCUIApplication()
+        app.launchArguments = ["-startTab", "widget", "-skipWelcome", "YES", "-sampleWidgetData", "YES", "-widgetLegendHidden", "YES",
+                               "-foldedSections", "()"] + (reset ? ["-resetWidgetLooks", "YES"] : [])
+        app.launch()
+        XCTAssertTrue(el("shapePicker").waitForExistence(timeout: 30))
+        pause(2)
+    }
+
+    func bringUp(_ id: String) {
+        let e = el(id)
+        for _ in 0..<10 where e.exists && (e.frame.maxY > app.buttons["tab-trains"].frame.minY - 90 || e.frame.minY < 330) {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.62))
+            let dy: CGFloat = e.frame.minY < 330 ? 160 : -160
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)))
+            pause(0.6)
+        }
+    }
+
+    func step(_ id: String, up: Bool, times: Int) {
+        bringUp(id)
+        let d = up ? "Increment" : "Decrement"
+        let b = app.buttons["\(id)-\(d)"].exists ? app.buttons["\(id)-\(d)"] : el(id).buttons[d].firstMatch
+        for _ in 0..<times { b.tap(); pause(0.3) }
+    }
+
+    func testWidgetTab() {
+        try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
+        // Set up: Departure board, edited to one line over both rows, saved;
+        // then Default saved with the Condensed font, so the strip opens on it, with "Large" edited.
+        launch(reset: true)
+        dot(4, "lockScreenPreview").tap(); pause(1)
+        step("linesStepper", up: false, times: 2)
+        app.buttons["saveLook"].tap(); pause(1.5)
+        // Default with the Condensed font: three trains on each line even with an issue sign.
+        dot(0, "lockScreenPreview").tap(); pause(1)
+        bringUp("font-condensed"); el("font-condensed").tap(); pause(0.8)
+        app.buttons["saveLook"].tap(); pause(1.5)
+        app.terminate()
+
+        launch(reset: false)
+        let rect = ["lockScreenPreview", "pageDots", "preset-default", "preset-packed", "preset-countdown", "preset-board", "saveLook", "cancelLook", "shapePicker"]
+        shot("w_default", rect)
+        dot(1, "lockScreenPreview").tap(); pause(1)
+        shot("w_packed", rect)
+        dot(12, "lockScreenPreview").tap(); pause(1)
+        shot("w_countdown", rect)
+        dot(4, "lockScreenPreview").tap(); pause(1)
+        shot("w_board_edited", rect)
+        el("shapePicker").buttons["Round widget"].tap(); pause(1.5)
+        let round = ["roundPreview", "pageDots", "preset-round-default", "preset-round-twolines", "saveLook", "shapePicker"]
+        shot("w_round_default", round)
+        dot(3, "roundPreview").tap(); pause(1)
+        shot("w_round_twolines", round)
+        el("shapePicker").buttons["Inline widget"].tap(); pause(1.5)
+        let inline = ["inlinePreview", "pageDots", "preset-inline-bothlines", "preset-inline-three", "saveLook", "shapePicker"]
+        dot(5, "inlinePreview").tap(); pause(1)
+        shot("w_inline_twolines", inline)
+        dot(4, "inlinePreview").tap(); pause(1)
+        shot("w_inline_three", inline)
+        app.buttons["saveLook"].tap(); pause(1)
+        shot("w_saved", inline)
+    }
+}

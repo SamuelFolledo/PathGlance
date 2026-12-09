@@ -1,8 +1,9 @@
-// Reference copy of the TEMPORARY test that made real/*.png for the reel animatics (Dec 8, 2026).
-// To re-make the renders: copy into PathGlanceTests/ as ZZMarketingRendersTemp.swift, run it alone
-// (xcodebuild test ... -only-testing:PathGlanceTests/ZZMarketingRendersTemp), then delete it again.
-// It writes to the absolute `out` path (a simulator test process can write host paths).
-// t0.txt: one Unix time per line (r<i>_*); tl.txt: the one time for the live renders (L_*).
+// Reference copy of the TEMPORARY test that made real/*.png for the reel animatics (v4, Dec 9, 2026).
+// To re-make the renders: copy into PathGlanceTests/ as ZZMarketingRendersTemp.swift, run one test alone
+// (-only-testing:PathGlanceTests/ZZMarketingRendersTemp/<name>()), then delete it again. morning.py runs them in the morning.
+// t0.txt: one Unix time per line (m_<time>_*); tl.txt: the one time for a live render (L4_<time>_*).
+// TEMPORARY test that makes real/*.png for the reel animatics (v4, Dec 9, 2026). Not committed;
+// a reference copy lives in marketing/animatics/src/MarketingRenders.swift.txt.
 import SwiftUI
 import Testing
 import UIKit
@@ -41,14 +42,34 @@ struct ZZMarketingRendersTemp {
             .foregroundStyle(.white), name)
     }
 
-    @Test func renderSamplePresets() {
+    /// The sample with a big issue on the WTC line (the filled sign).
+    func sample(_ style: WidgetStyle) -> Board {
+        var board = SampleBoard.board(style: style)
+        for i in board.rows.indices where board.rows[i].target == .worldTradeCenter { board.rows[i].delay = .major }
+        return board
+    }
+
+    static let boardEdited: WidgetLook = {
+        var look = WidgetPreset.builtIn.first { $0.id == "board" }!.look
+        look.style.lines = 1
+        return look
+    }()
+
+    /// The owner's lock screen in the reels: Default with the Condensed font (three trains a line with a sign).
+    static let mine: WidgetLook = { var look = WidgetLook(); look.font = .condensed; return look }()
+
+    @Test func renderSample() {
         let now = SampleBoard.now
-        for preset in WidgetPreset.builtIn { rect(preset.look, SampleBoard.board(style: preset.look.style), now, "s_rect_\(preset.id)") }
-        for preset in RoundPreset.builtIn {
-            let look = preset.look.resolved(rectangle: WidgetLook())
-            round(look, SampleBoard.board(style: look.boardStyle), now, "s_round_\(preset.id)")
+        let r = Self.mine
+        rect(r, sample(r.style), now, "s4_rect_default")
+        rect(Self.boardEdited, sample(Self.boardEdited.style), now, "s4_rect_board_edited")
+        for preset in RoundPreset.builtIn where ["default", "twolines"].contains(preset.id) {
+            let look = preset.look.resolved(rectangle: r)
+            round(look, sample(look.boardStyle), now, "s4_round_\(preset.id)")
         }
-        for preset in InlinePreset.builtIn { inline(preset.look, SampleBoard.board(style: preset.look.boardStyle), now, "s_inline_\(preset.id)") }
+        for preset in InlinePreset.builtIn where ["default", "three", "bothlines"].contains(preset.id) {
+            inline(preset.look, sample(preset.look.boardStyle), now, "s4_inline_\(preset.id)")
+        }
     }
 
     func boards(at now: Date, schedule: ScheduleData, live: [RealtimeArrival]?) -> (WidgetStyle) -> Board {
@@ -57,24 +78,32 @@ struct ZZMarketingRendersTemp {
             var plan = BoardPlan(station: .journalSquare, targets: targets, schedule: schedule, now: now)
             plan.style = style
             if let live { plan.apply(realtime: live, now: now) }
+            for i in plan.groups.indices where plan.groups[i].target == .worldTradeCenter { plan.groups[i].delay = .major }
             return plan.board(at: now)
         }
     }
 
+    static let arrival3 = InlineLook(showsFrom: false, showArrival: true, maxTrains: 3)
+
     func defaults(_ board: (WidgetStyle) -> Board, _ now: Date, _ prefix: String) {
-        let r = WidgetLook(); rect(r, board(r.style), now, "\(prefix)_rect_default")
+        let r = Self.mine; rect(r, board(r.style), now, "\(prefix)_rect_default")
         let rl = RoundLook().resolved(rectangle: r); round(rl, board(rl.boardStyle), now, "\(prefix)_round_default")
         let il = InlineLook(); inline(il, board(il.boardStyle), now, "\(prefix)_inline_default")
+        inline(Self.arrival3, board(Self.arrival3.boardStyle), now, "\(prefix)_inline_arr3")
     }
 
     /// The real schedule from Journal Square at each moment in t0.txt (schedule times only).
     @Test func renderRealBoards() throws {
         let times = try String(contentsOfFile: out + "t0.txt", encoding: .utf8).split(separator: "\n").compactMap { Double($0) }
         let schedule = try #require(SharedStore.loadSchedule())
-        for (i, t) in times.enumerated() {
+        var text = ""
+        for t in times {
             let now = Date(timeIntervalSince1970: t)
-            defaults(boards(at: now, schedule: schedule, live: nil), now, "r\(i)")
+            let b = boards(at: now, schedule: schedule, live: nil)
+            defaults(b, now, "m_\(Int(t))")
+            text += "m_\(Int(t)) " + Self.describe(b(Self.mine.style)) + " || inline " + Self.describe(b(Self.arrival3.boardStyle)) + "\n"
         }
+        try? text.write(toFile: out + "m_times.txt", atomically: true, encoding: .utf8)
     }
 
     /// With PATH's live times, at the moment in tl.txt: run right after taking the Trains screenshot.
@@ -83,6 +112,19 @@ struct ZZMarketingRendersTemp {
         let now = Date(timeIntervalSince1970: t)
         let schedule = try #require(SharedStore.loadSchedule())
         let feed = await SharedFeed.look(now: Date(), maxAge: SharedFeed.appAge, usesRealtime: true)
-        defaults(boards(at: now, schedule: schedule, live: feed.arrivals), now, "L")
+        let b = boards(at: now, schedule: schedule, live: feed.arrivals)
+        defaults(b, now, "L4_\(Int(t))")
+        try? Self.describe(b(Self.mine.style)).write(toFile: out + "L4_\(Int(t)).txt", atomically: true, encoding: .utf8)
+    }
+
+    /// The rows as text, to pick the minutes where a train drops off: "33rd 8:40 8:50 9:00 | WTC ...".
+    static func describe(_ board: Board) -> String {
+        board.rows.map { row in
+            row.label + " " + row.times.prefix(4).map { date -> String in
+                let c = PathTime.calendar.dateComponents([.hour, .minute], from: date)
+                return "\(c.hour!):" + String(format: "%02d", c.minute!)
+            }.joined(separator: " ") + (row.arrival.map { a -> String in
+                let c = PathTime.calendar.dateComponents([.hour, .minute], from: a); return " arr \(c.hour!):" + String(format: "%02d", c.minute!) } ?? "")
+        }.joined(separator: " | ")
     }
 }

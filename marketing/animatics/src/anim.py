@@ -16,7 +16,7 @@ import base64, html, json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 VOICE = "Samantha"          # stand-in for the common text-to-speech voice
 RATE = 182
-ICON = "data:image/jpeg;base64," + base64.b64encode(open(os.path.join(HERE, "icon48.jpg"), "rb").read()).decode()
+ICON = "data:image/png;base64," + base64.b64encode(open(os.path.join(HERE, "icon512.png"), "rb").read()).decode()   # the 1024 app icon at 512
 
 def A(name, dur, delay=0.0, ease="ease", extra=""):
     return f"animation:{name} {dur}s {ease} {delay}s both{(' ' + extra) if extra else ''}"
@@ -93,11 +93,6 @@ def mini_lock(delay):
     return (f'<div class="mls"{st(A("wake", .3, delay))}><div class="mc">7:05</div><div class="mr"><small>From J Sq: 7:05 AM</small>'
             f'<b>33rd</b> 7:16, 7:30<br><b>WTC</b> 7:08, 7:14</div></div>')
 
-def end_card(sub_text="Free beta · link in bio", question=""):
-    q = f'<div class="endq"{st(A("pop", .4, 1.0))}>{question}</div>' if question else ""
-    return (f'<div class="bg app"></div><div class="end"><i class="icon"{st(A("pop", .45, .05))}></i><b{st(A("fadein", .4, .3))}>PathGlance</b>'
-            f'<span class="pill"{st(A("pop", .35, .55))}>{sub_text}</span>{q}'
-            f'<small{st(A("fadein", .4, .7))}>Unofficial. Not affiliated with PATH or the Port Authority of NY &amp; NJ.</small></div>')
 
 # ───────────────────────── the reels ─────────────────────────
 # ───────────────────────── text kinds, camera, spotlight (v1, Dec 8) ─────────────────────────
@@ -376,6 +371,8 @@ R2_HEAD = (36, 97, 70, 16)
 R2_ROW1 = (36, 114, 170, 19)
 R2_ROW2 = (36, 135, 170, 19)
 R2_ROWS = (36, 113, 170, 42)
+R2_SIGN = (38, 135, 28, 23)            # the WTC line's warning sign
+R2_SIGN_ROW = (34, 133, 190, 27)
 
 def lock2(src="r0", clock="10:47", rect=None, rnd=None, inline=None, status="", extra="", wrap_style="", circle=True):
     """The drawn lock screen (wallpaper, big clock) with the real widget renders in their slots."""
@@ -437,153 +434,243 @@ def sp(x, y, w=0, h=0):
 def mini_lock3(delay):
     return f'<div class="mls3"{st(A("wake", .3, delay))}><div class="mlsin">{lock2("r0", "10:47")}</div></div>'
 
-def end_card(sub_text="Free beta · link in bio", question=""):
-    q = f'<div class="endq"{st(A("pop", .4, 1.0))}>{question}</div>' if question else ""
+
+END_VOICE = "PathGlance. It's a free beta. The link is on screen."
+URL = "samuelfolledo.com/apps/pathglance"
+
+def end_card(question=""):
+    """v4: the icon (the 1024 app icon), the name, Free beta, the link, and who made it. No disclaimer."""
+    q = f'<div class="endq"{st(A("pop", .4, 1.1))}>{question}</div>' if question else ""
     return (f'<div class="bg app"></div><div class="end"><i class="icon"{st(A("pop", .45, .05))}></i><b{st(A("fadein", .4, .3))}>PathGlance</b>'
-            f'<span class="pill"{st(A("pop", .35, .55))}>{sub_text}</span>{q}'
-            f'<small{st(A("fadein", .4, .7))}>Unofficial. Not affiliated with PATH or the Port Authority of NY &amp; NJ.</small></div>')
+            f'<span class="pill"{st(A("pop", .35, .5))}>Free beta</span>'
+            f'<span class="url"{st(A("pop", .35, .7))}>{URL}</span>'
+            f'<span class="by"{st(A("fadein", .4, .9))}>Developed by<b>Samuel Folledo</b></span>{q}</div>')
 
 def ripple(x, y, t):
     return f'<i class="tap3"{st(f"left:{x}px", f"top:{y}px", A("tap3", .8, t))}></i><i class="tapdot"{st(f"left:{x}px", f"top:{y}px", A("tapdot", .45, t))}></i>'
 
 # ───────────────────────── R1 ─────────────────────────
-TR = {}   # positions in the Trains screenshot (trains1101.png, 11:01 PM), measured on the screenshot
-TR["rows"] = sp(48, 628, 1108, 262)
-TR["dot"] = sp(46, 664, 52, 192)       # both green dots
-TR["pill"] = (14, 178)
+# v4: which renders and screenshots each reel uses, picked after the morning capture (real/morning/pick.json):
+# every clock, widget and app screen in a reel shows the same moment.
+_pick = os.path.join(HERE, "real", "morning", "pick.json")
+PICK = json.load(open(_pick)) if os.path.exists(_pick) else {
+    "r1": {"a": "r11", "b": "r12", "ca": "10:58", "cb": "10:59", "trains": "probe/trains"},
+    "r5": {"m": "r0", "c": "10:47", "off": "probe/trains_off2", "issues": "probe/issues",
+           "result": [["10:59 PM", "11:30 PM"], ["11:19 PM", "11:50 PM"]]}}
+
+def ashot(name, oy=0):
+    """An app screenshot (1206 x 2622) full width, no bars at the sides: 402 points to 270 units, the top
+    at `oy` (the bottom 107 units run off the frame unless `oy` lifts it)."""
+    return f'<div class="bg app"></div><img class="ashot" src="{REAL}{name}.png" style="left:0;top:{oy:.1f}px;width:270px;height:{874 * PTU:.1f}px">'
+
+def pu(x, y, w=0, h=0, oy=0):
+    """A box in screenshot points, in frame units (full width, top at `oy`)."""
+    return (round(x * PTU, 1), round(y * PTU + oy, 1), round(w * PTU, 1), round(h * PTU, 1))
+
+# The Trains tab (points): the first two rows, their live dots, the station title.
+TRP = {"rows": (0, 208, 402, 88), "live": (8, 210, 116, 40), "title": (80, 68, 242, 46), "list": (6, 206, 390, 224)}
 
 def R1():
     s = []
-    s.append(dict(title="Hook", min=2.2,
-        voice="Next PATH train? Don't open anything.",
-        cap="Hook: POV: you know your PATH train before you unlock",
-        screen="Live shot outside a station: the phone comes up in the hand and the lock screen wakes, widgets already there. The camera eases in on the phone.",
+    P = PICK["r1"]
+    def hook_scene(d, w):
+        to = w("or", 1) - .1
+        h1 = hook("Ever wonder when the next 2 or 3 PATH trains are coming?")
+        h1 = f'<div class="grp"{st(A("grpout", .2, to, "ease", "").replace(" both", " forwards"))}>{h1}</div>'
+        h2 = f'<div class="hook"{st(A("hookin", .4, to + .05, "cubic-bezier(.2,1.4,.4,1)"))}><span>Or if your train has any issues?</span></div>'
+        phone = f'<div class="mls3"{st(A("wake", .3, .55))}><div class="mlsin">{lock2(P["a"], P["ca"])}</div></div>'
+        return cam(d, [(0, 1, 135, 240, 135, 240), (d, 1.14, *PHONE, 135, 262)], street(phone, "phone rises, screen wakes")) + h1 + h2
+    s.append(dict(title="Hook", min=3,
+        voice="Ever wonder when the next two or three trains are coming? Or if the train you usually take has any issues?",
+        cap="Hook: Ever wonder when the next 2 or 3 PATH trains are coming? → Or if your train has any issues?",
+        screen=f"Live shot outside a station at {P['ca']} AM: the phone comes up in the hand and the lock screen wakes, widgets already there. The camera eases in on the phone.",
         sound="A tap as the screen wakes; the beat starts on it.",
-        layer=lambda d, w: cam(d, [(0, 1, 135, 240, 135, 240), (d, 1.14, *PHONE, 135, 262)], street(mini_lock3(.55), "phone rises, screen wakes"))
-              + hook("POV: you know your PATH train before you unlock")))
+        layer=hook_scene))
+    def there(d, w):
+        ti = w("issue") - .15
+        return (cam(d, [(.35, *FULL), (1.45, *RECT2)], lock2(P["a"], P["ca"]))
+                + ann("Your nearest station", R2_HEAD, (40, 50), max(1.55, w("station") - .1), until=ti - .05)
+                + ann("An issue on this line", R2_SIGN, (40, 186), ti, r=8))
     s.append(dict(title="It's already there", min=3,
-        voice="It's already on your lock screen, from the station you're nearest.",
-        cap="Callout: Your nearest station",
-        screen="The lock screen at 10:47 PM with the real widgets (Rectangle, Round, Inline); the camera pushes in until the Rectangle fills the frame.",
+        voice="It's already on your lock screen, from the station you're nearest, with a sign when your line has an issue.",
+        cap="Callouts: Your nearest station → An issue on this line",
+        screen=f"The lock screen at {P['ca']} AM with the real widgets, PATH's live times; the camera pushes in until the Rectangle fills the frame. The WTC line has the filled warning sign.",
         sound="Push in, 1.1 s.",
-        layer=lambda d, w: cam(d, [(.35, *FULL), (1.45, *RECT2)], lock2("r0", "10:47"))
-              + ann("Your nearest station", R2_HEAD, (40, 50), max(1.55, w("station") - .1))))
+        layer=there))
     s.append(dict(title="Times drop off on their own", min=3,
         voice="When a train leaves, it drops off. No refreshing.",
         cap="Callout: Departed trains drop off",
-        screen="Still pushed in, at 10:58 PM: on “drops” the widget turns 10:59 (a cut, as the widget redraws): the 10:58 WTC train is gone and 12:08 has come in.",
+        screen=f"Still pushed in: on “drops” the widget turns {P['cb']} (a cut, as the widget redraws): the train that just left is gone and the next one has come in.",
         sound="A soft whoosh as the time slides off.",
-        layer=lambda d, w: cam(d, [(0, *RECT2)], cut(lock2("r11", "10:58"), lock2("r12", "10:59"), w("drops") - .05))
-              + ann("Departed trains drop off", R2_ROW2, (40, 186), w("drops"))))
+        layer=lambda d, w: cam(d, [(0, *RECT2)], cut(lock2(P["a"], P["ca"]), lock2(P["b"], P["cb"]), w("drops") - .05))
+              + ann("Departed trains drop off", P.get("dropbox", R2_ROW2), (40, 186), w("drops"))))
     s.append(dict(title="Three shapes", min=3.2,
         voice="Under the clock, in a circle, or one line above it.",
         cap="Callouts: Rectangle · Round · Inline",
         screen="The camera pulls back to the whole lock screen; a callout lands on each widget as it is named.",
         sound="Three ticks, one per callout.",
-        layer=lambda d, w: cam(d, [(0, *RECT2), (.55, *FULL)], lock2("L", "11:01"))
+        layer=lambda d, w: cam(d, [(0, *RECT2), (.55, *FULL)], lock2(P["b"], P["cb"]))
               + ann("Rectangle", RECT_SLOT, (22, 252), w("clock"), r=12)
               + ann("Round", ROUND_SLOT, (138, 252), w("circle"), r=24)
               + ann("Inline", INLINE_BOX, (16, 16), w("line"), r=8)))
     def tap_scene(d, w):
-        tt = w("station") - .2          # the finger lands on the 33rd line
-        tz = w("app") - .25             # the app opens out of it
+        tt = w("station") - .2
+        tz = w("app") - .25
         x, y = 70, 123
-        lockpart = cam(d, [(0, *RECT2), (tz, *RECT2), (tz + .55, 4.5, 22.1 + (x - 30) / 2, 192 + (y - 80) / 2, x, y)], lock2("L", "11:01"))
-        app = f'<div class="appzoom"{st(f"transform-origin:{x}px {y}px", A("appin", .55, tz, "cubic-bezier(.3,.7,.2,1)").replace(" both", " forwards"))}>{shot("trains1101")}</div>'
+        lockpart = cam(d, [(0, *RECT2), (tz, *RECT2), (tz + .55, 4.5, 22.1 + (x - 30) / 2, 192 + (y - 80) / 2, x, y)], lock2(P["b"], P["cb"]))
+        app = f'<div class="appzoom"{st(f"transform-origin:{x}px {y}px", A("appin", .55, tz, "cubic-bezier(.3,.7,.2,1)").replace(" both", " forwards"))}>{ashot(P["trains"])}</div>'
         return lockpart + ripple(x, y, tt) + ann("Tap a line", R2_ROW1, (40, 186), tt + .05, until=tz - .05) + app
     s.append(dict(title="Tap into the app", min=3,
         voice="Tap your station, and the app opens to the rest of that train's schedule.",
         cap="Callout: Tap a line",
-        screen="Cut in close on the Rectangle; a finger taps the 33rd line and the app's Trains list opens out of it (the real app, 11:01 PM).",
+        screen=f"Close on the Rectangle; a finger taps the 33rd line and the app's Trains list opens out of it, full screen (the real app at {P['cb']} AM).",
         sound="A tap; a whoosh into the app.",
         layer=tap_scene))
     s.append(dict(title="Live from PATH", min=3,
         voice="The next train or two are live, from PATH's own feed.",
         cap="Callout: Live from PATH's feed",
-        screen="The Trains list (screen recording): a spotlight on the first two trains and their green live dots.",
+        screen="The Trains list, full screen: a spotlight on the first two trains; a wide ring round the next train, its green live dot and time.",
         sound="The list settles.",
-        layer=lambda d, w: shot("trains1101") + spot(TR["rows"], w("live") - .25, r=12)
-              + ann("Live from PATH's feed", TR["dot"], TR["pill"], w("live"), r=8)))
-    s.append(dict(title="End card", min=2.6,
-        voice="PathGlance. Free beta. Link in bio.",
-        cap="PathGlance · Free beta · link in bio",
-        screen="Icon, name, the call to action and the unofficial line.",
+        layer=lambda d, w: ashot(P["trains"]) + spot(pu(*TRP["rows"]), w("live") - .25, r=12)
+              + ann("Live from PATH's feed", pu(*TRP["live"]), (40, 236), w("live"), r=12)))
+    s.append(dict(title="End card", min=3.2,
+        voice=END_VOICE,
+        cap="PathGlance · Free beta · samuelfolledo.com/apps/pathglance · Developed by Samuel Folledo",
+        screen="The app icon, the name, Free beta, the link and “Developed by Samuel Folledo”.",
         sound="Beat resolves.",
         layer=lambda d, w: end_card(), nosub=True))
     return s
 
 # ───────────────────────── R3 ─────────────────────────
-SC_RECT = (29.5, 150, 2.0)       # the Rectangle shown large: x, y, scale
-SC_ROUND = (74.5, 130, 2.6)
+# v4: the middle of R3 is the real Widget tab (UI-test screenshots, real/ui/w_*.png, sample trains at 9:16 AM,
+# the status bar pinned to 9:16), with the frames of its parts in real/ui/frames.json (points).
+UIF = json.load(open(os.path.join(HERE, "real", "ui", "frames.json"))) if os.path.exists(os.path.join(HERE, "real", "ui", "frames.json")) else {}
+PTU = 270 / 402            # points to units, a screenshot shown full width
+
+def uishot(name, oy=0):
+    return (f'<div class="bg app"></div><img class="ashot" src="{REAL}ui/{name}.png" style="left:0;top:{oy:.1f}px;width:270px;height:{874 * PTU:.1f}px">')
+
+def uf(name, key, oy=0, pad=0):
+    x, y, w, h = UIF[name][key]
+    return (round(x * PTU - pad, 1), round(y * PTU + oy - pad, 1), round(w * PTU + 2 * pad, 1), round(h * PTU + 2 * pad, 1))
+
+def uicrop(name, box, oy=0):
+    x, y, w, h = box
+    return (f'<div class="crop"><img class="ashot" src="{REAL}ui/{name}.png" '
+            f'style="left:{-x:.1f}px;top:{oy - y:.1f}px;width:270px;height:{874 * PTU:.1f}px"></div>')
+
+def shots_cut(names_times, oy=0):
+    """Whole screenshots one after another, each from its time on (hard cuts); the first from the start."""
+    out = ""
+    for k, (n, t) in enumerate(names_times):
+        end = names_times[k + 1][1] if k + 1 < len(names_times) else None
+        style = [] if k == 0 else ["visibility:hidden", f"animation:cuton .001s linear {t:.3f}s forwards"]
+        inner = uishot(n, oy)
+        if end is not None:
+            inner = f'<div class="xf"{st(f"animation:cutoff .001s linear {end:.3f}s forwards")}>{inner}</div>'
+        out += f'<div class="xf"{st(*style)}>{inner}</div>'
+    return out
+
+def strip_slides(box, names_times, oy=0):
+    """The preset strip changing as the app's carousel does: each new look slides in from the right."""
+    out = ""
+    for k in range(1, len(names_times)):
+        a, b, t = names_times[k - 1][0], names_times[k][0], names_times[k][1]
+        nxt = names_times[k + 1][1] if k + 1 < len(names_times) else None
+        sl = slide(box, uicrop(a, box, oy), uicrop(b, box, oy), t)
+        if nxt is not None:      # gone once the next slide starts: that one draws its own
+            sl = f'<div class="xf"{st(f"animation:cutoff .001s linear {nxt:.3f}s forwards")}>{sl}</div>'
+        # and not there before its own start: the whole screenshot under it shows the strip until then
+        out += f'<div class="xf"{st("visibility:hidden", f"animation:cuton .001s linear {t:.3f}s forwards")}>{sl}</div>'
+    return out
+
+def swipe(box, t):
+    x, y, w, h = box
+    return f'<i class="swp"{st(f"left:{x + w * .72:.1f}px", f"top:{y + h * .38:.1f}px", A("swipe", .42, t, "cubic-bezier(.4,0,.3,1)"))}></i>'
+
+# The cards in the strips (points): the chosen Rectangle card sits left or right of the middle.
+CARD_L, CARD_R = (28, 155, 170, 83), (204, 155, 170, 83)
+RCARD = {"default": (36, 153, 66, 70), "twolines": (298, 153, 68, 70)}
+
+def ub(box, oy=0, pad=0):
+    x, y, w, h = box
+    return (round(x * PTU - pad, 1), round(y * PTU + oy - pad, 1), round(w * PTU + 2 * pad, 1), round(h * PTU + 2 * pad, 1))
 
 def R3():
     s = []
     s.append(dict(title="Hook", min=2,
         voice="Rate my PATH lock screen.",
         cap="Hook: Rate my PATH lock screen",
-        screen="A lock screen with the three widgets as the app draws them (sample trains, 9:16 AM). A slow push in.",
+        screen="A lock screen with the three widgets as the app draws them (sample trains, 9:16 AM), a big issue on the WTC line (the filled sign). A slow push in.",
         sound="Music starts.",
-        layer=lambda d, w: cam(d, [(0, *FULL), (d, 1.05, 135, 215, 135, 215)], lock2("s", "9:16"))
+        layer=lambda d, w: cam(d, [(0, *FULL), (d, 1.05, 135, 215, 135, 215)], lock2("s4", "9:16"))
               + hook("Rate my PATH lock screen", top=160)))
-    s.append(dict(title="Ready-made looks", min=3.2,
-        voice="Swipe through ready-made looks.",
-        cap="Callout: 16 ready-made looks",
-        screen="The real Widget tab (sample trains): a spotlight on the preset strip; a callout on its dots.",
-        sound="A click.",
-        layer=lambda d, w: shot("widget") + spot(WG["strip"], .15, r=14)
-              + ann("16 ready-made looks", WG["dots"], (40, 200), max(.5, w("ready-made") - .1), r=6)))
-    def times(d, w):
-        x, y, k = SC_RECT; tm = w("minutes") - .15
-        W, H = 172 * PT * k, 76 * PT * k
-        return (stage() + slide((x, y, W, H), wimg("s_rect_default", W, H), wimg("s_rect_countdown", W, H), tm)
-                + ann("Clock times", (x + 3, y + 8, 205, 74), (40, 112), .25, r=12, until=tm - .05)
-                + ann("Minutes left", (x + 3, y + 8, 205, 74), (40, 112), tm + .1, r=12))
-    s.append(dict(title="Clock times or minutes", min=3,
-        voice="Clock times, or minutes left.",
-        cap="Callouts: Clock times → Minutes left",
-        screen="The Rectangle large over the blurred lock screen: the Default preset (clock times), then the Countdown preset (minutes left).",
-        sound="A tick on the change.",
-        layer=times))
+    def presets(d, w):
+        tp, tc, to = w("packed") - .3, w("countdown") - .3, w("own") - .35
+        seq = [("w_default", 0), ("w_packed", tp), ("w_countdown", tc), ("w_board_edited", to)]
+        box = uf("w_default", "lockScreenPreview")
+        box = (0, box[1], 270, box[3])
+        out = shots_cut(seq) + strip_slides(box, seq) + "".join(swipe(box, t - .3) for _, t in seq[1:])
+        out += ann("16 ready-made looks", uf("w_default", "pageDots", pad=-6), (40, 236), .35, r=8, until=tp - .05)
+        out += ann("Packed", ub(CARD_R), (40, 236), tp + .3, r=12, until=tc - .05)
+        out += ann("Countdown", ub(CARD_R), (40, 236), tc + .3, r=12, until=to - .05)
+        out += ann("Edited: one line, two rows", ub(CARD_L), (40, 236), to + .3, r=12)
+        return out
+    s.append(dict(title="Ready-made looks", min=4,
+        voice="Swipe through ready-made looks, like packed, or a countdown, or make one your own.",
+        cap="Callouts: 16 ready-made looks → Packed → Countdown → Edited: one line, two rows",
+        screen="The real Widget tab (sample trains): the preset strip swipes from Default to Packed, Countdown, and Departure board edited to one line that runs on over both rows (33rd's next 7 trains).",
+        sound="A soft swipe per preset.",
+        layer=presets))
     def circle(d, w):
-        x, y, k = SC_ROUND; tt = w("two") - .2
-        box = (x + 14, y + 14, 93, 93)
-        S = 76 * PT * k; C = 60 * PT * k; o = (S - C) / 2
-        return (stage() + f'<i class="rcirc" style="left:{x + o:.1f}px;top:{y + o:.1f}px;width:{C:.1f}px;height:{C:.1f}px"></i>'
-                + slide((x + o, y + o, C, C), wimg("s_round_default", S, S), wimg("s_round_twolines", S, S), tt, inner=(-o, -o, S, S))
-                + ann("One line", box, (40, 96), max(.3, w("one") - .15), r=47, until=tt - .05)
-                + ann("Two lines", box, (40, 96), tt + .1, r=47))
+        tt = w("two") - .3
+        tab = uf("w_default", "shapePicker"); rt = (tab[0] + tab[2] / 3, tab[1], tab[2] / 3, tab[3])
+        seq = [("w_round_default", 0), ("w_round_twolines", tt)]
+        box = uf("w_round_default", "roundPreview"); box = (0, box[1], 270, box[3])
+        tab = uf("w_default", "shapePicker")
+        return (shots_cut(seq) + strip_slides(box, seq) + swipe(box, tt - .3) + ripple(round(tab[0] + tab[2] / 2, 1), round(tab[1] + tab[3] / 2, 1), -.25)
+                + ann("One line", ub(RCARD["default"]), (40, 236), max(.3, w("one") - .15), r=34, until=tt - .05)
+                + ann("Two lines", ub(RCARD["twolines"]), (40, 236), tt + .3, r=34))
     s.append(dict(title="The circle", min=2.6,
-        voice="Or a circle, with one line or two.",
+        voice="A circle shows one line, or two.",
         cap="Callouts: One line → Two lines",
-        screen="The Round widget large: the Default preset (one line), then Two lines.",
+        screen="Round, in the Widget tab: Default (one line), then the Two lines preset.",
         sound="A tick on the change.",
         layer=circle))
     def inline(d, w):
-        tl = w("line") - .1
-        imgs = lambda n: f'<img class="wimg" src="{REAL}{n}.png" style="left:{INLINE_BOX[0]:.1f}px;top:{INLINE_BOX[1]:.1f}px;width:{INLINE_BOX[2]:.1f}px;height:{INLINE_BOX[3]:.1f}px">'
-        base = lock2("s", "9:16", inline="")
-        ix, iy, iw, ih = INLINE_BOX
-        return (base + slide(INLINE_BOX, wimg("s_inline_default", iw, ih), wimg("s_inline_minutes", iw, ih), tl + .5)
-                + ann("One line above the clock", INLINE_BOX, (16, 16), tl, r=8))
-    s.append(dict(title="Inline", min=2.4,
-        voice="Or one line above the clock.",
-        cap="Callout: One line above the clock",
-        screen="The whole lock screen; the Inline widget changes from Default to Minutes.",
+        tt = w("three") - .3
+        seq = [("w_inline_twolines", 0), ("w_inline_three", tt)]
+        box = uf("w_inline_twolines", "inlinePreview"); box = (0, box[1], 270, box[3])
+        tab = uf("w_default", "shapePicker")
+        return (shots_cut(seq) + strip_slides(box, seq) + swipe(box, tt - .3) + ripple(round(tab[0] + tab[2] * 5 / 6, 1), round(tab[1] + tab[3] / 2, 1), -.25)
+                + ann("Two lines", uf("w_inline_twolines", "inlinePreview", pad=0), (40, 200), max(.3, w("two") - .15), r=10, until=tt - .05, aim=None)
+                + ann("Three trains", uf("w_inline_three", "inlinePreview", pad=0), (40, 200), tt + .3, r=10))
+    s.append(dict(title="Inline", min=3,
+        voice="Or one line above the clock, with two lines, or three trains.",
+        cap="Callouts: Two lines → Three trains",
+        screen="Inline, in the Widget tab: the Two lines preset, then Three trains.",
         sound="",
         layer=inline))
-    s.append(dict(title="Save", min=3,
+    def save(d, w):
+        ts, tdone = w("save") - .15, w("done") - .1
+        oy = -40
+        sv = uf("w_inline_three", "saveLook", oy)
+        app = cam(d, [(0, *FULL), (.35, 1, 135, 240, 135, 240 + oy)], uishot("w_inline_three"))
+        lock = lock2("s4", "9:16", rect="s4_rect_board_edited", rnd="s4_round_twolines", inline="s4_inline_three")
+        return (cut(app, lock, tdone)
+                + ann("Save", sv, (40, 380), .45, r=27, until=tdone - .05)
+                + ripple(round(sv[0] + sv[2] / 2, 1), round(sv[1] + sv[3] / 2, 1), ts)
+                + f'<div class="flash"{st(A("flash", .5, tdone - .02))}></div>'
+                + ann("Your new look", (18, 188, 176, 55), (24, 252), tdone + .25, r=14))
+    s.append(dict(title="Save", min=3.2,
         voice="Save. Done.",
-        cap="Callout: Your new look",
-        screen="The lock screen wakes with the new looks: Countdown, Two lines and Minutes.",
+        cap="Callouts: Save → Your new look",
+        screen="The Widget tab's Save button is tapped; the lock screen wakes with the new looks: the edited Departure board, Two lines and Three trains.",
         sound="A click on Save.",
-        layer=lambda d, w: lock2("s", "9:16", rect="s_rect_countdown", rnd="s_round_twolines", inline="s_inline_minutes")
-              + f'<div class="flash"{st(A("flash", .5, w("save") - .05))}></div>'
-              + ann("Your new look", (18, 188, 176, 55), (24, 252), w("done") - .1, r=14)))
-    s.append(dict(title="End card", min=2.4, voice="PathGlance. Free beta. Link in bio.", cap="PathGlance · Free beta · link in bio",
+        layer=save))
+    s.append(dict(title="End card", min=3.2, voice=END_VOICE, cap="PathGlance · Free beta · samuelfolledo.com/apps/pathglance · Developed by Samuel Folledo",
         screen="Same end card as R1.", sound="Music out.", layer=lambda d, w: end_card(), nosub=True))
     return s
-
-WG = {"strip": sp(80, 460, 1126, 320), "dots": sp(320, 818, 560, 32)}   # widget.png, the Widget tab
 
 # ───────────────────────── R5 ─────────────────────────
 STATIONS = ["Newark", "Harrison", "Journal Square", "Grove Street", "Exchange Place", "World Trade Center", "Newport",
@@ -616,12 +703,17 @@ def ritual3(kind, t, d=0):
         return wheel("To", 2, 12, t + .1, 1.3)
     if kind == "wait":
         return '<div class="rs"><div class="tapp"><small>Plan a trip</small><b>Journal Square → 33rd Street</b></div><div class="rspin3"><i></i></div></div>'
-    # the answer, after all that
-    rows = "".join(f'<div>{a}<span>{b}</span></div>' for a, b in [("10:59 PM", "11:30 PM"), ("11:19 PM", "11:50 PM")])
+    # the answer, after all that: the same two trains the lock screen shows at that moment
+    rows = "".join(f'<div>{a}<span>{b}</span></div>' for a, b in PICK["r5"]["result"])
     return f'<div class="rs"><div class="tapp"><small>Next trains</small><b>Journal Square → 33rd Street</b><div class="tres"{st(A("fadein", .3, t))}>{rows}</div></div></div>'
+
+# The Issues tab and the Trains tab with no service (points, in their screenshots).
+ISP = {"card": (24, 236, 356, 170), "count": (48, 132, 58, 20), "tab": (158, 782, 86, 50)}
+NOS = (196.5, 21)          # where "No Service" is drawn: its right end and middle, in units
 
 def R5():
     s = []
+    P = PICK["r5"]
     def hook_scene(d, w):
         tz = w("unlock") - .25
         street_ = cam(d, [(0, 1, *PHONE, *PHONE), (tz, 1.08, *PHONE, *PHONE), (tz + .45, 2.6, *PHONE, 135, 240)],
@@ -638,7 +730,7 @@ def R5():
     s.append(dict(title="Hook: the old way", min=3,
         voice="Every morning before my commute, I unlock my phone, open the app, pick my starting station, pick my ending station, and wait, just to see the next couple of trains.",
         cap="Hook: I got tired of this, so I built an app · callouts: Unlock, Open the app, Pick start, Pick end, Wait",
-        screen="Live shot, hands only. On “unlock” the camera dives into the phone: passcode, a home screen, a generic trip planner with two wheel pickers scrolling through PATH stations (From, then To), a spinner, and at last two trains. Each step gets a callout as it is said. Drawn generically: no other company's app, name or colours.",
+        screen="Live shot, hands only. On “unlock” the camera dives into the phone: passcode, a home screen, a generic trip planner with two wheel pickers scrolling through PATH stations (From, then To), a spinner, and at last two trains (the same two the lock screen shows next). Drawn generically: no other company's app, name or colours.",
         sound="Street sound under the voice; a tick per step.",
         layer=hook_scene))
     def fixed(d, w):
@@ -649,7 +741,7 @@ def R5():
             pw = _pill_w(label); dx = 135 - (14 + pw / 2); dy = 160 - (STEP3_Y[i] + 11)
             pills += (f'<div class="ann st"{st("left:14px", f"top:{STEP3_Y[i]}px", f"--dx:{dx:.1f}px", f"--dy:{dy:.1f}px", A("collapse", .45, tf + .2 + i * .05, "cubic-bezier(.5,0,.75,0)"))}>'
                       f'{label}<s{st(A("strike", .16, .1 + i * .08, "ease-out"))}></s></div>')
-        lock = f'<div class="zphone"{st(A("phonein", .85, tf + .35, "cubic-bezier(.2,.8,.2,1)").replace(" both", " forwards"))}>{lock2("r0", "10:47")}</div>'
+        lock = f'<div class="zphone"{st(A("phonein", .85, tf + .35, "cubic-bezier(.2,.8,.2,1)").replace(" both", " forwards"))}>{lock2(P["m"], P["c"], inline=P["m"] + "_inline_arr3")}</div>'
         return out + lock + pills + ann("Now: just look", RECT_SLOT, (80, 160), tf + 1.1, r=12)
     s.append(dict(title="So I fixed it", min=3,
         voice="So I fixed it.",
@@ -657,32 +749,52 @@ def R5():
         screen="The five step callouts are struck through and fold into one, “Now: just look”, as the lock screen, trains on it, zooms up to fill the frame.",
         sound="A whoosh as the steps fold.",
         layer=fixed))
+    def look(d, w):
+        tl = w("line") - .1
+        lock = lock2(P["m"], P["c"], inline=P["m"] + "_inline_arr3")
+        return (cam(d, [(.3, *FULL), (1.4, *RECT2), (tl - .1, *RECT2), (tl + .45, *FULL)], lock)
+                + ann("Next 3 trains, 2 lines", R2_ROWS, (40, 186), max(1.5, w("trains")), until=w("whichever") - .1)
+                + ann("Nearest station", R2_HEAD, (40, 50), w("nearest") - .1, until=tl - .15)
+                + ann("When it gets to 33rd", INLINE_BOX, (16, 16), tl + .45, r=8))
     s.append(dict(title="Now: just look", min=3.4,
-        voice="Now the next trains are right on my lock screen, from whichever station I'm nearest.",
-        cap="Callouts: Next trains · Nearest station",
-        screen="The lock screen; the camera pushes in until the Rectangle fills the frame; callouts on the trains, then on the station.",
+        voice="Now the next trains are right on my lock screen, from whichever station I'm nearest, and up top, my line with when I'll get there.",
+        cap="Callouts: Next 3 trains, 2 lines · Nearest station · When it gets to 33rd",
+        screen=f"The lock screen at {P['c']} AM; the camera pushes in on the Rectangle (the next three trains to 33rd and to WTC), then back out to the Inline line above the clock: 33rd's next three trains, the first with its arrival.",
         sound="Music lifts.",
-        layer=lambda d, w: cam(d, [(.3, *FULL), (1.4, *RECT2)], lock2("r0", "10:47"))
-              + ann("Next trains", R2_ROWS, (40, 186), max(1.5, w("trains")), until=w("whichever") - .1)
-              + ann("Nearest station", R2_HEAD, (40, 50), w("nearest") - .1)))
+        layer=look))
+    s.append(dict(title="Issues at a glance", min=3.4,
+        voice="I can also see right away if there's a delay or an issue on my train, from my lock screen.",
+        cap="Callout: An issue on the WTC line",
+        screen="Pushed in on the Rectangle: the WTC line has the filled warning sign; a ring round it.",
+        sound="A soft alert tick.",
+        layer=lambda d, w: cam(d, [(0, *FULL), (.5, *RECT2)], lock2(P["m"], P["c"], inline=P["m"] + "_inline_arr3"))
+              + spot(R2_SIGN_ROW, w("delay") - .25, r=10)
+              + ann("An issue on the WTC line", R2_SIGN, (40, 186), w("delay"), r=8)))
+    def nosignal(d, w):
+        nos = f'<div class="nosvc" style="right:{270 - NOS[0]:.1f}px;top:{NOS[1] - 7:.1f}px">No Service</div>'
+        return (ashot(P["off"]) + nos
+                + ann("Saved on the phone", pu(*TRP["list"]), (40, 380), w("saved"), r=12)
+                + ann("No signal", (NOS[0] - 52, NOS[1] - 9, 56, 18), (40, 52), w("underground") - .1, r=9))
     s.append(dict(title="No signal", min=3.4,
         voice="The schedule is saved on the phone, so it still works underground.",
         cap="Callouts: Saved on the phone · No signal",
-        screen="On the platform or train, no bars: the widget still lists the scheduled times.",
+        screen=f"The app's Trains tab, full screen, with no service (live times off, so only the saved schedule): the trains are all there.",
         sound="Train rumble.",
-        layer=lambda d, w: lock2("r0", "10:47", status='<span class="nos">No Service</span>')
-              + f'<div class="tunnel"{st(A("fadein", .5, 0))}></div>'
-              + ann("Saved on the phone", RECT_SLOT, (24, 252), w("saved"), r=12)
-              + ann("No signal", (185, 9, 72, 22), (60, 14), w("underground") - .1, r=9)))
+        layer=nosignal))
+    def issues(d, w):
+        tt, te = w("tab") - .1, w("elevator") - .2
+        oy = -(874 * PTU - 480)
+        shot_ = cam(d, [(0, *FULL), (tt - .35, *FULL), (tt, 1, 135, 240, 135, 240 + oy), (te - .3, 1, 135, 240, 135, 240 + oy), (te, *FULL)], ashot(P["issues"]))
+        return (shot_ + spot(pu(*ISP["card"]), w("service") - .15, r=16, until=tt - .4)
+                + ann("Service issue", pu(*ISP["card"]), (40, 120), w("service"), r=16, ring=False, until=tt - .4)
+                + ann("Their own tab", pu(*ISP["tab"], oy=oy), (16, 380), tt + .05, r=20, until=te - .3)
+                + ann("Muted kinds aren't counted", pu(*ISP["count"]), (40, 96), te + .1, r=8))
     s.append(dict(title="Issues, without the noise", min=3.6,
         voice="Service issues get their own tab. Elevator notices stay muted unless you want them.",
-        cap="Callouts: Service issue · Muted kinds aren't counted",
-        screen="The real Issues tab (sample issues): a spotlight on a signal problem, a ring on the tab, then a callout on the line's count, which leaves muted kinds out.",
+        cap="Callouts: Service issue · Their own tab · Muted kinds aren't counted",
+        screen="The real Issues tab, full screen (sample issues): a spotlight on the signal problem; the camera pans down to the Issues tab, then back up to the line's count, which leaves muted kinds (elevators, by default) out.",
         sound="",
-        layer=lambda d, w: shot("issues") + spot(IS["card"], w("service") - .15, r=16, until=w("elevator") - .2)
-              + ann("Service issue", IS["card"], (40, 250), w("service"), r=16, ring=False, until=w("elevator") - .2)
-              + ann("", IS["tab"], None, w("tab") - .1, r=13, until=w("elevator") - .2)
-              + ann("Muted kinds aren't counted", IS["count"], (40, 96), w("muted") - .1, r=6)))
+        layer=issues))
     s.append(dict(title="No catch", min=3,
         voice="No account. No ads. Nothing tracked. And it's free.",
         cap="Each line ticks in as it is said",
@@ -690,15 +802,14 @@ def R5():
         sound="Four ticks.",
         layer=lambda d, w: '<div class="bg app"></div>' + cam(d, [(0, 1, 135, 200, 135, 200), (d, 1.05, 135, 200, 135, 200)], '<div class="ticks">' + "".join(
             f'<div{st(A("pop", .3, w(k) - .12, "cubic-bezier(.2,1.4,.4,1)"))}><i>✓</i>{t}</div>' for t, k in [("No account", "account"), ("No ads", "ads"), ("Nothing tracked", "nothing"), ("Free", "free")]) + "</div>")))
-    s.append(dict(title="End card and question", min=3.4,
-        voice="It's in beta. Link in bio. Which station do you ride from?",
+    s.append(dict(title="End card and question", min=4,
+        voice="It's in beta, and the link is on screen. Which station do you ride from?",
         cap="Which station do you ride from? ↓",
-        screen="End card; the question stays on screen for the comments.",
+        screen="End card (icon, Free beta, the link, Developed by Samuel Folledo); the question stays on screen for the comments.",
         sound="Music out.",
         layer=lambda d, w: end_card(question="Which station do you ride from? ↓"), nosub=True))
     return s
 
-IS = {"card": sp(80, 730, 1060, 480), "count": sp(160, 408, 148, 46), "tab": sp(505, 2378, 196, 124)}   # issues.png
 
 REELS = [("r1", "R1 · “Don’t unlock”", R1), ("r3", "R3 · “Make it yours”", R3), ("r5", "R5 · “I built my own PATH app”", R5)]
 
@@ -728,7 +839,7 @@ CSS = r"""
 .pvdone{margin:0}
 .pv{width:270px;height:480px;position:relative;overflow:hidden;border-radius:28px;background:#000;color:#fff;font:600 12px/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;flex:none;border:3px solid #2a2d36;box-sizing:content-box}
 .pv *{box-sizing:border-box;animation-play-state:paused!important}
-.pv .L{position:absolute;inset:0;visibility:hidden;overflow:hidden}.pv .L.on{visibility:visible}
+.pv .L{position:absolute;inset:0;visibility:hidden;opacity:0;overflow:hidden}.pv .L.on{visibility:visible;opacity:1}
 .pv .bg{position:absolute;inset:0}
 .pv .lockbg{background:linear-gradient(170deg,#8bbbe0,#6f9fcd 55%,#5a88bd)}
 .pv .app{background:#000}
@@ -814,8 +925,8 @@ CSS = r"""
 .pv .ticks{position:absolute;left:40px;right:30px;top:110px;display:flex;flex-direction:column;gap:18px;font-size:20px;font-weight:800}.pv .ticks i{font-style:normal;color:#30d158;margin-right:10px}
 /* end */
 .pv .end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px}
-.pv .end .icon{width:76px;height:76px;border-radius:22%;background:url(ICONURL) center/cover}.pv .end b{font-size:24px}
-.pv .end .pill{background:#0a84ff;border-radius:99px;padding:7px 16px;font-size:13px}.pv .end small{color:#8e8e93;font-size:9.5px;font-weight:500;max-width:200px}
+.pv .end .icon{width:96px;height:96px;border-radius:22.5%;background:url(ICONURL) center/cover;box-shadow:0 6px 24px rgba(10,132,255,.35)}.pv .end b{font-size:26px}
+.pv .end .pill{background:#0a84ff;border-radius:99px;padding:7px 16px;font-size:13px}.pv .end .url{font-size:12.5px;font-weight:700;color:#fff;background:rgba(255,255,255,.12);border-radius:8px;padding:5px 10px;white-space:nowrap}.pv .end .by{color:#a1a1a6;font-size:11px;font-weight:500;line-height:1.35}.pv .end .by b{display:block;font-size:13px;color:#fff;font-weight:700}
 .pv .endq{font-size:15px;font-weight:800;margin-top:8px}
 @keyframes pop{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:none}}
 @keyframes fadein{0%{opacity:0}100%{opacity:1}}
@@ -890,7 +1001,7 @@ CSS = r"""
 .pv .rcirc{position:absolute;border-radius:50%;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .pv .ashot{position:absolute;display:block}
 .pv .xf{position:absolute;inset:0}
-.pv .clipw{position:absolute;overflow:hidden}
+.pv .clipw{position:absolute;overflow:hidden}.pv .nosvc{position:absolute;font:600 10.5px/14px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#fff;white-space:nowrap;z-index:2}.pv .crop{position:absolute;inset:0;overflow:hidden}.pv .swp{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);z-index:12;opacity:0}@keyframes swipe{0%{opacity:0;transform:translateX(0) scale(.8)}15%{opacity:1;transform:translateX(0) scale(1)}85%{opacity:1;transform:translateX(-120px)}100%{opacity:0;transform:translateX(-130px)}}
 .pv .sl{position:absolute;inset:0}
 .pv .blurw{position:absolute;inset:-20px;filter:blur(7px) brightness(.62)}
 .pv .blurw>.bg,.pv .blurw>.zw{inset:20px}
@@ -975,7 +1086,7 @@ import re
 CLS = set("""L bg lockbg app zw stat nos inl clk flip rect dt rnd cap words sub nt tl tt tb shot tap ring cutin sky blds stairs hand ph fing thumb
 mls mc mr pass ahead utabs o list lh tr live tbar whead gear wtabs cur stripw track wc on pc sw wcr rc dots dm fold fc rr savebar drag isl is k w e
 mut tunnel ow grid spin scroll ticks end icon pill endq notes pv pvbox pvside pvctl tm nb vb pvbar fill tk fs fcell th pvdone
-hook subs scrim sc ann aring wimg rcirc ashot xf clipw sl blurw dimw appzoom mls3 mlsin tap3 tapdot flash tapp wheel rpass3 rgrid3 rspin3 tres inl conn h grp spot cam rs rpass rgrid hot rspin rscroll st zphone""".split())
+nosvc crop swp url by hook subs scrim sc ann aring wimg rcirc ashot xf clipw sl blurw dimw appzoom mls3 mlsin tap3 tapdot flash tapp wheel rpass3 rgrid3 rspin3 tres inl conn h grp spot cam rs rpass rgrid hot rspin rscroll st zphone""".split())
 KEYS = set(re.findall(r"@keyframes ([\w-]+)", CSS))
 def px_css(c):
     KEYS.update(re.findall(r"@keyframes ([\w-]+)", c))

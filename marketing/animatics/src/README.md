@@ -14,7 +14,7 @@ Nothing here is shipped; these are for review and as a guide for the real edit.
 - `render.sh <r1|r3|r5>` captures every frame at 30 fps through headless Chrome (`capture.mjs`) and muxes the
   narrator clips (`.wav` if there, else `.aiff`) at each scene's start with ffmpeg into `animatic-<id>.mp4`.
 
-Needs Google Chrome, Node 22+ and ffmpeg. The app icon is `icon48.jpg` (from `landing/icon.png`).
+Needs Google Chrome, Node 22+ and ffmpeg. The reels' end card uses `icon512.png` (the 1024 app icon, halved); `icon48.jpg` is the small one `gen.py` uses.
 Run from this folder after copying it somewhere writable; outputs land beside the scripts.
 
 ## Kokoro (the narrator voice)
@@ -121,3 +121,35 @@ Per reel:
   `verify_ghost.mjs reel-<id>.html` seeks every 1/30 s and fails on two widget renders whose visible
   areas overlap, or a half-transparent image over another.
 
+
+## v4 (Dec 9, 2026, morning): the real Widget tab, morning times, no disclaimer
+
+- **Every layer hides all of itself when it is not showing** (`.L` has `opacity:0` as well as
+  `visibility:hidden`): v3's zoomed-in lock screen (R5) and app (R1) were made visible by their own
+  animations and stayed over every later scene, hiding R5's Issues tab, its "no catch" list and both end
+  cards.
+- **App screens fill the frame's width** (`ashot`, `uishot`: 402 points to 270 units, no bars at the sides;
+  the bottom 107 units run off the frame unless a scene pans up to them).
+- **The end card** has the 1024 app icon (`icon512.png`), "Free beta", the link
+  `samuelfolledo.com/apps/pathglance` and "Developed by Samuel Folledo"; no "Unofficial…" line, so the
+  reels need no change whatever PATH decides.
+- **The lock screen's Rectangle is Default with the Condensed font** in every reel: three trains a line
+  even with the filled warning sign on WTC (a big issue, set on the board in the render test).
+- **R3 is the real Widget tab**: UI-test screenshots (`real/ui/w_*.png`, `MarketingShots.swift.txt`, dark,
+  sample trains at 9:16, the status bar pinned to 9:16) with the frames of its parts (`real/ui/frames.json`).
+  The preset strip slides from screenshot to screenshot (only the strip; the rest cuts), a white dot
+  shows each swipe, a ripple each tap. Departure board is edited to one line (it runs on over both rows),
+  Default to the Condensed font, both saved before the shots.
+- **R1 and R5 are one morning**: `morning.py` took the Trains tab with PATH's live times each minute and
+  rendered the widgets with the live times of that same minute (`L4_<time>`), then the Trains tab with live
+  times off and no service and the Issues tab at one minute; `pick.py` picks a pair of minutes where a
+  train drops off (R1) and writes `real/morning/pick.json`. The schedule-only renders (`m_<time>`) are
+  R5's lock screen, and its old-way answer shows the same two trains.
+- **R5's inline line** is Inline with the arrival on and three trains: "Wed 9 33rd 8:33 → 8:56, 8:37, 8:41".
+- **"No Service"** is drawn into the status bar of R5's Trains screenshot (the simulator's status bar
+  override can hide the bars but not write the words).
+- **Picked (Dec 9):** R1 at 8:29 → 8:30 AM (the 8:29 train to 33rd drops off; the Trains tab at 8:30 has one
+  live train, 8:33, so the ring is round that one), R5 at 8:38 AM (33rd 8:41 → 9:04, 8:45, 8:49; WTC 8:39,
+  8:44, 8:49; the Issues tab's sample updates at 7:56–8:21 AM). R3 is the 9:16 AM sample throughout.
+- Only the renders and screenshots v4 uses are kept in `real/`; `morning.py` and the two test copies make
+  the rest again.

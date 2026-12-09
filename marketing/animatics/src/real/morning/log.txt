@@ -1,0 +1,162 @@
+08:05:00 start
+08:05:33 test renderRealBoards FAILED ting Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite "Marketing renders (temporary)" started.
+◇ Test renderRealBoards() started.
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+✔ Test renderRealBoards() passed after 2.411 seconds.
+✔ Suite "Marketing renders (temporary)" passed after 2.412 seconds.
+✔ Test run with 1 test in 1 suite passed after 2.412 seconds.
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/s/808945957843/scratchpad/reels-dd/Logs/Test/Test-PathGlance-2026.12.09_08-05-18--0500.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+
+08:29:17 test renderLiveBoard FAILED esting Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite "Marketing renders (temporary)" started.
+◇ Test renderLiveBoard() started.
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+✔ Test renderLiveBoard() passed after 0.119 seconds.
+✔ Suite "Marketing renders (temporary)" passed after 0.120 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.120 seconds.
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/s/808945957843/scratchpad/reels-dd/Logs/Test/Test-PathGlance-2026.12.09_08-29-10--0500.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+
+08:30:15 test renderLiveBoard FAILED esting Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite "Marketing renders (temporary)" started.
+◇ Test renderLiveBoard() started.
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+✔ Test renderLiveBoard() passed after 0.099 seconds.
+✔ Suite "Marketing renders (temporary)" passed after 0.100 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.100 seconds.
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/s/808945957843/scratchpad/reels-dd/Logs/Test/Test-PathGlance-2026.12.09_08-30-10--0500.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+
+08:31:17 test renderLiveBoard FAILED esting Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite "Marketing renders (temporary)" started.
+◇ Test renderLiveBoard() started.
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+✔ Test renderLiveBoard() passed after 0.083 seconds.
+✔ Suite "Marketing renders (temporary)" passed after 0.084 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.084 seconds.
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/s/808945957843/scratchpad/reels-dd/Logs/Test/Test-PathGlance-2026.12.09_08-31-10--0500.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+
+08:32:15 test renderLiveBoard FAILED esting Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite "Marketing renders (temporary)" started.
+◇ Test renderLiveBoard() started.
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+✔ Test renderLiveBoard() passed after 0.088 seconds.
+✔ Suite "Marketing renders (temporary)" passed after 0.089 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.089 seconds.
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/s/808945957843/scratchpad/reels-dd/Logs/Test/Test-PathGlance-2026.12.09_08-32-09--0500.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+
+08:33:14 test renderLiveBoard FAILED esting Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite "Marketing renders (temporary)" started.
+◇ Test renderLiveBoard() started.
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+✔ Test renderLiveBoard() passed after 0.082 seconds.
+✔ Suite "Marketing renders (temporary)" passed after 0.083 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.084 seconds.
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/s/808945957843/scratchpad/reels-dd/Logs/Test/Test-PathGlance-2026.12.09_08-33-09--0500.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+
+08:34:14 test renderLiveBoard FAILED esting Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite "Marketing renders (temporary)" started.
+◇ Test renderLiveBoard() started.
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+✔ Test renderLiveBoard() passed after 0.083 seconds.
+✔ Suite "Marketing renders (temporary)" passed after 0.084 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.084 seconds.
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/s/808945957843/scratchpad/reels-dd/Logs/Test/Test-PathGlance-2026.12.09_08-34-09--0500.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+
+08:35:14 test renderLiveBoard FAILED esting Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite "Marketing renders (temporary)" started.
+◇ Test renderLiveBoard() started.
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+✔ Test renderLiveBoard() passed after 0.086 seconds.
+✔ Suite "Marketing renders (temporary)" passed after 0.087 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.087 seconds.
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/s/808945957843/scratchpad/reels-dd/Logs/Test/Test-PathGlance-2026.12.09_08-35-09--0500.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+
+08:36:14 test renderLiveBoard FAILED esting Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite "Marketing renders (temporary)" started.
+◇ Test renderLiveBoard() started.
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+✔ Test renderLiveBoard() passed after 0.104 seconds.
+✔ Suite "Marketing renders (temporary)" passed after 0.105 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.105 seconds.
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/s/808945957843/scratchpad/reels-dd/Logs/Test/Test-PathGlance-2026.12.09_08-36-09--0500.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+
+08:37:15 test renderLiveBoard FAILED esting Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite "Marketing renders (temporary)" started.
+◇ Test renderLiveBoard() started.
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+✔ Test renderLiveBoard() passed after 0.075 seconds.
+✔ Suite "Marketing renders (temporary)" passed after 0.076 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.076 seconds.
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/s/808945957843/scratchpad/reels-dd/Logs/Test/Test-PathGlance-2026.12.09_08-37-09--0500.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+
+08:38:31 done R5 minute 0838
