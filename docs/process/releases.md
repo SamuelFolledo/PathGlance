@@ -60,16 +60,17 @@ There is no terms of service page. A free app with no accounts is covered by App
 
 ## Who changes what on the site
 
-Confirmed by the owner 2026-11-29.
+Confirmed by the owner 2026-11-29; changed 2026-12-09, when the site renamed its `/projects/` pages to `/apps/` and took over the app page ([d-20261209-02](../decisions/release.md#d-20261209-02), replacing d-20261129-72).
 
 | Part of samuelfolledo.com | Owner | Changed by | How |
 |---|---|---|---|
-| `/apps/pathglance/` (landing page, privacy, support) | this repo | Samuel, or Claude in this repo | edit `landing/`, then `build_release.sh` option `s` (asked for each time) |
-| `/projects/pathglance/` (project card and page), and the rest of the site | the site repo | Samuel, or Claude in the site repo | `npm run add:project`, the site's `docs/guides/release-project.md` |
+| `/apps/pathglance/` itself, the app page (its `index.html`), and the rest of the site | the site repo | Samuel, or Claude in the site repo | `npm run add:project`, the site's `docs/guides/release-project.md` |
+| The other files under `/apps/pathglance/`: `privacy.html`, `support.html`, `releases.json`, `style.css`, `fonts/`, `screenshots/` | this repo | Samuel, or Claude in this repo | edit `landing/`, then `build_release.sh` option `s` (asked for each time), which uploads all of `landing/` but `index.html` |
 
-- **Neither side writes in the other's part.** The site's deploy excludes `/apps/`, so it cannot overwrite the landing page; this repo never edits the site repo.
-- **This repo deploys the landing page** on each TestFlight build (the version), when the public link changes (`l`), and when the landing copy or screenshots change (`s`).
-- **The site repo needs a change** when the project is first listed, when its status changes (in progress, beta, live), when a store or TestFlight link is new, and when the screenshots change.
+- **Neither side writes in the other's part.** This repo's upload skips `index.html`, so it neither overwrites nor deletes the site's page; this repo never edits the site repo.
+- **This repo uploads its files** on each TestFlight build (`releases.json`), and when the privacy or support page or the screenshots change (`s`).
+- **`landing/index.html` is no longer what visitors see.** `release_tool.py` still writes the version and TestFlight link into it, but it is not uploaded: the version and link on the live page come from the site repo.
+- **The site repo needs a change** when the project is first listed, when its status changes (in progress, beta, live), on a new version, when a store or TestFlight link is new, and when the screenshots change.
 - **The handoff** is one command. `scripts/site_handoff.sh [status] [testflight-url]` prints the site's `npm run add:project` command with this repo's icon and screenshot paths filled in. Paste it to whoever is working in the site repo. It only prints.
 - **If the site's look changes,** `landing/style.css` and `landing/fonts/` are copied from it by hand; nothing keeps them in step.
 

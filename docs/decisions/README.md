@@ -284,10 +284,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Release
 
-12 decisions, in [`release.md`](release.md).
+13 decisions, in [`release.md`](release.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-09 | [`samuelfolledo.com/apps/pathglance/` is the portfolio site's app page; this repo uploads only the files under it](release.md#d-20261209-02) | built |
 | 2026-12-02 | [The lock screen pictures are from the owner's second photo](release.md#d-20261202-15) | built |
 | 2026-11-30 | [No terms of service page; Apple's standard licence covers the app](release.md#d-20261130-13) | built |
 | 2026-11-30 | [An App Store listing is drafted](release.md#d-20261130-14) | built |
@@ -298,5 +299,5 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-11-29 | [The site folder is `pathglance`, no dash](release.md#d-20261129-62) | built |
 | 2026-11-29 | [In-page links on the landing page stop below the sticky header](release.md#d-20261129-63) | built |
 | 2026-11-29 | [First TestFlight build, 1.0 (1), uploaded; the landing page is live](release.md#d-20261129-66) | built |
-| 2026-11-29 | [Who changes what on samuelfolledo.com](release.md#d-20261129-72) | built |
+| 2026-11-29 | [Who changes what on samuelfolledo.com](release.md#d-20261129-72) | replaced by [2026-12-09](release.md#d-20261209-02) |
 | 2026-11-29 | [The landing page is restyled to the site's theme](release.md#d-20261129-73) | built |

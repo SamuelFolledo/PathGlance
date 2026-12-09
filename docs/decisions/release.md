@@ -4,6 +4,10 @@ Decisions about getting the app out: releases, TestFlight, the site and landing 
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-09
+
+- <a id="d-20261209-02"></a>**`samuelfolledo.com/apps/pathglance/` is the portfolio site's app page; this repo uploads only the files under it** (a handoff from the site repo, after the site renamed its `/projects/` pages to `/apps/`). Replaces [d-20261129-72](#d-20261129-72). The site repo owns the page at `/apps/pathglance/` itself and the rest of the site. This repo owns `privacy.html`, `support.html`, `releases.json` and the other `landing/` files, which `build_release.sh` still uploads, skipping `index.html` (commit 73e4674; the skip also keeps `--delete` from removing the site's page). A new version or TestFlight link reaches the site through `scripts/site_handoff.sh`, which prints the command for the site repo; this repo still never edits the site repo. → [Releases](../process/releases.md#who-changes-what-on-the-site)
+
 ## 2026-12-02
 
 ### Later the same day: the owner's answers, eight presets, the rest of the headers
@@ -36,5 +40,5 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 - <a id="d-20261129-62"></a>The site folder is `pathglance`, no dash: `samuelfolledo.com/apps/pathglance/` and `/projects/pathglance/`. → [Releases](../process/releases.md#the-site)
 - <a id="d-20261129-63"></a>In-page links on the landing page stop below the sticky header (`scroll-padding-top`), the fix the site and the LT Pickleball Helper page have. → [Releases](../process/releases.md#the-site)
 - <a id="d-20261129-66"></a>First TestFlight build, 1.0 (1), uploaded and tagged `v1.0-build.1`; the landing page is live at `samuelfolledo.com/apps/pathglance/`. → [Releases](../process/releases.md)
-- <a id="d-20261129-72"></a>Who changes what on samuelfolledo.com, confirmed by the owner. This repo owns `/apps/pathglance/` (`landing/`, uploaded by `build_release.sh`); the site repo owns everything else, including the project card at `/projects/pathglance/`. This repo never edits the site repo: `scripts/site_handoff.sh` prints the command for it. → [Releases](../process/releases.md#who-changes-what-on-the-site)
+- <a id="d-20261129-72"></a>**Replaced** by [d-20261209-02](#d-20261209-02). Who changes what on samuelfolledo.com, confirmed by the owner. This repo owns `/apps/pathglance/` (`landing/`, uploaded by `build_release.sh`); the site repo owns everything else, including the project card at `/projects/pathglance/`. This repo never edits the site repo: `scripts/site_handoff.sh` prints the command for it. → [Releases](../process/releases.md#who-changes-what-on-the-site)
 - <a id="d-20261129-73"></a>The landing page is restyled to the site's theme, as the LT Pickleball Helper page was: same fonts and tokens, the site's header, the shared light and dark switch, a link back to the project page. PATH blue stays as the app's own colour on buttons and marks; the header keeps the site's accent. Not deployed. → [Releases](../process/releases.md#the-site)
