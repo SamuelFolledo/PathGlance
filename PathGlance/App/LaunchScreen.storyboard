@@ -3,7 +3,8 @@
   iOS's own launch screen: the loading screen (LoadingScreen, FirstLoad) without its
   moving train, so the app opens on the same picture whatever happens next. It is laid
   out as LoadingScreen lays itself out, in the same numbers (Theme.Spacing, LoadingLayout):
-  the name a fifth of the way down and at least 24 under the status bar; the two lines
+  the name a fifth of the way down and at least 24 under the status bar, the byline
+  under its trailing end; every word 75% larger than its text style (LoadingLayout); the two lines
   halfway between it and the tabs, 24 in from each side; the tabs 16 over the train's
   24-high frame; the track 2 high along that frame's bottom, 16 over the safe area.
   Change one, change the other. iOS keeps a copy of this screen: after a change, delete
@@ -29,22 +30,28 @@
                         <subviews>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="PathGlance" textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="1" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-title">
                                 <rect key="frame" x="117" y="170" width="159" height="41"/>
-                                <fontDescription key="fontDescription" type="boldSystem" pointSize="34"/>
+                                <fontDescription key="fontDescription" type="boldSystem" pointSize="59.5"/>
                                 <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                <nil key="highlightedColor"/>
+                            </label>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Developed by Samuel Folledo" textAlignment="right" lineBreakMode="tailTruncation" numberOfLines="1" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-byline">
+                                <rect key="frame" x="40" y="242" width="280" height="25"/>
+                                <fontDescription key="fontDescription" type="system" weight="medium" pointSize="21"/>
+                                <color key="textColor" white="1" alpha="0.88" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <nil key="highlightedColor"/>
                             </label>
                             <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-words">
                                 <rect key="frame" x="24" y="400" width="345" height="60"/>
                                 <subviews>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" verticalHuggingPriority="251" text="Waiting to hear from PATH." textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="1" baselineAdjustment="alignBaselines" minimumScaleFactor="0.60000000000000009" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-headline">
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" verticalHuggingPriority="251" text="Waiting to hear from PATH." textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="1" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="YES" minimumScaleFactor="0.60000000000000009" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-headline">
                                         <rect key="frame" x="0.0" y="0.0" width="345" height="20.5"/>
-                                        <fontDescription key="fontDescription" type="boldSystem" pointSize="17"/>
+                                        <fontDescription key="fontDescription" type="boldSystem" pointSize="29.75"/>
                                         <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" verticalHuggingPriority="251" text="Independent app, not affiliated with PATH or the Port Authority of NY &amp; NJ." textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-detail">
                                         <rect key="frame" x="0.0" y="24.5" width="345" height="36"/>
-                                        <fontDescription key="fontDescription" style="UICTFontTextStyleSubhead"/>
+                                        <fontDescription key="fontDescription" type="system" pointSize="26.25"/>
                                         <color key="textColor" white="1" alpha="0.88" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                         <nil key="highlightedColor"/>
                                     </label>
@@ -60,13 +67,13 @@
                                                 <rect key="frame" x="6" y="0.0" width="23" height="28"/>
                                                 <color key="tintColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <constraints>
-                                                    <constraint firstAttribute="height" constant="28" id="lsc-c-t1h"/>
+                                                    <constraint firstAttribute="height" constant="49" id="lsc-c-t1h"/>
                                                 </constraints>
-                                                <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="22"/>
+                                                <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="38.5"/>
                                             </imageView>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Trains" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tab1-txt">
                                                 <rect key="frame" x="0.0" y="32" width="35" height="15"/>
-                                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="12"/>
+                                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="21"/>
                                                 <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
@@ -79,13 +86,13 @@
                                                 <rect key="frame" x="5" y="0.0" width="25" height="28"/>
                                                 <color key="tintColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <constraints>
-                                                    <constraint firstAttribute="height" constant="28" id="lsc-c-t2h"/>
+                                                    <constraint firstAttribute="height" constant="49" id="lsc-c-t2h"/>
                                                 </constraints>
-                                                <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="22"/>
+                                                <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="38.5"/>
                                             </imageView>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Issues" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tab2-txt">
                                                 <rect key="frame" x="0.0" y="32" width="35" height="15"/>
-                                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="12"/>
+                                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="21"/>
                                                 <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
@@ -98,13 +105,13 @@
                                                 <rect key="frame" x="6" y="0.0" width="27" height="28"/>
                                                 <color key="tintColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <constraints>
-                                                    <constraint firstAttribute="height" constant="28" id="lsc-c-t3h"/>
+                                                    <constraint firstAttribute="height" constant="49" id="lsc-c-t3h"/>
                                                 </constraints>
-                                                <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="22"/>
+                                                <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="38.5"/>
                                             </imageView>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Widget" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tab3-txt">
                                                 <rect key="frame" x="0.0" y="32" width="39" height="15"/>
-                                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="12"/>
+                                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="21"/>
                                                 <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
@@ -142,7 +149,9 @@
                             <constraint firstItem="lsc-words" firstAttribute="leading" secondItem="lsc-safe" secondAttribute="leading" constant="24" id="lsc-c-10"/>
                             <constraint firstItem="lsc-safe" firstAttribute="trailing" secondItem="lsc-words" secondAttribute="trailing" constant="24" id="lsc-c-11"/>
                             <constraint firstItem="lsc-words" firstAttribute="centerY" secondItem="lsc-gap" secondAttribute="centerY" id="lsc-c-12"/>
-                            <constraint firstItem="lsc-gap" firstAttribute="top" secondItem="lsc-title" secondAttribute="bottom" id="lsc-c-13"/>
+                            <constraint firstItem="lsc-byline" firstAttribute="top" secondItem="lsc-title" secondAttribute="bottom" id="lsc-c-17"/>
+                            <constraint firstItem="lsc-byline" firstAttribute="trailing" secondItem="lsc-title" secondAttribute="trailing" id="lsc-c-18"/>
+                            <constraint firstItem="lsc-gap" firstAttribute="top" secondItem="lsc-byline" secondAttribute="bottom" id="lsc-c-13"/>
                             <constraint firstItem="lsc-tabs" firstAttribute="top" secondItem="lsc-gap" secondAttribute="bottom" id="lsc-c-14"/>
                             <constraint firstItem="lsc-gap" firstAttribute="leading" secondItem="lsc-root" secondAttribute="leading" id="lsc-c-15"/>
                             <constraint firstItem="lsc-gap" firstAttribute="trailing" secondItem="lsc-root" secondAttribute="trailing" id="lsc-c-16"/>

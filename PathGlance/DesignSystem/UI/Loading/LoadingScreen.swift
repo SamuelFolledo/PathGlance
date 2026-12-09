@@ -7,12 +7,14 @@ struct LoadingTab: Hashable {
 }
 
 /// The screen an app shows while it waits for its first data: its name about a fifth of
-/// the way down, a bold one-line `headline` with a `detail` under it halfway between the
+/// the way down with an optional `byline` under its trailing end, a bold one-line `headline` with a `detail` under it halfway between the
 /// name and the bottom, and at the bottom the app's sections and a train driving across
 /// the whole width (`TrainLoader`). Everything it says and its colours are passed in;
 /// nothing here knows which app it is.
 struct LoadingScreen: View {
     let title: String
+    /// A short line under the name, flush with its trailing end ("Developed by …").
+    var byline: String? = nil
     let headline: String
     let detail: String
     var tabs: [LoadingTab] = []
@@ -23,23 +25,40 @@ struct LoadingScreen: View {
     /// Called once the train has left after loading ended: the time to take the screen away.
     var onDone: () -> Void = {}
 
+    // The words, 75% larger than their text styles (`LoadingLayout`), following the
+    // phone's text size from there.
+    @ScaledMetric(relativeTo: .largeTitle) private var titleSize = LoadingLayout.titleSize
+    @ScaledMetric(relativeTo: .caption) private var bylineSize = LoadingLayout.bylineSize
+    @ScaledMetric(relativeTo: .headline) private var headlineSize = LoadingLayout.headlineSize
+    @ScaledMetric(relativeTo: .subheadline) private var detailSize = LoadingLayout.detailSize
+
     var body: some View {
         GeometryReader { proxy in
             let full = proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom
             VStack(spacing: 0) {
-                Text(title)
-                    .font(.largeTitle.bold())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .padding(.top, max(0, LoadingLayout.titleTop(height: full, topInset: proxy.safeAreaInsets.top) - proxy.safeAreaInsets.top))
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(title)
+                        .font(.system(size: titleSize, weight: .bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    if let byline {
+                        Text(byline)
+                            .font(.system(size: bylineSize, weight: .medium))
+                            .opacity(0.88)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                    }
+                }
+                .padding(.horizontal, Theme.Spacing.lg)
+                .padding(.top, max(0, LoadingLayout.titleTop(height: full, topInset: proxy.safeAreaInsets.top) - proxy.safeAreaInsets.top))
                 Spacer(minLength: Theme.Spacing.xl)
                 VStack(spacing: Theme.Spacing.xs) {
                     Text(headline)
-                        .font(.headline.bold())
+                        .font(.system(size: headlineSize, weight: .bold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                     Text(detail)
-                        .font(.subheadline)
+                        .font(.system(size: detailSize))
                         .opacity(0.88)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -52,10 +71,10 @@ struct LoadingScreen: View {
                             VStack(spacing: Theme.Spacing.xs) {
                                 // One height for every symbol, so the names sit on one line.
                                 Image(systemName: tab.symbol)
-                                    .font(.system(size: 22))
-                                    .frame(height: 28)
+                                    .font(.system(size: LoadingLayout.tabSymbolSize))
+                                    .frame(height: LoadingLayout.tabSymbolHeight)
                                 Text(tab.title)
-                                    .font(.caption.weight(.semibold))
+                                    .font(.system(size: LoadingLayout.tabTitleSize, weight: .semibold))
                             }
                             .opacity(0.9)
                         }
@@ -79,7 +98,7 @@ struct LoadingScreen: View {
 }
 
 #Preview {
-    LoadingScreen(title: "App name", headline: "Waiting to hear from the server.",
+    LoadingScreen(title: "App name", byline: "Developed by Someone", headline: "Waiting to hear from the server.",
                   detail: "A second line that may wrap onto as many lines as it needs.",
                   tabs: [LoadingTab(title: "One", symbol: "tram.fill"), LoadingTab(title: "Two", symbol: "exclamationmark.triangle.fill")],
                   background: .blue)

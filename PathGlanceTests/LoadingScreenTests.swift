@@ -42,6 +42,7 @@ struct FirstLoadTests {
         #expect(FirstLoad.headline == "Waiting to hear from PATH.")
         #expect(FirstLoad.detail == "Independent app, not affiliated with PATH or the Port Authority of NY & NJ.")
         #expect(FirstLoad.forceKey == "showLoadingScreen")
+        #expect(FirstLoad.byline == "Developed by Samuel Folledo")
     }
 
     @Test func theLaunchArgumentKeepsItOrEndsItAfterSomeSeconds() throws {
@@ -62,6 +63,16 @@ struct FirstLoadTests {
 
 @Suite("Where the loading screen puts its name")
 struct LoadingLayoutTests {
+    @Test func everyWordIsThreeQuartersLargerThanItsTextStyle() {
+        #expect(LoadingLayout.textScale == 1.75)
+        #expect(LoadingLayout.titleSize == 59.5, "Large title, 34")
+        #expect(LoadingLayout.bylineSize == 21, "Caption, 12")
+        #expect(LoadingLayout.headlineSize == 29.75, "Headline, 17")
+        #expect(LoadingLayout.detailSize == 26.25, "Subheadline, 15")
+        #expect(LoadingLayout.tabTitleSize == 21, "Tab name, 12")
+        #expect(LoadingLayout.tabSymbolSize == 38.5 && LoadingLayout.tabSymbolHeight == 49, "Tab symbol, 22 in 28")
+    }
+
     @Test func aFifthOfTheWayDownButClearOfTheStatusBar() {
         #expect(LoadingLayout.titleTop(height: 874, topInset: 62) == 874 * 0.2, "iPhone 17 Pro: 174.8, well below the status bar")
         #expect(LoadingLayout.titleTop(height: 300, topInset: 62) == 86, "A short screen (on its side): never under the status bar")

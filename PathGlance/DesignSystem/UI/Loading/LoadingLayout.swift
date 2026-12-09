@@ -15,6 +15,24 @@ enum LoadingLayout {
         max(height * titleShare, topInset + titleClearance)
     }
 
+    /// How much larger than the system's text styles the screen's words are: 75% (the
+    /// owner, 2026-12-08). The sizes below are at the phone's default text size; the name,
+    /// the byline and the words grow and shrink with it from there, the tabs do not.
+    static let textScale: CGFloat = 1.75
+    /// The name: a large title (34) made larger.
+    static let titleSize: CGFloat = 34 * textScale
+    /// The line under the name: a caption (12) made larger.
+    static let bylineSize: CGFloat = 12 * textScale
+    /// The bold line: a headline (17) made larger.
+    static let headlineSize: CGFloat = 17 * textScale
+    /// The lines under it: a subheadline (15) made larger.
+    static let detailSize: CGFloat = 15 * textScale
+    /// A tab's name: a caption (12) made larger.
+    static let tabTitleSize: CGFloat = 12 * textScale
+    /// A tab's symbol (22) made larger, in a frame as much taller (28), so the names line up.
+    static let tabSymbolSize: CGFloat = 22 * textScale
+    static let tabSymbolHeight: CGFloat = 28 * textScale
+
     /// The train on a track `width` long: as long as the share of it the design page's
     /// screen gives it (96 of 176), at the figure's own proportions, and no longer than
     /// the track.

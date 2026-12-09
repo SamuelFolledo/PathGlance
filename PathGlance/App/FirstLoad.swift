@@ -14,6 +14,8 @@ import Foundation
 enum FirstLoad {
     static let headline = "Waiting to hear from PATH."
     static let detail = "Independent app, not affiliated with PATH or the Port Authority of NY & NJ."
+    /// Under the name, flush with its trailing end (the owner, 2026-12-08).
+    static var byline: String { "Developed by \(AppInfo.developer)" }
 
     /// The launch argument that shows it whatever is on the phone, for screenshots and
     /// the UI tests: `-showLoadingScreen YES` keeps it for good; `-showLoadingScreen 3`
