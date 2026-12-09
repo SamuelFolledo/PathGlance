@@ -42,7 +42,7 @@ struct FirstLoadTests {
         #expect(FirstLoad.headline == "Waiting to hear from PATH.")
         #expect(FirstLoad.detail == "Independent app, not affiliated with PATH or the Port Authority of NY & NJ.")
         #expect(FirstLoad.forceKey == "showLoadingScreen")
-        #expect(FirstLoad.byline == "Developed by Samuel Folledo")
+        #expect(FirstLoad.credit == LoadingCredit(lead: "Developed by", name: "Samuel Folledo"))
     }
 
     @Test func theLaunchArgumentKeepsItOrEndsItAfterSomeSeconds() throws {
@@ -66,7 +66,7 @@ struct LoadingLayoutTests {
     @Test func everyWordIsThreeQuartersLargerThanItsTextStyle() {
         #expect(LoadingLayout.textScale == 1.75)
         #expect(LoadingLayout.titleSize == 59.5, "Large title, 34")
-        #expect(LoadingLayout.bylineSize == 21, "Caption, 12")
+        #expect(LoadingLayout.creditLeadSize == 21 && LoadingLayout.creditNameSize == 26.25, "Credit: caption 12 over subheadline 15")
         #expect(LoadingLayout.headlineSize == 29.75, "Headline, 17")
         #expect(LoadingLayout.detailSize == 26.25, "Subheadline, 15")
         #expect(LoadingLayout.tabTitleSize == 21, "Tab name, 12")

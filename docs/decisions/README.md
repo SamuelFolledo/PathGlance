@@ -221,10 +221,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-54 decisions, in [`shared.md`](shared.md).
+55 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-08 | [The loading screen's credit moves to the very bottom, as splash screens put it](shared.md#d-20261208-07) | built |
 | 2026-12-08 | [The loading screen says "Developed by Samuel Folledo" under the name, and its words are 75% larger](shared.md#d-20261208-06) | built |
 | 2026-12-08 | [iOS's launch screen is the loading screen without its moving train](shared.md#d-20261208-05) | built |
 | 2026-12-08 | [The loading screen also shows when the schedule on the phone is not usable](shared.md#d-20261208-04) | built |

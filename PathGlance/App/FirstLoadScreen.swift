@@ -8,10 +8,10 @@ struct FirstLoadScreen: View {
 
     var body: some View {
         LoadingScreen(title: AppInfo.name,
-                      byline: FirstLoad.byline,
                       headline: FirstLoad.headline,
                       detail: FirstLoad.detail,
                       tabs: AppTabBar.items.map { LoadingTab(title: $0.title, symbol: $0.symbol) },
+                      credit: FirstLoad.credit,
                       background: Theme.Colors.brand,
                       finishedAt: model.firstLoadEndedAt,
                       onDone: onDone)

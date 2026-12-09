@@ -3,10 +3,10 @@
   iOS's own launch screen: the loading screen (LoadingScreen, FirstLoad) without its
   moving train, so the app opens on the same picture whatever happens next. It is laid
   out as LoadingScreen lays itself out, in the same numbers (Theme.Spacing, LoadingLayout):
-  the name a fifth of the way down and at least 24 under the status bar, the byline
-  under its trailing end; every word 75% larger than its text style (LoadingLayout); the two lines
+  the name a fifth of the way down and at least 24 under the status bar; every word 75% larger than its text style (LoadingLayout); the two lines
   halfway between it and the tabs, 24 in from each side; the tabs 16 over the train's
-  24-high frame; the track 2 high along that frame's bottom, 16 over the safe area.
+  24-high frame; the track 2 high along that frame's bottom, 16 over the credit ("Developed by" over
+  the name), which sits 8 over the safe area.
   Change one, change the other. iOS keeps a copy of this screen: after a change, delete
   the app to see the new one.
 -->
@@ -32,12 +32,6 @@
                                 <rect key="frame" x="117" y="170" width="159" height="41"/>
                                 <fontDescription key="fontDescription" type="boldSystem" pointSize="59.5"/>
                                 <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-                                <nil key="highlightedColor"/>
-                            </label>
-                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Developed by Samuel Folledo" textAlignment="right" lineBreakMode="tailTruncation" numberOfLines="1" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-byline">
-                                <rect key="frame" x="40" y="242" width="280" height="25"/>
-                                <fontDescription key="fontDescription" type="system" weight="medium" pointSize="21"/>
-                                <color key="textColor" white="1" alpha="0.88" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <nil key="highlightedColor"/>
                             </label>
                             <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-words">
@@ -119,6 +113,18 @@
                                     </stackView>
                                 </subviews>
                             </stackView>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Developed by" textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="1" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-credit-lead">
+                                <rect key="frame" x="137" y="760" width="119" height="25"/>
+                                <fontDescription key="fontDescription" type="system" pointSize="21"/>
+                                <color key="textColor" white="1" alpha="0.75" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                <nil key="highlightedColor"/>
+                            </label>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Samuel Folledo" textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="1" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-credit-name">
+                                <rect key="frame" x="105" y="785" width="183" height="31"/>
+                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="26.25"/>
+                                <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                <nil key="highlightedColor"/>
+                            </label>
                             <view hidden="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" userLabel="Between the name and the tabs" id="lsc-gap">
                                 <rect key="frame" x="0.0" y="211" width="393" height="509"/>
                             </view>
@@ -138,10 +144,10 @@
                             <constraint firstItem="lsc-title" firstAttribute="top" secondItem="lsc-root" secondAttribute="bottom" multiplier="0.20000000000000001" priority="750" id="lsc-c-02"/>
                             <constraint firstItem="lsc-title" firstAttribute="top" relation="greaterThanOrEqual" secondItem="lsc-safe" secondAttribute="top" constant="24" id="lsc-c-03"/>
                             <constraint firstItem="lsc-title" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="lsc-safe" secondAttribute="leading" constant="16" id="lsc-c-04"/>
-                            <!-- The track: edge to edge, 16 over the safe area. -->
+                            <!-- The track: edge to edge, 16 over the credit. -->
                             <constraint firstItem="lsc-track" firstAttribute="leading" secondItem="lsc-root" secondAttribute="leading" id="lsc-c-05"/>
                             <constraint firstItem="lsc-track" firstAttribute="trailing" secondItem="lsc-root" secondAttribute="trailing" id="lsc-c-06"/>
-                            <constraint firstItem="lsc-safe" firstAttribute="bottom" secondItem="lsc-track" secondAttribute="bottom" constant="16" id="lsc-c-07"/>
+                            <constraint firstItem="lsc-credit-lead" firstAttribute="top" secondItem="lsc-track" secondAttribute="bottom" constant="16" id="lsc-c-07"/>
                             <!-- The tabs: 16 over the train's 24-high frame. -->
                             <constraint firstItem="lsc-tabs" firstAttribute="centerX" secondItem="lsc-root" secondAttribute="centerX" id="lsc-c-08"/>
                             <constraint firstItem="lsc-track" firstAttribute="bottom" secondItem="lsc-tabs" secondAttribute="bottom" constant="40" id="lsc-c-09"/>
@@ -149,9 +155,12 @@
                             <constraint firstItem="lsc-words" firstAttribute="leading" secondItem="lsc-safe" secondAttribute="leading" constant="24" id="lsc-c-10"/>
                             <constraint firstItem="lsc-safe" firstAttribute="trailing" secondItem="lsc-words" secondAttribute="trailing" constant="24" id="lsc-c-11"/>
                             <constraint firstItem="lsc-words" firstAttribute="centerY" secondItem="lsc-gap" secondAttribute="centerY" id="lsc-c-12"/>
-                            <constraint firstItem="lsc-byline" firstAttribute="top" secondItem="lsc-title" secondAttribute="bottom" id="lsc-c-17"/>
-                            <constraint firstItem="lsc-byline" firstAttribute="trailing" secondItem="lsc-title" secondAttribute="trailing" id="lsc-c-18"/>
-                            <constraint firstItem="lsc-gap" firstAttribute="top" secondItem="lsc-byline" secondAttribute="bottom" id="lsc-c-13"/>
+                            <constraint firstItem="lsc-gap" firstAttribute="top" secondItem="lsc-title" secondAttribute="bottom" id="lsc-c-13"/>
+                            <!-- The credit: centred at the very bottom, 8 over the safe area, the track 16 over it. -->
+                            <constraint firstItem="lsc-credit-lead" firstAttribute="centerX" secondItem="lsc-root" secondAttribute="centerX" id="lsc-c-17"/>
+                            <constraint firstItem="lsc-credit-name" firstAttribute="centerX" secondItem="lsc-root" secondAttribute="centerX" id="lsc-c-18"/>
+                            <constraint firstItem="lsc-credit-name" firstAttribute="top" secondItem="lsc-credit-lead" secondAttribute="bottom" id="lsc-c-19"/>
+                            <constraint firstItem="lsc-safe" firstAttribute="bottom" secondItem="lsc-credit-name" secondAttribute="bottom" constant="8" id="lsc-c-20"/>
                             <constraint firstItem="lsc-tabs" firstAttribute="top" secondItem="lsc-gap" secondAttribute="bottom" id="lsc-c-14"/>
                             <constraint firstItem="lsc-gap" firstAttribute="leading" secondItem="lsc-root" secondAttribute="leading" id="lsc-c-15"/>
                             <constraint firstItem="lsc-gap" firstAttribute="trailing" secondItem="lsc-root" secondAttribute="trailing" id="lsc-c-16"/>

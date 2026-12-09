@@ -6,18 +6,25 @@ struct LoadingTab: Hashable {
     let symbol: String
 }
 
+/// Who made the app, as a splash screen credits its maker: a small `lead` ("from",
+/// "Developed by") over the `name`, centred at the very bottom.
+struct LoadingCredit: Hashable {
+    let lead: String
+    let name: String
+}
+
 /// The screen an app shows while it waits for its first data: its name about a fifth of
-/// the way down with an optional `byline` under its trailing end, a bold one-line `headline` with a `detail` under it halfway between the
-/// name and the bottom, and at the bottom the app's sections and a train driving across
-/// the whole width (`TrainLoader`). Everything it says and its colours are passed in;
+/// the way down, a bold one-line `headline` with a `detail` under it halfway between the
+/// name and the bottom, and at the bottom the app's sections, a train driving across the
+/// whole width (`TrainLoader`) and, under it, an optional `credit` for the app's maker. Everything it says and its colours are passed in;
 /// nothing here knows which app it is.
 struct LoadingScreen: View {
     let title: String
-    /// A short line under the name, flush with its trailing end ("Developed by …").
-    var byline: String? = nil
     let headline: String
     let detail: String
     var tabs: [LoadingTab] = []
+    /// The maker's credit at the very bottom, as splash screens put it ("from Meta").
+    var credit: LoadingCredit? = nil
     let background: Color
     var foreground: Color = .white
     /// When loading ended; `nil` while it goes on. The train then leaves the screen.
@@ -28,7 +35,8 @@ struct LoadingScreen: View {
     // The words, 75% larger than their text styles (`LoadingLayout`), following the
     // phone's text size from there.
     @ScaledMetric(relativeTo: .largeTitle) private var titleSize = LoadingLayout.titleSize
-    @ScaledMetric(relativeTo: .caption) private var bylineSize = LoadingLayout.bylineSize
+    @ScaledMetric(relativeTo: .caption) private var creditLeadSize = LoadingLayout.creditLeadSize
+    @ScaledMetric(relativeTo: .subheadline) private var creditNameSize = LoadingLayout.creditNameSize
     @ScaledMetric(relativeTo: .headline) private var headlineSize = LoadingLayout.headlineSize
     @ScaledMetric(relativeTo: .subheadline) private var detailSize = LoadingLayout.detailSize
 
@@ -36,20 +44,11 @@ struct LoadingScreen: View {
         GeometryReader { proxy in
             let full = proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom
             VStack(spacing: 0) {
-                VStack(alignment: .trailing, spacing: 0) {
-                    Text(title)
-                        .font(.system(size: titleSize, weight: .bold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                    if let byline {
-                        Text(byline)
-                            .font(.system(size: bylineSize, weight: .medium))
-                            .opacity(0.88)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                    }
-                }
-                .padding(.horizontal, Theme.Spacing.lg)
+                Text(title)
+                    .font(.system(size: titleSize, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, Theme.Spacing.lg)
                 .padding(.top, max(0, LoadingLayout.titleTop(height: full, topInset: proxy.safeAreaInsets.top) - proxy.safeAreaInsets.top))
                 Spacer(minLength: Theme.Spacing.xl)
                 VStack(spacing: Theme.Spacing.xs) {
@@ -86,6 +85,19 @@ struct LoadingScreen: View {
                 // The track runs from edge to edge (the owner's pick E, 2026-12-08).
                 TrainLoader(color: foreground, finishedAt: finishedAt, onGone: onDone)
                     .padding(.bottom, Theme.Spacing.lg)
+                if let credit {
+                    VStack(spacing: 0) {
+                        Text(credit.lead)
+                            .font(.system(size: creditLeadSize))
+                            .opacity(0.75)
+                        Text(credit.name)
+                            .font(.system(size: creditNameSize, weight: .semibold))
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, Theme.Spacing.lg)
+                    .padding(.bottom, Theme.Spacing.sm)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -98,8 +110,9 @@ struct LoadingScreen: View {
 }
 
 #Preview {
-    LoadingScreen(title: "App name", byline: "Developed by Someone", headline: "Waiting to hear from the server.",
+    LoadingScreen(title: "App name", headline: "Waiting to hear from the server.",
                   detail: "A second line that may wrap onto as many lines as it needs.",
                   tabs: [LoadingTab(title: "One", symbol: "tram.fill"), LoadingTab(title: "Two", symbol: "exclamationmark.triangle.fill")],
+                  credit: LoadingCredit(lead: "from", name: "Someone"),
                   background: .blue)
 }
