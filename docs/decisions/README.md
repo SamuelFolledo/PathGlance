@@ -221,10 +221,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-51 decisions, in [`shared.md`](shared.md).
+53 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-08 | [iOS's launch screen is the loading screen without its moving train](shared.md#d-20261208-05) | built |
+| 2026-12-08 | [The loading screen also shows when the schedule on the phone is not usable](shared.md#d-20261208-04) | built |
 | 2026-12-08 | [The loading screen's train makes one trip that follows the loading, on the accent colour](shared.md#d-20261208-03) | built |
 | 2026-12-08 | [A fresh install shows a blue loading screen until its first schedule download ends](shared.md#d-20261208-01) | built |
 | 2026-12-08 | [The loading screen and its train are design-system pieces that take everything as parameters](shared.md#d-20261208-02) | built |

@@ -49,15 +49,15 @@ final class AppModel: ObservableObject {
     }
 
     @Published private(set) var schedule: ScheduleData? {
-        didSet { if schedule != nil { endFirstLoad() } }
+        didSet { if FirstLoad.isUsable(schedule, now: Date()) { endFirstLoad() } }
     }
     @Published private(set) var issues = IssueLog()
     @Published private(set) var isImporting = false
-    /// Whether the app opened on the loading screen (`FirstLoad`): no schedule on the
-    /// phone, or "-showLoadingScreen" on the command line.
+    /// Whether the app opened on the loading screen (`FirstLoad`): no usable schedule on
+    /// the phone, or "-showLoadingScreen" on the command line.
     private(set) var startsWithLoadingScreen = false
-    /// When the loading screen's wait ended: a schedule arrived, or the first download
-    /// ended without one. `nil` while it goes on. The screen goes once its train has left.
+    /// When the loading screen's wait ended: a usable schedule arrived, the first download
+    /// ended without one, or an old schedule waited its longest. `nil` while it goes on. The screen goes once its train has left.
     @Published private(set) var firstLoadEndedAt: Date?
 
     private func endFirstLoad() {
@@ -475,7 +475,8 @@ final class AppModel: ObservableObject {
         }
         let storedSchedule = SharedStore.loadSchedule()
         schedule = storedSchedule
-        startsWithLoadingScreen = FirstLoad.shows(hasSchedule: storedSchedule != nil, firstTryFinished: false,
+        startsWithLoadingScreen = FirstLoad.shows(usable: FirstLoad.isUsable(storedSchedule, now: Date()),
+                                                  firstTryFinished: false,
                                                   forced: FirstLoad.isForced(UserDefaults.standard))
         issues = IssueLog.load()
         manualStation = SharedStore.manualStation
@@ -538,6 +539,12 @@ final class AppModel: ObservableObject {
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(seconds))
                 self?.firstLoadEndedAt = Date()
+            }
+        } else if startsWithLoadingScreen, storedSchedule != nil {
+            // An old schedule waits for the download only so long, then shows.
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(FirstLoad.longestWaitWithOldSchedule))
+                self?.endFirstLoad()
             }
         }
     }

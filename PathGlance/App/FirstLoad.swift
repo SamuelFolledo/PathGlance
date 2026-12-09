@@ -2,11 +2,15 @@ import Foundation
 
 /// The loading screen: when it shows and what it says.
 ///
-/// It shows only when the app opens with no schedule at all on the phone: a fresh
-/// install, or after the schedule file was lost. Its wait ends when a schedule arrives or
-/// the first download ends without one; its train then leaves the screen and the screen
-/// goes (`TrainRun`). After a failed download the Trains tab says what it says without a
-/// schedule. A phone that has a schedule never sees it. (the owner's pick E, 2026-12-08)
+/// It shows when the app opens with no usable schedule on the phone (`isUsable`): a fresh
+/// install, a schedule file that was lost, one from an older build, or one not checked
+/// for more than three days. Its wait ends when a usable schedule arrives or the first
+/// download ends without one; with an old schedule on the phone it ends after
+/// `longestWaitWithOldSchedule` at the most, and the old one shows with the Trains tab's
+/// warning while the download goes on. Its train then leaves the screen and the screen
+/// goes (`TrainRun`). After a failed download with nothing on the phone, the Trains tab
+/// says what it says without a schedule. (the owner's pick E, 2026-12-08; also for an
+/// unusable schedule, 2026-12-08)
 enum FirstLoad {
     static let headline = "Waiting to hear from PATH."
     static let detail = "Independent app, not affiliated with PATH or the Port Authority of NY & NJ."
@@ -27,7 +31,20 @@ enum FirstLoad {
         defaults.bool(forKey: forceKey) || forcedSeconds(defaults) != nil
     }
 
-    static func shows(hasSchedule: Bool, firstTryFinished: Bool, forced: Bool = false) -> Bool {
-        forced || (!hasSchedule && !firstTryFinished)
+    /// The longest the loading screen keeps an old schedule hidden while the download
+    /// goes on: a slow network shows the old one, with its warning, rather than nothing.
+    static let longestWaitWithOldSchedule: TimeInterval = 8
+
+    /// Whether a schedule on the phone can be shown without waiting: there is one, it is
+    /// from this build's format (it has ride times), and it was checked within
+    /// `AppModel.oldSchedule` (three days, when the Trains tab starts warning), counted
+    /// either way so a schedule dated ahead of the clock counts as old too.
+    static func isUsable(_ schedule: ScheduleData?, now: Date) -> Bool {
+        guard let schedule, schedule.travel != nil else { return false }
+        return abs(now.timeIntervalSince(schedule.importedAt)) <= AppModel.oldSchedule
+    }
+
+    static func shows(usable: Bool, firstTryFinished: Bool, forced: Bool = false) -> Bool {
+        forced || (!usable && !firstTryFinished)
     }
 }

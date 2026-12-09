@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  iOS's own launch screen: the loading screen (LoadingScreen, FirstLoad) without its
+  moving train, so the app opens on the same picture whatever happens next. It is laid
+  out as LoadingScreen lays itself out, in the same numbers (Theme.Spacing, LoadingLayout):
+  the name a fifth of the way down and at least 24 under the status bar; the two lines
+  halfway between it and the tabs, 24 in from each side; the tabs 16 over the train's
+  24-high frame; the track 2 high along that frame's bottom, 16 over the safe area.
+  Change one, change the other. iOS keeps a copy of this screen: after a change, delete
+  the app to see the new one.
+-->
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="23504" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="lsc-vc-001">
+    <device id="retina6_12" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23506"/>
+        <capability name="Image references" minToolsVersion="12.0"/>
+        <capability name="Named colors" minToolsVersion="9.0"/>
+        <capability name="Safe area layout guides" minToolsVersion="9.0"/>
+        <capability name="System colors in document resources" minToolsVersion="11.0"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <scene sceneID="lsc-sc-001">
+            <objects>
+                <viewController id="lsc-vc-001" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="lsc-root">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="PathGlance" textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="1" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-title">
+                                <rect key="frame" x="117" y="170" width="159" height="41"/>
+                                <fontDescription key="fontDescription" type="boldSystem" pointSize="34"/>
+                                <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                <nil key="highlightedColor"/>
+                            </label>
+                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-words">
+                                <rect key="frame" x="24" y="400" width="345" height="60"/>
+                                <subviews>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" verticalHuggingPriority="251" text="Waiting to hear from PATH." textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="1" baselineAdjustment="alignBaselines" minimumScaleFactor="0.60000000000000009" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-headline">
+                                        <rect key="frame" x="0.0" y="0.0" width="345" height="20.5"/>
+                                        <fontDescription key="fontDescription" type="boldSystem" pointSize="17"/>
+                                        <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <nil key="highlightedColor"/>
+                                    </label>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" verticalHuggingPriority="251" text="Independent app, not affiliated with PATH or the Port Authority of NY &amp; NJ." textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-detail">
+                                        <rect key="frame" x="0.0" y="24.5" width="345" height="36"/>
+                                        <fontDescription key="fontDescription" style="UICTFontTextStyleSubhead"/>
+                                        <color key="textColor" white="1" alpha="0.88" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <nil key="highlightedColor"/>
+                                    </label>
+                                </subviews>
+                            </stackView>
+                            <stackView opaque="NO" alpha="0.90000000000000002" contentMode="scaleToFill" spacing="32" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tabs">
+                                <rect key="frame" x="110" y="720" width="173" height="47"/>
+                                <subviews>
+                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" alignment="center" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tab1">
+                                        <rect key="frame" x="0.0" y="0.0" width="35" height="47"/>
+                                        <subviews>
+                                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="center" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="tram.fill" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tab1-img">
+                                                <rect key="frame" x="6" y="0.0" width="23" height="28"/>
+                                                <color key="tintColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" constant="28" id="lsc-c-t1h"/>
+                                                </constraints>
+                                                <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="22"/>
+                                            </imageView>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Trains" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tab1-txt">
+                                                <rect key="frame" x="0.0" y="32" width="35" height="15"/>
+                                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="12"/>
+                                                <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                <nil key="highlightedColor"/>
+                                            </label>
+                                        </subviews>
+                                    </stackView>
+                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" alignment="center" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tab2">
+                                        <rect key="frame" x="67" y="0.0" width="35" height="47"/>
+                                        <subviews>
+                                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="center" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="exclamationmark.triangle.fill" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tab2-img">
+                                                <rect key="frame" x="5" y="0.0" width="25" height="28"/>
+                                                <color key="tintColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" constant="28" id="lsc-c-t2h"/>
+                                                </constraints>
+                                                <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="22"/>
+                                            </imageView>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Issues" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tab2-txt">
+                                                <rect key="frame" x="0.0" y="32" width="35" height="15"/>
+                                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="12"/>
+                                                <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                <nil key="highlightedColor"/>
+                                            </label>
+                                        </subviews>
+                                    </stackView>
+                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" alignment="center" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tab3">
+                                        <rect key="frame" x="134" y="0.0" width="39" height="47"/>
+                                        <subviews>
+                                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="center" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="rectangle.on.rectangle" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tab3-img">
+                                                <rect key="frame" x="6" y="0.0" width="27" height="28"/>
+                                                <color key="tintColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" constant="28" id="lsc-c-t3h"/>
+                                                </constraints>
+                                                <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="22"/>
+                                            </imageView>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Widget" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tab3-txt">
+                                                <rect key="frame" x="0.0" y="32" width="39" height="15"/>
+                                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="12"/>
+                                                <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                <nil key="highlightedColor"/>
+                                            </label>
+                                        </subviews>
+                                    </stackView>
+                                </subviews>
+                            </stackView>
+                            <view hidden="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" userLabel="Between the name and the tabs" id="lsc-gap">
+                                <rect key="frame" x="0.0" y="211" width="393" height="509"/>
+                            </view>
+                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-track">
+                                <rect key="frame" x="0.0" y="800" width="393" height="2"/>
+                                <color key="backgroundColor" white="1" alpha="0.28000000000000003" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" constant="2" id="lsc-c-trh"/>
+                                </constraints>
+                            </view>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="lsc-safe"/>
+                        <color key="backgroundColor" name="AccentColor"/>
+                        <constraints>
+                            <!-- The name: a fifth of the way down, at least 24 under the status bar. -->
+                            <constraint firstItem="lsc-title" firstAttribute="centerX" secondItem="lsc-root" secondAttribute="centerX" id="lsc-c-01"/>
+                            <constraint firstItem="lsc-title" firstAttribute="top" secondItem="lsc-root" secondAttribute="bottom" multiplier="0.20000000000000001" priority="750" id="lsc-c-02"/>
+                            <constraint firstItem="lsc-title" firstAttribute="top" relation="greaterThanOrEqual" secondItem="lsc-safe" secondAttribute="top" constant="24" id="lsc-c-03"/>
+                            <constraint firstItem="lsc-title" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="lsc-safe" secondAttribute="leading" constant="16" id="lsc-c-04"/>
+                            <!-- The track: edge to edge, 16 over the safe area. -->
+                            <constraint firstItem="lsc-track" firstAttribute="leading" secondItem="lsc-root" secondAttribute="leading" id="lsc-c-05"/>
+                            <constraint firstItem="lsc-track" firstAttribute="trailing" secondItem="lsc-root" secondAttribute="trailing" id="lsc-c-06"/>
+                            <constraint firstItem="lsc-safe" firstAttribute="bottom" secondItem="lsc-track" secondAttribute="bottom" constant="16" id="lsc-c-07"/>
+                            <!-- The tabs: 16 over the train's 24-high frame. -->
+                            <constraint firstItem="lsc-tabs" firstAttribute="centerX" secondItem="lsc-root" secondAttribute="centerX" id="lsc-c-08"/>
+                            <constraint firstItem="lsc-track" firstAttribute="bottom" secondItem="lsc-tabs" secondAttribute="bottom" constant="40" id="lsc-c-09"/>
+                            <!-- The words: 24 in from each side, halfway between the name and the tabs. -->
+                            <constraint firstItem="lsc-words" firstAttribute="leading" secondItem="lsc-safe" secondAttribute="leading" constant="24" id="lsc-c-10"/>
+                            <constraint firstItem="lsc-safe" firstAttribute="trailing" secondItem="lsc-words" secondAttribute="trailing" constant="24" id="lsc-c-11"/>
+                            <constraint firstItem="lsc-words" firstAttribute="centerY" secondItem="lsc-gap" secondAttribute="centerY" id="lsc-c-12"/>
+                            <constraint firstItem="lsc-gap" firstAttribute="top" secondItem="lsc-title" secondAttribute="bottom" id="lsc-c-13"/>
+                            <constraint firstItem="lsc-tabs" firstAttribute="top" secondItem="lsc-gap" secondAttribute="bottom" id="lsc-c-14"/>
+                            <constraint firstItem="lsc-gap" firstAttribute="leading" secondItem="lsc-root" secondAttribute="leading" id="lsc-c-15"/>
+                            <constraint firstItem="lsc-gap" firstAttribute="trailing" secondItem="lsc-root" secondAttribute="trailing" id="lsc-c-16"/>
+                        </constraints>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="lsc-fr-001" userLabel="First Responder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="0.0" y="0.0"/>
+        </scene>
+    </scenes>
+    <resources>
+        <image name="exclamationmark.triangle.fill" catalog="system" width="128" height="109"/>
+        <image name="rectangle.on.rectangle" catalog="system" width="128" height="98"/>
+        <image name="tram.fill" catalog="system" width="110" height="128"/>
+        <namedColor name="AccentColor">
+            <color red="0.0" green="0.50196078431372548" blue="0.72156862745098038" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+    </resources>
+</document>

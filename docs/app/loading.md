@@ -1,10 +1,10 @@
 # Loading screen
 
-> **Code:** `FirstLoad` (`PathGlance/App/FirstLoad.swift`: when it shows, its words, the launch argument) · `FirstLoadScreen` (`FirstLoadScreen.swift`: the app's name, words, colour and tabs) · `LoadingScreen`, `LoadingTab`, `LoadingLayout`, `TrainLoader`, `TrainShape`, `TrainRun`, `TrainFigure` (`PathGlance/DesignSystem/UI/Loading/`) · shown from `ContentView` · state: `AppModel.startsWithLoadingScreen`, `firstLoadEndedAt` · tested: `LoadingScreenTests.swift`
+> **Code:** `FirstLoad` (`PathGlance/App/FirstLoad.swift`: when it shows, what counts as a usable schedule, its words, the launch argument) · `FirstLoadScreen` (`FirstLoadScreen.swift`: the app's name, words, colour and tabs) · `LoadingScreen`, `LoadingTab`, `LoadingLayout`, `TrainLoader`, `TrainShape`, `TrainRun`, `TrainFigure` (`PathGlance/DesignSystem/UI/Loading/`) · shown from `ContentView` · state: `AppModel.startsWithLoadingScreen`, `firstLoadEndedAt` · tested: `LoadingScreenTests.swift`
 
 ## Summary
 
-- **When:** only when the app opens with no schedule at all on the phone: a fresh install, or a lost schedule file. Its wait ends when a schedule arrives or the first download from PATH ends without one; then its train leaves the screen and the screen fades away. After a failure the Trains tab shows what it shows without a schedule. A phone with a schedule never sees it, however old the schedule is. (decided 2026-12-08)
+- **When:** when the app opens with no usable schedule on the phone (`FirstLoad.isUsable`): a fresh install, a lost schedule file, a schedule from an older build (without ride times), or one not checked for more than three days (`AppModel.oldSchedule`, when the Trains tab starts to warn; a schedule dated ahead of the clock counts as old). Its wait ends when a usable schedule arrives or the first download from PATH ends without one; with an old schedule on the phone it also ends after **8 seconds** at the most (`FirstLoad.longestWaitWithOldSchedule`), and the old schedule shows with its warning while the download goes on. Then its train leaves the screen and the screen fades away. After a failure with nothing on the phone the Trains tab shows what it shows without a schedule. A schedule checked within three days is shown at once, even when it is due its daily download. Only when the app starts, not on coming back from the background. (first install only, 2026-12-08; the owner added an unusable schedule later that day)
 - **Look:** the owner's pick **E** from the design page (2026-12-08): picture 83's blue screen, in the app's accent colour (`Theme.Colors.brand`: `#0080B8` light, `#0095D3` dark; the owner, 2026-12-08, in place of 83's `#0082C6`) with white words; the app's name about a fifth of the way down; "Waiting to hear from PATH." on one bold line with the independence line under it, halfway between the name and the bottom; at the bottom the three tabs as in picture 79 and the train of picture 72 lengthened to five cars, on a track that crosses the whole screen.
 - **Over everything:** it covers the tabs, the tab bar and any guide. The welcome note raised at launch waits underneath and is there when it goes. Under it nothing is visible to VoiceOver or a UI test.
 
@@ -32,11 +32,17 @@
 
 - The screen is one element: VoiceOver reads the name, the headline and the detail, and marks it as changing. The tabs and the train are hidden from it.
 - Identifier `loadingScreen`.
-- `-showLoadingScreen YES` on the command line shows it and keeps it, for screenshots and tests; `-showLoadingScreen 3` shows it and ends its wait after 3 seconds, to see the train leave. Either way a schedule on the phone does not end it.
+- `-showLoadingScreen YES` on the command line shows it and keeps it, for screenshots and tests; `-showLoadingScreen 3` shows it and ends its wait after 3 seconds, to see the train leave. Either way neither a schedule on the phone nor the 8-second limit ends it.
 
 ## iOS's launch screen
 
-iOS's own launch screen (what shows before the app draws) is the accent colour too (`UILaunchScreen` → `UIColorName` = `AccentColor` in `Config/PathGlance-Info.plist`, in place of the generated white one), so a fresh install goes from blue to the same blue with no white flash. Every other launch shows the blue for a moment before the app. Decided 2026-12-08 by the owner, over keeping it white or making it black.
+iOS's own launch screen, what shows while the app starts and before it draws, is the loading screen without its moving train: the accent colour, the name, the two lines, the tabs and the empty track, in the same places (`PathGlance/App/LaunchScreen.storyboard`, named by `UILaunchStoryboardName` in `Config/PathGlance-Info.plist`). When the loading screen takes over, only the train appears; when it does not, the launch screen gives way to the app. The owner, 2026-12-08: first the accent colour in place of the generated white (over keeping it white or making it black), then "put everything in the loading screen except for the moving train" after a long start showed nothing but blue.
+
+- **On every launch**, not only the first: iOS shows it while the app starts, so every start shows "Waiting to hear from PATH." for a moment, however good the schedule on the phone is.
+- **Laid out by hand to match `LoadingScreen`**, in its numbers: the name's top at a fifth of the height and at least 24 under the status bar; the words 24 in from each side, halfway between the name and the tabs (a hidden spacer view); the tabs 16 above the train's 24-point frame; the 2-point track at 28% along that frame's bottom, 16 above the bottom safe area. The detail uses the subheadline text style so its lines are as far apart as SwiftUI's. Measured on an iPhone 17 Pro simulator: every line of text on the same pixel rows as the loading screen. A change to one is a change to the other.
+- **Fixed sizes except the detail**: the name (34 bold) and the headline (17 bold) do not follow the phone's text size, as `LoadingScreen`'s do; at a text size other than the default they move a little when the app takes over.
+- iOS keeps a copy of the launch screen: after changing it, delete the app to see the new one.
+- **Why a start can be long**: measured on the simulator with a debug build, about 1.8 seconds go to iOS loading the app's libraries before any of its code runs, and about 0.6 to the app's own start (of which about 0.1 is the widget preview's first board). A start after a long time, or with Xcode attached, is slower still. The launch screen covers all of it.
 
 ## Not done
 

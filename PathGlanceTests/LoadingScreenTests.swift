@@ -9,12 +9,33 @@ import Testing
 
 @Suite("When the loading screen shows")
 struct FirstLoadTests {
-    @Test func onlyWithoutAScheduleUntilTheFirstTryEnds() {
-        #expect(FirstLoad.shows(hasSchedule: false, firstTryFinished: false), "Fresh install, download running")
-        #expect(!FirstLoad.shows(hasSchedule: false, firstTryFinished: true), "The first try failed: the app shows itself")
-        #expect(!FirstLoad.shows(hasSchedule: true, firstTryFinished: false), "A schedule on the phone: never")
-        #expect(!FirstLoad.shows(hasSchedule: true, firstTryFinished: true))
-        #expect(FirstLoad.shows(hasSchedule: true, firstTryFinished: true, forced: true), "-showLoadingScreen keeps it")
+    @Test func onlyWithoutAUsableScheduleUntilTheFirstTryEnds() {
+        #expect(FirstLoad.shows(usable: false, firstTryFinished: false), "Nothing usable, download running")
+        #expect(!FirstLoad.shows(usable: false, firstTryFinished: true), "The first try failed: the app shows itself")
+        #expect(!FirstLoad.shows(usable: true, firstTryFinished: false), "A usable schedule on the phone: never")
+        #expect(!FirstLoad.shows(usable: true, firstTryFinished: true))
+        #expect(FirstLoad.shows(usable: true, firstTryFinished: true, forced: true), "-showLoadingScreen keeps it")
+    }
+
+    @Test func aScheduleIsUsableForThreeDaysFromItsCheck() {
+        let now = Fixture.date("2026-11-24 08:00")
+        var schedule = Fixture.schedule
+        #expect(!FirstLoad.isUsable(nil, now: now), "A fresh install")
+        schedule.importedAt = now.addingTimeInterval(-25 * 60 * 60)
+        #expect(FirstLoad.isUsable(schedule, now: now), "A day old: due a download, but shown at once")
+        schedule.importedAt = now.addingTimeInterval(-AppModel.oldSchedule)
+        #expect(FirstLoad.isUsable(schedule, now: now), "Three days to the second: still usable")
+        schedule.importedAt = now.addingTimeInterval(-AppModel.oldSchedule - 1)
+        #expect(!FirstLoad.isUsable(schedule, now: now), "Past three days: the loading screen waits for a new one")
+        schedule.importedAt = now.addingTimeInterval(7 * 24 * 60 * 60)
+        #expect(!FirstLoad.isUsable(schedule, now: now), "Dated a week ahead of the clock: old")
+        schedule.importedAt = now
+        schedule.travel = nil
+        #expect(!FirstLoad.isUsable(schedule, now: now), "From an older build, without ride times")
+    }
+
+    @Test func anOldScheduleIsHiddenEightSecondsAtTheMost() {
+        #expect(FirstLoad.longestWaitWithOldSchedule == 8)
     }
 
     @Test func itsWordsAreTheOwners() {
