@@ -1,6 +1,13 @@
 [
   {
     "version": "1.0",
+    "build": "3",
+    "date": "2026-12-09",
+    "short_notes": "- Delete and reinstall once to see the new loading screen.\n- In the Widget tab, try the presets, type a number of trains, then Save.\n- Change how the Trains tab looks from its top-right menu.",
+    "detailed_notes": "- First beta of PathGlance.\n- Trains tab: the next PATH trains from your nearest station, by line, with live times where PATH provides them.\n- Issues tab: PATH alerts by line and stop, or as a plain list.\n- Lock screen widgets in three shapes: Rectangle, Round and Inline, each with presets you can edit.\n- Added a loading screen while the first schedule downloads.\n- Added a menu at the Trains tab's top right to change how the list looks; the train whose stops you opened stays marked.\n- Improved the Widget tab: previews at real lock screen size, more presets, a typed number of trains, and Save or Cancel for your edits.\n- Added a page for each notice that isn't an issue (Suspended, No live trains, Schedule may be out of date) saying why it shows, and fixed wrong times and widgets that stopped updating."
+  },
+  {
+    "version": "1.0",
     "build": "2",
     "date": "2026-11-29",
     "short_notes": "- Add a lock screen widget (Rectangle, Round or Inline, the line above the clock) and check the times fit and stay current.\n- In the Widget tab, switch between Clock times and Minutes left and try the options under each.\n- Compare the Trains tab with the station boards, and the Issues tab with PATH's own alerts.",
