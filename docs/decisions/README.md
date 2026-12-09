@@ -221,13 +221,15 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-49 decisions, in [`shared.md`](shared.md).
+51 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
 | 2026-12-08 | [The loading screen's train makes one trip that follows the loading, on the accent colour](shared.md#d-20261208-03) | built |
 | 2026-12-08 | [A fresh install shows a blue loading screen until its first schedule download ends](shared.md#d-20261208-01) | built |
 | 2026-12-08 | [The loading screen and its train are design-system pieces that take everything as parameters](shared.md#d-20261208-02) | built |
+| 2026-12-06 | [PathGlance's UI moves into FolledoUI, a private Swift package shared with UsualSpots](shared.md#d-20261206-01) | decided, not built |
+| 2026-12-06 | [No screen writes toolbar code or its own close button](shared.md#d-20261206-02) | decided, not built |
 | 2026-12-05 | ["No live trains" stays for as long as the gap does](shared.md#d-20261205-04) | built |
 | 2026-12-04 | [The docs say enough to build the app again on Android or the web](shared.md#d-20261204-29) | built |
 | 2026-12-04 | [The Trains and Issues tabs' top-right buttons carry one symbol, and the Widget tab's is a gear](shared.md#d-20261204-23) | built |
