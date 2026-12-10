@@ -21,7 +21,14 @@ final/ (approved Dec 9, 2026)
                  R3 at 0:05 (the Countdown preset), R1 at 0:06 (the lit phone). The site's 540-wide copies
                  are landing/videos/*.jpg.
 
-review/   empty: nothing waiting.
+review/ (Dec 9)
+   Carousel - Lock screen, choose from rectangle, round or one line (4x5).png
+                 the lock screen photo with yellow callouts on the One line, Rectangle and Round widgets
+   Carousel - R5 - I built my own PATH app (4x5).mp4
+   Carousel - R3 - Make it yours (4x5).mp4
+                 4:5 copies for an Instagram carousel: the whole reel centred over a blurred copy of itself
+                 (carousels crop anything taller than 4:5). The 9:16 originals in final/ are unchanged.
+   The posting plan and captions are in instagram.md, next to this file.
 
    Where this folder lives: marketing/PathGlance Demos/ in the PathGlance repo (moved from ~/Downloads
    on Dec 9, 2026). The reel sources are in marketing/animatics/src/.
