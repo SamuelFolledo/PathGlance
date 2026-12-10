@@ -2,7 +2,7 @@
 
 > **Related:** [App Store listing](app-store-listing.md) (Content Rights waits for the answer), [Data](../shared/data.md)
 
-Written 2026-12-09. **Not sent yet.** The owner decided to answer App Store Connect's Content Rights question only after the Port Authority replies, and to submit version 1.0 only then.
+Written 2026-12-09. **A Gmail draft is ready, not sent yet**: the owner reviews and sends it. The draft has a TL;DR at the top, clickable links (the app page, the TestFlight link, PATH's Schedules and Maps page and the two feed addresses, all checked) and the owner's phone number for a call or text; the number is left out of this page on purpose. The owner decided to answer App Store Connect's Content Rights question only after the Port Authority replies, and to submit version 1.0 only then.
 
 ## Where to send it
 
