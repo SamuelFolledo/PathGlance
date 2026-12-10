@@ -15,7 +15,7 @@ Rewritten 2026-12-09 field by field, in the order App Store Connect shows them. 
 
 **Still empty, for the owner:** the App Review contact (name, phone, email: App Store Connect wants all four, including the phone with its + country code) and Content Rights.
 
-**Apple silicon Macs:** turned off (2026-12-09). An iPhone app runs on those Macs, but lock screen widgets don't exist there, so the app's main feature would be missing. Apple Vision Pro is still on, as App Store Connect set it.
+**Apple silicon Macs and Apple Vision Pro:** both turned off (2026-12-09). The iPhone app would run on either, but neither has lock screen widgets, so the app's main feature would be missing. A widget on the Mac's desktop is in [ideas](../ideas.md#widget).
 
 **How to use this page:** each field has one block. Copy the whole block into its field: every block is the full text for that field, never a piece of a longer one. Character counts are next to each field; Apple's limit is in brackets. A field marked *choose* is a setting to pick, not text to paste.
 
@@ -248,5 +248,5 @@ The landing page uses the same pictures: the lock screen band as its hero (`land
 - [x] Publish the App Privacy answers
 - [x] Decide the storefronts: United States only (2026-12-09)
 - [ ] The App Review contact, with a phone number
-- [ ] Content Rights: "Yes" once the Port Authority replies; don't submit before
+- [ ] Content Rights: "Yes" once the Port Authority replies; don't submit before. The email to send is in [Asking the Port Authority](port-authority-email.md)
 - [ ] The Port Authority's answer, if any, in the review notes

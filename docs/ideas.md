@@ -19,6 +19,7 @@ Things that might be worth doing and that nobody has agreed to yet. Nothing here
 
 ## Widget
 
+- A widget on the Mac's desktop. The App Store's Mac and Vision Pro versions are off (2026-12-09), because lock screen widgets don't exist there. But macOS shows an iPhone's own home screen widgets on the desktop when the iPhone is nearby or on the same Wi-Fi, with no Mac app needed, and only for home screen sizes (small, medium, large), not lock screen ones. So bringing back a home screen widget (a medium one was offered until 2026-11-30 and never designed) would also put PathGlance on the Mac's desktop. The owner likes the idea (2026-12-09)
 - Preview the widget's states (delayed, last train, no service) from the Widget tab (drawing WF) (2026-11-23)
 - More toggles for the widget's Show section, suggested to the owner and not chosen (2026-11-27):
 	- ~~Minutes instead of clock times on the rectangle ("33rd 4, 14 min")~~ chosen and built for both shapes 2026-11-29
