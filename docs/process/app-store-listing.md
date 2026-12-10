@@ -5,10 +5,15 @@
 
 Rewritten 2026-12-09 field by field, in the order App Store Connect shows them. First written 2026-11-30.
 
-**What has been entered so far:**
+**What has been entered so far** (2026-12-09, checked after a reload):
 - the app record;
-- the privacy answers ("Data Not Collected", saved, not published);
-- the TestFlight test information.
+- App Privacy: "Data Not Collected" and the privacy URL, published;
+- the TestFlight test information;
+- version 1.0: the promotional text, description, keywords, support and marketing URLs, copyright, the eight screenshots, build 1.0 (3), the review notes, "Sign-in required" off and manual release;
+- App Information: the subtitle, Travel and Navigation, and the age rating (4+, every answer No or None);
+- Pricing and Availability: Free, United States only.
+
+**Still empty, for the owner:** the App Review contact (name, phone, email: App Store Connect wants all four, including the phone with its + country code) and Content Rights.
 
 **How to use this page:** each field has one block. Copy the whole block into its field: every block is the full text for that field, never a piece of a longer one. Character counts are next to each field; Apple's limit is in brackets. A field marked *choose* is a setting to pick, not text to paste.
 
@@ -107,7 +112,7 @@ For later builds, write only what changed and what to try, and keep the last par
 ## 3. Pricing and Availability
 
 - **Price:** *choose* Free.
-- **Availability:** *choose*. US only was discussed. PATH riders are almost all in the US; listing everywhere costs nothing.
+- **Availability:** United States only (the owner's pick, 2026-12-09).
 
 ## 4. App Privacy
 
@@ -118,7 +123,7 @@ For later builds, write only what changed and what to try, and keep the last par
 
 ### Screenshots (iPhone 6.9-inch)
 
-Upload the eight files in `marketing/store/` in order: 01 to 08. They are 1320 × 2868, the size the 6.9-inch slot asks for, and App Store Connect scales them down for smaller iPhones. See [Screenshots](#screenshots) below.
+Upload the eight files in `marketing/store/` in order: 01 to 08. App Store Connect's iPhone slot is now "iPhone with Dynamic Island (medium display)", which takes 1206 × 2622 (6.3-inch) and is used for every iPhone size, so the uploaded copies were the 1320 × 2868 files scaled to 1206 × 2622 (the same proportions to within 0.1%). See [Screenshots](#screenshots) below.
 
 ### App Previews (optional)
 
@@ -238,7 +243,8 @@ The landing page uses the same pictures: the lock screen band as its hero (`land
 
 - [x] A lock screen screenshot without notifications (2026-12-02). One with only the PATH widgets on it would need no retouching at all
 - [ ] Dark and tinted app icons
-- [ ] Publish the App Privacy answers
-- [ ] Decide the storefronts (US only was discussed)
+- [x] Publish the App Privacy answers
+- [x] Decide the storefronts: United States only (2026-12-09)
+- [ ] The App Review contact, with a phone number
 - [ ] Decide the Content Rights answer
 - [ ] The Port Authority's answer, if any, in the review notes
