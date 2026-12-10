@@ -16,9 +16,10 @@ final/ (approved Dec 9, 2026)
    Loading screen - fresh install.mp4            a quick load: one trip straight off the screen
    Loading screen - slow load.mp4                a long load: the last car waits at the edge, then leaves
 
-   thumbnails/   the reels' poster frames, full size (1080 x 1920). "A" is each reel's first frame, which
-                 the site's Watch row uses today; B and C are later frames without a subtitle, offered as
-                 alternatives (design page, Review, MK9).
+   thumbnails/   the reels' poster frames, full size (1080 x 1920). "(on the site)" marks the one the
+                 site's Watch row shows, picked by the owner on Dec 9 (MK9): R5 C (0:14, the 8:38 lock
+                 screen), R3 B (0:05, the Countdown preset), R1 B (0:06, the lit phone). A is each reel's
+                 first frame, the site's first posters.
 
 review/   empty: nothing waiting.
 
