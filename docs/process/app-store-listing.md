@@ -129,7 +129,7 @@ Upload the eight files in `marketing/store/` in order: 01 to 08. App Store Conne
 
 ### App Previews (optional)
 
-Leave empty for now. App previews have to be footage of the app itself, captured on the device. The reels (`marketing/PathGlance Demos/final/`) have drawn hands, a drawn city and narration over drawn scenes, so they don't qualify. A 15–30 second screen recording of the lock screen and the Widget tab would.
+Leave empty for now. App previews have to be footage of the app itself, captured on the device. The reels (`marketing/PathGlance Demos/final/9x16/`) have drawn hands, a drawn city and narration over drawn scenes, so they don't qualify. A 15–30 second screen recording of the lock screen and the Widget tab would.
 
 ### Promotional Text — 165 characters [170]
 

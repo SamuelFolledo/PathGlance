@@ -1,34 +1,45 @@
 PathGlance Demos
 ================
 
-How this folder works (set Dec 8, 2026)
+How this folder works (set Dec 8, 2026; subfolders Dec 9)
    review/   Demos waiting for your review, under their plain names.
    old/      Versions you gave feedback on, renamed <name>_v<N> (N counts from 0).
              When you ask for changes, the reviewed file moves here and the new one goes to review/.
    final/    Demos you have approved.
+   Each of the three has the same two subfolders, by shape:
+      9x16/  tall, full-phone videos: Instagram and Facebook Reels, Stories, YouTube Shorts, TikTok, and
+             the website's Watch row. The loading screen recordings are here too (they are the phone's
+             own screen, a little taller than 9:16).
+      4x5/   Instagram and Facebook feed posts and carousels, which show at most 4:5.
+   thumbnails/ inside a shape folder holds each video's cover at that shape, named as its video.
    Voice samples (reference)/   Every American English Kokoro voice, for picking a narrator. Not demos.
 
 
-final/ (approved Dec 9, 2026)
+final/9x16/ (approved Dec 9, 2026)
    R5 - I built my own PATH app.mp4  46.4 s  v4  the maker's story, told as "I"
    R3 - Make it yours.mp4            21.4 s  v4  the satisfying-UI reel: the real Widget tab, presets and Save
    R1 - Don't unlock.mp4             31.6 s  v4  the hero reel: the train is already on your lock screen
    Loading screen - fresh install.mp4            a quick load: one trip straight off the screen
    Loading screen - slow load.mp4                a long load: the last car waits at the edge, then leaves
+   thumbnails/   each reel's cover, 1080 x 1920, picked by the owner on Dec 9: R5 at 0:14 (the 8:38 lock
+                 screen), R3 at 0:05 (the Countdown preset), R1 at 0:06 (the lit phone). The site's
+                 540-wide copies are landing/videos/*.jpg.
 
-   thumbnails/   each reel's thumbnail (its poster on the site's Watch row), full size (1080 x 1920),
-                 named as its reel. Picked by the owner on Dec 9: R5 at 0:14 (the 8:38 lock screen),
-                 R3 at 0:05 (the Countdown preset), R1 at 0:06 (the lit phone). The site's 540-wide copies
-                 are landing/videos/*.jpg.
+final/4x5/   empty until the 4:5 versions are approved.
 
-review/ (Dec 9)
-   Carousel - Lock screen, choose from rectangle, round or one line (4x5).png
+review/4x5/ (Dec 9)
+   R5 - I built my own PATH app (4x5).mp4, R3 - Make it yours (4x5).mp4, R1 - Don't unlock (4x5).mp4
+                 1080 x 1350, full-bleed: a 4:5 window cut from each 9:16 reel that follows the scene, so the
+                 hook, the subtitles, every callout and the end card stay in. It holds still within a scene
+                 and glides between scenes. The 9:16 originals are unchanged.
+   Lock screen - choose from rectangle, round or one line (4x5).png
                  the lock screen photo with yellow callouts on the One line, Rectangle and Round widgets
-   Carousel - R5 - I built my own PATH app (4x5).mp4
-   Carousel - R3 - Make it yours (4x5).mp4
-                 4:5 copies for an Instagram carousel: the whole reel centred over a blurred copy of itself
-                 (carousels crop anything taller than 4:5). The 9:16 originals in final/ are unchanged.
+   thumbnails/   the three covers above, cut to 4:5 with the same window.
    The posting plan and captions are in instagram.md, next to this file.
+
+old/4x5/
+   R5 and R3 (4x5)_v0   the first 4:5 copies: each whole reel centred over a blurred copy of itself.
+                        Replaced by full-bleed versions at the owner's request (no bars).
 
    Where this folder lives: marketing/PathGlance Demos/ in the PathGlance repo (moved from ~/Downloads
    on Dec 9, 2026). The reel sources are in marketing/animatics/src/.
@@ -71,7 +82,7 @@ review/ (Dec 9)
    browser's own voice instead, as a quick preview only.
 
 
-old/
+old/9x16/
    R1, R3, R5 _v0   the first drafts, read by macOS Samantha (Apple's voices: personal use only, never ads)
    R1, R3, R5 _v1   af_heart, the first text and camera style (subtitles and callouts looked alike)
    R1, R3, R5 _v2   distinct text kinds with blue callouts and camera moves, drawn widgets
