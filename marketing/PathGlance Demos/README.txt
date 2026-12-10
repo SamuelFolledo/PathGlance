@@ -16,10 +16,10 @@ final/ (approved Dec 9, 2026)
    Loading screen - fresh install.mp4            a quick load: one trip straight off the screen
    Loading screen - slow load.mp4                a long load: the last car waits at the edge, then leaves
 
-   thumbnails/   the reels' poster frames, full size (1080 x 1920). "(on the site)" marks the one the
-                 site's Watch row shows, picked by the owner on Dec 9 (MK9): R5 C (0:14, the 8:38 lock
-                 screen), R3 B (0:05, the Countdown preset), R1 B (0:06, the lit phone). A is each reel's
-                 first frame, the site's first posters.
+   thumbnails/   each reel's thumbnail (its poster on the site's Watch row), full size (1080 x 1920),
+                 named as its reel. Picked by the owner on Dec 9: R5 at 0:14 (the 8:38 lock screen),
+                 R3 at 0:05 (the Countdown preset), R1 at 0:06 (the lit phone). The site's 540-wide copies
+                 are landing/videos/*.jpg.
 
 review/   empty: nothing waiting.
 
