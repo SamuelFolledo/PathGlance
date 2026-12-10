@@ -11,12 +11,27 @@ Written 2026-12-09 for the owner's **personal account**: captions in the owner's
 
 ## The posts
 
-| # | Post | Files | When |
+| # | Post | Slides | When |
 |---|---|---|---|
-| 1 | **Carousel** | 1. `Lock screen - choose from rectangle, round or one line (4x5).png`; 2. `R5 - I built my own PATH app (4x5).mp4`; 3. `R3 - Make it yours (4x5).mp4` | A weekday morning, 7:30–8:30 AM, or an evening, 6–8 PM |
+| 1 | **Carousel** | R5 (4:5), R3 (4:5), then one image each of the lock screen, the Trains tab, a train's stops and the Widget tab (pick one of the three versions of each, in `review/4x5/images/`) | A weekday morning, 7:30–8:30 AM, or an evening, 6–8 PM |
 | 2 | **R1 on its own** | `R1 - Don't unlock (4x5).mp4` as a feed post, or `final/9x16/R1 - Don't unlock.mp4` as a Reel | Three to five days later |
 
-**Why the lock screen goes first:** the first slide is what shows in the feed. It explains the app at a glance, and it sets the carousel to 4:5.
+A carousel takes up to 20 slides, so all six fit.
+
+### The images (`review/4x5/images/`, 1080 × 1350)
+
+| Slide | A | B | C |
+|---|---|---|---|
+| Lock screen | "Choose from rectangle, round, or one line", the three widgets named | "All three on one lock screen", each widget with what it shows | "Live times, and a heads-up when something's wrong": the warning sign and the Round's minutes |
+| Trains tab | "Every train from your station": the live train and PATH's feed | "Know when you'll get there": the arrival column | "No signal? It still works.": the list saved on the phone |
+| A train's stops | "Tap a train, see every stop": the time at each stop | "Step through the trains": the earlier and later arrows | "Know exactly when you'll get there": leave at 10:00, at 14th St by 10:19 |
+| Widget tab | "Make it yours": the ready-made looks | "Or put it in a circle": the Round presets | "Or keep it to one line": the Inline preset |
+
+The lock screen is the owner's own photo (Dec 2), the Trains tab and the Widget tab are this morning's captures (Dec 9). The stops sheet is the Dec 2 store screenshot: the sheet itself is current, the dimmed list behind it is the older header.
+
+### Video covers (`9x16/thumbnails/`, `4x5/thumbnails/`)
+
+Three for each video: **A** the frame picked on Dec 9, **B** that frame with the title in white boxes, **C** a title card (the app icon, "PathGlance", the title and one line, over a blurred frame). The text sits inside the middle 3:4, so the profile grid never cuts it. A cover is chosen for a Reel; a carousel shows its videos without covers.
 
 ## About the link
 
@@ -28,9 +43,8 @@ Instagram doesn't make links in captions or comments tappable; only the bio, Sto
 ## How to post
 
 **The carousel:**
-1. New post, pick the three files from `4x5/` in order: lock screen, R5, R3.
+1. New post, pick the six files from `4x5/` in order: R5, R3, then your pick of the lock screen, Trains, stops and Widget images.
 2. Keep it at 4:5. Nothing should need cropping.
-3. Cover for each video slide, if Instagram offers one: `4x5/thumbnails/`.
 4. If you add music, choose something calm and instrumental at about 10–15%, since the reels' voices play too.
 5. Location: Jersey City, NJ. Paste the caption, share, then share to your Story with the link sticker.
 
@@ -41,9 +55,43 @@ Instagram doesn't make links in captions or comments tappable; only the bio, Sto
 
 Don't tag PATH's or the Port Authority's accounts: it would look like they're involved.
 
-## Captions for the carousel
+## Captions for each slide
 
-The owner's pick so far is **A**. B, C and D are other options in the same voice.
+If Instagram lets you write a caption for each slide, these are three for each one, in the owner's voice. If it doesn't, use one of the whole-post captions below. Hashtags go once, in the post's caption, not on each slide.
+
+**R5 · I built my own PATH app**
+1. `Every morning: unlock, open the app, pick my stations, wait. So I built my own PATH app 🚆`
+2. `This is why I built it: five steps just to see the next train. Now it's one glance.`
+3. `My commute, before and after. The next PATH trains, right on my lock screen.`
+
+**R3 · Make it yours**
+1. `Rate my PATH lock screen 👀 Packed, countdown, a departure board, a circle, or one line.`
+2. `Pick a look, then make it yours: the font, how many trains, clock times or minutes left.`
+3. `Which look would you put on your lock screen?`
+
+**Lock screen**
+1. `Rectangle, round, or one line above the clock. Use one, or all three.`
+2. `All three on my lock screen: the next trains to 33rd and WTC, with a warning sign when my line has an issue.`
+3. `Live times from PATH and a heads-up when something's wrong, without unlocking.`
+
+**Trains tab**
+1. `Tap the widget and you get every train from your station, with when each one gets in.`
+2. `The green dot means it's live from PATH. The rest is the schedule saved on your phone, so it works underground too.`
+3. `Switch between 33rd, WTC and Newark with the tabs, or tap the station name to pick another one.`
+
+**A train's stops**
+1. `Tap any train to see every stop and when it gets there.`
+2. `Know exactly when you'll be at 14th St before you even get on.`
+3. `The arrows step to the train before or after.`
+
+**Widget tab**
+1. `Everything's in the Widget tab: pick a look, then make it yours.`
+2. `Change the font, how many trains, clock times or minutes left, then hit Save.`
+3. `Rectangle, circle, or one line: each has its own ready-made looks.`
+
+## Whole-post captions
+
+### A to D
 
 ### A. Story, then what it does (the owner's pick)
 
@@ -96,6 +144,64 @@ Tag someone who's always running for the PATH 🏃
 No account, no ads, nothing tracked. Independent app, not affiliated with PATH or the Port Authority.
 ```
 
+### E. A small commute upgrade
+
+```
+Small commute upgrade 🚆 I made the next PATH trains show up right on my lock screen, so I just glance at my phone instead of opening an app.
+
+It knows the station I'm at, shows live times, and warns me when my line has an issue. Swipe through to see how it works.
+
+Free beta: samuelfolledo.com/apps/pathglance. If you take the PATH, try it and tell me what you think!
+
+No account, no ads, nothing tracked. Not affiliated with PATH.
+```
+
+### F. The five steps
+
+```
+Unlock. Open the app. Pick your station. Pick where you're going. Wait.
+
+All that just to see when the next PATH train is. So I made it one glance: the next trains from your station, right on your lock screen, live, with a heads-up when your line has an issue 🚆
+
+It's free and in beta: samuelfolledo.com/apps/pathglance
+
+No account, no ads, nothing tracked. Just a rider who built it, not affiliated with PATH or the Port Authority.
+```
+
+### G. Asking for testers
+
+```
+Looking for PATH riders to test something I built 🙏
+
+It puts the next PATH trains on your lock screen: live times, the station you're at, and a warning when your line has an issue. It even works underground, since the schedule is saved on your phone.
+
+Try the free beta at samuelfolledo.com/apps/pathglance and send me anything that's off, confusing, or missing. Share it with your PATH people too!
+
+No account, no ads, nothing tracked. Not affiliated with PATH or the Port Authority.
+```
+
+### H. No signal underground
+
+```
+Ever lose signal underground right when you want to check the next PATH train? 🚇
+
+The app I built saves the schedule on your phone, so the next trains still show on your lock screen with no signal, and switch to live times from PATH when you're back online.
+
+Free beta: samuelfolledo.com/apps/pathglance
+
+No account, no ads, nothing tracked. Not affiliated with PATH.
+```
+
+### I. Short and sweet
+
+```
+The next PATH trains, right on your lock screen 🚆 Live times, a heads-up when your line has an issue, and it works underground.
+
+Free beta: samuelfolledo.com/apps/pathglance. Share it with anyone who takes the PATH!
+
+Not affiliated with PATH or the Port Authority.
+```
+
 ## Caption for R1
 
 ```
@@ -110,7 +216,7 @@ Free, no account, no ads, nothing tracked.
 
 ## Hashtags (five at most)
 
-The owner's set: `#PATHtrain #JerseyCity #NYC #iOSWidgets #IndieDev`, where the last three can change.
+The owner's set: `#PATHtrain #JerseyCity #NYC #iOSWidgets #IndieDev`, where the last three can change. One set goes in the post's caption; slides don't take hashtags.
 
 | Hashtag | Keep? |
 |---|---|

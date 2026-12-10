@@ -28,14 +28,14 @@ final/9x16/ (approved Dec 9, 2026)
 final/4x5/   empty until the 4:5 versions are approved.
 
 review/4x5/ (Dec 9)
-   R5 - I built my own PATH app (4x5).mp4, R3 - Make it yours (4x5).mp4, R1 - Don't unlock (4x5).mp4
-                 1080 x 1350, full-bleed: a 4:5 window cut from each 9:16 reel that follows the scene, so the
-                 hook, the subtitles, every callout and the end card stay in. It holds still within a scene
-                 and glides between scenes. The 9:16 originals are unchanged.
-   Lock screen - choose from rectangle, round or one line (4x5).png
-                 the lock screen photo with yellow callouts on the One line, Rectangle and Round widgets
-   thumbnails/   the three covers above, cut to 4:5 with the same window.
-   The posting plan and captions are in instagram.md, next to this file.
+   R5, R3, R1 (4x5).mp4   1080 x 1350, full-bleed: a 4:5 window cut from each 9:16 reel that follows the
+                          scene, so the hook, subtitles, callouts and end card stay in. 9:16 originals unchanged.
+   images/      twelve annotated stills, three versions (A, B, C) each of the lock screen, the Trains tab,
+                a train's stops and the Widget tab, with yellow callouts and white-box headlines.
+   thumbnails/  three covers for each video at 4:5: A the picked frame, B the frame with its title,
+                C a title card.
+review/9x16/thumbnails/   covers B and C for each video at 9:16 (A is in final/9x16/thumbnails/).
+   The posting plan, the slide captions and nine whole-post captions are in instagram.md.
 
 old/4x5/
    R5 and R3 (4x5)_v0   the first 4:5 copies: each whole reel centred over a blurred copy of itself.
