@@ -15,6 +15,8 @@ Rewritten 2026-12-09 field by field, in the order App Store Connect shows them. 
 
 **Still empty, for the owner:** the App Review contact (name, phone, email: App Store Connect wants all four, including the phone with its + country code) and Content Rights.
 
+**Apple silicon Macs:** turned off (2026-12-09). An iPhone app runs on those Macs, but lock screen widgets don't exist there, so the app's main feature would be missing. Apple Vision Pro is still on, as App Store Connect set it.
+
 **How to use this page:** each field has one block. Copy the whole block into its field: every block is the full text for that field, never a piece of a longer one. Character counts are next to each field; Apple's limit is in brackets. A field marked *choose* is a setting to pick, not text to paste.
 
 Every claim here is something the app does today. Never claim what doesn't exist: home screen widgets, an Apple Watch app, notifications, trip planning.
@@ -104,7 +106,7 @@ For later builds, write only what changed and what to try, and keep the last par
 | Subtitle | 28 [30] | `Lock screen widgets for PATH` |
 | Primary category | *choose* | Travel |
 | Secondary category | *choose* | Navigation |
-| Content Rights | *choose* | "Yes, it contains, shows or accesses third-party content": PATH's public schedules, live times and alerts from panynj.gov. Then tick that you have the rights to use it. **This is your call:** the app uses PATH's public data, and the Port Authority hasn't answered yet (see the review notes). |
+| Content Rights | *choose* | Not answered yet, on purpose (the owner, 2026-12-09): answer "Yes, it contains, shows, or accesses third-party content, and I have the necessary rights" once the Port Authority replies, and submit only after that. App Store Connect has no "Yes" without the rights statement, and the app shows PATH's public schedules, live times and alerts, so "No" isn't accurate. |
 | Age Rating | *choose* | Answer every question "None" or "No", which gives the lowest rating. The app opens links in Safari and has no in-app browser, no user content, no messaging, no ads and no gambling. |
 
 "PATH" is used in the referential form ("for PATH"). If App Review objects to it in the subtitle, use `Lock screen train widgets` and leave PATH to the description.
@@ -246,5 +248,5 @@ The landing page uses the same pictures: the lock screen band as its hero (`land
 - [x] Publish the App Privacy answers
 - [x] Decide the storefronts: United States only (2026-12-09)
 - [ ] The App Review contact, with a phone number
-- [ ] Decide the Content Rights answer
+- [ ] Content Rights: "Yes" once the Port Authority replies; don't submit before
 - [ ] The Port Authority's answer, if any, in the review notes
