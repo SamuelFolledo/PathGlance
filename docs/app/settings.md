@@ -327,6 +327,7 @@ On **Restore** (red), exactly this happens (`AppModel.restoreDefaults`, `SharedS
 | The Trains tab's look | The standard look | never kept |
 | AM and PM in the train list | Shown | never kept |
 | The Issues tab's view | By stop, not as a list | never kept |
+| Where you last looked: the main tab, each station's destination on Trains, the line on Issues, the shape on Widget, Muted issues open ([Storage](../shared/storage.md#what-is-remembered)) | Forgotten: Trains, each first segment, closed. The tab showing stays until the next launch. | never kept |
 | Banners put away today | All back | never kept |
 | The Widget legend | Showing | never kept |
 | The Widget tab's Live switch | Off (sample trains) | never kept |

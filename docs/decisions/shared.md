@@ -6,6 +6,7 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 ## 2026-12-11
 
+- <a id="d-20261211-10"></a>**The app opens the way it was left.** One small store, `RememberedChoices`, under one key: the main tab, the Trains destination per station you leave from, the Issues line tab, the Widget shape tab, and whether Muted issues is open in Settings. The Trains look, list-or-stops, folded sections and the Live switch were kept already. Restore defaults clears it. Not remembered, on purpose: scroll places and the day shown, the preset viewed and unsaved changes, open sheets, rows opened in place in the archives. `-forgetChoices YES` is for UI tests. → [Storage](../shared/storage.md#what-is-remembered)
 - <a id="d-20261211-04"></a>**An issue's detail sheet is one sheet, shared by the Trains and Issues tabs** (`AppPopup.issue`, hosted once over the tabs; `model.present`). It is the same view and state wherever it is opened, with its "Your station" or "Your line" tag worked out in one place. The shape is UsualSpots' (`AppPopup`, a single host, `present`), at PathGlance's size. → [Components](../shared/components.md#a-sheet-more-than-one-tab-opens), [Issues](../app/issues.md#an-issues-sheet)
 
 ## 2026-12-08

@@ -231,10 +231,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-57 decisions, in [`shared.md`](shared.md).
+58 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [The app opens the way it was left](shared.md#d-20261211-10) | built |
 | 2026-12-11 | [An issue's detail sheet is one sheet, shared by the Trains and Issues tabs](shared.md#d-20261211-04) | built |
 | 2026-12-09 | [The loading train runs off the right edge, and only its last car waits there](shared.md#d-20261209-01) | built |
 | 2026-12-08 | [The loading screen's credit moves to the very bottom, as splash screens put it](shared.md#d-20261208-07) | built |

@@ -152,7 +152,7 @@ What a restore does:
 
 1. Removes every shared key in `SharedStore.preferenceKeys` that is not spared: `manualStation`, `useRealtime`, `mutedIssueKinds`, `favoriteStops`, `hiddenTargets`, `lineOrder`, `roundLine`, `inlineLine` and every look key.
 2. Clears `silencedGuides`, so every guide shows again.
-3. Removes the app's own `textSizeStep`, `textSizeOffset`, `showsPeriod`, `foldedSections`, `dismissedBanners`, `bannerDismissals`, `issuesAsList`, `askedForAlways`, `widgetLegendHidden`, `locationOfferDeclined`, `trainsLook`; the six preset keys unless presets are kept; `hiddenColumns` unless favorite stops are kept.
+3. Removes the app's own `textSizeStep`, `textSizeOffset`, `showsPeriod`, `foldedSections`, `dismissedBanners`, `bannerDismissals`, `issuesAsList`, `askedForAlways`, `widgetLegendHidden`, `locationOfferDeclined`, `trainsLook`, `rememberedChoices`; the six preset keys unless presets are kept; `hiddenColumns` unless favorite stops are kept.
 4. Reads everything back, so the screens show the defaults at once, and rebuilds the widgets.
 
 It never touches: `autoStation`, `autoStationDate`, `foldedNewSectionsOnce`, and **any file**: the schedule, the schedule archive, the issue log, the day-type log.
