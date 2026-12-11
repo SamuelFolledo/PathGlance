@@ -25,9 +25,15 @@ struct TrainsView: View {
     @State private var nextTrains: [Station: TrainTime] = [:]
     /// The train whose stops were opened last: its row stays marked in the list.
     @State private var chosen: TrainChoice?
-    /// Goes up each time a sheet closes: the list then brings the marked row into view
-    /// if it is not there already.
-    @State private var reveals = 0
+    /// Goes up each time the stops sheet opens on a train or turns to another: the list
+    /// then puts that train's row first, under the column names.
+    @State private var leads = 0
+    /// The list on screen stands far enough from the next train for "Back to now" to be
+    /// offered, as that list says (`BackToTop`).
+    @State private var isAway = false
+    /// The height of what lies over the bottom of the lists: the tab bar and the room
+    /// under it. The lists run on under it, so their scroll views do not know of it.
+    @State private var bottomCover: CGFloat = 0
     /// The menu of looks, at the header's top right.
     @State private var showsLooks = false
 
@@ -77,11 +83,6 @@ struct TrainsView: View {
         TrainsBoard.selected(model.browseTarget, in: destinations)
     }
 
-    /// Scrolled well away from the present: time to offer a way back.
-    private var isAway: Bool {
-        TrainsBoard.isAway(anchor: model.listAnchor, now: now)
-    }
-
     var body: some View {
         Group {
             if let schedule = model.schedule {
@@ -106,25 +107,11 @@ struct TrainsView: View {
             }
         }
         .background(Color(.systemGroupedBackground))
-        .overlay(alignment: .bottomTrailing) {
-            if isAway {
-                Button {
-                    backToNow()
-                } label: {
-                    Label("Back to now", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90")
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 6)
-                        .frame(height: 36)
-                }
-                .buttonStyle(.glass)
-                .padding(.trailing, 16)
-                .padding(.bottom, 12)
-                .accessibilityLabel("Back to now")
-                .accessibilityIdentifier("backToNow")
-                .transition(.scale.combined(with: .opacity))
-            }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomCover = $0 }
+        .backToTop("Back to now", symbol: "clock.arrow.trianglehead.counterclockwise.rotate.90", identifier: "backToNow",
+                   isShown: isAway && model.schedule != nil) {
+            backToNow()
         }
-        .animation(reduceMotion ? nil : Theme.Motion.mark, value: isAway)
         .appSheet(item: $sheet, title: sheetTitle) { sheet in
             switch sheet {
             case .stops(let train, let target, let trains):
@@ -135,6 +122,7 @@ struct TrainsView: View {
                               onDismissBanner: { model.dismissBanner($0.id, now: now) }) { other in
                         // The mark in the list follows the sheet from train to train.
                         chosen = TrainChoice.after(.stepped(other), current: chosen)
+                        leads += 1
                         self.sheet = .stops(other, target: target, trains: trains)
                     }
                 }
@@ -163,12 +151,9 @@ struct TrainsView: View {
             }
         }
         .onChange(of: sheet?.id) { _, open in
-            // A sheet was closed: the train it showed last stays marked, and is brought
-            // into view if the arrows carried it out of it.
-            if open == nil {
-                chosen = TrainChoice.after(.closed, current: chosen)
-                reveals += 1
-            }
+            // A sheet was closed: the train it showed last stays marked, and the list
+            // stays where it is, with that train first.
+            if open == nil { chosen = TrainChoice.after(.closed, current: chosen) }
         }
         .onChange(of: origin) { _, station in
             chosen = TrainChoice.after(.station(station), current: chosen)
@@ -457,12 +442,14 @@ struct TrainsView: View {
                 ForEach(destinations, id: \.self) { target in
                     TrainListPage(origin: origin, target: target, isSelected: target == current, now: now,
                                   arrivals: arrivals, dayTypes: dayTypes, dimsScheduled: status(of: target) != nil,
-                                  chosenID: chosen?.row(origin: origin, target: target), reveals: reveals,
+                                  chosenID: chosen?.row(origin: origin, target: target), leads: leads,
                                   onSelectTrain: { train, trains in
                                       chosen = TrainChoice.after(.opened(train, origin: origin, target: target), current: chosen)
                                       sheet = .stops(train, target: target, trains: trains)
+                                      leads += 1
                                   },
                                   onHeader: { header = $0 },
+                                  onAway: { isAway = $0 }, bottomCover: bottomCover,
                                   onRefresh: {
                                       await reload()
                                       await model.refreshIssues()

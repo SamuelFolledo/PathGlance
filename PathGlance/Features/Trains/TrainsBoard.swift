@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the Trains tab decides before it draws anything: which destination is showing,
-/// whether the list has been taken far from the present, what stands under each tab, and
+/// what stands under each tab, and
 /// what the line says beyond its times. Plain values in and out; `TrainsView` only draws
 /// the answers.
 enum TrainsBoard {
@@ -10,14 +10,6 @@ enum TrainsBoard {
     static func selected(_ chosen: Station?, in destinations: [Station]) -> Station? {
         if let chosen, destinations.contains(chosen) { return chosen }
         return destinations.first
-    }
-
-    /// How far from the present the list must stand before "Back to now" is offered.
-    static let away: TimeInterval = 3 * 60 * 60
-
-    /// Scrolled well away from the present: time to offer a way back.
-    static func isAway(anchor: Date, now: Date) -> Bool {
-        abs(anchor.timeIntervalSince(now)) > away
     }
 
     /// How a tab's wait is colored.

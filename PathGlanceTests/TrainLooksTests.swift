@@ -62,51 +62,6 @@ struct TrainChoiceTests {
     }
 }
 
-@Suite("What of the list is in view")
-struct ListWindowTests {
-    /// A list 800 points high, the header and column names over its top 300, the tab bar
-    /// over its last 80, scrolled so that child 100 stands right under the column names.
-    private let window = ListWindow(offset: 100 * 44 - 300, height: 800, topInset: 300, bottomInset: 80)
-
-    @Test func theClearPartIsUnderTheFadeAndOverTheTabBar() {
-        #expect(ListWindow.fade == 14, "The header's fade runs 14 points under the column names")
-        #expect(window.clear == (4400 + 14)...(4400 + 420))
-    }
-
-    @Test func aRowUnderTheFadeTheHeaderOrTheTabBarIsNotInView() {
-        #expect(!window.shows(index: 100, rowHeight: 44), "Right under the column names it is in the fade")
-        #expect(window.shows(index: 101, rowHeight: 44))
-        #expect(window.shows(index: 108, rowHeight: 44), "The last row wholly above the tab bar: it ends at 396 of 420")
-        #expect(!window.shows(index: 109, rowHeight: 44), "The next one runs under the tab bar")
-        #expect(!window.shows(index: 99, rowHeight: 44) && !window.shows(index: 60, rowHeight: 44), "Under the header")
-        #expect(!window.shows(index: 400, rowHeight: 44), "Far below")
-    }
-
-    @Test func inViewNothingMovesAndOutOfViewTheRowComesNearTheTop() {
-        for index in 101...108 {
-            #expect(window.reveal(index: index, rowHeight: 44) == nil, "\(index) is in view: the list does not scroll at all")
-        }
-        #expect(window.reveal(index: 140, rowHeight: 44) == 138, "Two rows are left above it, clear of the fade")
-        #expect(window.reveal(index: 20, rowHeight: 44) == 18)
-        #expect(window.reveal(index: 1, rowHeight: 44) == 0 && window.reveal(index: 0, rowHeight: 44) == 0)
-        #expect(window.reveal(index: 100, rowHeight: 44) == 98, "In the fade counts as out of view")
-    }
-
-    @Test func aListNotYetMeasuredShowsNothing() {
-        #expect(!ListWindow().shows(index: 0, rowHeight: 44))
-        #expect(!window.shows(index: 101, rowHeight: 0))
-    }
-
-    @Test(arguments: TrainsLook.allCases)
-    func theSameHoldsAtEveryLooksRowHeight(look: TrainsLook) {
-        let height = look.rowHeight
-        let resting = ListWindow(offset: 50 * height - 300, height: 800, topInset: 300, bottomInset: 80)
-        #expect(!resting.shows(index: 50, rowHeight: height))
-        let third = 50 + ListWindow.rowsAbove
-        #expect(resting.shows(index: third, rowHeight: height), "\(look): the row a reveal lands on is itself in view")
-    }
-}
-
 @Suite("Looks of the train list")
 struct TrainsLookTests {
     private let schedule = Fixture.schedule

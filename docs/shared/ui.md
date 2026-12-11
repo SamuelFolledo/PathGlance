@@ -38,7 +38,7 @@ How long a change takes depends on how much changes (the owner, 2026-12-03): **0
 
 | Name | Seconds | Used for |
 |---|---|---|
-| `mark` | 0.25 | a tick or radio filling in, a tab's underline moving, "Back to now" appearing, the preset strip's dots |
+| `mark` | 0.25 | a tick or radio filling in, a tab's underline moving, the preset strip's dots, the back-to-top button fading with Reduce Motion |
 | `row` | 0.25 | one row moving (a line being dragged in Lines preferred, a count row brought into view while it is typed into), and any change to a widget's look that did not ask for longer |
 | `rows(n)` | 0.25 + 0.05 for each row after the first, at most 0.5 (`duration(changes:)`) | a control that moves a known number of rows. One use is left: Move up and Move down in Lines preferred, two rows, 0.30. The Widget tab's controls that used it (the units' two styles, clock times or minutes, Round's own font or size) no longer move rows, since dependent rows are always listed (2026-12-03) |
 | `several` | 0.35 | several rows, number not known: hiding or showing a column of the train list, the legend closing, an archive entry opening, the station title giving way to the date |

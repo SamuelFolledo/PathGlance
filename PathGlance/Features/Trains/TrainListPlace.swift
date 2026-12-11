@@ -21,7 +21,7 @@ extension TrainListHeader {
 }
 
 /// Where a train list stands: what its header says, and where it goes when its rows are
-/// rebuilt or the marked train has to come into view.
+/// rebuilt or the marked train is to lead it.
 extension TrainList {
     /// What the tab's header should show while the row `top` leads this list.
     func header(top: Double?, now: Date) -> TrainListHeader? {
@@ -48,17 +48,14 @@ extension TrainList {
         return nil
     }
 
-    /// The child to put at the top so that the marked train comes into view, or `nil`
-    /// when it is in view already or not in this list (`ListWindow.reveal`).
-    func reveal(chosen: Double?, byHour: Bool, window: ListWindow, rowHeight: CGFloat) -> Double? {
+    /// The child to put at the top so that the marked train leads the list: that
+    /// train's own row. `nil` when nothing is marked or the train is not in this list.
+    func lead(chosen: Double?, byHour: Bool) -> Double? {
         guard let chosen else { return nil }
-        let slots = slots(byHour: byHour)
-        guard let index = slots.firstIndex(where: { slot in
+        return slots(byHour: byHour).first { slot in
             if case .train(let train, _, _, _) = slot.kind { return TrainChoice.key(train) == chosen }
             return false
-        }),
-              let top = window.reveal(index: index, rowHeight: rowHeight), slots.indices.contains(top) else { return nil }
-        return slots[top].id
+        }?.id
     }
 }
 

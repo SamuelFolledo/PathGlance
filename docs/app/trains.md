@@ -47,7 +47,7 @@ Pieces 1 to 5 are the header and 6 to 7 the pinned bar: both lie over the list, 
 | Live feed did not answer | | No dots, no late marks: the list is the schedule alone. Nothing says so on this tab |
 | Line suspended, or no live trains | See [A suspended or quiet line](#a-suspended-or-quiet-line) | A strip first among the banners; scheduled rows at 45% |
 | Scrolled on | The top of the list is past the next train | The station title leaves; the date takes its size |
-| Far from now | The lists stand over 3 hours from now | "Back to now" floats at the bottom right |
+| Far from now | The next train is out of view and the list stands six rows or three fifths of the visible list from it | "Back to now" slides in at the bottom right |
 
 The words of the empty states are in `TrainsView.emptyState` and `TrainListPage`; the banners' in `TrainBanners` and `AppModel.scheduleWarning`.
 
@@ -169,7 +169,15 @@ One row per train (`TrainRows`), 22 days one after another. Each day begins with
 
 ### Back to now
 
-Once the lists stand more than three hours from now, either way (`TrainsBoard.isAway`), a glass button floats at the bottom right, 16 points from the side and 12 above the tab bar: "Back to now" with the symbol `clock.arrow.trianglehead.counterclockwise.rotate.90`, 36 points high. It scales and fades in and out (`Theme.Motion.mark`, 0.25 s). A tap takes the mark off the marked train and scrolls every list to the next train (`Theme.Motion.scroll`, 0.45 s).
+`BackToTop`, `BackToTopButton` (`DesignSystem/UI/BackToTop/`); `ListFrame.backToTop` (`Data/TrainListFrame.swift`). The shared [back-to-top button](../shared/components.md#back-to-top), with the next train as its home. (decided 2026-12-06)
+
+- **When it shows:** the next train is no longer in what can be seen of the list **and** the list on screen stands at least six rows of the look in use from it, or three fifths of what can be seen where that is less. What can be seen is the screen less the header, the banner, the column names and the tab bar. It goes again as soon as the list is back inside that distance.
+	- On an iPhone 17 Pro with one banner showing, what can be seen is 467 points: the button comes 264 points on in Default (six rows of 44), 180 in Compact (six of 30) and 280 in Cards (three fifths of 467, under four rows of 72).
+	- Scrolled back into the past, the next train goes down the screen and is in view for as long as the room is high, so the button comes only once the list is a whole room back.
+	- The rule is asked again with every point scrolled and after anything that moves the list or changes its rows: a jump to a date, another look, another text size, a banner coming or going, another destination's list coming on screen.
+- **What it looks like:** a glass button at the bottom right, 16 points from the side and 12 above the tab bar: "Back to now" with the symbol `clock.arrow.trianglehead.counterclockwise.rotate.90`, 36 points high. It slides in from the right edge and out again (`Theme.Motion.row`, 0.25 s); with Reduce Motion it fades.
+- **A tap** takes the mark off the marked train and scrolls every list to the next train. The list on screen is carried there a frame at a time, fast at first and slowing to rest, in 0.25 to 0.5 s by how far it goes (`ScrollRun`). From more than two screens away it is first put two screens short, at once, and scrolls the rest, so a way back across days reads as one scroll and no empty room passes by. With Reduce Motion the list is simply put there.
+- **Why it did not show before** (found 2026-12-06): the rule was a time, more than three hours from now, read from the place the lists were last left at. Three hours is 18 to 36 rows by day, several screens; it was only looked at when a scroll came to rest; and a list brought on screen by a sideways swipe did not report where it came to rest until its rows were next rebuilt, up to a minute later (its rows kept the "not on screen" they were first drawn with). The last was found by reading the code, not reproduced on the old build.
 
 ## The stops sheet
 
@@ -188,19 +196,18 @@ A train that has left is drawn at 55%.
 
 - **Stepping:** the arrows, or a sideways swipe that follows the finger, go to the train before or after in the whole list (it runs on across days). The sheet's title and time change in place (`Theme.Motion.content`, 0.35 s), and the mark in the list moves with them.
 - **Press and hold a stop** (not your own station): "Favorite Newport" (`star`) or "Unfavorite Newport" (`star.slash`), and "Hide AM and PM" / "Show AM and PM" (`clock`).
-- **Closing** it leaves the mark on the train it showed last and brings that row into view if it is not ([The marked train](#the-marked-train)).
+- **While it is open, the train it shows is the first row of the list**, right under the column names, where it shows above the sheet; closing it leaves the list there and the mark on that train ([The marked train](#the-marked-train)).
 
 ## The marked train
 
-`TrainChoice`, `ListWindow` (`Data/TrainChoice.swift`), `TrainListPage.revealChosen` (the owner, 2026-12-04)
+`TrainChoice` (`Data/TrainChoice.swift`), `TrainList.lead`, `TrainListPage.leadChosen` (the owner, 2026-12-04 and 2026-12-11)
 
 - **Tapping a train marks its row**: the brand color at 20% behind the whole row, edge to edge on the card (a rounded shape in Plain, the card itself with a thin outline in Cards). It is the look the tab bar and the station button give the thing picked, so it reads the same in light and dark. VoiceOver says the row is selected.
-- **The mark follows the stops sheet.** Its arrows, or a swipe in it, go to the train before or after, and the mark in the list moves with them. The list itself does not move while the sheet is open.
-- **When the sheet closes, the marked row is the train it showed last.** The list scrolls only if that row is not in view: under the header, the header's fade (14 points under the column names), the column names or the tab bar, or off screen. It then comes to rest with two rows above it. **In view already, nothing moves at all.**
-	- Whether it is in view is arithmetic, not a look at the screen: every child of the list is one height, so a row's place is its number times that height, against where the scroll view says it stands (`ListWindow.shows`, `reveal`; the list is lazy, so a row far away has no frame to ask for).
+- **While the stops sheet is open, the train it shows is the first row of the list**, right under the column names: the sheet covers the lower half of the screen, and the top of the list is what still shows behind it. The list scrolls there when a row is tapped and each time the sheet's arrows or a swipe in it turn to another train ([an animated move](../shared/rules-trains.md#an-animated-move); put there at once with Reduce Motion). Near the end of the list, where that train cannot be put first, the list stops where it ends. (decided 2026-12-11)
+- **When the sheet closes, the list stays where it is**, with the train it showed last marked and first. ["Back to now"](#back-to-now) then shows or not by its usual rule. Until 2026-12-11 the list did not move while the sheet was open and scrolled on closing only if the marked row was out of view.
 - **The mark stays until its list is left behind** (`TrainChoice.after`): another train is tapped (the mark moves to it), another destination's tab or page comes on screen, the station changes, a day is picked in the calendar, or "Back to now" is used. Closing the sheet, scrolling, and tapping the Trains tab again leave it. It is not kept between launches.
 - **A train is known by the time the schedule gives it** (`TrainChoice.key`), not by its live time, which moves with every look at PATH's feed: kept by that, a mark on a live train was lost a minute after it was made (seen in a UI test, 2026-12-04). A live train nothing in the schedule stands for goes by its own time, and can still lose its mark that way.
-- `testTheChosenTrainStaysMarkedAndComesIntoView` walks it and keeps the pictures (`E1-` to `E4-`).
+- `testTheChosenTrainLeadsTheListWhileItsStopsShow` walks it and keeps the pictures (`E1-` to `E3-`).
 
 ## Looks
 
@@ -282,11 +289,12 @@ The owner saw the app lag after a change of look (2026-12-04) and asked that it 
 | What moves | Token | Seconds |
 |---|---|---|
 | The station title leaving or returning (fade and slide from the top), the date growing | `Theme.Motion.several` | 0.35 |
-| A tab's underline; "Back to now" appearing | `Theme.Motion.mark` | 0.25 |
+| A tab's underline | `Theme.Motion.mark` | 0.25 |
+| "Back to now" sliding in and out | `Theme.Motion.row` | 0.25 |
 | The page turning after a tap on a tab | `Theme.Motion.page` | 0.35 |
 | A column hidden or brought back | `Theme.Motion.several` | 0.35 |
 | A column's name refusing | `Theme.Motion.shake` | 0.4 |
-| The list carried to another time by a jump, and the marked row brought into view | `Theme.Motion.scroll` | 0.45 |
+| The list carried to another time by a jump, or to the marked train | `ScrollRun` | 0.25 to 0.5 |
 | A banner going or coming; the stops sheet stepping to another train | `Theme.Motion.content` | 0.35 |
 | A sheet rising or closing | `Theme.Motion.sheet` | 0.3 |
 

@@ -82,37 +82,16 @@ struct ListWindow: Equatable, Sendable {
     /// How far the list is scrolled: its content offset. At rest at the very top this
     /// is minus `topInset`.
     var offset: CGFloat = 0
-    /// The list's whole height on screen, what lies over it included.
+    /// The list's whole height on screen, what lies over it included. (A scroll view
+    /// reports its size less its insets; `TrainRows` adds them back.)
     var height: CGFloat = 0
     /// What the tab's header and the pinned column names cover at the top.
     var topInset: CGFloat = 0
-    /// What the tab bar covers at the bottom.
+    /// What the scroll view keeps clear at the bottom: its bottom inset. The Trains
+    /// lists run on under the tab bar, so for them this is zero.
     var bottomInset: CGFloat = 0
-
-    /// The header's fade runs on this far under the pinned column names. A row in it
-    /// is blurred, so it does not count as in view.
-    static let fade: CGFloat = HeaderFadeStyle.standard.reach
-    /// When the list has to move, this many rows are left above the marked one.
-    static let rowsAbove = 2
-
-    /// The part of the list's content, top to bottom, that nothing lies over.
-    var clear: ClosedRange<CGFloat> {
-        let top = offset + topInset + ListWindow.fade
-        return top...max(top, offset + height - bottomInset)
-    }
-
-    /// Whether the child at `index` is wholly in view: not under the header, its fade
-    /// or the pinned column names, and not under the tab bar.
-    func shows(index: Int, rowHeight: CGFloat) -> Bool {
-        guard rowHeight > 0, height > 0 else { return false }
-        let top = CGFloat(index) * rowHeight
-        // Half a point of slack: positions are rounded to pixels.
-        return top >= clear.lowerBound - 0.5 && top + rowHeight <= clear.upperBound + 0.5
-    }
-
-    /// The child to put at the top of the list so that the one at `index` comes into
-    /// view, or `nil` when it is in view already: then nothing moves at all.
-    func reveal(index: Int, rowHeight: CGFloat) -> Int? {
-        shows(index: index, rowHeight: rowHeight) ? nil : max(index - ListWindow.rowsAbove, 0)
-    }
+    /// What lies over the bottom of the list without being an inset of it: the tab bar,
+    /// where the list runs on under it. Not part of how far the list can scroll, only
+    /// of what can be seen (`BackToTop`).
+    var bottomCover: CGFloat = 0
 }

@@ -14,12 +14,17 @@ struct TrainListPage: View {
     var dimsScheduled = false
     /// The train whose stops were opened last, when it is in this list: its row is marked.
     var chosenID: Double?
-    /// Goes up when the stops sheet is closed: the marked row is then brought into view
-    /// if it is not in view already.
-    var reveals = 0
+    /// Goes up each time the stops sheet opens on a train or turns to another: the
+    /// marked train's row then goes to the top of the list, under the column names.
+    var leads = 0
     let onSelectTrain: (TrainTime, [TrainTime]) -> Void
     /// Called with the day at the top of the list and whether it has been scrolled on.
     let onHeader: (TrainListHeader) -> Void
+    /// Called, while this is the list on screen, with whether the way back to the next
+    /// train is offered where it stands (`BackToTop`).
+    var onAway: (Bool) -> Void = { _ in }
+    /// How much of the list's bottom the tab bar lies over: the list runs on under it.
+    var bottomCover: CGFloat = 0
     let onRefresh: () async -> Void
 
     @Environment(\.openURL) private var openURL
@@ -27,6 +32,9 @@ struct TrainListPage: View {
     @EnvironmentObject private var model: AppModel
     @State private var list: TrainList?
     @State private var topID: Double?
+    /// Whether the list stands far enough from the next train for the way back to be
+    /// offered, as its rows last said.
+    @State private var isAway = false
     /// The last move of the list asked for from here, for the rows to carry out.
     @State private var place = ListMove()
     /// How many times a tap to hide each column has been turned down. Each one is a shake.
@@ -53,6 +61,11 @@ struct TrainListPage: View {
     private var header: TrainListHeader? {
         guard isSelected else { return nil }
         return list?.header(top: topID, now: now)
+    }
+
+    /// What the tab is told about the way back, while this is the list on screen.
+    private var away: Bool? {
+        isSelected ? isAway && list != nil : nil
     }
 
     /// What the rows are built from; a change rebuilds them.
@@ -91,10 +104,10 @@ struct TrainListPage: View {
                     // rows must not be laid out again for that.
                     TrainRows(list: list, origin: origin, target: target, look: look, skipped: fit.skipped, hidesTarget: fit.hidesTarget, move: place,
                               showsPeriod: model.showsPeriod, hasHiddenColumns: !model.hiddenColumns.isEmpty, dimsScheduled: dimsScheduled,
-                              chosenID: chosenID, topID: $topID, window: window,
+                              chosenID: chosenID, topID: $topID, isAway: $isAway, settles: isSelected, bottomCover: bottomCover, window: window,
                               onSelectTrain: { onSelectTrain($0, list.trains) },
                               onMenu: handle,
-                              onSettle: { if isSelected { model.listAnchor = TrainList.time(of: $0) } },
+                              onSettle: { model.listAnchor = TrainList.time(of: $0) },
                               onRefresh: onRefresh)
                         .equatable()
                         // The column names are pinned right under the tab's header, one
@@ -117,6 +130,9 @@ struct TrainListPage: View {
         .accessibilityHidden(model.tab != .trains)
         .onChange(of: header, initial: true) { _, header in
             if let header { onHeader(header) }
+        }
+        .onChange(of: away, initial: true) { _, away in
+            if let away { onAway(away) }
         }
         .task(id: buildKey) {
             guard let schedule = model.schedule else { return }
@@ -146,8 +162,8 @@ struct TrainListPage: View {
         .onChange(of: model.jumpCount) {
             if standby.value.moved(isActive: isActive) { move(to: model.listAnchor, in: list, animated: isSelected) }
         }
-        .onChange(of: reveals) {
-            if isSelected { revealChosen() }
+        .onChange(of: leads) {
+            if isSelected { leadChosen() }
         }
     }
 
@@ -156,11 +172,11 @@ struct TrainListPage: View {
         if standby.value.cameOnScreen() { move(to: model.listAnchor, in: list) }
     }
 
-    /// The stops sheet was closed: the marked train's row is brought into view if it is
-    /// under the header, its fade, the column names or the tab bar, or off screen. In
-    /// view already, nothing moves (`ListWindow.reveal`).
-    private func revealChosen() {
-        guard let top = list?.reveal(chosen: chosenID, byHour: look.groupsByHour, window: window.window, rowHeight: window.rowHeight) else { return }
+    /// The stops sheet shows the marked train: its row goes to the top of the list,
+    /// right under the column names, where it shows above the sheet. On its way there
+    /// the list scrolls; with Reduce Motion it is put there.
+    private func leadChosen() {
+        guard let top = list?.lead(chosen: chosenID, byHour: look.groupsByHour) else { return }
         topID = top
         place = place.next(to: top, animated: !UIAccessibility.isReduceMotionEnabled)
     }

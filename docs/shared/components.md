@@ -356,6 +356,18 @@ With the system's Reduce Transparency on there is no fade: the page's colour sta
 
 **Rules tested** (`DesignSystemRulesTests.swift`, suite "Which banner of a stack shows"): with banners a, b, c: dismissing a shows b, b shows c, c shows b; the only banner leaves nothing; a stack on a banner that went returns to a.
 
+## Back to top
+
+`BackToTop` (the rule), `BackToTopButton`, `View.backToTop(_:symbol:identifier:isShown:action:)`, `View.backToTopWhenScrolled(_:identifier:itemHeight:)`, `ScrollRun`, `ScrollRunner` (`DesignSystem/UI/BackToTop/`). Nothing in it knows about trains: the words, the symbol and the identifier are handed in. (decided 2026-12-06)
+
+- **The rule** is one plain type, [written out with its numbers under Rules: trains](rules-trains.md#back-to-now): the button is offered when the list's home is out of the visible room and the list stands six items, or three fifths of the room where that is less, from it.
+- **The button** is a glass capsule, 36 points high, semibold subheadline, a symbol and words, 16 points from the right edge and 12 from the bottom of what it lies over. It slides in from the right edge with its margins, so it is wholly off the edge before it is gone (`Theme.Motion.row`); with Reduce Motion it fades (`Theme.Motion.mark`).
+- **Two ways to adopt it:**
+	- A list that keeps its own place (the Trains tab) works the rule out itself and uses `.backToTop("Back to now", symbol:identifier:isShown:) { … }`.
+	- A plain `ScrollView` whose home is its top uses `.backToTopWhenScrolled("Back to top", itemHeight:)`: it watches the scroll view, asks the rule and scrolls to the top on a tap. What covers the scroll view has to reach it as a safe area inset (as `glassHeader` and the tab bar do), and the scroll view must not have a `scrollPosition` of its own.
+- **Used by:** the Trains tab only. It would fit the Issues tab's pages (a long line with many issues), the archive sheet, the Widget tab's settings and the Settings sheet; none has it yet.
+- **Not in UsualSpots' design system** (looked 2026-12-06), so there is no shape to match.
+
 ## Loading screen
 
 `LoadingScreen`, `LoadingTab`, `LoadingCredit`, `LoadingLayout`, `TrainLoader`, `TrainShape`, `TrainRun`, `TrainFigure` (`DesignSystem/UI/Loading/`). Nothing in it knows about PATH or the app: the name, the words, the tabs and the colours are handed in; PathGlance's are in `FirstLoadScreen`. (decided 2026-12-08)

@@ -66,6 +66,8 @@ struct TrainLookCostTests {
         let window: UIWindow
         let box = ListWindowBox()
         var top: Double?
+        /// Whether the rows say the way back to the next train is offered.
+        var away = false
         var move: ListMove
         var look = TrainsLook.standard
         var size = DynamicTypeSize.large
@@ -83,7 +85,8 @@ struct TrainLookCostTests {
         private func rows(_ list: TrainList) -> AnyView {
             AnyView(TrainRows(list: list, origin: .journalSquare, target: .thirtyThirdStreet, look: look, skipped: 0, hidesTarget: false, move: move,
                               showsPeriod: true, hasHiddenColumns: false,
-                              topID: Binding(get: { self.top }, set: { self.top = $0 }), window: box,
+                              topID: Binding(get: { self.top }, set: { self.top = $0 }),
+                              isAway: Binding(get: { self.away }, set: { self.away = $0 }), window: box,
                               onSelectTrain: { _ in }, onMenu: { _ in }, onSettle: { _ in }, onRefresh: {})
                 .environment(\.dynamicTypeSize, size))
         }
@@ -135,10 +138,11 @@ struct TrainLookCostTests {
             return abs(box.window.top - frame.place(top: index, in: box.window)) <= 1 && abs(box.contentHeight - frame.height) <= 1
         }
 
-        /// Waits, three seconds at most, for the list to stand at the child with this
-        /// id: a busy Mac takes longer over the same drawing.
+        /// Waits, ten seconds at most, for the list to stand at the child with this
+        /// id: a busy Mac takes longer over the same drawing, and a run of the list
+        /// counts its frames, which come slowly while other tests share the main thread.
         func settles(at id: Double?, in list: TrainList? = nil) async -> Bool {
-            for _ in 0..<60 {
+            for _ in 0..<200 {
                 await rest(0.05)
                 if stands(at: id, in: list) { return true }
             }
@@ -219,8 +223,8 @@ struct TrainLookCostTests {
             host.move = host.move.next(to: try #require(place), animated: animated)
             let cost = host.show()
             #expect(cost < 220, "A move costs what a drawing costs, however far: took \(cost)")
-            await host.rest(animated ? 1.2 : 0.2)
-            #expect(host.stands(at: place), "Animated \(animated): top \(host.box.window.top)")
+            #expect(await host.settles(at: place), "Animated \(animated): top \(host.box.window.top)")
+            await host.rest(0.2)
             #expect(host.top == place)
         }
     }
@@ -271,25 +275,79 @@ struct TrainLookCostTests {
         #expect(host.top == place)
     }
 
-    @Test func theMarkedTrainIsBroughtIntoViewWithTwoRowsAboveIt() async throws {
+    /// The list on screen says when the way back to the next train is offered: six rows
+    /// of the look on, or three fifths of the room where that is less, and not a point
+    /// sooner; back inside that it is taken away again; and a change of look while the
+    /// list is scrolled asks the question again with the new rows.
+    @Test(arguments: [TrainsLook.standard, .compact, .cards])
+    func theWayBackIsOfferedAtItsDistanceAndTakenAwayInsideIt(look: TrainsLook) async throws {
         let list = list
         let place = try #require(list.rowID(for: now))
         let host = try Host(list: list, at: place)
         defer { host.close() }
+        host.look = look
         host.show()
+        #expect(await host.settles(at: place))
+        let scroll = try #require(host.scroll)
+        // The window's own margins reach a list in a window made here only once it is touched.
+        scroll.contentOffset.y += 1
         await host.rest()
+        scroll.contentOffset.y -= 1
+        await host.rest()
+        #expect(!host.away, "\(look.name): at the next train there is nothing to go back to")
         let slots = list.slots(byHour: false)
         let index = TrainList.index(of: place, in: slots)
-        // A train forty rows on is marked: out of view, so the list goes to it.
-        guard case .train(let train, _, _, _) = slots[index + 40].kind else { return }
-        let top = try #require(list.reveal(chosen: TrainChoice.key(train), byHour: false, window: host.box.window, rowHeight: host.box.rowHeight))
-        #expect(top == slots[index + 40 - ListWindow.rowsAbove].id)
-        host.top = top
-        host.move = host.move.next(to: top, animated: true)
-        host.show()
-        await host.rest(1.2)
-        #expect(host.stands(at: top))
-        // In view now: nothing more to do.
-        #expect(list.reveal(chosen: TrainChoice.key(train), byHour: false, window: host.box.window, rowHeight: host.box.rowHeight) == nil)
+        /// The room and the offset at which the next train leads the list, as the scroll view now stands.
+        func measure() -> (rule: BackToTop, home: CGFloat) {
+            let window = host.box.window
+            let frame = ListFrame(count: slots.count, rowHeight: host.box.rowHeight)
+            return (frame.backToTop(home: index, in: window), frame.top(of: index) - window.topInset)
+        }
+        let (rule, home) = measure()
+        #expect(rule.room > 300 && rule.threshold == min(6 * look.rowHeight, 0.6 * rule.room))
+        for (distance, offered) in [(rule.threshold - 2, false), (rule.threshold, true), (rule.threshold + 300, true), (rule.threshold - 2, false),
+                                    (-(rule.room - 2), false), (-rule.room, true), (-(rule.room - 2), false), (0, false)] as [(CGFloat, Bool)] {
+            scroll.contentOffset.y = home + distance
+            await host.rest()
+            #expect(host.away == offered, "\(look.name), \(distance) points from the next train, threshold \(rule.threshold), room \(rule.room)")
+        }
+        // The same train leading the list in another look is as many rows on, and
+        // another distance: five rows are not far enough where six rows are the
+        // threshold, and are where three fifths of the room is less than five rows.
+        for (other, rows) in [(TrainsLook.standard, 5), (.compact, 5), (.cards, 5), (.cards, 6), (.compact, 6), (.standard, 3)] {
+            let ahead = slots[index + rows].id
+            host.look = other
+            host.top = ahead
+            host.move = host.move.next(to: ahead, animated: false)
+            host.show()
+            #expect(await host.settles(at: ahead))
+            await host.rest()
+            let now = measure().rule
+            #expect(now.distance == CGFloat(rows) * other.rowHeight)
+            #expect(host.away == (now.distance >= now.threshold), "\(rows) rows on in \(other.name): \(now)")
+            #expect(host.away == (rows == 6 || now.distance >= 0.6 * now.room))
+        }
     }
+
+    @Test func aLongAnimatedMoveArrivesAndNeverDrawsTheListByTheThousand() async throws {
+        let list = list
+        let present = try #require(list.rowID(for: now)), ahead = try #require(list.rowID(for: now.addingTimeInterval(14 * 86400)))
+        let host = try Host(list: list, at: ahead)
+        defer { host.close() }
+        host.show()
+        #expect(await host.settles(at: ahead))
+        let scroll = try #require(host.scroll)
+        scroll.contentOffset.y += 1
+        await host.rest()
+        #expect(host.away, "Two weeks ahead the way back is offered")
+        // "Back to now": the list is put two screens short of the present and scrolls the rest.
+        host.top = present
+        host.move = host.move.next(to: present, animated: true)
+        let cost = host.show()
+        #expect(cost < 220, "Starting a move across two weeks costs what a drawing costs: took \(cost)")
+        #expect(await host.settles(at: present), "Top \(host.box.window.top)")
+        await host.rest(0.3)
+        #expect(host.top == present && !host.away, "At the next train the way back is gone")
+    }
+
 }

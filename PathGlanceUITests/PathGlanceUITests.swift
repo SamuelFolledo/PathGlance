@@ -366,10 +366,10 @@ final class PathGlanceUITests: XCTestCase {
         app.buttons["Close"].tap()
     }
 
-    /// The train whose stops were opened stays marked in the list; the mark follows the
-    /// sheet's arrows; and when the sheet closes the list only moves if the marked row is
-    /// not in view.
-    func testTheChosenTrainStaysMarkedAndComesIntoView() {
+    /// The train whose stops are showing is the first row of the list, right under the
+    /// column names, where it shows above the sheet; it follows the sheet's arrows; and
+    /// when the sheet closes the list stays where it is, with that train marked.
+    func testTheChosenTrainLeadsTheListWhileItsStopsShow() {
         launch()
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
         func pause(_ seconds: TimeInterval = 0.8) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
@@ -377,67 +377,51 @@ final class PathGlanceUITests: XCTestCase {
         let marked = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Depart' AND isSelected == true"))
         XCTAssertTrue(trains.firstMatch.waitForExistence(timeout: 10))
         XCTAssertEqual(marked.count, 0, "Nothing is marked before a train is opened")
-        /// The part of the screen where a row is in the clear: under the column names and
-        /// the header's fade, above the tab bar.
         let columnNames = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'column-'")).firstMatch
         XCTAssertTrue(columnNames.waitForExistence(timeout: 10))
-        let clearTop = columnNames.frame.maxY + 14, clearBottom = app.buttons["tab-trains"].frame.minY
+        let top = columnNames.frame.maxY, bottom = app.buttons["tab-trains"].frame.minY
         func row(near y: CGFloat) -> XCUIElement? {
             for index in 0..<min(trains.count, 80) {
                 let row = trains.element(boundBy: index)
-                if row.exists, row.frame.minY > y, row.frame.maxY < clearBottom, row.isHittable { return row }
+                if row.exists, row.frame.minY > y, row.frame.maxY < bottom, row.isHittable { return row }
             }
             return nil
         }
-        let first = row(near: clearTop + 40)
+        // A train a few rows down is tapped: the list scrolls it up to the first row.
+        let first = row(near: top + 130)
         XCTAssertNotNil(first)
         let firstLabel = first?.label ?? ""
         first?.tap()
         let later = app.buttons["laterTrain"]
         XCTAssertTrue(later.waitForExistence(timeout: 5))
-        pause()
-        shot("E1-chosen-train-with-its-stops")
-        // One step on: the mark moves to the next train, which is still on screen.
-        later.tap()
-        pause()
-        shot("E2-chosen-train-follows-the-arrow")
-        app.buttons["Close"].tap()
-        XCTAssertTrue(later.waitForNonExistence(timeout: 5))
-        pause()
-        XCTAssertEqual(marked.count, 1, "One row is marked once the sheet has closed")
-        let afterOne = marked.firstMatch
-        XCTAssertNotEqual(afterOne.label, firstLabel, "The mark is on the train the sheet showed last, not the one tapped")
-        XCTAssertTrue(afterOne.frame.minY >= clearTop - 1 && afterOne.frame.maxY <= clearBottom + 1, "It is in view: \(afterOne.frame)")
-        // It was in view already, so nothing scrolled: the tapped row is where it was.
-        let tapped = trains.matching(NSPredicate(format: "label == %@", firstLabel)).firstMatch
-        XCTAssertTrue(tapped.exists)
-        let restY = tapped.frame.minY
-        shot("E3-chosen-train-sheet-closed")
-
-        // Opening the marked row again and closing it moves nothing either.
-        afterOne.tap()
-        XCTAssertTrue(later.waitForExistence(timeout: 5))
-        app.buttons["Close"].tap()
-        XCTAssertTrue(later.waitForNonExistence(timeout: 5))
-        pause()
-        XCTAssertEqual(tapped.frame.minY, restY, accuracy: 0.5, "The marked row was in view: the list did not scroll at all")
-
-        // Stepped far on, the marked row is off screen when the sheet closes: the list brings it into view.
-        afterOne.tap()
-        XCTAssertTrue(later.waitForExistence(timeout: 5))
-        for _ in 0..<24 where later.isEnabled { later.tap() }
-        pause()
-        let time = app.descendants(matching: .any)["stopsTime"].firstMatch.label
-        app.buttons["Close"].tap()
-        XCTAssertTrue(later.waitForNonExistence(timeout: 5))
-        pause(1.5)
+        pause(1.2)
         XCTAssertEqual(marked.count, 1)
+        XCTAssertEqual(marked.firstMatch.label, firstLabel)
+        XCTAssertEqual(marked.firstMatch.frame.minY, top, accuracy: 12, "The train whose stops show is the first row under the column names")
+        shot("E1-chosen-train-first-with-its-stops")
+        // One step on: the next train is marked and takes the first row.
+        later.tap()
+        pause(1.2)
+        XCTAssertEqual(marked.count, 1)
+        XCTAssertNotEqual(marked.firstMatch.label, firstLabel, "The mark is on the train the sheet shows now")
+        XCTAssertEqual(marked.firstMatch.frame.minY, top, accuracy: 12, "And that train is the first row")
+        shot("E2-chosen-train-follows-the-arrow")
+        // Far on, and closed: the list stays where it is.
+        for _ in 0..<12 where later.isEnabled { later.tap() }
+        pause(1.5)
+        let time = app.descendants(matching: .any)["stopsTime"].firstMatch.label
+        let restY = marked.firstMatch.frame.minY
+        XCTAssertEqual(restY, top, accuracy: 12)
+        app.buttons["Close"].tap()
+        XCTAssertTrue(later.waitForNonExistence(timeout: 5))
+        pause(1.2)
+        XCTAssertEqual(marked.count, 1, "One row is marked once the sheet has closed")
         let far = marked.firstMatch
-        XCTAssertTrue(far.frame.minY >= clearTop - 1 && far.frame.maxY <= clearBottom + 1,
-                      "The marked row was brought into view, clear of the header's fade and the tab bar: \(far.frame), clear \(clearTop) to \(clearBottom)")
+        XCTAssertEqual(far.frame.minY, restY, accuracy: 0.5, "Closing the sheet does not move the list")
         XCTAssertTrue(time.contains(far.label.replacingOccurrences(of: "Departs ", with: "").components(separatedBy: ",")[0]),
                       "The marked row (\(far.label)) is the train the sheet showed last (\(time))")
-        shot("E4-chosen-train-brought-into-view")
+        XCTAssertTrue(app.buttons["backToNow"].waitForExistence(timeout: 3), "Thirteen trains on, the way back is offered")
+        shot("E3-chosen-train-sheet-closed-list-stays")
 
         // Another destination: the mark does not follow there, and is gone on the way back.
         let tabs = picker.buttons.allElementsBoundByIndex
@@ -449,6 +433,37 @@ final class PathGlanceUITests: XCTestCase {
             pause(1.2)
             XCTAssertEqual(marked.count, 0, "And the mark does not come back")
         }
+    }
+
+    /// "Back to now" comes when the next train is out of view and the list is six rows
+    /// on (or three fifths of what can be seen of it), and goes inside that.
+    func testBackToNowComesSixRowsOnAndGoesInsideThat() {
+        launch(extra: ["-sampleBanners", "NO"])
+        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        func pause(_ seconds: TimeInterval = 0.8) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
+        let back = app.buttons["backToNow"]
+        XCTAssertFalse(back.exists, "At the next train there is nothing to go back to")
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        // Three rows of 44 on: not yet.
+        start.press(forDuration: 0.3, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -132)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        pause()
+        XCTAssertFalse(back.exists, "Three rows on is not far enough")
+        shot("H1-back-to-now-three-rows-on-hidden")
+        // Four more: seven rows on.
+        start.press(forDuration: 0.3, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -176)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertTrue(back.waitForExistence(timeout: 3), "Seven rows on it is offered")
+        shot("H2-back-to-now-seven-rows-on-shown")
+        // In Compact the same train leads the list: seven rows of 30, still offered.
+        app.buttons["trainsLookButton"].tap()
+        app.buttons["trainsLook-compact"].tap()
+        pause(1.2)
+        XCTAssertTrue(back.exists, "Compact: seven rows on")
+        app.buttons["trainsLookButton"].tap()
+        app.buttons["trainsLook-standard"].tap()
+        pause(1.2)
+        back.tap()
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5), "Back at the next train it goes")
+        XCTAssertTrue(app.buttons["dayBar"].label.hasPrefix("Today"))
     }
 
     /// The menu at the Trains header's top right chooses one of seven looks for the list.

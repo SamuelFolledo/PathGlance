@@ -653,7 +653,7 @@ Tests: `TrainListPlaceTests.theHeaderIsTheDayAtTheTopAndWhetherItWasScrolledPast
 
 - When the list on screen stops scrolling, the anchor becomes the time of its top slot.
 - When the anchor changes, every list **not** on screen has to move to `rowID(for: anchor)`, without animation. It does so when it comes on screen (its tab is tapped, or a sideways swipe brings it in), not before: a list that cannot be seen is not laid out again (`ListStandby.moved`, `cameOnScreen`; 2026-12-05). Until then it only remembers that it owes a move, however many times the anchor changed.
-- A **jump** (`AppModel.jump(to:)`: the calendar, "Back to now", the Trains tab tapped again, a widget tap) sets the anchor and moves every list to it; the list on screen scrolls there (`Theme.Motion.scroll`), the others take the position when they come on screen.
+- A **jump** (`AppModel.jump(to:)`: the calendar, "Back to now", the Trains tab tapped again, a widget tap) sets the anchor and moves every list to it; the list on screen scrolls there ([An animated move](#an-animated-move)), the others take the position when they come on screen.
 - "Move to a time" always means: put `rowID(for: time)` at the top of the list, under the pinned column names.
 
 ### Staying at the present when the rows change
@@ -671,7 +671,35 @@ Tests: `TrainListPlaceTests.theFirstListGoesToWhereTheOthersStand`, `aListRestin
 
 ### Back to now
 
-`TrainsBoard.isAway(anchor, now)` = `|anchor − now| > 3 hours` (strictly more). While true, a floating "Back to now" button shows. Test: `TrainsBoardTests.backToNowIsOfferedOverThreeHoursAway` (exactly 3 hours either way: not offered; one second more: offered).
+`BackToTop` (`DesignSystem/UI/BackToTop/BackToTop.swift`), `ListFrame.backToTop(home:in:)`. (2026-12-06)
+
+The rule is general: a list has a **home** (the content it rests at) and a **room** (the scroll view's height less everything that lies over it).
+
+| Input | Meaning | On the Trains tab |
+|---|---|---|
+| `distance` | how far the list has moved from home, in points: positive scrolled on past it, negative scrolled back before it | `window.top − place(top: home)`, where `home` is the child with `rowID(for: now)` |
+| `room` | the scroll view's height less its top cover and its bottom cover | height − (header, banner, column names) − tab bar |
+| `homeHeight` | the home's own height; 0 when home is the top of the content | one row |
+| `itemHeight` | one item's height, or none for content without rows | one row of the look at the text size in use |
+
+- `threshold` = `min(6 × itemHeight, 3/5 × room)`; without an item height, `3/5 × room`.
+- `homeIsInView`: with `top = −distance`, true when `top < room − 0.5` and (`top + homeHeight > 0.5`, or for a home of no height `top > −0.5`).
+- `isShown` = `room > 0` and not `homeIsInView` and `|distance| >= threshold − 0.5`.
+
+Nothing is remembered between answers: the same place gives the same answer however the list came to it. The tab bar lies over the Trains lists without being an inset of their scroll views, so its height is handed to the list apart (`ListWindow.bottomCover`) and the larger of it and the bottom inset is taken.
+
+Examples (`BackToTopTests`): rows of 44 in a room of 500: threshold 264; not shown at 263, shown at 263.5 and on; scrolled back, not shown at −499, shown at −499.5 (the home has left the room). Rows of 72: threshold 300 (three fifths of 500, under six rows). A plain scroll view 874 high with 234 covered: room 640, shown from 384 on; with a 300-point keyboard up, from 204. Every look at two text sizes, both ways: `inEveryLookAndTextSizeItComesAtItsOwnDistanceBothWays`. Five rows on is hidden in Default and Compact and shown in Cards: `aChangeOfLookWhileScrolledAsksAgainWithTheNewRows`. A jump of a day or more: `aJumpToAnotherDayCountsLikeAScroll`. On the hosted list itself: `TrainLookCostTests.theWayBackIsOfferedAtItsDistanceAndTakenAwayInsideIt`.
+
+### An animated move
+
+`ScrollRun`, `ScrollRunner` (`DesignSystem/UI/BackToTop/ScrollRun.swift`); `ListFrame.runUp`, `rows(scrollingFrom:toTop:)`.
+
+- The list is put at a place each frame: `place(elapsed) = from + (to − from) × (1 − (1 − elapsed/duration)³)`, and exactly `to` once `elapsed >= duration`.
+- `duration` = 0.25 s + 0.25 s × `min(1, distance / (2 × room))`.
+- Further than two screens (`ListFrame.longestRun`) from where it stands, the run starts two screens short of the end, on the side the list comes from, and the list is put there at once. Everything between the start of the run and its end is drawn for the whole of the way.
+- A finger on the list ends the run where it is.
+
+Tests: `ScrollRunTests` (duration 0.375 s for one room of two; seven eighths of the way at half the time; the runner's last place is the end), `ListPlaceTests.aLongAnimatedMoveStartsTwoScreensShortOnTheSideItComesFrom`, `everythingBetweenIsDrawnForAShortMoveAndOnlyTheEndsOfALongOne`, `TrainLookCostTests.aLongAnimatedMoveArrivesAndNeverDrawsTheListByTheThousand`.
 
 ## The list's place, by distance
 
@@ -728,7 +756,7 @@ Tests: `DateJumpTests` (range from 2026-11-17 00:00 to the last second of 2026-1
 
 ## The marked train
 
-`TrainChoice`, `ListWindow`, `TrainList.reveal`.
+`TrainChoice`, `TrainList.lead`.
 
 ### Which train is marked
 
@@ -749,22 +777,13 @@ A mark is drawn only in the list with the same origin and target, on the train w
 
 Tests: `TrainChoiceTests` (all six). Example: a live train due at 7:05:35 and, a minute later, 7:06:35, both with scheduled time 7:05, have the same key, so the mark survives the new prediction.
 
-### Bringing the marked row into view
+### The marked train leads the list while its stops show
 
-Every child of the list is one height, so a row's place is `index × rowHeight`.
+`TrainList.lead(chosen, byHour)`: the id of the slot of the train whose key is the mark's id; none when there is no mark or the train is not in this list. A live train is found by its key (its scheduled time) and leads by its own row's id (its live time).
 
-`ListWindow` is what the scroll view reports: `offset` (content offset; at rest at the very top it is minus `topInset`), `height` (the list's whole height on screen), `topInset` (what the header and the pinned column names cover), `bottomInset` (what the tab bar covers).
+It runs on the list on screen each time the stops sheet opens on a train (`opened`) or turns to another (`stepped`); the list then moves so that slot is the first under the column names ([An animated move](#an-animated-move)). Closing the sheet moves nothing. (2026-12-11; until then the list moved only on closing, and only when the marked row was out of view: `ListWindow.shows` and `reveal`, now removed.)
 
-- `fade` = 14 points: the header's fade runs this far under the column names; a row in it does not count as in view.
-- `clear` = from `offset + topInset + 14` to `max(that, offset + height − bottomInset)`.
-- `shows(index, rowHeight)`: false when `rowHeight` or `height` is 0; otherwise `index × rowHeight >= clear.lower − 0.5` and `(index + 1) × rowHeight <= clear.upper + 0.5`.
-- `reveal(index, rowHeight)`: none when the row shows; otherwise the index to put at the top, `max(index − 2, 0)` (`rowsAbove` 2).
-
-`TrainList.reveal(chosen, byHour, window, rowHeight)`: find the slot index of the train whose key is the mark's id; none when there is no mark or the train is not in this list; otherwise the id of the slot at `window.reveal(index)`, or none when it is already in view.
-
-It runs when a sheet closes, on the list on screen only; when it returns an id the list scrolls there (`Theme.Motion.scroll`). **In view already, nothing moves.**
-
-Examples (`ListWindowTests`): offset 100 × 44 − 300, height 800, top inset 300, bottom inset 80, rows of 44. `clear` is 4,414 to 4,820. Row 100 (right under the column names) is in the fade: not shown. Rows 101 to 108 show. Row 109 runs under the tab bar. Reveal of 140 gives 138; of 20 gives 18; of 1 or 0 gives 0; of 100 gives 98. At every look's row height the row a reveal lands on is itself in view (`theSameHoldsAtEveryLooksRowHeight`). `TrainListPlaceTests.theMarkedTrainComesIntoViewOnlyWhenItIsNot` runs the same against a real list.
+Tests: `TrainListPlaceTests.theMarkedTrainsOwnRowIsTheOneThatLeadsTheList`.
 
 ## The seven looks
 

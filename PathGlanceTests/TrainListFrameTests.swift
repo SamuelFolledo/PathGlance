@@ -311,6 +311,52 @@ struct ListPlaceTests {
         #expect(ListAim(index: 800, animated: true).step(frame: frame, window: window(top: 44 * 800), isMoving: true) == .arrived)
     }
 
+    @Test func aLongAnimatedMoveStartsTwoScreensShortOnTheSideItComesFrom() {
+        let here = window(top: 44 * 800)
+        // 874 high: two screens are 1,748 points.
+        #expect(ListFrame.longestRun == 2)
+        #expect(frame.runUp(to: 44 * 800 + 1748, from: 44 * 800, in: here) == nil, "Near enough to scroll the whole way")
+        #expect(frame.runUp(to: 44 * 800 - 1748, from: 44 * 800, in: here) == nil)
+        #expect(frame.runUp(to: 44 * 2000, from: 44 * 800, in: here) == CGFloat(44 * 2000 - 1748), "From above: it comes up from under")
+        #expect(frame.runUp(to: 44 * 100, from: 44 * 800, in: here) == CGFloat(44 * 100 + 1748), "From below: it comes down from over")
+        // Before the scroll view has said its height, a screen is taken to be 1,000 points.
+        #expect(frame.runUp(to: 44 * 2000, from: 0, in: ListWindow()) == CGFloat(44 * 2000 - 2000))
+    }
+
+    @Test func everythingBetweenIsDrawnForAShortMoveAndOnlyTheEndsOfALongOne() {
+        let here = window(top: 44 * 800)
+        // Thirty rows on: one stretch, from what is on screen to what will be.
+        let short = frame.rows(scrollingFrom: here, toTop: 830)
+        #expect(short == [frame.rows(from: here, toTop: 830)])
+        #expect(short[0].lowerBound == frame.rows(around: here).lowerBound && short[0].upperBound == frame.rows(top: 830, in: here).upperBound)
+        #expect(frame.rows(from: here, toTop: 770) == frame.rows(top: 770, in: here).lowerBound..<frame.rows(around: here).upperBound, "And the other way")
+        #expect(short[0].count < 140, "A hundred rows or so, not the list")
+        // A thousand rows on: the two ends, and room between.
+        #expect(frame.rows(scrollingFrom: here, toTop: 1800) == [frame.rows(around: here), frame.rows(top: 1800, in: here)])
+        // From the start of a long move's run, everything to its end is one stretch.
+        let wanted = frame.place(top: 1800, in: here)
+        var start = here
+        start.offset = (frame.runUp(to: wanted, from: here.top, in: here) ?? 0) - start.topInset
+        #expect(frame.rows(scrollingFrom: start, toTop: 1800).count == 1)
+    }
+
+    @Test func aLongMoveIsFollowedFromTheStartOfItsRunLikeAnyOther() {
+        let wanted = CGFloat(44 * 2000), via = wanted - 1748
+        let aim = ListAim(index: 2000, animated: true, via: via)
+        #expect(aim.step(frame: frame, window: window(top: via), isMoving: true) == .follow)
+        #expect(aim.step(frame: frame, window: window(top: via + 900), isMoving: true) == .follow)
+        #expect(aim.step(frame: frame, window: window(top: wanted), isMoving: false) == .arrived)
+        #expect(aim.step(frame: frame, window: window(top: wanted - 40), isMoving: false) == .again(wanted), "Its run ended short: it is put there")
+    }
+
+    @Test func aRunGoesOnWhenTheListIsToldTheSamePlaceAgain() {
+        let run = ListAim(index: 800, animated: true)
+        #expect(ListAim.keepsRunning(run, to: 800, part: 0), "The rows were rebuilt under it: the same child, the run goes on")
+        #expect(!ListAim.keepsRunning(run, to: 801, part: 0), "Another child: it is put there")
+        #expect(!ListAim.keepsRunning(run, to: 800, part: 12))
+        #expect(!ListAim.keepsRunning(ListAim(index: 800), to: 800, part: 0), "Nothing was running")
+    }
+
     @Test func aMoveAskedForTwiceIsTwoMoves() {
         let first = ListMove().next(to: 100, animated: false)
         let second = first.next(to: 100, animated: false)

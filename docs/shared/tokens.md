@@ -202,8 +202,8 @@ Every animation is one of these (`Theme.Motion`). How long depends on how much c
 
 | Token | Curve | Seconds | Used for |
 |---|---|---|---|
-| `mark` | ease out | 0.25 | A check or radio filling in; a tab's underline sliding to another tab; "Back to now" appearing; a preset strip's peeking cards fading as it scrolls; Cancel and Save fading in over the keypad |
-| `row` | ease in and out | 0.25 | One row moving: a line dragged in Lines preferred taking its new place and settling when dropped; a count row scrolled into view while typed into; any change to a widget's look that did not ask for longer |
+| `mark` | ease out | 0.25 | A check or radio filling in; a tab's underline sliding to another tab; the back-to-top button fading in and out with Reduce Motion; a preset strip's peeking cards fading as it scrolls; Cancel and Save fading in over the keypad |
+| `row` | ease in and out | 0.25 | One row moving: the back-to-top button ("Back to now") sliding in from the right edge and out; a line dragged in Lines preferred taking its new place and settling when dropped; a count row scrolled into view while typed into; any change to a widget's look that did not ask for longer |
 | `rows(n)` | ease in and out | 0.25 + 0.05 × (n − 1), at most 0.5 | A known number of rows. One use: `rows(2)` = 0.30 for the screen reader's Move up and Move down in Lines preferred |
 | `several` | ease in and out | 0.35 (`rows(3)`) | Several rows, number not known: hiding or showing a column of the train list, the legend closing, a stored schedule or a learned day opening in place, the station title giving way to the date |
 | `section` | ease in and out | 0.5 | A `FoldCard` folding or unfolding; Muted issues opening in place; a whole look changing (a preset chosen, Cancel, Restore preset) |

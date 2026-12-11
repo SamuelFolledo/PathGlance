@@ -133,7 +133,7 @@ Unit tests: 642 of 642. UI tests: one full run of 39, then the three failures on
 - **New in the UI tests:**
 	- `testDefaultLeadsEveryStripAndDotsChooseAPreset` (`C1-` to `C3-`): Default first on Round and Inline, the Inline outline and the strip's height, dots that choose a preset, a tap just under a dot.
 	- `testACountCanBeTypedAndIsHeldToItsRange` (`D1-` to `D3-`): the field on every shape with the keypad and the bar up, letters left out, the most, zero, an empty field, Cancel three ways, the row clear of the strip and the bar. It takes five minutes: every `typeText` waits for the app.
-	- `testTheChosenTrainStaysMarkedAndComesIntoView` (`E1-` to `E4-`).
+	- `testTheChosenTrainLeadsTheListWhileItsStopsShow` (`E1-` to `E3-`; rewritten 2026-12-11 and not yet run) and `testBackToNowComesSixRowsOnAndGoesInsideThat` (`H1-`, `H2-`; new 2026-12-11 and not yet run).
 	- `testEveryLookOfTheTrainList` (`F0-`, `F1-` to `F7-`: rest, a train marked, scrolled, in dark; rest and scrolled in light) and `testEveryLookWhereADayBegins` (`G1-` to `G7-`). The first takes eleven minutes. It sets the simulator to light and back to dark (`XCUIDevice.shared.appearance`); if it stops half way the simulator stays light.
 	- `launch()` passes `-trainsLook standard`, so a test that stops half way through the looks does not leave the others a list in another look.
 	- `swipeStrip` closes the strip's own explanation if a swipe opened it (`closeStripExplanationIfOpen`). It was added on a guess that turned out wrong for the failure above, and never fired; it is harmless and stays.

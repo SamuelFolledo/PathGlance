@@ -104,6 +104,48 @@ struct ListFrame: Equatable, Sendable {
         return rows(around: there)
     }
 
+    /// The children to draw for the list to scroll from where it stands to child
+    /// `index` leading it: what is on screen now, what will be, and everything between,
+    /// so no empty room passes by on the way.
+    func rows(from window: ListWindow, toTop index: Int) -> Range<Int> {
+        let here = rows(around: window), there = rows(top: index, in: window)
+        return min(here.lowerBound, there.lowerBound)..<max(here.upperBound, there.upperBound)
+    }
+
+    /// The children to draw for an animated move from `window` to child `index`
+    /// leading the list: everything on the way when that is within `longestRun`
+    /// screens, otherwise only the two ends.
+    func rows(scrollingFrom window: ListWindow, toTop index: Int) -> [Range<Int>] {
+        if runUp(to: place(top: index, in: window), from: window.top, in: window) == nil {
+            return [rows(from: window, toTop: index)]
+        }
+        return [rows(around: window), rows(top: index, in: window)]
+    }
+
+    /// The most a list is scrolled by an animation, in screens: what lies between is
+    /// drawn for the move, and a list is not drawn by the thousand rows.
+    static let longestRun: CGFloat = 2
+
+    /// Where an animated move to `wanted` starts from when the list stands at `top`,
+    /// further away than `longestRun` screens: that far short of `wanted`, on the side
+    /// the list comes from. The list is put there at once and scrolls the rest, so a
+    /// move across days reads as one scroll and takes no longer than a short one. `nil`
+    /// when the list is near enough to scroll the whole way.
+    func runUp(to wanted: CGFloat, from top: CGFloat, in window: ListWindow) -> CGFloat? {
+        let most = (window.height > 0 ? window.height : ListFrame.assumedHeight) * ListFrame.longestRun
+        guard abs(wanted - top) > most else { return nil }
+        return wanted > top ? wanted - most : wanted + most
+    }
+
+    /// Whether the way back to child `home` is offered while the list stands at
+    /// `window` (`BackToTop`): the home is the next train, an item is a row of the look
+    /// at the text size in use, and the room is what the header, the column names and
+    /// the tab bar leave free.
+    func backToTop(home: Int, in window: ListWindow) -> BackToTop {
+        BackToTop(top: window.top, home: place(top: home, in: window), height: window.height,
+                  covered: window.topInset + max(window.bottomInset, window.bottomCover), homeHeight: rowHeight, itemHeight: rowHeight)
+    }
+
     /// One stretch of the list as it is handed to the stack.
     enum Piece: Equatable, Identifiable, Sendable {
         /// Room for children that are not drawn, as high as they are together. `id`
@@ -170,9 +212,19 @@ struct ListAim: Equatable, Sendable {
     var animated = false
     /// How many times the scroll view has been asked again.
     var tries = 0
+    /// A long animated move starts from here (`ListFrame.runUp`): the list is put at
+    /// this distance at once and scrolls from it, and what lies between here and its
+    /// end is drawn for the whole of the way. `nil` for any other move.
+    var via: CGFloat?
 
     /// A scroll view that has not gone where it was told is asked this many times more.
     static let mostTries = 4
+
+    /// Whether a run under way for `aim` goes on when the list is told, without an
+    /// animation, to stand at child `index`: only when that is where the run ends.
+    static func keepsRunning(_ aim: ListAim, to index: Int, part: CGFloat) -> Bool {
+        aim.animated && aim.index == index && aim.part == part
+    }
 
     /// What to do when the scroll view says where it now stands.
     enum Step: Equatable, Sendable {
@@ -186,7 +238,7 @@ struct ListAim: Equatable, Sendable {
         case giveUp
     }
 
-    /// `isMoving` says an animation or a finger is carrying the list.
+    /// `isMoving` says a run of the list (`ScrollRunner`) or a finger is carrying it.
     func step(frame: ListFrame, window: ListWindow, isMoving: Bool) -> Step {
         let wanted = frame.place(top: index, part: part, in: window)
         if abs(window.top - wanted) <= 1 { return .arrived }

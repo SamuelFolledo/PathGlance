@@ -29,11 +29,6 @@ struct TrainsBoardTests {
         #expect(TrainsBoard.selected(.hoboken, in: []) == nil)
     }
 
-    @Test(arguments: [(0.0, false), (3 * 3600.0, false), (3 * 3600.0 + 1, true), (-3 * 3600.0, false), (-3 * 3600.0 - 1, true), (86_400.0, true)] as [(Double, Bool)])
-    func backToNowIsOfferedOverThreeHoursAway(seconds: Double, offered: Bool) {
-        #expect(TrainsBoard.isAway(anchor: tuesday.addingTimeInterval(seconds), now: tuesday) == offered)
-    }
-
     @Test func aTabReadsTheWaitAndItsTone() {
         let none = TrainsBoard.tabWait(next: nil, now: tuesday)
         #expect(none.text == "No trains" && none.tone == .none)
@@ -440,22 +435,28 @@ struct TrainListPlaceTests {
                 "In any other look that is a row that has gone")
     }
 
-    @Test func theMarkedTrainComesIntoViewOnlyWhenItIsNot() throws {
+    @Test func theMarkedTrainsOwnRowIsTheOneThatLeadsTheList() throws {
         let built = list()
-        let slots = built.slots(byHour: false)
-        let index = try #require(slots.firstIndex { $0.id == built.rowID(for: tuesday) })
-        guard case .train(let marked, _, _, _) = slots[index + 40].kind else {
-            Testing.Issue.record("Expected a train forty rows on")
-            return
+        for byHour in [false, true] {
+            let slots = built.slots(byHour: byHour)
+            let index = try #require(slots.firstIndex { $0.id == built.rowID(for: tuesday) })
+            let far = try #require(slots[(index + 40)...].first { $0.isTrain })
+            guard case .train(let marked, _, _, _) = far.kind else { return }
+            #expect(built.lead(chosen: TrainChoice.key(marked), byHour: byHour) == far.id, "The train itself, not a row above it")
+            #expect(built.lead(chosen: nil, byHour: byHour) == nil, "Nothing marked: nothing moves")
+            #expect(built.lead(chosen: 12, byHour: byHour) == nil, "A train of another list")
         }
-        let height: CGFloat = 44
-        let resting = ListWindow(offset: CGFloat(index) * height - 300, height: 800, topInset: 300, bottomInset: 80)
-        #expect(built.reveal(chosen: TrainChoice.key(marked), byHour: false, window: resting, rowHeight: height) == slots[index + 40 - ListWindow.rowsAbove].id,
-                "Off the bottom: it is brought up, with rows above it")
-        let there = ListWindow(offset: CGFloat(index + 38) * height - 300, height: 800, topInset: 300, bottomInset: 80)
-        #expect(built.reveal(chosen: TrainChoice.key(marked), byHour: false, window: there, rowHeight: height) == nil, "In view: nothing moves")
-        #expect(built.reveal(chosen: nil, byHour: false, window: resting, rowHeight: height) == nil)
-        #expect(built.reveal(chosen: 12, byHour: false, window: resting, rowHeight: height) == nil, "A train of another list")
+        // A live train is marked by the time the schedule gives it and leads by its own row.
+        let schedule = Fixture.schedule
+        let next = try #require(schedule.departures(from: .journalSquare, to: .thirtyThirdStreet, after: tuesday, limit: 1).first)
+        let live = RealtimeArrival(station: .journalSquare, headSign: "33rd Street", arrival: next.time.addingTimeInterval(240))
+        let withLive = TrainList.build(schedule: schedule, origin: .journalSquare, target: .thirtyThirdStreet, favorites: [],
+                                       arrivals: [live], issues: [], dayTypes: DayTypeLog(), now: tuesday)
+        if let row = withLive.slots(byHour: false).first(where: { if case .train(let train, _, _, _) = $0.kind { return train.isLive } else { return false } }),
+           case .train(let train, _, _, _) = row.kind {
+            #expect(withLive.lead(chosen: TrainChoice.key(train), byHour: false) == row.id)
+            #expect(row.id == train.time.timeIntervalSince1970)
+        }
     }
 
     @Test(arguments: [(TrainsLook.standard, 100.0, 44.0), (.standard, 135.0, 59.0), (.compact, 100.0, 30.0), (.compact, 115.0, 35.0), (.cards, 200.0, 144.0)] as [(TrainsLook, CGFloat, CGFloat)])
