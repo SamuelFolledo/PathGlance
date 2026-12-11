@@ -20,6 +20,10 @@ struct ContentView: View {
             page(.issues) { IssuesView().ignoresSafeArea(.keyboard, edges: .bottom) }
             page(.widget) { WidgetView() }
         }
+        // The sheets more than one tab opens, over whichever tab or sheet asked.
+        .appSheet(item: $model.popup, isCovered: model.guide != nil, title: \.title) { popup in
+            AppPopupContentView(popup: popup)
+        }
         // Over whichever tab or sheet asked the question.
         .appSheet(item: $model.guide, style: .popup, title: \.title) { guide in
             GuideView(guide: guide) { model.guide = nil }

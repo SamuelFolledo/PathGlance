@@ -331,7 +331,7 @@ With the system's Reduce Transparency on there is no fade: the page's colour sta
 
 ## Banners
 
-**Purpose.** `IssueBanner` is one strip that says something is up; `IssueBannerStack` shows several, one at a time. It knows nothing about issues: the screen hands it items (`IssueBannerItem`: an id, a symbol, a colour, a title, a subtitle, a time). Trains uses it for issues, a suspended or quiet line, the day note and an old schedule ([Trains](../app/trains.md#banners)).
+**Purpose.** `IssueBanner` is one banner that says something is up; `IssueBannerStack` shows several, one at a time. It knows nothing about issues: the screen hands it items (`IssueBannerItem`: an id, a symbol, a colour, a title, a subtitle, a time). Trains uses it for issues, a suspended or quiet line, the day note and an old schedule ([Trains](../app/trains.md#banners)).
 
 **Anatomy of one banner.** A rounded rectangle (corners 14) filled with the item's colour at 14% and outlined, 1 point, with the same colour at 45%.
 
@@ -339,7 +339,7 @@ With the system's Reduce Transparency on there is no fade: the page's colour sta
 - 12 further: the title (`subheadline` bold, at most two lines) with the time at the end of its first line (`caption`, monospaced digits, `secondary`; left out when empty), and 2 below it the subtitle (`footnote`, `secondary`, at most two lines; left out when empty).
 - At the right: the X (`caption` bold, `secondary`) in a 40 × 40 touch area at the top.
 
-**The stack.** The banners lie side by side, each exactly as wide as the stack, in a strip that scrolls sideways one whole banner at a time. The strip is as tall as the tallest banner and every banner fills that height. 6 below it are the [page dots](#carousel-and-page-dots), which here only show where things stand (they are not buttons) and are not drawn for a single banner. With no banners nothing is drawn at all. With one, the strip does not scroll.
+**The stack.** The banners lie side by side, each exactly as wide as the stack, in a row that scrolls sideways one whole banner at a time. The row is as tall as the tallest banner; **each banner keeps its own height**, so its fill is the same with one banner or several, and a shorter banner leaves the rest of the row empty. Under the row, outside every fill, is the room of the [page dots](#carousel-and-page-dots): 6 points and a dot (12 in all) when there are two banners or more, nothing for one banner. With `reservesDots` a single banner keeps that room too, empty, so what lies under the stack does not move between one banner and several (the Trains header asks for it; a train's stops sheet does not). The dots here only show where things stand (they are not buttons). `BannerPaging.dotsRoom(count:reserves:)`. (2026-12-11; until then every banner was stretched to the tallest of its stack)
 
 **Interactions.**
 
@@ -354,7 +354,15 @@ With the system's Reduce Transparency on there is no fade: the page's colour sta
 
 **The Widget tab's legend** looks like a banner in grey but is its own view (`LegendBanner`): every entry in one strip, one X that puts the whole legend away. See [Widget](../app/widget.md#legend).
 
-**Rules tested** (`DesignSystemRulesTests.swift`, suite "Which banner of a stack shows"): with banners a, b, c: dismissing a shows b, b shows c, c shows b; the only banner leaves nothing; a stack on a banner that went returns to a.
+**Rules tested** (`DesignSystemRulesTests.swift`, suite "Which banner of a stack shows"): the dots' room is 0 for no banner and for one, 12 for two or more, and 12 for one when it is kept; with banners a, b, c: dismissing a shows b, b shows c, c shows b; the only banner leaves nothing; a stack on a banner that went returns to a.
+
+## A sheet more than one tab opens
+
+`AppPopup`, `AppPopupContentView` (`PathGlance/App/`), `AppModel.popup`, `AppModel.present(_:)`. (decided 2026-12-11)
+
+A sheet that only one tab shows is that tab's own state (`TrainsView`'s stops and notes, `IssuesView`'s archive). One that a second tab also shows is a case of `AppPopup`, hosted once over all the tabs by `ContentView`, under the guides; a tab opens it with `model.present(.issue(issue))`. One id per kind: another issue takes the open sheet's place. A second tap on the tab, or another tab, closes it (`AppModel.select`). Today there is one case, `issue`.
+
+This is UsualSpots' shape at PathGlance's size: there `AppPopup` holds only the popups that show on more than one tab, each case named after its view, `router.present(…)` opens one, and a single host draws it (`Features/Tabs/Shared/Navigation/AppPopup.swift`, `AppRouter.swift`, `AppPopupContentView.swift`). PathGlance has no router or popup stack; its model holds the one open popup.
 
 ## Back to top
 

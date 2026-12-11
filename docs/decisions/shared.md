@@ -4,6 +4,10 @@ Decisions that reach more than one screen: headers, motion, popovers, sheets, ro
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-11
+
+- <a id="d-20261211-04"></a>**An issue's detail sheet is one sheet, shared by the Trains and Issues tabs** (`AppPopup.issue`, hosted once over the tabs; `model.present`). It is the same view and state wherever it is opened, with its "Your station" or "Your line" tag worked out in one place. The shape is UsualSpots' (`AppPopup`, a single host, `present`), at PathGlance's size. → [Components](../shared/components.md#a-sheet-more-than-one-tab-opens), [Issues](../app/issues.md#an-issues-sheet)
+
 ## 2026-12-08
 
 - <a id="d-20261209-01"></a>**The loading train runs off the right edge, and only its last car waits there** (the owner: "keep going to the right until it cant be seen anymore, and not stop on the right side unless theres a lot more things to fetch and load. Loading is finish when the last train car is not visible anymore"). In place of slowing to wait with the whole train at the edge (d-20261208's run), it keeps cruising until its nose meets the edge and slows from there towards the point where only its last car is left; loading is over when that car is gone. → [Loading screen](../app/loading.md#the-train)

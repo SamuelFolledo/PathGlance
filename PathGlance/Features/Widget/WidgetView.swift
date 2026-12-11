@@ -62,6 +62,9 @@ struct WidgetView: View {
     var body: some View {
         // The shapes page sideways like the lines on the Trains tab. A swipe on a
         // carousel moves the carousel; a swipe anywhere under it changes the shape.
+        /* TODO: iOS-69 The third hand-made paging tab view (see TrainsView.pages for all three). Eager: HStack over WidgetShape
+           (Identifiable), .id(shape). Its tabs sit in a pinned strip with the previews, so the package pager must let the tabs be
+           placed apart from the pages. Items need only be Hashable. */
         ScrollView(.horizontal) {
             HStack(spacing: 0) {
                 ForEach(WidgetShape.allCases) { shape in

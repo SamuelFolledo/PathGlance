@@ -24,6 +24,10 @@ import UIKit.UIGestureRecognizerSubclass
 // The rules of what can be typed are `CountEntry`; what is pending and when Cancel and
 // Save are offered is `CountDrafts`. Both are plain values and unit-tested.
 
+/* TODO: iOS-69 CountRow, CountEntry/CountDrafts and the editing bar (SaveCancelButtons, CountEditBar, LookSaveBar) move to
+   FolledoUI as a number row with a saved and a pending value. They depend on CountEditSession (an environment object the app's
+   root makes) and on ContentView's bottom bar giving way to the bar while a count is typed: the package version must own that
+   session and say where its Save/Cancel bar goes, with the words "Save" and "Cancel" as built-in actions (iOS-65). */
 /// A count with its name, and a note under it when it has one, at the left and, at the
 /// right, a bordered field holding what it is set to and then the system's stepper, the
 /// way the Print sheet sets copies. Nothing in it is tinted. The field is as high as the

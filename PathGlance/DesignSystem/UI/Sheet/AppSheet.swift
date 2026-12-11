@@ -1,6 +1,11 @@
 import SwiftUI
 import UIKit
 
+/* TODO: iOS-69 AppSheet gives way to FolledoUI's sheet (UsualSpots' SheetView / uiSheetHost, where the nearest host draws the
+   sheet and sheets stack). Call sites to change: every .appSheet(item:…) (TrainsView, IssuesView, WidgetView, SettingsSheet,
+   ContentView's AppPopup and guides). PathGlance's own look (a solid header, the sheet running on under the tab bar, the half
+   and full rests of SheetMetrics) becomes its theme's values, not code here. */
+// TODO: iOS-65 The header's X is drawn here with the English-only label "Close": FolledoUI's headers own that button as a built-in action with its words in every language; no screen or app sheet names it.
 extension View {
     /// Presents `content` over this view and nothing else. Attached to a tab's screen, the
     /// sheet covers that screen and runs on underneath the tab bar, which stays in view

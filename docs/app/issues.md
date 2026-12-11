@@ -101,9 +101,11 @@ Issues whose wording names no line and no station, listed under every tab so not
 
 One row at the bottom of every tab: "Archived" with the count at its right ("None" when there is none) and a chevron. It opens a sheet titled "Archived": ended issues grouped by the day they ended, most recent first, each day headed "Sat, Nov 21, 2026"; "Nothing archived yet" when empty. A row there (`IssueRow`) is the kind's symbol, the title, when it ran ("4:12 PM – 6:13 PM", or with both days when it ran over midnight), PATH's last message cut to two lines, and the struck bell when its kind is muted; VoiceOver hint "Shows every update". Tapping one opens its sheet. An ended issue is kept for 90 days (400 until 2026-11-30: the file is read whole by the app and by a widget, and a year of PATH's alerts is a lot to read on a lock screen's allowance).
 
-The issue's sheet lies over the archive: closing it goes back to the archive, and closing that goes back to the tab. They are two sheets (`archive`, `opened` in `IssuesView`), not one that changes what it shows; when it was one, closing the issue closed everything. `testClosingAnArchivedIssueGoesBackToTheArchive` covers it. (fixed 2026-11-29)
+The issue's sheet lies over the archive: closing it goes back to the archive, and closing that goes back to the tab. They are two sheets (the tab's own `archive`, and the app's shared issue sheet, `AppPopup.issue`), not one that changes what it shows; when it was one, closing the issue closed everything. `testClosingAnArchivedIssueGoesBackToTheArchive` covers it. (fixed 2026-11-29)
 
 ## An issue's sheet
+
+**One sheet, shared by both tabs** (decided 2026-12-11): `AppPopup.issue`, hosted once over the tabs in `ContentView` and opened with `model.present(.issue(issue))` from a banner on the Trains tab, a banner in a train's stops, the Issues tab and its archive. It is the same view with the same state wherever it was asked for, and its "Your station" or "Your line" tag is worked out in one place (`AppPopupContentView`: the station first, then any line from it that is not hidden). Opened from a train's stops or from the archive it lies over that sheet. Tapping the tab again, or going to another tab, closes it. Before, each tab had its own sheet state around the same view, and the Trains tab's tag was worked out for the destination on screen only.
 
 Tapping an issue, here or on a Trains banner, opens design DA (`IssueDetailView`). (decided 2026-11-25, built 2026-11-26)
 

@@ -1,8 +1,12 @@
 import SwiftUI
 
-/// One strip that says something is up: an icon, a title, a line under it, the time, and
+/* TODO: iOS-69 IssueBanner and IssueBannerStack become FolledoUI's banner and paged banner stack (UsualSpots has UI.Banner, a
+   capsule that leaves by itself: a different thing; ask the owner which name each keeps). They take IssueBannerItem (id, symbol,
+   colour, title, subtitle, time) and know nothing of issues despite the name; rename on the way up. */
+// TODO: iOS-65 The defaults "Hide until tomorrow" and "Notice" are app strings in the design system: the package version takes them as parameters with no default, or as built-in actions.
+/// One banner that says something is up: an icon, a title, a line under it, the time, and
 /// an X that puts it away. Tapping anywhere but the X opens it, when there is something
-/// to open. The Widget tab's legend is the same strip in grey, with nothing behind it.
+/// to open. The Widget tab's legend is the same banner in grey, with nothing behind it.
 struct IssueBanner: View {
     let item: IssueBannerItem
     /// `nil` when the banner says all there is: it is then text, not a button.
@@ -79,13 +83,17 @@ struct IssueBanner: View {
                 }
                 .padding(.leading, Theme.Spacing.md)
                 .padding(.vertical, 10)
-                .frame(maxHeight: .infinity, alignment: .top)
                 .contentShape(.rect)
     }
 }
 
 /// Banners one at a time, a full width each: swipe sideways for the next, with dots under
 /// them saying how many there are. Nothing shows when there are none.
+///
+/// A banner's fill is as high as its own words and no higher, with dots or without:
+/// the dots stand under the banner, outside its fill, in room of their own
+/// (`BannerPaging.dotsRoom`). The stack is as high as its tallest banner, so paging
+/// moves nothing under it; a shorter banner leaves the rest of that height empty.
 struct IssueBannerStack: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let items: [IssueBannerItem]
@@ -95,6 +103,9 @@ struct IssueBannerStack: View {
     var name = "issueBanner"
     var noun = "Notice"
     var subtitleLines = 2
+    /// Keeps the dots' room under a single banner too, so what lies under the stack
+    /// stands at the same height whether one banner shows or several.
+    var reservesDots = false
     /// Called after the X is tapped. The owner drops the item from `items`.
     let onDismiss: (IssueBannerItem) -> Void
 
@@ -106,7 +117,7 @@ struct IssueBannerStack: View {
 
     var body: some View {
         if !items.isEmpty {
-            VStack(spacing: 6) {
+            VStack(spacing: 0) {
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: 0) {
                         ForEach(items) { item in
@@ -122,11 +133,12 @@ struct IssueBannerStack: View {
                 .scrollPosition(id: $page)
                 .scrollIndicators(.hidden)
                 .scrollDisabled(items.count < 2)
-                // As tall as the tallest banner and no taller; each banner fills that.
+                // As tall as the tallest banner and no taller; each banner keeps its own height.
                 .fixedSize(horizontal: false, vertical: true)
 
                 PageDots(count: items.count, index: index, noun: noun)
                     .accessibilityIdentifier("\(name)Dots")
+                    .frame(height: BannerPaging.dotsRoom(count: items.count, reserves: reservesDots), alignment: .bottom)
             }
             .animation(reduceMotion ? nil : Theme.Motion.content, value: items)
             .onChange(of: items.map(\.id)) { _, ids in

@@ -40,8 +40,6 @@ struct TrainsView: View {
     private enum Sheet: Identifiable {
         /// One train's stops, with the day's other trains to step through.
         case stops(TrainTime, target: Station, trains: [TrainTime])
-        /// An issue opened from a banner, with why it was shown.
-        case issue(Issue, IssueRelevance?)
         /// A banner that is not an issue: the line's status, the holiday note or the
         /// old-schedule warning, each with a sheet of its own (`TrainBanners.note`).
         case note(IssueBannerItem)
@@ -50,7 +48,6 @@ struct TrainsView: View {
         var id: String {
             switch self {
             case .stops: return "stops"
-            case .issue: return "issue"
             case .note: return "note"
             }
         }
@@ -112,7 +109,7 @@ struct TrainsView: View {
                    isShown: isAway && model.schedule != nil) {
             backToNow()
         }
-        .appSheet(item: $sheet, title: sheetTitle) { sheet in
+        .appSheet(item: $sheet, isCovered: model.popup != nil, title: sheetTitle) { sheet in
             switch sheet {
             case .stops(let train, let target, let trains):
                 if let schedule = model.schedule {
@@ -126,8 +123,6 @@ struct TrainsView: View {
                         self.sheet = .stops(other, target: target, trains: trains)
                     }
                 }
-            case .issue(let issue, let relevance):
-                IssueDetailView(issue: issue, relevance: relevance)
             case .note(let item):
                 let note = TrainBanners.note(item)
                 VStack(alignment: .leading, spacing: Theme.Spacing.md) {
@@ -188,7 +183,6 @@ struct TrainsView: View {
     private func sheetTitle(_ sheet: Sheet) -> String {
         switch sheet {
         case .stops(let train, let target, _): return TrainStops.title(train: train, origin: origin, target: target, now: now)
-        case .issue(let issue, _): return issue.title
         case .note(let item): return TrainBanners.note(item).title
         }
     }
@@ -206,9 +200,17 @@ struct TrainsView: View {
     /// The issues, then the holiday note for the day on screen.
     private func banners(target: Station?) -> [IssueBannerItem] {
         let today = PathTime.ymd(of: now)
+        let issues = issueBanners(target: target)
         return TrainBanners.items(
-            issues: issueBanners(target: target),
-            status: target.flatMap { target in status(of: target).map { TrainBanners.status($0, target: target, day: today) } },
+            issues: issues,
+            // A line PATH has suspended is one banner, not the app's and PATH's.
+            status: target.flatMap { target in
+                status(of: target).flatMap { status in
+                    TrainBanners.status(status, target: target, day: today, shown: issues,
+                                        suspension: TrainsBoard.suspension(origin: origin, target: target,
+                                                                           issues: model.relevantIssues(station: origin, target: target).map(\.issue)))
+                }
+            },
             note: shown.note.map { TrainBanners.dayNote($0, day: shown.day) },
             warning: model.scheduleWarning(now: now).map { TrainBanners.scheduleWarning($0, today: today) },
             isDismissed: { model.isBannerDismissed($0, now: now) })
@@ -219,7 +221,9 @@ struct TrainsView: View {
         switch TrainBanners.opened(id: item.id, here: model.relevantIssues(station: origin, target: nil),
                                    onLine: model.relevantIssues(station: origin, target: model.browseTarget),
                                    all: model.issues.active + model.sampleIssues) {
-        case .issue(let issue, let relevance): sheet = .issue(issue, relevance)
+        // An issue's details are the app's one sheet for them, the same as on the
+        // Issues tab; opened from a train's stops, it lies over them.
+        case .issue(let issue, _): model.present(.issue(issue))
         case .note: sheet = .note(item)
         }
     }
@@ -424,7 +428,10 @@ struct TrainsView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("destinationPicker")
 
-            IssueBannerStack(items: banners(target: current), onOpen: open) { item in
+            // The dots' room is kept under a single banner too: a line with one banner
+            // and a line with several then have the same header, and the column names
+            // and the list do not move when the destination changes.
+            IssueBannerStack(items: banners(target: current), onOpen: open, reservesDots: true) { item in
                 model.dismissBanner(item.id, now: now)
             }
             .padding(.horizontal, Theme.Spacing.contentSide)
@@ -437,6 +444,12 @@ struct TrainsView: View {
         let destinations = destinations(schedule)
         let current = selected(in: destinations)
 
+        /* TODO: iOS-69 The first of three hand-made paging tab views (here; IssuesView.body; WidgetView.body); FolledoUI's pager takes their place.
+           This one is lazy: LazyHStack, ForEach(destinations, id: \.self) over Station (Hashable, not Identifiable), .scrollPosition(id: $page),
+           the selection changed only once the swipe is idle, and UnderlineTabs kept in step by hand through model.browseTarget and `page`.
+           The package pager must ask only Hashable of its items, be eager (HStack) by default with a lazy switch for many or unknown page counts
+           (this tab keeps lazy: each page is a list of about 2,260 rows), and own the tab-to-page syncing. What stays here: which destinations
+           there are, TrainListPage, and following the widget's line (browseTarget). */
         return ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(destinations, id: \.self) { target in

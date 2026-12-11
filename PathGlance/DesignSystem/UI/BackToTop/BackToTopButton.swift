@@ -1,5 +1,6 @@
 import SwiftUI
 
+// TODO: iOS-69 BackToTop (the rule), BackToTopButton, the two View modifiers and ScrollRun/ScrollRunner are written to move to FolledoUI as they are: they name no app type and take the words, symbol and identifier as parameters. They depend on Theme.Spacing and Theme.Motion (the package's theme) and on the glass button style. UsualSpots has no such button yet (looked 2026-12-11).
 /// The button that takes a list back to where it begins, at the bottom right of what it
 /// lies over. It slides in from the right edge when it is offered and out again when it
 /// is not; with Reduce Motion it fades. When it is offered is `BackToTop`'s to say: this

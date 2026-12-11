@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// The strips over a line's list on the Trains tab: which there are, in what order, what
-/// each says, and what a tap on one opens.
+/// The banners over a line's list on the Trains tab: which there are, in what order, what
+/// each says, and what a tap on one opens. One banner for one thing: an issue has one
+/// banner per destination, and a line's status that an issue explains is that issue's banner.
 enum TrainBanners {
-    /// The strip over a line's list when the line is suspended or has no live trains.
+    /// The app's own banner over a line's list when the line is suspended or has no live
+    /// trains. "Suspended" shows like this only when no issue is known to be behind it.
     static func status(_ status: LineStatus, target: Station, day: Int) -> IssueBannerItem {
         switch status {
         case .suspended:
@@ -29,24 +31,47 @@ enum TrainBanners {
                         title: "Schedule may be out of date", subtitle: warning, time: "")
     }
 
-    /// The strips in the order they page: the line's status first, then the issues, the
-    /// holiday note and the schedule warning. `issues` have had the ones put away today
-    /// taken out already (theirs come back when PATH posts something new); the other
-    /// three are left out while `isDismissed` says so.
-    static func items(issues: [IssueBannerItem], status: IssueBannerItem?, note: IssueBannerItem?, warning: IssueBannerItem?,
-                      isDismissed: (String) -> Bool) -> [IssueBannerItem] {
-        var items = issues
-        if let status, !isDismissed(status.id) { items.insert(status, at: 0) }
-        if let note, !isDismissed(note.id) { items.append(note) }
-        if let warning, !isDismissed(warning.id) { items.append(warning) }
-        return items
+    /// The banner for a line's status, or `nil` when it is not to show.
+    ///
+    /// "Suspended" comes from a PATH issue (`suspension`), so the two are one banner:
+    /// the issue's own (`shown` are the issue banners not put away today), under the
+    /// status's title, symbol and red, with PATH's latest words and their time. It
+    /// keeps the issue's id, so a tap opens that issue and the X puts away that issue.
+    /// Put away already, there is no banner for the status either: it is the same thing.
+    /// "No live trains" is the app's own reading and has no issue behind it.
+    static func status(_ status: LineStatus, target: Station, day: Int, shown: [IssueBannerItem], suspension: Issue?) -> IssueBannerItem? {
+        guard status == .suspended, let suspension else { return TrainBanners.status(status, target: target, day: day) }
+        guard var item = shown.first(where: { $0.id == suspension.id }) else { return nil }
+        let own = TrainBanners.status(status, target: target, day: day)
+        item.symbol = own.symbol
+        item.color = own.color
+        item.title = own.title
+        if item.subtitle.isEmpty { item.subtitle = own.subtitle }
+        return item
     }
 
-    /// What a tap on a strip opens.
+    /// The banners in the order they page: the line's status first, then the issues, the
+    /// holiday note and the schedule warning. `issues` have had the ones put away today
+    /// taken out already (theirs come back when PATH posts something new); the other
+    /// three are left out while `isDismissed` says so, unless the status is an issue's
+    /// own banner (`status(_:target:day:shown:suspension:)`). No id shows twice: an
+    /// issue the status stands for is not listed again, and neither is anything else.
+    static func items(issues: [IssueBannerItem], status: IssueBannerItem?, note: IssueBannerItem?, warning: IssueBannerItem?,
+                      isDismissed: (String) -> Bool) -> [IssueBannerItem] {
+        var items: [IssueBannerItem] = []
+        if let status, issues.contains(where: { $0.id == status.id }) || !isDismissed(status.id) { items.append(status) }
+        items += issues
+        if let note, !isDismissed(note.id) { items.append(note) }
+        if let warning, !isDismissed(warning.id) { items.append(warning) }
+        var seen = Set<String>()
+        return items.filter { seen.insert($0.id).inserted }
+    }
+
+    /// What a tap on a banner opens.
     enum Opened: Equatable {
         /// An issue, with why it was shown.
         case issue(Issue, IssueRelevance?)
-        /// A strip that is not an issue: a sheet of its own (`note`).
+        /// A banner that is not an issue: a sheet of its own (`note`).
         case note
     }
 
@@ -64,23 +89,23 @@ enum TrainBanners {
         return .note
     }
 
-    /// What the note's sheet reads at its top: the strip's title and what is under it.
+    /// What the note's sheet reads at its top: the banner's title and what is under it.
     static func noteText(_ item: IssueBannerItem) -> String {
         item.subtitle.isEmpty ? item.title : "\(item.title): \(item.subtitle)"
     }
 
-    /// The sheet a strip that is not an issue opens: its title, the strip's own words,
+    /// The sheet a banner that is not an issue opens: its title, the banner's own words,
     /// and what they mean.
     struct Note: Equatable {
         var title: String
-        /// The strip's words, in bold at the top.
+        /// The banner's words, in bold at the top.
         var text: String
-        /// Why the strip is there and what makes it go. Empty when there is nothing to add.
+        /// Why the banner is there and what makes it go. Empty when there is nothing to add.
         var detail: String
     }
 
-    /// The sheet for a strip, told by the strip's id (`status`, `dayNote` and
-    /// `scheduleWarning` make them). Each strip has a sheet of its own. Until 2026-12-05
+    /// The sheet for a banner, told by the banner's id (`status`, `dayNote` and
+    /// `scheduleWarning` make them). Each banner has a sheet of its own. Until 2026-12-05
     /// every one of them opened the holiday note's, titled "Holiday schedule".
     static func note(_ item: IssueBannerItem) -> Note {
         if item.id.hasPrefix("suspended-") {

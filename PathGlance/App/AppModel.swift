@@ -111,6 +111,14 @@ final class AppModel: ObservableObject {
     /// A question waiting for the user's answer (`ask`).
     @Published var guide: Guide?
 
+    /// The sheet open over the tabs, when it is one that more than one tab opens.
+    @Published var popup: AppPopup?
+
+    /// Opens a sheet that more than one tab shows, over whichever tab asked.
+    func present(_ popup: AppPopup) {
+        self.popup = popup
+    }
+
     /// The legend on the Widget tab has been closed with its X. It stays away until
     /// "Restore defaults", or "Widget legend" under About, brings it back.
     @Published var legendHidden: Bool {
@@ -551,6 +559,9 @@ final class AppModel: ObservableObject {
 
     /// Selecting the tab already showing resets it.
     func select(_ newTab: AppTab) {
+        // The shared sheet belongs to the tab it was opened on: it closes with a
+        // second tap on that tab, as the tab's own sheets do, and when another tab comes.
+        popup = nil
         if newTab == tab {
             resetCount[newTab, default: 0] += 1
             if newTab == .trains {

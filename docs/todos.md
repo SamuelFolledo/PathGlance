@@ -178,6 +178,25 @@ Open work, in one list. No tickets, no board.
 	- [ ] The same is not checked for the Issues and Widget tabs' content while another tab shows (2026-12-04)
 - [ ] The owner's phone was not reachable from the Mac during this pass ("unavailable"): install and see all of the above on it (2026-12-04)
 
+## Moving the UI into FolledoUI (the package shared with UsualSpots)
+
+What has to be cut loose in this app before each piece can go up. Every place in the code that will change carries a searchable note: `// TODO: iOS-69 …` (PathGlance adopting FolledoUI) or `// TODO: iOS-65 …` (what FolledoUI's rules and boundary lint will ask); `grep -rn "TODO: iOS-6" PathGlance`. Nothing is restructured for it yet. The plan is in the usualspots repo (`docs/planning/plans/shared-ui-package.md`); see [`CLAUDE.md`](../CLAUDE.md).
+
+- [ ] The horizontal paging tab view: a sideways `ScrollView` that pages, a stack of pages, `ForEach` over the tabs, underline tabs kept in step with it, optional preloading (2026-12-11)
+	- Three variants today: Trains (`TrainsView.pages`) is lazy, `LazyHStack` with `ForEach(destinations, id: \.self)` over `Station`, which is Hashable and not Identifiable; Issues (`IssuesView.body`) and Widget (`WidgetView.body`) are eager, `HStack` over Identifiable tabs (`IssueTab`, `WidgetShape`) with `.id(tab)` (2026-12-11)
+	- The package pager asks only **Hashable** of its items, is **eager (`HStack`) by default** with a **lazy switch** for many or unknown page counts (Trains keeps lazy: each page is a list of about 2,260 rows), and owns keeping the tabs and the page in step (2026-12-11)
+	- Depends here on: `UnderlineTabs`; `Theme.Motion.page`; each tab's own state for "the tab underlined" and "the page showing", which part only mid-swipe; on Trains `AppModel.browseTarget` (a widget tap chooses the line); on Widget the tabs sitting in a pinned strip apart from the pages (2026-12-11)
+- [ ] The sheet, card and popup set: `AppSheet` with `SheetMetrics`, `PopoverMenu` and its rows, guides and alerts (`Guide`, `GuideView`, `WideButton`) (2026-12-11)
+	- `AppSheet` depends on: the tab bar staying in view over a sheet (`ContentView`'s bottom bar), `SheetScrollBridge`, its solid header and half/full rests (PathGlance's look, to be theme values), and an English-only "Close" on its X (2026-12-11)
+	- `PopoverMenu` depends on `Theme` only. `StationMenu` and `StationChoice` sit in `DesignSystem/` but name `Station`, `AppModel` and `LocationService`: they are app code and move to `Features/` first (2026-12-11)
+	- `Guide`'s factories (`extension Guide`) name the app's settings and words: the view goes up, the factories stay (2026-12-11)
+	- `AppPopup` (a sheet more than one tab opens) already has UsualSpots' shape; with FolledoUI it becomes a case list for the package's router and host (2026-12-11)
+- [ ] The back-to-top button: `BackToTop`, `BackToTopButton`, `backToTop` / `backToTopWhenScrolled`, `ScrollRun`, `ScrollRunner` (2026-12-11)
+	- Names nothing of the app. Depends on `Theme.Spacing` and `Theme.Motion` and the glass button style. The Trains tab's use (`ListFrame.backToTop`, `ListWindow.bottomCover`) stays in the app (2026-12-11)
+- [ ] The header fade: `HeaderFade`, `HeaderFadeStyle`, `glassHeader`, `underGlassHeader` (2026-12-11)
+	- Names nothing of the app; goes up first, numbers unchanged (the owner approved them on the phone). `ListWindow` no longer reads its reach (2026-12-11)
+- [ ] The rest of the design system: `UnderlineTabs`, `Carousel` / `PageDots`, `CountRow` with its editing bar (`CountEditSession`, `CountEditBar`, which need `ContentView`'s bottom bar to give way), the banner stack (`IssueBanner`, `IssueBannerStack`: default strings "Hide until tomorrow" and "Notice" are app words), `Theme` (becomes PathGlance's theme over the package's defaults) (2026-12-11)
+
 ## Later, not now
 
 - [ ] Landscape: the app looks bad on its side, and on the Widget tab the neighbouring tab's page peeks in at the edge, which must never show. Decide between fixing the layout and locking the app to portrait (2026-12-04)

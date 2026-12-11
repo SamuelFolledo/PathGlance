@@ -1,6 +1,7 @@
 import SwiftUI
 import CoreLocation
 
+// TODO: iOS-65 StationMenu and StationChoice sit in DesignSystem/ but name Station, AppModel and LocationService: under FolledoUI's boundary rule they are app code. Before iOS-69 they move to Features/ (or the menu becomes a generic "pick one of these, star some" popover that takes its rows as parameters).
 /// The popover for choosing the "from" station, the same wherever it opens: the Trains
 /// title, the station button beside the tab bar, and Settings. With location access it
 /// offers the nearest station; without, the choice made here is remembered. The star on

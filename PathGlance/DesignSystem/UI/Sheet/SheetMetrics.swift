@@ -1,5 +1,6 @@
 import CoreGraphics
 
+// TODO: iOS-69 SheetMetrics, SheetRest, SheetScrollEdges and SheetDragTracker are replaced by FolledoUI's sheet detents and metrics; the numbers here that differ from UsualSpots' (the half rest, the grabber, the corner radius) go into PathGlance's theme. Their unit tests (SheetMetricsTests) are the behaviour to keep.
 /// How a sheet sits on its screen.
 enum AppSheetStyle {
     /// From the bottom edge: about half height, pull up for full, pull down to close.

@@ -145,6 +145,59 @@ struct TrainBannersTests {
         #expect(ids(status: false, note: false, warning: false) == ["i1", "i2"])
     }
 
+    /// Scenario: PATH suspends JSQ-33. Until 2026-12-11 the tab showed the app's red
+    /// "Suspended" banner and PATH's issue as a second banner about the same thing.
+    @Test func aSuspendedLineIsOneBannerAndItIsTheIssues() {
+        let suspension = PathGlance.Issue(id: "eb-7", kind: .suspension, title: "Police Activity",
+                                          updates: [IssueUpdate(id: 3, date: tuesday, subject: "PATHAlert", message: "JSQ-33 suspended.")],
+                                          startedAt: tuesday, affectedLines: ["JSQ-33"])
+        let its = IssueBannerItem(id: "eb-7", symbol: "exclamationmark.triangle.fill", color: .red, title: "Police Activity", subtitle: "JSQ-33 suspended.", time: "7:00 AM")
+        let other = IssueBannerItem(id: "eb-9", symbol: "x", color: .yellow, title: "Signal Problem", subtitle: "Delays.", time: "6:40 AM")
+        let own = TrainBanners.status(.suspended, target: .thirtyThirdStreet, day: 20261124)
+
+        let merged: IssueBannerItem? = (TrainBanners.status(.suspended, target: .thirtyThirdStreet, day: 20261124, shown: [other, its], suspension: suspension))
+        #expect(merged?.id == "eb-7", "The issue's id: a tap opens that issue, the X puts away that issue")
+        #expect(merged?.title == "Suspended" && merged?.symbol == own.symbol && merged?.color == own.color)
+        #expect(merged?.subtitle == "JSQ-33 suspended." && merged?.time == "7:00 AM", "PATH's latest words and their time")
+        let banners = TrainBanners.items(issues: [other, its], status: merged, note: nil, warning: nil, isDismissed: { _ in false })
+        #expect(banners.map(\.id) == ["eb-7", "eb-9"], "One banner for the suspension, first, and the other issue once")
+        #expect(banners.first?.title == "Suspended")
+        #expect(TrainBanners.opened(id: "eb-7", here: [], onLine: [(suspension, .line)], all: [suspension]) == .issue(suspension, .line), "It opens the issue, not the status's own sheet")
+
+        // The issue's banner was put away today: there is no "Suspended" banner beside it either.
+        #expect(TrainBanners.status(.suspended, target: .thirtyThirdStreet, day: 20261124, shown: [other], suspension: suspension) == nil)
+        // An issue with no words yet keeps the status's own line under the title.
+        var silent = its
+        silent.subtitle = ""
+        #expect(TrainBanners.status(.suspended, target: .thirtyThirdStreet, day: 20261124, shown: [silent], suspension: suspension)?.subtitle == own.subtitle)
+        // No issue known behind it: the app's own banner, with its own sheet.
+        #expect(TrainBanners.status(.suspended, target: .thirtyThirdStreet, day: 20261124, shown: [other], suspension: nil) == own)
+        // "No live trains" is the app's reading: never an issue's banner.
+        let quiet = TrainBanners.status(.noLive, target: .thirtyThirdStreet, day: 20261124, shown: [its], suspension: suspension)
+        #expect(quiet == TrainBanners.status(.noLive, target: .thirtyThirdStreet, day: 20261124))
+        #expect(TrainBanners.opened(id: quiet?.id ?? "", here: [], onLine: [(suspension, .line)], all: [suspension]) == .note)
+    }
+
+    @Test func noBannerShowsTwice() {
+        func item(_ id: String) -> IssueBannerItem { IssueBannerItem(id: id, symbol: "", color: .orange, title: id, subtitle: "", time: "") }
+        let twice = TrainBanners.items(issues: [item("a"), item("b"), item("a")], status: item("b"), note: item("n"), warning: item("n"), isDismissed: { _ in false })
+        #expect(twice.map(\.id) == ["b", "a", "n"])
+        // A status that is an issue's banner is not asked about apart: the issue was sifted by its own rule.
+        #expect(TrainBanners.items(issues: [item("a")], status: item("a"), note: nil, warning: nil, isDismissed: { $0 == "a" }).map(\.id) == ["a"])
+    }
+
+    @Test func theIssueBehindSuspendedIsTheSuspensionOfThatLinePathSpokeAboutLast() {
+        func suspension(_ id: String, _ line: String, minutes: Double) -> PathGlance.Issue {
+            PathGlance.Issue(id: id, kind: .suspension, title: id, updates: [IssueUpdate(id: 1, date: tuesday.addingTimeInterval(minutes * 60), subject: "", message: "")],
+                             startedAt: tuesday, affectedLines: [line])
+        }
+        let issues = [suspension("old", "JSQ-33", minutes: 0), suspension("new", "JSQ-33", minutes: 20), suspension("other", "NWK-WTC", minutes: 30),
+                      issue("delay", kind: .delay, lines: ["JSQ-33"])]
+        #expect(TrainsBoard.suspension(origin: .journalSquare, target: .thirtyThirdStreet, issues: issues)?.id == "new")
+        #expect(TrainsBoard.suspension(origin: .journalSquare, target: .worldTradeCenter, issues: issues)?.id == "other")
+        #expect(TrainsBoard.suspension(origin: .hoboken, target: .worldTradeCenter, issues: issues) == nil)
+    }
+
     @Test func aTapOpensTheIssueWithWhyItIsShown() {
         let atStation = issue("station"), onLine = issue("line"), unplaced = issue("unplaced")
         func opened(_ id: String) -> TrainBanners.Opened {

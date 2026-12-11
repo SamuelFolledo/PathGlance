@@ -1,6 +1,9 @@
 import SwiftUI
 import UIKit
 
+/* TODO: iOS-69 Theme becomes PathGlance's theme set once at the app's root over FolledoUI's defaults (UsualSpots' values):
+   Spacing, Radius, Size, Motion and Colors.brand stay PathGlance's where they differ (16-point margins, PATH blue, the motion
+   durations); every `Theme.` use in DesignSystem/ then reads the package's theme from the environment instead of this enum. */
 /// The app's one set of measurements. Screens use these names, never their own numbers,
 /// so padding, spacing and corners match everywhere.
 enum Theme {

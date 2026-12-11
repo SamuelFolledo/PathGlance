@@ -9,10 +9,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-38 decisions, in [`trains.md`](trains.md).
+40 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [One banner for one thing: a line PATH has suspended shows a single banner](trains.md#d-20261211-02) | built |
+| 2026-12-11 | [A banner's fill is as high as its own words; the dots stand under it in room of their own](trains.md#d-20261211-03) | built |
 | 2026-12-11 | [The train whose stops are showing is the first row of the list](trains.md#d-20261211-01) | built |
 | 2026-12-06 | ["Back to now" is offered by how far the list stands from the next train, not by the clock](trains.md#d-20261206-03) | built |
 | 2026-12-06 | [A list scrolled from code is carried a frame at a time, and never further than two screens](trains.md#d-20261206-05) | built |
@@ -224,10 +226,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-56 decisions, in [`shared.md`](shared.md).
+57 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [An issue's detail sheet is one sheet, shared by the Trains and Issues tabs](shared.md#d-20261211-04) | built |
 | 2026-12-09 | [The loading train runs off the right edge, and only its last car waits there](shared.md#d-20261209-01) | built |
 | 2026-12-08 | [The loading screen's credit moves to the very bottom, as splash screens put it](shared.md#d-20261208-07) | built |
 | 2026-12-08 | [The loading screen says "Developed by Samuel Folledo" under the name, and its words are 75% larger](shared.md#d-20261208-06) | built |

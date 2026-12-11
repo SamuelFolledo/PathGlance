@@ -32,6 +32,7 @@ import UIKit
 // inset by it, and a height that follows the scrolling feeds the scrolling back.
 // With Reduce Transparency on, the page's color stands behind the header, solid.
 
+// TODO: iOS-69 HeaderFade, glassHeader and underGlassHeader move to FolledoUI first (CLAUDE.md names them): nothing here names the app. HeaderFadeStyle.standard's numbers are the owner-approved look and go up unchanged; the call sites (.glassHeader { } on each tab, .underGlassHeader { } on each list) stay as they are.
 /// Every number of the header fade, in one place. `standard` is what all tabs use.
 struct HeaderFadeStyle: Equatable {
     /// How far the fade runs below the last pinned thing, in points.

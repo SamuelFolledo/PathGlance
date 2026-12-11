@@ -58,6 +58,14 @@ enum TrainsBoard {
         return quiet.contains(target) ? .noLive : nil
     }
 
+    /// The issue behind a line's "Suspended": the open suspension that names the line
+    /// from `origin` to `target`, the one PATH spoke about last when there are several.
+    /// `issues` are the open, unmuted ones that name the station or the line.
+    static func suspension(origin: Station, target: Station, issues: [Issue]) -> Issue? {
+        issues.filter { $0.kind == .suspension && $0.affects(from: origin, to: target) }
+            .max { ($0.updates.last?.date ?? $0.startedAt) < ($1.updates.last?.date ?? $1.startedAt) }
+    }
+
     /// A look at PATH's feeds may teach the app which schedule today runs: only one just
     /// made, with trains in it.
     static func learnsDayType(from look: SharedFeed.Look?) -> Bool {

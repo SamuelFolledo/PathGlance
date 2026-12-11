@@ -1,5 +1,6 @@
 import Foundation
 
+// TODO: iOS-69 Guides (Guide, GuideView, WideButton) become FolledoUI's alert/popup. The package piece takes a title, points, and buttons as parameters; what stays in the app is which guides there are and their words (the `extension Guide` factories below name AppModel settings and are app code: iOS-65's boundary lint will flag them here).
 /// A short explanation shown before an action that matters: what it will do, one point
 /// per line, with Cancel and a confirming button. Most can be ticked "Don't show this
 /// again"; a destructive one always asks. One with no `cancel` only informs, and has

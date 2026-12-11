@@ -1,5 +1,6 @@
 import SwiftUI
 
+// TODO: iOS-69 UnderlineTabs moves to FolledoUI with its pager (see TrainsView.pages). It depends on Theme.Motion.mark and the app's tint; the package version takes those from its theme, and the detail line's colour stays a parameter.
 /// One tab of `UnderlineTabs`: a name, and optionally a second line under it.
 struct UnderlineTab<ID: Hashable>: Identifiable {
     let id: ID

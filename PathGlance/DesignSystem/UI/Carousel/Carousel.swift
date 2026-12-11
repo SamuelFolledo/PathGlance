@@ -1,5 +1,6 @@
 import SwiftUI
 
+// TODO: iOS-69 Carousel, PageDots, PageDotMetrics and StripMetrics move to FolledoUI. They depend on Theme only; the VoiceOver noun ("Preset", "Notice") is already a parameter. Carousel asks Identifiable of its items today; ask only Hashable, as the pager will.
 /// The row of dots under something that pages: one per page, the current one solid.
 /// Hidden when there is only one page.
 ///

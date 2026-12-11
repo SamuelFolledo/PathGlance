@@ -182,6 +182,20 @@ struct TagFlowTests {
 
 @Suite("Which banner of a stack shows")
 struct BannerPagingTests {
+    @Test func theDotsHaveRoomOfTheirOwnUnderTheBanner() {
+        #expect(BannerPaging.dotsRoom(count: 0, reserves: false) == 0 && BannerPaging.dotsRoom(count: 0, reserves: true) == 0, "No banner, nothing")
+        #expect(BannerPaging.dotsRoom(count: 1, reserves: false) == 0, "One banner has no dots")
+        #expect(BannerPaging.dotsRoom(count: 2, reserves: false) == 12 && BannerPaging.dotsRoom(count: 5, reserves: true) == 12, "The gap and a dot")
+        #expect(BannerPaging.dotsRoom(count: 1, reserves: true) == 12, "Kept under a single banner where what lies under must not move")
+    }
+
+    @Test func aSheetMoreThanOneTabOpensIsOneOfItsKind() {
+        let first = AppPopup.issue(Issue(id: "a", kind: .delay, title: "Signal Problem", updates: [], startedAt: Date(timeIntervalSince1970: 0)))
+        let second = AppPopup.issue(Issue(id: "b", kind: .other, title: "Track Change", updates: [], startedAt: Date(timeIntervalSince1970: 0)))
+        #expect(first.id == second.id, "Another issue takes the open sheet's place")
+        #expect(first.title == "Signal Problem" && second.title == "Track Change" && first != second)
+    }
+
     private let ids = ["a", "b", "c"]
 
     @Test func theOneAfterTakesADismissedBannersPlaceOrTheOneBeforeAtTheEnd() {

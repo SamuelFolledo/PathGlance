@@ -11,10 +11,10 @@ struct IssuesView: View {
     /// The tab that is underlined, and the page showing. They part only mid-swipe.
     @State private var chosen: IssueTab?
     @State private var page: IssueTab?
-    /// Two sheets, not one that changes: an issue opened from the archive sits on top of
-    /// the archive, and closing it goes back to the list it came from.
+    /// The archive is this tab's own sheet. An issue's details are the app's shared one
+    /// (`AppPopup.issue`), which lies over the archive when opened from there; closing
+    /// it goes back to the list it came from.
     @State private var archive: ArchiveItem?
-    @State private var opened: Issue?
 
     private struct ArchiveItem: Identifiable {
         let id = "archive"
@@ -35,12 +35,15 @@ struct IssuesView: View {
     var body: some View {
         let issues = model.boardIssues
         // The lines page sideways like the lines on the Trains tab.
+        /* TODO: iOS-69 The second hand-made paging tab view (see TrainsView.pages for all three). Eager: HStack, ForEach over IssueTab
+           (Identifiable), .id(tab), `chosen` and `page` kept in step by hand with UnderlineTabs. In FolledoUI this is the pager's default
+           (eager); items need only be Hashable. */
         ScrollView(.horizontal) {
             HStack(spacing: 0) {
                 ForEach(tabs) { tab in
                     IssueLinePage(tab: tab, issues: issues, station: station, muted: model.mutedKinds, asList: model.issuesAsList,
                                   archivedCount: model.archivedIssues.count, resets: model.resetCount[.issues] ?? 0,
-                                  open: { opened = $0 }, openArchive: { archive = ArchiveItem() },
+                                  open: { model.present(.issue($0)) }, openArchive: { archive = ArchiveItem() },
                                   refresh: { await model.refreshIssues() })
                         .containerRelativeFrame(.horizontal)
                         .id(tab)
@@ -79,16 +82,10 @@ struct IssuesView: View {
         }
         .background(Color(.systemGroupedBackground))
         .onChange(of: model.resetCount[.issues]) {
-            opened = nil
             archive = nil
         }
-        .appSheet(item: $archive, isCovered: opened != nil, title: { _ in "Archived" }) { _ in
-            IssueArchiveList(issues: model.archivedIssues, muted: model.mutedKinds) { opened = $0 }
-        }
-        // Applied last, so it lies over the archive when opened from there.
-        .appSheet(item: $opened, title: \.title) { issue in
-            // "Your line" too: any line from the station that the user has not hidden.
-            IssueDetailView(issue: issue, relevance: IssueMatcher.relevance(of: issue, station: station, targets: IssueBoard.shownTargets(order: model.lineOrder, hidden: model.hiddenTargets)))
+        .appSheet(item: $archive, isCovered: model.popup != nil, title: { _ in "Archived" }) { _ in
+            IssueArchiveList(issues: model.archivedIssues, muted: model.mutedKinds) { model.present(.issue($0)) }
         }
     }
 }

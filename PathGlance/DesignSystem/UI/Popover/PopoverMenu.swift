@@ -1,5 +1,6 @@
 import SwiftUI
 
+// TODO: iOS-69 PopoverMenu, PopoverRadioRow and PopoverActionRow move to FolledoUI's menu/popover. They depend only on Theme; the call sites (TrainsView.lookButton, StationMenu, the Widget tab's menus) keep their rows and hand them in.
 /// The app's popover menus: a short list that points at what opened it. Choices that
 /// stay picked are `PopoverRadioRow`s; things that happen once are `PopoverActionRow`s.
 /// Sections get a small title only when there is more than one.
