@@ -220,7 +220,7 @@ struct TrainsView: View {
     private func open(_ item: IssueBannerItem) {
         switch TrainBanners.opened(id: item.id, here: model.relevantIssues(station: origin, target: nil),
                                    onLine: model.relevantIssues(station: origin, target: model.browseTarget),
-                                   all: model.issues.active + model.sampleIssues) {
+                                   all: model.openIssues + model.sampleIssues) {
         // An issue's details are the app's one sheet for them, the same as on the
         // Issues tab; opened from a train's stops, it lies over them.
         case .issue(let issue, _): model.present(.issue(issue))
@@ -242,10 +242,10 @@ struct TrainsView: View {
             }
             return DayTypeLog.load()
         }.value
-        if let look { arrivals = look.arrivals }
+        if let look { arrivals = model.staged(look.arrivals) }
         // Only a look the live feed answered says anything about a line being quiet.
         if let look, TrainsBoard.saysQuiet(look), let schedule {
-            let station = origin, targets = destinations(schedule), live = look.arrivals, learns = look.isFresh
+            let station = origin, targets = destinations(schedule), live = model.staged(look.arrivals), learns = look.isFresh
             quietTargets = await Task.detached(priority: .utility) {
                 LiveGapLog.targets(station: station, targets: targets, arrivals: live,
                                    scheduled: { schedule.departures(from: station, to: $0, after: moment, limit: 6).map(\.time) },

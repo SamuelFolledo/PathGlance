@@ -466,6 +466,26 @@ final class AppModel: ObservableObject {
     /// One more made-up issue that names no line or station, for the Issues tab only.
     private(set) var sampleUnplaced: [Issue] = []
 
+    /// A made-up state of PATH for pictures and UI tests ("-stagedScene suspended"),
+    /// debug builds only. Its issues are open issues like PATH's own while the app runs.
+    private(set) var stagedScene: StagedScene?
+    private(set) var stagedIssues: [Issue] = []
+    /// Goes up when the next train's stops should open ("-stagedScene" pictures): the
+    /// list on screen answers it.
+    @Published private(set) var stopsRequests = 0
+
+    /// Opens the stops of the next train on the list showing. A debug hook for pictures.
+    func showNextStops() { stopsRequests += 1 }
+
+    /// The live trains as the screen should have them: PATH's, less whatever a staged
+    /// scene takes away.
+    func staged(_ arrivals: [RealtimeArrival]) -> [RealtimeArrival] {
+        stagedScene?.arrivals(arrivals) ?? arrivals
+    }
+
+    /// Every open issue: PATH's, the app's own, and a staged scene's.
+    var openIssues: [Issue] { issues.active + stagedIssues }
+
     /// A made-up ended issue, so the archive has something in it for UI tests.
     private(set) var sampleArchived: [Issue] = []
 
@@ -473,7 +493,7 @@ final class AppModel: ObservableObject {
     var archivedIssues: [Issue] { issues.archived + sampleArchived }
 
     /// Open issues as the Issues tab lays them out, with the made-up ones when asked for.
-    var boardIssues: [Issue] { issues.active + sampleIssues + sampleUnplaced }
+    var boardIssues: [Issue] { openIssues + sampleIssues + sampleUnplaced }
 
     /// Sections that start folded on a fresh install.
     nonisolated static let defaultFoldedSections: Set<String> = ["settings-lines"]
@@ -551,6 +571,10 @@ final class AppModel: ObservableObject {
             sampleUnplaced = [Issue.unplacedSample(now: Date())]
             sampleArchived = [Issue.archivedSample(now: Date())]
         }
+        #if DEBUG
+        stagedScene = StagedScene.named(UserDefaults.standard.string(forKey: "stagedScene"))
+        stagedIssues = stagedScene?.issues(now: Date()) ?? []
+        #endif
         favoriteStops = SharedStore.favoriteStops
         hiddenTargets = SharedStore.hiddenTargets
         lineOrder = SharedStore.lineOrder
@@ -619,7 +643,7 @@ final class AppModel: ObservableObject {
 
     /// Open issues that count towards the Issues badge: the ones whose kind is not muted.
     var badgeIssues: [Issue] {
-        issues.active.filter { !mutedKinds.contains($0.kind) }
+        openIssues.filter { !mutedKinds.contains($0.kind) }
     }
 
     // MARK: Banners
@@ -643,7 +667,7 @@ final class AppModel: ObservableObject {
     /// Puts a banner away until tomorrow, or until PATH says something new about it.
     func dismissBanner(_ id: String, now: Date) {
         let today = PathTime.ymd(of: now)
-        let issue = (issues.active + sampleIssues).first { $0.id == id }
+        let issue = (openIssues + sampleIssues).first { $0.id == id }
         dismissedBanners = dismissedBanners.filter { $0.value.day == today }
             .merging([id: BannerDismissal(day: today, update: issue?.updates.last?.id)]) { _, new in new }
     }

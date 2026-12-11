@@ -12,7 +12,7 @@ import Testing
         "inlinePresetID", "inlinePresetEdits", "textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections",
         "foldedNewSectionsOnce", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden",
         "hiddenColumns", "silencedGuides", "sampleBanners", "startTab", "skipWelcome", "locationOfferDeclined",
-        "widgetPreviewLive", "sampleWidgetData", "trainsLook", "rememberedChoices", "forgetChoices",
+        "widgetPreviewLive", "sampleWidgetData", "trainsLook", "rememberedChoices", "forgetChoices", "stagedScene",
     ]
     static let sharedKeys = SharedStore.preferenceKeys + ["autoStation", "autoStationDate"]
 

@@ -86,7 +86,7 @@ struct TrainListPage: View {
                  minute: Int(now.timeIntervalSince1970 / 60),
                  arrivalCount: arrivals.count,
                  firstArrival: arrivals.first?.arrival,
-                 issueIDs: model.issues.active.map(\.id))
+                 issueIDs: model.openIssues.map(\.id))
     }
 
     var body: some View {
@@ -128,6 +128,12 @@ struct TrainListPage: View {
         // on screen, while another tab was showing (seen in a UI test's element tree,
         // 2026-12-04, and the same on the build before).
         .accessibilityHidden(model.tab != .trains)
+        // A debug hook for pictures: the next train's stops, on the list showing.
+        .onChange(of: model.stopsRequests) {
+            if isSelected, let list, let next = list.trains.first(where: { $0.time > now }) ?? list.trains.first {
+                onSelectTrain(next, list.trains)
+            }
+        }
         .onChange(of: header, initial: true) { _, header in
             if let header { onHeader(header) }
         }
@@ -138,7 +144,7 @@ struct TrainListPage: View {
             guard let schedule = model.schedule else { return }
             let old = list
             let built = await model.trainLists.list(schedule: schedule, origin: origin, target: target, favorites: model.columnStops,
-                                                    arrivals: arrivals, issues: model.issues.active, dayTypes: dayTypes, now: now)
+                                                    arrivals: arrivals, issues: model.openIssues, dayTypes: dayTypes, now: now)
             guard !Task.isCancelled else { return }
             // Live times arriving change which rows there are: where the list then has
             // to go is `TrainList.move`.

@@ -54,8 +54,8 @@ final class PreviewFeed: ObservableObject {
                                                schedule: schedule, count: style.lineCount)
         var plan = BoardPlan(station: station, targets: targets, schedule: schedule, now: now)
         plan.style = style
-        plan.apply(realtime: arrivals, now: now)
-        plan.apply(issues: model.issues.active, muted: model.mutedKinds)
+        plan.apply(realtime: model.staged(arrivals), now: now)
+        plan.apply(issues: model.openIssues, muted: model.mutedKinds)
         return plan.board(at: now)
     }
 }

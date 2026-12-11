@@ -23,6 +23,8 @@ Add `-only-testing:PathGlanceTests` for the unit tests alone. Unit tests that ch
 | `-skipWelcome YES` | The welcome note does not open with the app. `launch()` in the UI tests always passes it; `testWelcomeShowsUntilSilenced` leaves it out |
 | `-silencedGuides "()"` | Starts with no guide silenced |
 | `-sampleBanners YES` | Adds made-up issues (two placed on lines, one that names nothing, one ended) so banners, the Issues tab and the archive have something to show. Never saved |
+| `-stagedScene suspended` (or `stopClosed`, `stationClosed`) | **Debug builds only.** A made-up state of PATH (`StagedScene`): Journal Square – 33rd Street suspended with its trains taken out of the live feed, Christopher Street closed, or Journal Square closed. The issue is worded as PATH words its alerts and goes through the same reading as a real one; nothing is saved. With `-widgetPreviewLive YES` the Widget tab's previews show it. `AppModel.showNextStops()` opens the next train's stops for a picture. (2026-12-11) |
+| `-forgetChoices YES` | Every screen opens on its default tab and segment, whatever was left showing (`RememberedChoices`). The UI tests' `launch` passes it. (2026-12-11) |
 | `-bannerDismissals none` | Starts with no banner put away today |
 | `-issuesAsList YES` or `NO` | Starts the Issues tab as a plain list, or as stops |
 | `-textSizeOffset "<integer>3</integer>"` | Starts with the app's text that many steps from the phone's size |
@@ -243,3 +245,15 @@ Unit tests: 344 of 344. UI tests: no clean full run on the final code. Three ful
 - **The app, fixed:** the station title could be missing at launch because live times replaced the row the list rested on (`TrainListPage`; see [Trains](../app/trains.md#title-from-journal-square)). Both title tests passed in run 3.
 - **The tests, fixed:** `FakeNet` was written to from two threads and crashed the unit run, which left `skipWelcome` on in the simulator.
 - **Not known:** `testSettingsShowAboutAndSupport` failed in all three full runs at `revealInSettings` ("donate-coffee" not found after sixteen drags) and passed when run with one other test. `testLinesPreferredReordersTheTabsAndExplainsHiding` failed the same way in run 3 and passed in a run of three tests, taking 445 seconds, far longer than usual. Both scroll the Settings sheet by its margin. Whether the sheet scrolls differently now, the app is slower with a real PATH issue open (there was one all evening), or the helper is fragile was not worked out; the pass was stopped here. Nothing in this pass changed the Settings rows.
+
+## The eleventh round (2026-12-11): what was seen, and how
+
+No UI test was run (the owner's instruction). The app was driven from inside by a probe test that is not in the repo (it hosts `ContentView` with a model of its own, changes the model, turns pages by their scroll views and makes a count's field take the keyboard), while a shell loop took `xcrun simctl io … screenshot`. Pictures are in `/tmp/pathglance-shots/v11`, not kept:
+
+- `A-<dark|light>-…`: the preset drafts, step by step (Round's Default edited, Clock time viewed with Default marked "Unsaved", back, Save; the Rectangle's Default edited, Packed viewed, Cancel twice; a count typed with the pair over the keypad).
+- `B-…`: a relaunch opening on the Widget tab's Round page, Issues on Hoboken, Trains on World Trade Center.
+- `C-…`: the new header fade and the fade behind the tab bar on each tab, dark and light; Timeline and Cards; the Widget tab with the keypad up. The Trains "scrolled" pictures did not move (the list is carried by distance and ignored the probe's offset); at rest that list already has rows under the header.
+- `G-<scene>-…`: each staged scene on Trains (banner, stops, the issue's sheet), on Issues (by stop, as a list, the sheet) and in the three widget previews.
+- **Not seen:** any real touch, a tap on Save or Cancel, a real relaunch, a real lock screen.
+
+**UI tests to run:** `testPresetDraftsStayWithTheirPresetUntilSaved` and `testTheAppOpensWhereItWasLeft` (new); `testACountCanBeTypedAndIsHeldToItsRange` (the preview now follows a typed count); `testWidgetLookIsEditedThenSaved`, `testInlineTabAndPresetsWithoutTheStation`, `testTheLineChoiceWaitsForSave`, `testDefaultLeadsEveryStripAndDotsChooseAPreset`, `testNewOptionsAndPreviewChanges`, `testLiveSwitchFontStyleAndTheRoundCircle`, `testWordsSlideInThePreviews`, `testLegendAndShowOptions` (Save and Cancel now belong to the preset viewed on the page showing); `testHeadersLetContentShowThrough`, `testHeaderGivesWayToTheDateWhenScrolled`, `testSwipingThePresetStripDoesNotMoveTheSettings`, `testIssuesAreLaidOutByLineAndStop`, `testEveryPresetInItsCard`, `testEveryRectanglePresetInTheLockScreensRoom` (the fade, the padding under the headers, the rooms).
