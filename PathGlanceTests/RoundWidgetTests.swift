@@ -213,24 +213,28 @@ extension StoredState {
         }
     }
 
-    @Test func turningToAnotherPresetDropsWhatWasNotSaved() {
+    @Test func turningToAnotherPresetKeepsWhatWasNotSavedOnTheOneLeftBehind() {
         keepingDefaults {
             let model = AppModel()
             model.look.font = .serif
             model.selectPreset("large", shape: .rectangle)
-            #expect(model.look(forPreset: "default") == WidgetLook(), "The unsaved change is gone")
-            #expect(!model.isEdited(preset: "default", shape: .rectangle))
+            #expect(model.look(forPreset: "default").font == .serif, "The unsaved change waits on its preset")
+            #expect(model.isUnsaved(preset: "default", shape: .rectangle), "And its card says so")
+            #expect(SharedStore.widgetLook == WidgetLook(), "The widget has heard of nothing")
 
             // The same on the round widget, which keeps its own.
             model.roundLook.skipNext = true
             model.selectPreset("clock", shape: .round)
             #expect(model.roundLook == RoundPreset.builtIn[1].look)
-            #expect(!model.isEdited(preset: "default", shape: .round))
+            #expect(model.isUnsaved(preset: "default", shape: .round))
 
-            // Cancel goes back to the presets the widgets are on.
+            // Cancel on each page goes back to the preset its widget is on; the drafts
+            // there are that preset's own, and its own Cancel drops them.
             model.revertLook()
             #expect(model.presetID == "default" && model.roundPresetID == "default")
-            #expect(!model.hasUnsavedLook)
+            #expect(model.look.font == .serif && model.hasUnsavedLook)
+            model.revertLook()
+            #expect(!model.hasUnsavedLook && model.look == WidgetLook() && model.roundLook == RoundLook())
         }
     }
 
@@ -273,27 +277,6 @@ extension StoredState {
             #expect(SharedStore.roundLook == RoundPreset.builtIn[2].look)
             #expect(SharedStore.widgetLook == WidgetPreset.builtIn[1].look)
             #expect(model.presets.selected == "packed" && model.roundPresets.selected == "nexttwo")
-        }
-    }
-
-    @Test func pendingCountsReachTheLooksOnlyWithSave() {
-        keepingDefaults {
-            let model = AppModel()
-            let before = model.countsKey
-            #expect(AppModel.countRows == ["maxTimesStepper", "linesStepper", "roundMaxTrains", "roundLines", "inlineMaxTrains", "inlineLines"])
-            #expect(model.count("maxTimesStepper") == model.look.style.maxTimes && model.count("nothing") == nil)
-            // A number typed into a row is not in the model at all: nothing here has changed.
-            #expect(!model.hasUnsavedLook && model.countsKey == before)
-            model.saveLook(counts: ["maxTimesStepper": 5, "linesStepper": 1, "roundMaxTrains": 2, "roundLines": 2, "inlineMaxTrains": 3, "inlineLines": 2, "nothing": 9])
-            #expect(!model.hasUnsavedLook, "Saved with everything else")
-            #expect(SharedStore.widgetLook.style.maxTimes == 5 && SharedStore.widgetLook.style.linesSet == 1)
-            #expect(SharedStore.roundLook.trains == 2 && SharedStore.roundLook.linesSet == 2)
-            #expect(SharedStore.inlineLook.maxTrains == 3 && SharedStore.inlineLook.lines == 2)
-            #expect(model.countsKey != before, "The saved numbers changed: what was pending no longer applies")
-            #expect(AppModel.countRows.map { model.count($0) } == [5, 1, 2, 2, 3, 2])
-            let saved = model.countsKey
-            model.selectPreset("packed", shape: .rectangle)
-            #expect(model.countsKey != saved, "Another preset in hand")
         }
     }
 

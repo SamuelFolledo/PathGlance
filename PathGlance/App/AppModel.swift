@@ -135,18 +135,30 @@ final class AppModel: ObservableObject {
 
     // MARK: Widget look
 
-    /// The look being edited in the Widget tab. The widget itself keeps `savedLook`
-    /// until Save is tapped.
-    @Published var look: WidgetLook
-    /// What the widget is drawing with.
-    @Published private(set) var savedLook: WidgetLook
-    /// The rectangle preset showing in the carousel. The widget keeps `presets.selected`
-    /// until Save is tapped.
-    @Published private(set) var presetID: String
-    /// The rectangle preset the widget is on, and the edits saved to each preset.
-    @Published private(set) var presets: PresetBook<WidgetLook> {
-        didSet { AppModel.store(presets, id: "widgetPresetID", edits: "widgetPresetEdits") }
+    /// Each shape's presets as the Widget tab works on them (`PresetDesk`): what the
+    /// widget has saved, the preset being viewed, and the unsaved changes each preset
+    /// holds. Only `saveLook(_:)` changes what is saved and what the widgets draw.
+    @Published private(set) var rectangleDesk: PresetDesk<WidgetLook> {
+        didSet { if rectangleDesk.book != oldValue.book { AppModel.store(rectangleDesk.book, id: "widgetPresetID", edits: "widgetPresetEdits") } }
     }
+    @Published private(set) var roundDesk: PresetDesk<RoundLook> {
+        didSet { if roundDesk.book != oldValue.book { AppModel.store(roundDesk.book, id: "roundPresetID", edits: "roundPresetEdits") } }
+    }
+    @Published private(set) var inlineDesk: PresetDesk<InlineLook> {
+        didSet { if inlineDesk.book != oldValue.book { AppModel.store(inlineDesk.book, id: "inlinePresetID", edits: "inlinePresetEdits") } }
+    }
+
+    /// The Rectangle preset being viewed, as it is being edited: saved plus its draft.
+    var look: WidgetLook {
+        get { rectangleDesk.look(rectangleDesk.viewed) ?? WidgetLook() }
+        set { rectangleDesk.edit(newValue) }
+    }
+    /// What the Rectangle widget is drawing with.
+    var savedLook: WidgetLook { rectangleDesk.savedLook(rectangleDesk.inUse) ?? WidgetLook() }
+    /// The Rectangle preset showing in the carousel; the widget is on `presets.selected`.
+    var presetID: String { rectangleDesk.viewed }
+    /// The Rectangle preset the widget is on, and the edits saved to each preset.
+    var presets: PresetBook<WidgetLook> { rectangleDesk.book }
 
     var fontStyle: WidgetFontStyle {
         get { look.font }
@@ -158,35 +170,52 @@ final class AppModel: ObservableObject {
         set { look.style = newValue }
     }
 
-    /// The same four for the round widget. Each shape has its own presets and edits.
-    @Published var roundLook: RoundLook
-    @Published private(set) var savedRoundLook: RoundLook
-    @Published private(set) var roundPresetID: String
-    @Published private(set) var roundPresets: PresetBook<RoundLook> {
-        didSet { AppModel.store(roundPresets, id: "roundPresetID", edits: "roundPresetEdits") }
+    /// The same for the round widget. Each shape has its own presets, edits and drafts.
+    var roundLook: RoundLook {
+        get { roundDesk.look(roundDesk.viewed) ?? RoundLook() }
+        set { roundDesk.edit(newValue) }
     }
+    var savedRoundLook: RoundLook { roundDesk.savedLook(roundDesk.inUse) ?? RoundLook() }
+    var roundPresetID: String { roundDesk.viewed }
+    var roundPresets: PresetBook<RoundLook> { roundDesk.book }
 
-    /// The line the round widget follows, as it is being edited. `nil` is the first
-    /// line shown. Like the look, it reaches the widget on Save.
-    @Published var roundLine: Station?
-    @Published private(set) var savedRoundLine: Station?
+    /// The line the round widget follows, as it is being edited on the viewed preset.
+    /// `nil` is the first line shown. Like the look, it reaches the widget on Save.
+    var roundLine: Station? {
+        get { roundDesk.line(roundDesk.viewed) }
+        set { roundDesk.choose(line: newValue) }
+    }
+    var savedRoundLine: Station? { roundDesk.savedLine }
 
     /// And for the inline widget.
-    @Published var inlineLook: InlineLook
-    @Published private(set) var savedInlineLook: InlineLook
-    @Published private(set) var inlinePresetID: String
-    @Published private(set) var inlinePresets: PresetBook<InlineLook> {
-        didSet { AppModel.store(inlinePresets, id: "inlinePresetID", edits: "inlinePresetEdits") }
+    var inlineLook: InlineLook {
+        get { inlineDesk.look(inlineDesk.viewed) ?? InlineLook() }
+        set { inlineDesk.edit(newValue) }
+    }
+    var savedInlineLook: InlineLook { inlineDesk.savedLook(inlineDesk.inUse) ?? InlineLook() }
+    var inlinePresetID: String { inlineDesk.viewed }
+    var inlinePresets: PresetBook<InlineLook> { inlineDesk.book }
+
+    var inlineLine: Station? {
+        get { inlineDesk.line(inlineDesk.viewed) }
+        set { inlineDesk.choose(line: newValue) }
+    }
+    var savedInlineLine: Station? { inlineDesk.savedLine }
+
+    /// Cancel and Save are offered on `shape`'s page: the preset viewed there holds
+    /// unsaved changes, or is not the one its widget is on.
+    func showsSaveButtons(_ shape: WidgetShape) -> Bool {
+        switch shape {
+        case .rectangle: return rectangleDesk.showsButtons
+        case .round: return roundDesk.showsButtons
+        case .inline: return inlineDesk.showsButtons
+        }
     }
 
-    /// The line the inline widget follows, as it is being edited. `nil` is the first line shown.
-    @Published var inlineLine: Station?
-    @Published private(set) var savedInlineLine: Station?
-
+    /// Something on some shape is not saved: a draft on any preset, or a preset viewed
+    /// that its widget is not on.
     var hasUnsavedLook: Bool {
-        look != savedLook || roundLook != savedRoundLook || inlineLook != savedInlineLook
-            || presetID != presets.selected || roundPresetID != roundPresets.selected || inlinePresetID != inlinePresets.selected
-            || roundLine != savedRoundLine || inlineLine != savedInlineLine
+        rectangleDesk.hasAnythingUnsaved || roundDesk.hasAnythingUnsaved || inlineDesk.hasAnythingUnsaved
     }
 
     /// The preset in hand for `shape`.
@@ -220,49 +249,48 @@ final class AppModel: ObservableObject {
         RoundPreset.builtIn.first { $0.id == id }?.look ?? RoundLook()
     }
 
-    /// What a rectangle preset looks like now: the one in hand as it is being edited,
-    /// any other with the edits last saved to it.
-    func look(forPreset id: String) -> WidgetLook {
-        id == presetID ? look : presets.look(id, builtIn: AppModel.builtInLook(id))
-    }
-
-    func roundLook(forPreset id: String) -> RoundLook {
-        id == roundPresetID ? roundLook : roundPresets.look(id, builtIn: AppModel.builtInRoundLook(id))
-    }
-
     private static func builtInInlineLook(_ id: String) -> InlineLook {
         InlinePreset.builtIn.first { $0.id == id }?.look ?? InlineLook()
     }
 
-    func inlineLook(forPreset id: String) -> InlineLook {
-        id == inlinePresetID ? inlineLook : inlinePresets.look(id, builtIn: AppModel.builtInInlineLook(id))
+    /// What a rectangle preset's card draws: what is saved to it, with its draft.
+    func look(forPreset id: String) -> WidgetLook {
+        rectangleDesk.look(id) ?? WidgetLook()
     }
 
-    /// Whether a preset differs from the way it is built.
+    func roundLook(forPreset id: String) -> RoundLook {
+        roundDesk.look(id) ?? RoundLook()
+    }
+
+    func inlineLook(forPreset id: String) -> InlineLook {
+        inlineDesk.look(id) ?? InlineLook()
+    }
+
+    /// Whether a preset, as its card draws it, differs from the way it is built.
     func isEdited(preset id: String, shape: WidgetShape) -> Bool {
         switch shape {
-        case .rectangle: return look(forPreset: id) != AppModel.builtInLook(id)
-        case .round: return roundLook(forPreset: id) != AppModel.builtInRoundLook(id)
-        case .inline: return inlineLook(forPreset: id) != AppModel.builtInInlineLook(id)
+        case .rectangle: return rectangleDesk.differsFromBuiltIn(id)
+        case .round: return roundDesk.differsFromBuiltIn(id)
+        case .inline: return inlineDesk.differsFromBuiltIn(id)
         }
     }
 
-    /// Turns the carousel to another preset. Edits to the one left behind that were not
-    /// saved are dropped: it goes back to how it was last saved.
+    /// Whether a preset that is not being viewed holds changes that were not saved.
+    func isUnsaved(preset id: String, shape: WidgetShape) -> Bool {
+        switch shape {
+        case .rectangle: return rectangleDesk.isUnsaved(id)
+        case .round: return roundDesk.isUnsaved(id)
+        case .inline: return inlineDesk.isUnsaved(id)
+        }
+    }
+
+    /// Turns the carousel to another preset. The one left behind keeps what was not
+    /// saved on it, and its card says so; the widget stays on its preset until Save.
     func selectPreset(_ id: String, shape: WidgetShape) {
         switch shape {
-        case .rectangle:
-            guard id != presetID, WidgetPreset.builtIn.contains(where: { $0.id == id }) else { return }
-            presetID = id
-            look = presets.look(id, builtIn: AppModel.builtInLook(id))
-        case .round:
-            guard id != roundPresetID, RoundPreset.builtIn.contains(where: { $0.id == id }) else { return }
-            roundPresetID = id
-            roundLook = roundPresets.look(id, builtIn: AppModel.builtInRoundLook(id))
-        case .inline:
-            guard id != inlinePresetID, InlinePreset.builtIn.contains(where: { $0.id == id }) else { return }
-            inlinePresetID = id
-            inlineLook = inlinePresets.look(id, builtIn: AppModel.builtInInlineLook(id))
+        case .rectangle: rectangleDesk.view(id)
+        case .round: roundDesk.view(id)
+        case .inline: inlineDesk.view(id)
         }
     }
 
@@ -275,82 +303,48 @@ final class AppModel: ObservableObject {
     /// the widget on Save and is undone by Cancel.
     func restorePreset(_ shape: WidgetShape) {
         switch shape {
-        case .rectangle: look = AppModel.builtInLook(presetID)
-        case .round: roundLook = AppModel.builtInRoundLook(roundPresetID)
-        case .inline: inlineLook = AppModel.builtInInlineLook(inlinePresetID)
+        case .rectangle: rectangleDesk.restore()
+        case .round: roundDesk.restore()
+        case .inline: inlineDesk.restore()
         }
     }
 
-    /// Drops the edits not yet saved: the previews go back to what the widgets show.
-    func revertLook() {
-        presetID = presets.selected
-        look = savedLook
-        roundPresetID = roundPresets.selected
-        roundLook = savedRoundLook
-        inlinePresetID = inlinePresets.selected
-        inlineLook = savedInlineLook
-        roundLine = savedRoundLine
-        inlineLine = savedInlineLine
-    }
-
-    /// Everything a pending count was typed over: the six saved counts and the presets
-    /// in hand. When it changes without a row's doing, what was pending no longer applies.
-    var countsKey: [String] {
-        [presetID, roundPresetID, inlinePresetID] + AppModel.countRows.map { "\(count($0) ?? 0)" }
-    }
-
-    /// The count rows of the Widget tab, by id.
-    static let countRows = WidgetShape.allCases.flatMap(WidgetWords.countRows)
-
-    /// The count a row of the Widget tab sets, as it is being edited.
-    func count(_ row: String) -> Int? {
-        switch row {
-        case "maxTimesStepper": return look.style.maxTimes
-        case "linesStepper": return look.style.linesSet
-        case "roundMaxTrains": return roundLook.trains
-        case "roundLines": return roundLook.linesSet
-        case "inlineMaxTrains": return inlineLook.maxTrains
-        case "inlineLines": return inlineLook.lines
-        default: return nil
+    /// Cancel on `shape`'s page: the viewed preset's unsaved changes are dropped and the
+    /// strip is back on the preset the widget is on. Other presets keep their drafts.
+    func cancelLook(_ shape: WidgetShape) {
+        switch shape {
+        case .rectangle: rectangleDesk.cancel()
+        case .round: roundDesk.cancel()
+        case .inline: inlineDesk.cancel()
         }
     }
 
-    /// Sets the count of one of the Widget tab's rows. An id that is not one changes nothing.
-    func setCount(_ row: String, to value: Int) {
-        switch row {
-        case "maxTimesStepper": look.style.maxTimes = value
-        case "linesStepper": look.style.lines = value
-        case "roundMaxTrains": roundLook.trains = value
-        case "roundLines": roundLook.lines = value
-        case "inlineMaxTrains": inlineLook.maxTrains = value
-        case "inlineLines": inlineLook.lines = value
-        default: break
+    /// Save on `shape`'s page: the preset viewed there, with its unsaved changes, is the
+    /// one that shape's widget is on, and goes to the widget. Nothing else is saved:
+    /// other presets keep their drafts, and the other shapes are not touched.
+    func saveLook(_ shape: WidgetShape) {
+        switch shape {
+        case .rectangle:
+            rectangleDesk.save()
+            SharedStore.widgetLook = savedLook
+        case .round:
+            roundDesk.save()
+            SharedStore.roundLook = savedRoundLook
+            SharedStore.roundLine = savedRoundLine
+        case .inline:
+            inlineDesk.save()
+            SharedStore.inlineLook = savedInlineLook
+            SharedStore.inlineLine = savedInlineLine
         }
-    }
-
-    /// Save on the Widget tab: the numbers pending in its count rows, by row id, join
-    /// the look being edited, and all of it goes to the widgets.
-    func saveLook(counts: [String: Int]) {
-        for (row, value) in counts { setCount(row, to: value) }
-        saveLook()
-    }
-
-    /// Sends the edited looks to the widgets, and keeps each with its preset.
-    func saveLook() {
-        presets.save(look, for: presetID, builtIn: AppModel.builtInLook(presetID))
-        roundPresets.save(roundLook, for: roundPresetID, builtIn: AppModel.builtInRoundLook(roundPresetID))
-        inlinePresets.save(inlineLook, for: inlinePresetID, builtIn: AppModel.builtInInlineLook(inlinePresetID))
-        savedLook = look
-        savedRoundLook = roundLook
-        savedInlineLook = inlineLook
-        SharedStore.widgetLook = look
-        SharedStore.roundLook = roundLook
-        SharedStore.inlineLook = inlineLook
-        savedRoundLine = roundLine
-        savedInlineLine = inlineLine
-        SharedStore.roundLine = roundLine
-        SharedStore.inlineLine = inlineLine
         reloadWidgets()
+    }
+
+    /// The desks as a launch finds them: what is stored, and no drafts.
+    private static func loadDesks() -> (rectangle: PresetDesk<WidgetLook>, round: PresetDesk<RoundLook>, inline: PresetDesk<InlineLook>) {
+        let books = loadPresets()
+        return (PresetDesk(book: books.rectangle, builtIn: WidgetPreset.builtIn.map { (id: $0.id, look: $0.look) }),
+                PresetDesk(book: books.round, line: SharedStore.roundLine, builtIn: RoundPreset.builtIn.map { (id: $0.id, look: $0.look) }),
+                PresetDesk(book: books.inline, line: SharedStore.inlineLine, builtIn: InlinePreset.builtIn.map { (id: $0.id, look: $0.look) }))
     }
 
     /// Reads every shape's presets, taking over what an older build left: its look that
@@ -492,27 +486,14 @@ final class AppModel: ObservableObject {
         // The older absolute step ("textSizeStep") is dropped: the app now follows the phone.
         let offset = UserDefaults.standard.object(forKey: "textSizeOffset") as? Int ?? 0
         textSizeOffset = min(max(offset, AppModel.textSizeOffsets.lowerBound), AppModel.textSizeOffsets.upperBound)
-        let books = AppModel.loadPresets()
-        look = SharedStore.widgetLook
-        savedLook = SharedStore.widgetLook
-        roundLook = SharedStore.roundLook
-        savedRoundLook = SharedStore.roundLook
-        presets = books.rectangle
-        presetID = books.rectangle.selected
-        roundPresets = books.round
-        roundPresetID = books.round.selected
-        inlineLook = SharedStore.inlineLook
-        savedInlineLook = SharedStore.inlineLook
-        inlinePresets = books.inline
-        inlinePresetID = books.inline.selected
-        inlineLine = SharedStore.inlineLine
-        savedInlineLine = SharedStore.inlineLine
+        let desks = AppModel.loadDesks()
+        rectangleDesk = desks.rectangle
+        roundDesk = desks.round
+        inlineDesk = desks.inline
         legendHidden = UserDefaults.standard.bool(forKey: "widgetLegendHidden")
         // "-sampleWidgetData YES": tests and screenshots draw the same trains every time.
         showsLiveData = AppModel.showsLiveData(stored: UserDefaults.standard.object(forKey: "widgetPreviewLive") as? Bool,
                                                sampleArgument: UserDefaults.standard.bool(forKey: "sampleWidgetData"))
-        roundLine = SharedStore.roundLine
-        savedRoundLine = SharedStore.roundLine
         hiddenColumns = Set((UserDefaults.standard.stringArray(forKey: "hiddenColumns") ?? []).compactMap(Station.init(rawValue:)))
         showsPeriod = UserDefaults.standard.object(forKey: "showsPeriod") as? Bool ?? true
         trainsLook = TrainsLook.stored(UserDefaults.standard.string(forKey: TrainsLook.key))
@@ -687,24 +668,12 @@ final class AppModel: ObservableObject {
         }
         manualStation = SharedStore.manualStation
         mutedKinds = SharedStore.mutedKinds
-        look = SharedStore.widgetLook
-        savedLook = SharedStore.widgetLook
-        roundLook = SharedStore.roundLook
-        savedRoundLook = SharedStore.roundLook
-        roundLine = SharedStore.roundLine
-        savedRoundLine = SharedStore.roundLine
-        inlineLook = SharedStore.inlineLook
-        savedInlineLook = SharedStore.inlineLook
-        inlineLine = SharedStore.inlineLine
-        savedInlineLine = SharedStore.inlineLine
-        if !kept.contains(.presets) {
-            presets = PresetBook(selected: WidgetPreset.builtIn[0].id)
-            roundPresets = PresetBook(selected: RoundPreset.builtIn[0].id)
-            inlinePresets = PresetBook(selected: InlinePreset.builtIn[0].id)
-        }
-        presetID = presets.selected
-        roundPresetID = roundPresets.selected
-        inlinePresetID = inlinePresets.selected
+        // What the widgets draw and which preset each is on were reset or kept above;
+        // the desks are read again as a launch reads them, so every draft is dropped.
+        let desks = AppModel.loadDesks()
+        rectangleDesk = desks.rectangle
+        roundDesk = desks.round
+        inlineDesk = desks.inline
         legendHidden = false
         showsLiveData = false
         if !kept.contains(.favoriteStops) { hiddenColumns = [] }

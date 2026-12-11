@@ -924,6 +924,76 @@ final class PathGlanceUITests: XCTestCase {
         backToDefault()
     }
 
+    /// The owner's scenario of 2026-12-11: a preset keeps its unsaved changes while another
+    /// is viewed and is marked "Unsaved"; Cancel and Save belong to the preset being
+    /// viewed on the shape showing; Save sends only that. (`P1-` pictures.)
+    func testPresetDraftsStayWithTheirPresetUntilSaved() {
+        launch(tab: "widget", extra: ["-sampleWidgetData", "YES", "-resetWidgetLooks", "YES", "-widgetLegendHidden", "YES", "-foldedSections", "()"])
+        let picker = app.descendants(matching: .any)["shapePicker"].firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        let save = app.buttons["saveLook"], cancel = app.buttons["cancelLook"]
+        picker.buttons["Round widget"].tap()
+        XCTAssertTrue(presetCard("round-default").waitForSelected(timeout: 10))
+        XCTAssertFalse(save.exists, "Nothing is unsaved at the start")
+
+        // Round A (Default) is edited: its preview shows it and Save is offered.
+        let skip = app.buttons["roundSkipNext"]
+        revealBelowPreview(skip, preview: "roundPreview")
+        skip.tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertFalse(presetCard("round-default").label.contains("unsaved"), "The viewed card carries no unsaved mark")
+        shot("P1-01-roundA-edited")
+
+        // Round B is viewed: A is marked, and B, not being the one in use, offers Save.
+        presetCard("round-clock").tap()
+        expectSelected(presetCard("round-clock"))
+        XCTAssertTrue(presetCard("round-default").label.contains("unsaved changes"), "label is \(presetCard("round-default").label)")
+        XCTAssertTrue(save.exists, "Choosing a preset waits for Save too")
+        shot("P1-02-roundB-viewed-roundA-unsaved")
+
+        // Back on A: its buttons, no mark, and the tick still there. Save.
+        presetCard("round-default").tap()
+        expectSelected(presetCard("round-default"))
+        XCTAssertFalse(presetCard("round-default").label.contains("unsaved"))
+        revealBelowPreview(skip, preview: "roundPreview")
+        XCTAssertTrue(skip.isSelected, "The draft waited with its preset")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(presetCard("round-default").label.contains("edited"), "Saved, it reads Edited")
+        shot("P1-03-roundA-saved")
+
+        // Rectangle A: the same rule, and a draft there does not show buttons on Round.
+        picker.buttons["Rectangle widget"].tap()
+        XCTAssertTrue(presetCard("default").waitForSelected(timeout: 10))
+        XCTAssertFalse(save.exists)
+        let serif = app.buttons["font-serif"]
+        revealBelowPreview(serif)
+        serif.tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        picker.buttons["Round widget"].tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5), "Round has nothing unsaved: the buttons belong to the page showing")
+        picker.buttons["Rectangle widget"].tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        presetCard("packed").tap()
+        expectSelected(presetCard("packed"))
+        XCTAssertTrue(presetCard("default").label.contains("unsaved changes"))
+        shot("P1-04-rectangleB-viewed-rectangleA-unsaved")
+        // Cancel on B goes back to A, which still holds its draft; Cancel there drops it.
+        cancel.tap()
+        expectSelected(presetCard("default"))
+        XCTAssertTrue(save.exists)
+        cancel.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(presetCard("default").label.contains("edited"))
+
+        // Back to the default for later runs.
+        picker.buttons["Round widget"].tap()
+        let restore = app.buttons["restoreRoundPreset"]
+        revealBelowPreview(restore, preview: "roundPreview")
+        restore.tap()
+        if save.waitForExistence(timeout: 3) { save.tap() }
+    }
+
     /// The Inline tab has its own presets and options; the rectangle and the circle have
     /// presets that use the room the station leaves.
     func testInlineTabAndPresetsWithoutTheStation() {
@@ -1656,11 +1726,11 @@ final class PathGlanceUITests: XCTestCase {
 
     /// A count can be typed: the field beside the stepper takes the numbers-only keypad
     /// and only digits get in, never a zero and never more than the most. What is typed
-    /// or stepped is pending: the preview and the widget keep the saved number until
-    /// Save. Cancel and Save show exactly while a pending number is a number and is not
-    /// the saved one, over the keypad or under the page, and the row is already where
-    /// it will be when they come. A touch anywhere else leaves the pending number in
-    /// the field and does its own job. The owner's sequence of 2026-12-04 is walked
+    /// or stepped shows in the preset's preview at once and is unsaved: the widget keeps
+    /// the saved number until Save. Cancel and Save show exactly while the number is not
+    /// the one saved for the preset, over the keypad or under the page, and the row is
+    /// already where it will be when they come. A touch anywhere else keeps the typed
+    /// number, unsaved, and does its own job. The owner's sequence of 2026-12-04 is walked
     /// step for step (`D1-` pictures).
     func testACountCanBeTypedAndIsHeldToItsRange() {
         launch(tab: "widget", extra: ["-sampleWidgetData", "YES", "-resetWidgetLooks", "YES", "-widgetLegendHidden", "YES", "-foldedSections", "()"])
@@ -1740,11 +1810,11 @@ final class PathGlanceUITests: XCTestCase {
         type(trains, erase, reads: "", buttons: false, shot: "D1-02-erased-no-buttons")
         type(trains, "9", reads: "8", buttons: false, shot: "D1-03-typed-9-reads-8-no-buttons")
         type(trains, "2", reads: "2", buttons: true, shot: "D1-04-typed-2-buttons")
-        XCTAssertEqual(previewText(), previewAtEight, "The preview keeps the saved number while 2 is only pending")
+        XCTAssertNotEqual(previewText(), previewAtEight, "The preview shows the 2 at once, before Save")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         expectClosed("A tap on the title put the keypad away", buttons: true)
         XCTAssertEqual(stepperValue(trains), "2", "The field still reads 2")
-        XCTAssertEqual(previewText(), previewAtEight, "and the preview is still 8's")
+        XCTAssertNotEqual(previewText(), previewAtEight, "and the preview still shows it")
         shot("D1-05-keypad-gone-2-pending-buttons")
         open(trains, preview: "lockScreenPreview", pending: true, shot: "D1-06-reopened-buttons-still-there")
         XCTAssertEqual(reads(trains), "2")
@@ -1756,8 +1826,9 @@ final class PathGlanceUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         expectClosed("A tap on the title put the keypad away", buttons: false)
         XCTAssertEqual(stepperValue(trains), "8")
+        XCTAssertEqual(previewText(), previewAtEight, "and the preview is the saved one's again")
 
-        // Save: the pending number becomes the saved one, and the preview follows.
+        // Save: the number becomes the saved one; the preview has shown it since it was typed.
         open(trains, preview: "lockScreenPreview")
         type(trains, "abc", reads: "8", buttons: false)
         type(trains, "0", reads: "8", buttons: false)
@@ -1811,7 +1882,7 @@ final class PathGlanceUITests: XCTestCase {
         step(trains, up: true)
         XCTAssertEqual(stepperValue(trains), "6")
         XCTAssertEqual(reads(trains), "6")
-        XCTAssertEqual(previewText(), previewAtThree, "The preview waits for Save after the stepper too")
+        // The preview follows the stepper at once too; what it names depends on the room.
         // The pair under the page is the same pair: Cancel drops the pending number.
         cancelLook.tap()
         XCTAssertTrue(saveLook.waitForNonExistence(timeout: 5))

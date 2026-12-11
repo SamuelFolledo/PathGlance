@@ -387,6 +387,10 @@ extension StoredState {
             model.selectPreset("packed", shape: .inline)
             model.inlineLook.skipNext = true
             model.selectPreset("bignumber", shape: .round)
+            // A line chosen on a preset is that preset's unsaved change: chosen on the
+            // ones about to be saved.
+            model.roundLine = .worldTradeCenter
+            model.inlineLine = .worldTradeCenter
             model.saveLook()
             model.restoreDefaults(keeping: [.presets])
             #expect(model.inlinePresetID == "packed" && model.inlineLook.skipNext)

@@ -367,7 +367,7 @@ Inline's notes about room depend on what the preview can fit on this phone (`Inl
 
 ## Typing a count
 
-`CountEntry`, `CountDrafts`, `CountRow`, `CountEditSession`, `OutsideTouch`. Pinned by `CountEntryTests`, `CountDraftsTests`, `OutsideTouchTests`, `CountEditSessionTests`, `LookSaveBarTests` (`CountEntryTests.swift`) and `CountProposalTests` (`DesignSystemRulesTests.swift`). How the row is laid out is in [Widget and Settings](../app/widget.md#train-format) and [UI](ui.md#rows).
+`CountEntry`, `CountRow`, `CountEditSession`, `OutsideTouch`. Pinned by `CountEntryTests`, `TypedCountTests`, `OutsideTouchTests`, `CountEditSessionTests`, `LookSaveBarTests` (`CountEntryTests.swift`) and `CountProposalTests` (`DesignSystemRulesTests.swift`). How the row is laid out is in [Widget and Settings](../app/widget.md#train-format) and [UI](ui.md#rows).
 
 A count has a smallest value of 1 and a largest, `most` (8, 3, 2, 4, 2, 2 for the six rows). The stepper moves by 1 within the range. The field beside it:
 
@@ -380,36 +380,32 @@ A count has a smallest value of 1 and a largest, `most` (8, 3, 2, 4, 2, 2 for th
 | Zero | A change that would leave the field reading zero ("0", "00") is refused: the field goes back at once to what it held, and the phone gives a warning tap. The next digit still replaces the whole number. |
 | Over the most | The field shows the most and its value is the most; the phone gives the same warning tap. "30" on the Rectangle's trains becomes 8. |
 | Empty | Allowed while typing; it has no value yet. |
-| In range | The field shows the digits. Nothing else changes: the number is pending. |
-| Saved and pending | Each row has a **saved** number (what Save last kept; what the previews and the widgets read) and a **pending** one (what the field shows). Typing, the stepper, a touch elsewhere, the keypad going and the field being opened again change only the pending one (`CountDrafts`). |
-| Stepper | − and + count from the pending number and change only that, with the keypad up or down. Stepped back to the saved number, nothing is pending. |
-| Cancel and Save | Shown exactly while some row's pending number is a number and is not its saved one, or the look has another unsaved change (`CountEditSession.showsButtons`). An empty field is not a number: it shows nothing. With the keypad up they stand over it (`countCancel`, `countSave`); with it down, over the bottom of the page (`cancelLook`, `saveLook`). One pair: both are spoken "Cancel changes" and "Save". |
-| Save | Every pending number that differs becomes its row's saved number, together with every other unsaved change of the look, and all of it goes to the widgets (`AppModel.saveLook(counts:)`). The keypad goes. |
-| Cancel | Every pending number is forgotten and every other unsaved change of the look is dropped (`revertLook`). The keypad goes. |
-| A touch anywhere else | The keypad goes, the pending number stays in the field, unsaved, and the touch does what it would have done. A touch that travels more than 10 points (`OutsideTouch.slop`) is a scroll or swipe and puts the keypad away as it starts; one that lifts where it landed is a tap and puts it away as it lifts. A touch on the field or on the bar is not "elsewhere". |
-| The keypad goes with the field empty, or reading the saved number | Nothing is pending: the row shows the saved number (`CountDrafts.rest`). |
-| Another count opened, another shape's page, another tab | The pending number waits in its field. |
-| Another preset chosen, or a saved count changed some other way | What was pending is forgotten (`AppModel.countsKey`). |
-| The app closed | What was pending is gone, like any unsaved change. |
+| In range | The field shows the digits, and the count is that number at once: the preset's preview shows it (2026-12-11; until then the preview waited for Save). |
+| Saved and unsaved | Each row has the number the widget has **saved** for the preset being viewed, and the number it **shows**, which is part of that preset's draft like any tick or radio ([Presets, drafts, Save and Cancel](#presets-edits-save-and-cancel)). Typing and the stepper change the shown number at once, and the preview with it; the widget keeps the saved one until Save. |
+| Empty | An erased field is the **saved** number again (`CountEntry.count(after:saved:)`): the preview goes back to it, and the field shows it once the keypad goes. |
+| Stepper | − and + count from the shown number, with the keypad up or down. |
+| Cancel and Save | Shown exactly while what is viewed differs from what the widget has saved for that shape (`AppModel.showsSaveButtons`): for a count, while its number is not the saved one. With the keypad up they stand over it (`countCancel`, `countSave`); with it down, over the bottom of the page (`cancelLook`, `saveLook`). One pair: both are spoken "Cancel changes" and "Save". |
+| Save | The preset being viewed, with everything unsaved on it, becomes the one that shape's widget is on and goes to the widget (`AppModel.saveLook(_:)`). The keypad goes. |
+| Cancel | Everything unsaved on the preset being viewed is dropped (`cancelLook(_:)`). The keypad goes. |
+| A touch anywhere else | The keypad goes, the typed number stays, unsaved, and the touch does what it would have done. A touch that travels more than 10 points (`OutsideTouch.slop`) is a scroll or swipe and puts the keypad away as it starts; one that lifts where it landed is a tap and puts it away as it lifts. A touch on the field or on the bar is not "elsewhere". |
+| Another count opened, another shape's page, another tab, another preset | The number stays with its preset, unsaved. |
+| The app closed | Every unsaved change is gone. |
 
-The owner's sequence of 2026-12-04, which `CountDraftsTests.theOwnersSequence` walks step for step. The saved number is 8, the most, throughout:
+The owner's sequence of 2026-12-04, which `TypedCountTests.theOwnersSequenceAgainstTheSavedNumber` walks step for step, as it reads since 2026-12-11. The preset has 8 saved, the most, throughout:
 
 | Step | Field reads | Cancel and Save | Preview |
 |---|---|---|---|
 | Open the field | 8 | no | 8's |
 | Erase | empty | no | 8's |
 | Type 9 | 8 (over the most, with a warning tap) | no | 8's |
-| Type 2 | 2 | yes | 8's |
-| Dismiss the keypad | 2 | yes, under the page | 8's |
-| Open the field again | 2 | yes | 8's |
-| Type 4 | 4 | yes | 8's |
-| Type 2 | 2 | yes | 8's |
+| Type 2 | 2 | yes | 2's |
+| Dismiss the keypad | 2 | yes, under the page | 2's |
+| Open the field again | 2 | yes | 2's |
+| Type 4 | 4 | yes | 4's |
 | Type 8 | 8 | no | 8's |
 | Erase | empty | no | 8's |
-| (from 2 pending) Save | 2 | no | 2's |
-| (from 2 pending) Cancel | 8 | no | 8's |
-| Another count opened, another tab | Keeps the number of the one being typed. |
-| Nothing changed | Closing the keypad with the same number writes nothing. |
+| (from 2 unsaved) Save | 2 | no | 2's, and now the widget's |
+| (from 2 unsaved) Cancel | 8 | no | 8's |
 
 Examples (`CountEntryTests`): with most 8, typing "12" gives text "8", value 8, corrected, and so does a 20-digit paste; "8" is not a correction; with most 3, "9" gives "3"; "0" or "00" over "3" gives text "3", value 3, refused, and over an empty field leaves it empty; when typing ends, "5" keeps 5, "" with 2 before keeps 2, "20" keeps 8, "abc" with 2 before keeps 2.
 
@@ -417,33 +413,38 @@ There is no second pair of buttons: over the keypad and under the page it is the
 
 ## Presets, edits, Save and Cancel
 
-`AppModel`, `PresetBook`. Pinned by the `StoredState` tests in `RoundWidgetTests.swift` (`anEditStaysWithItsPresetOnceSaved`, `turningToAnotherPresetDropsWhatWasNotSaved`, `restorePresetIsAnEditLikeAnyOther`, `saveSendsBothLooksAndCancelPutsBothBack`, `restoreDefaultsClearsEditsUnlessPresetsAreKept`) and `ShapeOptionTests.everyInlineEditIsSentToTheWidgetOnSave`.
+`AppModel`, `PresetDesk`, `PresetBook`. Pinned by `PresetDeskTests` and `PresetDraftScenarioTests` (`PresetDeskTests.swift`: the owner's scenario of 2026-12-11 step by step, with what the widgets have after each), the `StoredState` tests in `RoundWidgetTests.swift` (`anEditStaysWithItsPresetOnceSaved`, `turningToAnotherPresetKeepsWhatWasNotSavedOnTheOneLeftBehind`, `restorePresetIsAnEditLikeAnyOther`, `saveSendsBothLooksAndCancelPutsBothBack`, `restoreDefaultsClearsEditsUnlessPresetsAreKept`) and `ShapeOptionTests.everyInlineEditIsSentToTheWidgetOnSave`.
 
 ### State, per shape
 
+One `PresetDesk` per shape (`AppModel.rectangleDesk`, `roundDesk`, `inlineDesk`), a plain value (decided 2026-12-11):
+
 | State | Meaning |
 |---|---|
-| look in hand (`look`, `roundLook`, `inlineLook`) | What the settings show and the chosen card draws. Changes at once with every setting. |
-| saved look (`savedLook`, …) | What the real widget draws. |
-| preset in hand (`presetID`, `roundPresetID`, `inlinePresetID`) | The card chosen in the strip. |
-| book (`PresetBook`): `selected`, `edits` | The preset the widget is on, and the looks saved over built-in presets, by preset id. A preset at its built-in values has no entry. |
-| line in hand and saved line (Round, Inline) | `roundLine`, `savedRoundLine`, `inlineLine`, `savedInlineLine`. |
+| saved: `book` (`PresetBook`: `selected`, `edits`) and `savedLine` | The preset the widget is on, the looks saved over built-in presets by preset id (a preset at its built-in values has no entry), and the line a Round or Inline widget follows. **Only Save changes it, and only it reaches the widgets.** Stored. |
+| viewed (`viewed`; `presetID`, `roundPresetID`, `inlinePresetID`) | The card chosen in the strip. Starts on the preset in use. Not stored. |
+| drafts (`drafts`, by preset id) | What was changed on a preset and not saved: its look, and the line when that was changed there. A draft equal to what is saved does not exist. **Never stored: a relaunch drops them all.** |
+| `look`, `roundLook`, `inlineLook`, `roundLine`, `inlineLine` | The viewed preset's saved-plus-draft. Setting one edits that preset's draft. |
 
 ### Rules
 
 | Event | What happens |
 |---|---|
-| A setting changes | The look in hand changes. The preview shows it at once. Nothing reaches the widgets. |
-| What a card draws (`look(forPreset:)`) | The preset in hand draws the look in hand; any other draws its saved edits, or its built-in look. |
-| "Edited" | A card reads "Name · Edited" (spoken "Name, edited") when the look it draws differs from the preset's built-in look (`isEdited`, `WidgetWords.presetName`). So an unsaved change shows it at once on the preset in hand. |
-| Another preset is chosen (`selectPreset`) | The preset in hand becomes it and the look in hand becomes that preset's saved edits or built-in look. What was not saved on the one left behind is dropped with no question. Choosing the one already in hand, or an unknown id, does nothing. |
-| Unsaved changes (`hasUnsavedLook`) | True when, for any shape, the look in hand differs from the saved look, or the preset in hand from the book's `selected`, or a line in hand from its saved line. While true, Cancel and Save show; they also show while a count row has a pending number that differs from its saved one ([Typing a count](#typing-a-count)). |
-| Save (`saveLook`) | For all three shapes at once: the book records the look in hand for the preset in hand (`selected` becomes it; a look equal to the built-in one clears that preset's entry); the saved look and saved line become the ones in hand; they are written to the storage the widgets read; every widget is told to rebuild its timeline. |
-| Cancel (`revertLook`) | For all three shapes: the preset in hand goes back to the book's `selected`, the look in hand to the saved look, the lines to the saved lines. |
-| Restore preset (`restorePreset`) | The look in hand becomes the built-in look of the preset in hand. It is an edit like any other: shown at once, sent by Save, undone by Cancel. Offered only when the preset in hand reads "Edited" (`canRestorePreset`). |
-| Restore defaults (Settings) | With "lock screen presets" not kept: every look key is removed, so each widget is on Default as built, and the books are emptied and on the first preset. With it kept, looks and books stay. Either way the legend is shown again and Live is off. |
+| A setting changes (a tick, a radio, a typed or stepped count, the line, Restore preset) | The viewed preset's draft changes. Its card shows it at once. Nothing reaches the widget. |
+| What a card draws (`look(forPreset:)`) | Saved plus draft, for every preset, viewed or not. |
+| Cancel and Save show (`showsSaveButtons(shape)`, `PresetDesk.showsButtons`) | On a shape's page, exactly while what is viewed differs from what that widget has saved: the viewed preset holds a draft, **or** it is not the preset in use (choosing a preset waits for Save too). |
+| Another preset is chosen (`selectPreset`) | It becomes the viewed one. **Nothing is dropped**: the one left behind keeps its draft. An unknown id does nothing. |
+| The unsaved mark (`isUnsaved`, `WidgetWords.presetMark`) | A card that holds a draft and is not being viewed has a dashed outline in the accent colour and reads "Name · Unsaved" (spoken "Name, unsaved changes"). The viewed card has the solid outline and no unsaved mark: Cancel and Save say it. The mark's form is one setting, `WidgetWords.unsavedStyle`: `dashedOutline`, `colouredOutline` (solid, purple) or `dot`. |
+| "Edited" | A card reads "Name · Edited" (spoken "Name, edited") when the look it draws differs from the preset's built-in look (`isEdited`). On a card that also carries the unsaved mark, "Unsaved" stands in its place: a card has room for one word, and the one that asks for something to be done wins. Saved, it reads "Edited". |
+| Save (`saveLook(shape)`) | **The viewed preset of the shape showing, and nothing else**: the book records its look (`selected` becomes it; a look equal to the built-in one clears that preset's entry), the saved line becomes its line, its draft is cleared, both are written to the storage the widgets read, and the widgets rebuild. Drafts on other presets stay, marked; the other shapes are not touched. |
+| Cancel (`cancelLook(shape)`) | The viewed preset's draft is dropped and the strip goes back to the preset the widget is on, so that what is viewed is what is saved. If that preset holds a draft of its own, Cancel and Save are still there for it: only its own Cancel drops it. |
+| Restore preset (`restorePreset`) | The viewed preset's draft becomes its built-in look. Shown at once, sent by Save, undone by Cancel. Offered only when the viewed preset reads "Edited" (`canRestorePreset`). |
+| Another shape's tab | That shape's page has its own saved state, viewed preset and drafts, and the same rule decides its Cancel and Save. |
+| Relaunch | Every draft is gone and each strip is on the preset in use. |
+| Restore defaults (Settings) | Every draft is dropped. With "lock screen presets" not kept: every look key is removed, so each widget is on Default as built, and the books are emptied and on the first preset. With it kept, looks and books stay. Either way the legend is shown again and Live is off. |
 
-**What reaches the real widgets and when:** only Save, the launch-time corrections below, and Restore defaults write a look where the widgets read it. Choosing a preset, changing a setting, the Live switch and typing a count change the app's previews only.
+The owner's scenario of 2026-12-11 (`PresetDraftScenarioTests.roundAEditedThenRoundBThenBackSaveThenRectangleA`): Round's Default edited → its preview shows it, Cancel and Save show, the widget keeps the saved values · Clock time viewed → Default is marked "Unsaved", the widget is still on Default · back on Default → Cancel and Save, no mark · Save → the widget has it, nothing unsaved · the Rectangle's Default edited → the same, with the Round widget untouched.
+
 
 ## How a look is stored
 

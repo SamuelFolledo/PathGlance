@@ -18,13 +18,16 @@ private struct PresetCard<Look>: Identifiable {
     let look: Look
     /// It differs from the way the preset is built.
     let isEdited: Bool
+    /// It holds changes that were not saved, and is not the one being viewed.
+    let isUnsaved: Bool
 }
 
 /// The Widget tab: the three lock screen widgets as they will look, and everything that
 /// changes them. Underline tabs pick the shape; under them the preview is a carousel of
-/// that shape's presets. Edits change the preset in hand, show in the preview at once, and
-/// reach the real widgets on Save, when they are also kept with that preset. The gear button opens the settings that are not
-/// about the widgets.
+/// that shape's presets. Edits change the preset being viewed and show in its preview at
+/// once; they reach the real widget on Save, which also puts that widget on this preset.
+/// A preset left behind keeps its unsaved changes and is marked. The gear button opens
+/// the settings that are not about the widgets.
 struct WidgetView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var location: LocationService
@@ -109,16 +112,15 @@ struct WidgetView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            // One Cancel and one Save for the tab. Save keeps the numbers pending in the
-            // count rows with every other change; Cancel goes back to what the widgets
-            // show now.
-            LookSaveBar(hasChanges: model.hasUnsavedLook, resetKey: AnyHashable(model.countsKey)) { counts in
-                model.saveLook(counts: counts)
+            // Cancel and Save for the preset being viewed on the shape showing, while it
+            // is not what that widget has saved. Neither touches another preset or shape.
+            LookSaveBar(hasChanges: model.showsSaveButtons(shape)) {
+                withMotion(Theme.Motion.section) { model.saveLook(shape) }
             } onCancel: {
-                withMotion(Theme.Motion.section) { model.revertLook() }
+                withMotion(Theme.Motion.section) { model.cancelLook(shape) }
             }
         }
-        .animation(reduceMotion ? nil : Theme.Motion.sheet, value: model.hasUnsavedLook)
+        .animation(reduceMotion ? nil : Theme.Motion.sheet, value: model.showsSaveButtons(shape))
         .appSheet(item: $showsSettings, title: { _ in "Settings" }) { _ in
             SettingsSheet()
         }
@@ -274,7 +276,8 @@ struct WidgetView: View {
         switch shape {
         case .rectangle:
             let cards = WidgetPreset.builtIn.map {
-                PresetCard(id: $0.id, name: $0.name, look: model.look(forPreset: $0.id), isEdited: model.isEdited(preset: $0.id, shape: .rectangle))
+                PresetCard(id: $0.id, name: $0.name, look: model.look(forPreset: $0.id), isEdited: model.isEdited(preset: $0.id, shape: .rectangle),
+                           isUnsaved: model.isUnsaved(preset: $0.id, shape: .rectangle))
             }
             let outset = metrics.outlineOutset
             Carousel(items: cards, selection: selection(.rectangle), metrics: metrics, overflow: outset + 2, noun: "Preset", names: cards.map(\.name)) { card, isSelected in
@@ -284,15 +287,11 @@ struct WidgetView: View {
                     // is marked, by an outline a little outside its frame.
                     WidgetPreviewCard(look: card.look, isInteractive: isSelected, maxScale: 1)
                         .overlay {
-                            if isSelected {
-                                RoundedRectangle(cornerRadius: WidgetView.cardRadius)
-                                    .strokeBorder(Theme.Colors.brand, lineWidth: 2)
-                                    .padding(-outset)
-                                    .allowsHitTesting(false)
-                            }
+                            PresetOutlineView(outline: mark(card, isSelected).outline, shape: RoundedRectangle(cornerRadius: WidgetView.cardRadius))
+                                .padding(-outset)
                         }
                         .accessibilityHidden(!isSelected)
-                    presetName(card.name, id: card.id, isSelected: isSelected, isEdited: card.isEdited, width: metrics.itemWidth)
+                    presetName(mark(card, isSelected), id: card.id, isSelected: isSelected, width: metrics.itemWidth)
                 }
             }
             .accessibilityElement(children: .contain)
@@ -301,27 +300,25 @@ struct WidgetView: View {
                          "These are the widget at the size it has on your lock screen, two side by side as there. Tap one to choose it, or swipe for more presets.",
                          "Live, at the top left, chooses between sample trains and your trains right now.",
                          "On the chosen one, tap the top row to refresh it and a line to see those trains.",
-                         "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.")
+                         "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.",
+                         WidgetWords.unsavedTip())
         case .round:
             let cards = RoundPreset.builtIn.map {
-                PresetCard(id: $0.id, name: $0.name, look: model.roundLook(forPreset: $0.id), isEdited: model.isEdited(preset: $0.id, shape: .round))
+                PresetCard(id: $0.id, name: $0.name, look: model.roundLook(forPreset: $0.id), isEdited: model.isEdited(preset: $0.id, shape: .round),
+                           isUnsaved: model.isUnsaved(preset: $0.id, shape: .round))
             }
             Carousel(items: cards, selection: selection(.round), metrics: metrics, overflow: WidgetView.ringGap + 2, noun: "Preset", names: cards.map(\.name)) { card, isSelected in
                 VStack(spacing: 6 + WidgetView.ringGap) {
                     // Only the dim circle iOS draws, as on the lock screen: no card behind it.
                     RoundPreviewCard(look: card.look.resolved(rectangle: model.look))
                         .overlay {
-                            if isSelected {
-                                // A ring a little outside the circle marks the chosen one.
-                                Circle()
-                                    .strokeBorder(Theme.Colors.brand, lineWidth: 2)
-                                    .padding(-WidgetView.ringGap)
-                                    .allowsHitTesting(false)
-                            }
+                            // A ring a little outside the circle marks the chosen one.
+                            PresetOutlineView(outline: mark(card, isSelected).outline, shape: Circle())
+                                .padding(-WidgetView.ringGap)
                         }
                         .accessibilityHidden(!isSelected)
                     // A name may be wider than its circle; it has the gap to run into.
-                    presetName(card.name, id: "round-\(card.id)", isSelected: isSelected, isEdited: card.isEdited, width: metrics.pitch - 4)
+                    presetName(mark(card, isSelected), id: "round-\(card.id)", isSelected: isSelected, width: metrics.pitch - 4)
                 }
             }
             .accessibilityElement(children: .contain)
@@ -329,10 +326,12 @@ struct WidgetView: View {
             .infoPopover("Round widget preview",
                          "These are the one-slot widget at the size it has on your lock screen, four across as there. Tap one to choose it, or swipe for more presets.",
                          "It follows one line, chosen under Line Format.",
-                         "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.")
+                         "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.",
+                         WidgetWords.unsavedTip())
         case .inline:
             let cards = InlinePreset.builtIn.map {
-                PresetCard(id: $0.id, name: $0.name, look: model.inlineLook(forPreset: $0.id), isEdited: model.isEdited(preset: $0.id, shape: .inline))
+                PresetCard(id: $0.id, name: $0.name, look: model.inlineLook(forPreset: $0.id), isEdited: model.isEdited(preset: $0.id, shape: .inline),
+                           isUnsaved: model.isUnsaved(preset: $0.id, shape: .inline))
             }
             let outset = metrics.outlineOutset
             // Room above and below the line makes the strip tall enough to swipe with
@@ -343,16 +342,12 @@ struct WidgetView: View {
                     InlinePreviewCard(look: card.look)
                         .padding(.vertical, StripMetrics.inlinePadding)
                         .overlay {
-                            if isSelected {
-                                // The chosen one is outlined, as on the other shapes.
-                                RoundedRectangle(cornerRadius: WidgetView.cardRadius)
-                                    .strokeBorder(Theme.Colors.brand, lineWidth: 2)
-                                    .padding(.horizontal, -outset)
-                                    .allowsHitTesting(false)
-                            }
+                            // The chosen one is outlined, as on the other shapes.
+                            PresetOutlineView(outline: mark(card, isSelected).outline, shape: RoundedRectangle(cornerRadius: WidgetView.cardRadius))
+                                .padding(.horizontal, -outset)
                         }
                         .accessibilityHidden(!isSelected)
-                    presetName(card.name, id: "inline-\(card.id)", isSelected: isSelected, isEdited: card.isEdited, width: metrics.itemWidth)
+                    presetName(mark(card, isSelected), id: "inline-\(card.id)", isSelected: isSelected, width: metrics.itemWidth)
                 }
             }
             .accessibilityElement(children: .contain)
@@ -360,7 +355,8 @@ struct WidgetView: View {
             .infoPopover("Inline preview",
                          "This is the line above the lock screen clock, at its real size. iOS keeps a short date in front and sets the line in its own font, size and weight, so this widget has no font settings.",
                          "Tap one to choose it, or swipe for another preset. It follows one line, chosen under Line Format.",
-                         "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.")
+                         "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.",
+                         WidgetWords.unsavedTip())
         }
     }
 
@@ -369,7 +365,12 @@ struct WidgetView: View {
     private static let cardRadius: CGFloat = 14
     private static let ringGap: CGFloat = 5
 
-    /// The preset in hand. Turning to another drops what was not saved on this one.
+    /// How a card is marked: viewed, holding unsaved changes, edited (`WidgetWords.presetMark`).
+    private func mark<Look>(_ card: PresetCard<Look>, _ isSelected: Bool) -> WidgetWords.PresetMark {
+        WidgetWords.presetMark(card.name, isViewed: isSelected, isEdited: card.isEdited, isUnsaved: card.isUnsaved)
+    }
+
+    /// The preset being viewed. Turning to another leaves this one its unsaved changes.
     private func selection(_ shape: WidgetShape) -> Binding<String> {
         Binding {
             model.presetID(shape)
@@ -379,17 +380,25 @@ struct WidgetView: View {
     }
 
     /// A preset's name under its card: in the tint color when it is the chosen one.
-    private func presetName(_ name: String, id: String, isSelected: Bool, isEdited: Bool, width: CGFloat) -> some View {
-        Text(WidgetWords.presetName(name, isEdited: isEdited).text)
-            .font(.footnote.weight(isSelected ? .bold : .medium))
-            .foregroundStyle(isSelected ? AnyShapeStyle(Theme.Colors.brand) : AnyShapeStyle(.secondary))
-            .lineLimit(1)
-            // A long name with "Edited" after it is shrunk before it is cut.
-            .minimumScaleFactor(0.6)
-            .frame(width: width)
-            .accessibilityLabel(WidgetWords.presetName(name, isEdited: isEdited).spoken)
-            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-            .accessibilityIdentifier("preset-\(id)")
+    private func presetName(_ mark: WidgetWords.PresetMark, id: String, isSelected: Bool, width: CGFloat) -> some View {
+        HStack(spacing: Theme.Spacing.xs) {
+            if mark.showsDot {
+                Circle()
+                    .fill(PresetOutlineView<Circle>.unsavedColor)
+                    .frame(width: 6, height: 6)
+            }
+            Text(mark.text)
+                .font(.footnote.weight(isSelected ? .bold : .medium))
+                .foregroundStyle(isSelected ? AnyShapeStyle(Theme.Colors.brand) : AnyShapeStyle(.secondary))
+                .lineLimit(1)
+                // A long name with "Edited" or "Unsaved" after it is shrunk before it is cut.
+                .minimumScaleFactor(0.6)
+        }
+        .frame(width: width)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(mark.spoken)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier("preset-\(id)")
     }
 
     // MARK: Options
@@ -511,7 +520,7 @@ struct WidgetView: View {
             }
         }
         FoldCard(id: "widget-trains", title: "Train Format", value: model.widgetStyle.trainSummary) {
-            trainsRow(id: "maxTimesStepper", count: $model.widgetStyle.maxTimes, most: Board.mostPerLine,
+            trainsRow(id: "maxTimesStepper", count: $model.widgetStyle.maxTimes, saved: savedRectangle.style.maxTimes, most: Board.mostPerLine,
                       tips: ["The most trains each line names, from 1 to 8.",
                              "Fewer show when fewer fit: the text is never shrunk.",
                              "With one line that fills the room, it is the most trains over all its rows.",
@@ -533,7 +542,7 @@ struct WidgetView: View {
             // station takes priority for the room it needs, and the note says so.
             linesRow(id: "linesStepper",
                      count: Binding { model.widgetStyle.linesSet } set: { lines in model.widgetStyle.lines = lines },
-                     most: WidgetStyle.mostLines, note: SettingNotes.lines(model.widgetStyle),
+                     saved: savedRectangle.style.linesSet, most: WidgetStyle.mostLines, note: SettingNotes.lines(model.widgetStyle),
                      tips: ["How many of your station's lines the widget shows, each on its own row: 1, 2 or 3.",
                             "The station row takes priority for the room it needs: while it is shown, two lines fit. So does Extra large text.",
                             "The number you set is kept. The widget shows what fits, and shows the rest as soon as there is room.",
@@ -684,7 +693,7 @@ struct WidgetView: View {
             }
         }
         FoldCard(id: "round-trains", title: "Train Format", value: model.roundLook.trainSummary) {
-            trainsRow(id: "roundMaxTrains", count: $model.roundLook.trains, most: RoundLook.mostTrains,
+            trainsRow(id: "roundMaxTrains", count: $model.roundLook.trains, saved: savedRound.trains, most: RoundLook.mostTrains,
                       tips: ["One train, or the next two: 4m, 14.", "Two is the most a circle this small can hold.",
                              "With two lines each line has room for one train, and the arrival follows one train. The number you set is kept."])
             CheckRow(isOn: model.roundLook.skipNext) {
@@ -699,7 +708,7 @@ struct WidgetView: View {
         FoldCard(id: "round-show", title: "Line Format", value: WidgetWords.lineValue(model.roundLook.lineSummary, following: model.roundLine)) {
             // 1 or 2 on every preset. Two lines is only the preset that starts on 2.
             linesRow(id: "roundLines", count: Binding { model.roundLook.linesSet } set: { model.roundLook.lines = $0 },
-                     most: RoundLook.mostLines, note: SettingNotes.lines(model.roundLook),
+                     saved: savedRound.linesSet, most: RoundLook.mostLines, note: SettingNotes.lines(model.roundLook),
                      tips: ["One line, or two: each line's name beside its next train, 33rd 4m over WTC 7m.",
                             "Two lines take both rows of the circle. The station takes priority for the row it needs, so with it shown the circle holds one line. So do the arrival and the ride to the last stop.",
                             "The number you set is kept, and the second line shows as soon as there is room.",
@@ -802,7 +811,7 @@ struct WidgetView: View {
             }
         }
         FoldCard(id: "inline-trains", title: "Train Format", value: model.inlineLook.trainSummary) {
-            trainsRow(id: "inlineMaxTrains", count: $model.inlineLook.maxTrains, most: InlineLook.mostTrains,
+            trainsRow(id: "inlineMaxTrains", count: $model.inlineLook.maxTrains, saved: savedInline.maxTrains, most: InlineLook.mostTrains,
                       tips: ["The most trains the line names, from 1 to 4.", "Fewer show when fewer fit: a train is dropped before any text is cut off.",
                              "On the lock screen iOS decides the room, so the real line may hold one more or one fewer than this preview."])
             CheckRow(isOn: model.inlineLook.skipNext) {
@@ -818,7 +827,7 @@ struct WidgetView: View {
             }
         }
         FoldCard(id: "inline-show", title: "Line Format", value: WidgetWords.lineValue(model.inlineLook.lineSummary, following: model.inlineLine)) {
-            linesRow(id: "inlineLines", count: $model.inlineLook.lines, most: InlineLook.mostLines,
+            linesRow(id: "inlineLines", count: $model.inlineLook.lines, saved: savedInline.lines, most: InlineLook.mostLines,
                      note: inlineLinesNote,
                      tips: ["One line with as many trains as you set, or the next train of two lines in the one row.",
                             "With two, the line this widget follows comes first, then your station's other line.",
@@ -851,23 +860,29 @@ struct WidgetView: View {
 
     // MARK: Rows every shape shares
 
+    /// What the widget has saved for the preset being viewed: where an erased count goes
+    /// back to.
+    private var savedRectangle: WidgetLook { model.rectangleDesk.savedLook(model.presetID) ?? model.look }
+    private var savedRound: RoundLook { model.roundDesk.savedLook(model.roundPresetID) ?? model.roundLook }
+    private var savedInline: InlineLook { model.inlineDesk.savedLook(model.inlinePresetID) ?? model.inlineLook }
+
     /// "Number of trains to show": the same row, worded the same, first in Train Format on
     /// every shape. It has no note under its name (the owner, 2026-12-04): what the
     /// widget does with the number is in the row's explanation.
-    private func trainsRow(id: String, count: Binding<Int>, most: Int, tips: [String]) -> some View {
-        countRow(id: id, title: WidgetWords.trainsTitle, count: count, most: most, note: nil, tips: tips, effect: nil)
+    private func trainsRow(id: String, count: Binding<Int>, saved: Int, most: Int, tips: [String]) -> some View {
+        countRow(id: id, title: WidgetWords.trainsTitle, count: count, saved: saved, most: most, note: nil, tips: tips, effect: nil)
     }
 
     /// "Number of lines to show": first in Line Format on the shapes that can show more than one.
-    private func linesRow(id: String, count: Binding<Int>, most: Int, note: String, tips: [String], effect: (() -> [AttributedString])?) -> some View {
-        countRow(id: id, title: WidgetWords.linesTitle, count: count, most: most, note: note, tips: tips, effect: effect)
+    private func linesRow(id: String, count: Binding<Int>, saved: Int, most: Int, note: String, tips: [String], effect: (() -> [AttributedString])?) -> some View {
+        countRow(id: id, title: WidgetWords.linesTitle, count: count, saved: saved, most: most, note: note, tips: tips, effect: effect)
     }
 
     /// A count as a `CountRow`: its name, and a note when it has one, at the left, then a
     /// field holding what it is set to, which can be typed into, then the system's stepper.
-    private func countRow(id: String, title: String, count: Binding<Int>, most: Int, note: String?,
+    private func countRow(id: String, title: String, count: Binding<Int>, saved: Int, most: Int, note: String?,
                           tips: [String], effect: (() -> [AttributedString])?) -> some View {
-        CountRow(id: id, title: title, note: note, count: count, most: most) { isTyping in
+        CountRow(id: id, title: title, note: note, count: count, saved: saved, most: most) { isTyping in
             if isTyping { typing.started.send(id) }
         }
         .id(id)
@@ -1055,6 +1070,26 @@ struct WidgetView: View {
             .dependent()
             .infoPopover(units.name, units == .long ? "Units written out: 20 min, 50, 1 hr 20 min." : "Units as one letter: 20m, 50, 1h 20m. It fits more trains.")
             .accessibilityIdentifier("\(id)-\(units.rawValue)")
+        }
+    }
+}
+
+/// The outline round a preset's card: solid for the one being viewed, dashed (or in a
+/// colour of its own) for one that holds unsaved changes. Which is `WidgetWords.presetMark`.
+private struct PresetOutlineView<Outline: InsettableShape>: View {
+    let outline: WidgetWords.PresetOutline
+    let shape: Outline
+
+    /// The unsaved mark's own colour, where the mark is a coloured outline or a dot:
+    /// not the yellow, orange and red the banners and line colours already use.
+    static var unsavedColor: Color { .purple }
+
+    var body: some View {
+        switch outline {
+        case .none: EmptyView()
+        case .viewed: shape.strokeBorder(Theme.Colors.brand, lineWidth: 2).allowsHitTesting(false)
+        case .dashed: shape.strokeBorder(Theme.Colors.brand, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 5])).allowsHitTesting(false)
+        case .coloured: shape.strokeBorder(Self.unsavedColor, lineWidth: 2).allowsHitTesting(false)
         }
     }
 }

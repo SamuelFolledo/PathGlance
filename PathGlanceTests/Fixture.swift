@@ -160,3 +160,11 @@ enum Fixture {
         RealtimeArrival(station: station, headSign: headSign, arrival: date)
     }
 }
+
+extension AppModel {
+    /// Save on every shape's page, one after another: what a test that changed several
+    /// shapes means by "save". The app itself only ever saves the page showing.
+    func saveLook() { WidgetShape.allCases.forEach { saveLook($0) } }
+    /// Cancel on every shape's page.
+    func revertLook() { WidgetShape.allCases.forEach { cancelLook($0) } }
+}

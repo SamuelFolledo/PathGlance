@@ -77,12 +77,15 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Widget
 
-121 decisions, in [`widget.md`](widget.md).
+124 decisions, in [`widget.md`](widget.md).
 
 | Date | Decision | Status |
 |---|---|---|
-| 2026-12-04 | [A count has a saved number and a pending one, and the preview waits for Save](widget.md#d-20261204-30) | built |
-| 2026-12-04 | [The Widget tab has one Cancel and one Save](widget.md#d-20261204-31) | built |
+| 2026-12-11 | [Every edit shows in its preset's preview at once; the widget changes only on Save](widget.md#d-20261211-07) | built |
+| 2026-12-11 | [Each preset keeps its own unsaved changes, and Cancel and Save act only on the preset being viewed](widget.md#d-20261211-08) | built; Cancel going back to the preset in use is asked of the owner |
+| 2026-12-11 | [A preset with unsaved changes that is not being viewed has a dashed accent outline and reads "· Unsaved"](widget.md#d-20261211-09) | built; the mark's form waits for the owner |
+| 2026-12-04 | [A count has a saved number and a pending one, and the preview waits for Save](widget.md#d-20261204-30) | replaced by [2026-12-11](widget.md#d-20261211-07) |
+| 2026-12-04 | [The Widget tab has one Cancel and one Save](widget.md#d-20261204-31) | replaced by [2026-12-11](widget.md#d-20261211-08) |
 | 2026-12-04 | [Nothing that scrolls is readable across a strip's dots or names](widget.md#d-20261204-27) | built |
 | 2026-12-04 | [A count row's name keeps one line](widget.md#d-20261204-28) | built |
 | 2026-12-04 | [The Rectangle is drawn and fitted in the room the lock screen gives it, 156 × 60 points](widget.md#d-20261204-25) | built |

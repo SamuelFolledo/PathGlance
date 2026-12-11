@@ -110,6 +110,79 @@ enum WidgetWords {
         isEdited ? ("\(name) · Edited", "\(name), edited") : (name, name)
     }
 
+    /// How a preset that holds unsaved changes is marked while it is not being viewed.
+    /// One of three, chosen in one place (`unsavedStyle`).
+    enum UnsavedStyle: CaseIterable {
+        /// A dashed outline in the accent colour, where the viewed card's solid one stands.
+        case dashedOutline
+        /// A solid outline in a colour of its own.
+        case colouredOutline
+        /// A small dot before the name, and no outline.
+        case dot
+    }
+
+    /// The mark in use. The owner's to switch.
+    static let unsavedStyle = UnsavedStyle.dashedOutline
+
+    /// The outline round a preset's card.
+    enum PresetOutline: Equatable {
+        case none
+        /// Solid, in the accent colour: the preset being viewed.
+        case viewed
+        /// Dashed, in the accent colour: unsaved changes, not viewed.
+        case dashed
+        /// Solid, in the unsaved mark's own colour: unsaved changes, not viewed.
+        case coloured
+    }
+
+    /// Everything that marks one preset's card: its outline, its name, a dot before the
+    /// name, and what VoiceOver reads.
+    struct PresetMark: Equatable {
+        var outline: PresetOutline
+        var showsDot: Bool
+        var text: String
+        var spoken: String
+    }
+
+    /// How a preset's card is marked.
+    ///
+    /// - **Viewed**: the solid accent outline, and "· Edited" after the name while it
+    ///   differs from the way it is built. Its unsaved changes are said by Cancel and
+    ///   Save being there, so it carries no unsaved mark.
+    /// - **Not viewed, with unsaved changes**: the unsaved mark, and "· Unsaved" after the
+    ///   name. "Unsaved" stands in place of "Edited": a card has room for one word, and
+    ///   the one that asks for something to be done wins. Saved, it reads "· Edited".
+    /// - **Otherwise**: no outline, and "· Edited" when its saved look differs from the
+    ///   way it is built.
+    static func presetMark(_ name: String, isViewed: Bool, isEdited: Bool, isUnsaved: Bool, style: UnsavedStyle = unsavedStyle) -> PresetMark {
+        if isViewed {
+            let named = presetName(name, isEdited: isEdited)
+            return PresetMark(outline: .viewed, showsDot: false, text: named.text, spoken: named.spoken)
+        }
+        guard isUnsaved else {
+            let named = presetName(name, isEdited: isEdited)
+            return PresetMark(outline: .none, showsDot: false, text: named.text, spoken: named.spoken)
+        }
+        let outline: PresetOutline
+        switch style {
+        case .dashedOutline: outline = .dashed
+        case .colouredOutline: outline = .coloured
+        case .dot: outline = .none
+        }
+        return PresetMark(outline: outline, showsDot: style == .dot, text: "\(name) · Unsaved", spoken: "\(name), unsaved changes")
+    }
+
+    /// The last line of every preset strip's explanation: what the unsaved mark means.
+    static func unsavedTip(style: UnsavedStyle = unsavedStyle) -> String {
+        let sign: String
+        switch style {
+        case .dashedOutline: sign = "A dashed outline and Unsaved under a preset mean"
+        case .colouredOutline: sign = "A purple outline and Unsaved under a preset mean"
+        case .dot: sign = "A dot and Unsaved under a preset mean"
+        }
+        return "\(sign) it has changes you have not saved. Go back to it to save or cancel them. Unsaved changes are dropped when the app closes."
+    }
+
     /// What names a shape's "Restore preset" button for tests.
     static func restoreIdentifier(_ shape: WidgetShape) -> String {
         switch shape {

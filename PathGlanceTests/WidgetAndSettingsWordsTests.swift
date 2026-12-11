@@ -198,6 +198,24 @@ struct WidgetWordsTests {
         #expect(WidgetWords.presetName("Packed", isEdited: true) == ("Packed · Edited", "Packed, edited"))
     }
 
+    @Test func aPresetsCardIsMarkedViewedUnsavedOrEdited() {
+        typealias Mark = WidgetWords.PresetMark
+        func mark(viewed: Bool, edited: Bool, unsaved: Bool, _ style: WidgetWords.UnsavedStyle = .dashedOutline) -> Mark {
+            WidgetWords.presetMark("Packed", isViewed: viewed, isEdited: edited, isUnsaved: unsaved, style: style)
+        }
+        #expect(mark(viewed: false, edited: false, unsaved: false) == Mark(outline: .none, showsDot: false, text: "Packed", spoken: "Packed"))
+        #expect(mark(viewed: true, edited: true, unsaved: false) == Mark(outline: .viewed, showsDot: false, text: "Packed · Edited", spoken: "Packed, edited"))
+        #expect(mark(viewed: true, edited: true, unsaved: true).outline == .viewed, "The viewed card never carries the unsaved mark: Cancel and Save say it")
+        #expect(mark(viewed: false, edited: true, unsaved: true) == Mark(outline: .dashed, showsDot: false, text: "Packed · Unsaved", spoken: "Packed, unsaved changes"),
+                "Unsaved stands in place of Edited")
+        #expect(mark(viewed: false, edited: true, unsaved: false).text == "Packed · Edited")
+        #expect(mark(viewed: false, edited: false, unsaved: true, .colouredOutline).outline == .coloured)
+        #expect(mark(viewed: false, edited: false, unsaved: true, .dot) == Mark(outline: .none, showsDot: true, text: "Packed · Unsaved", spoken: "Packed, unsaved changes"))
+        #expect(WidgetWords.unsavedStyle == .dashedOutline)
+        #expect(WidgetWords.unsavedTip().hasPrefix("A dashed outline and Unsaved") && WidgetWords.unsavedTip(style: .dot).hasPrefix("A dot")
+            && WidgetWords.unsavedTip(style: .colouredOutline).hasPrefix("A purple outline"))
+    }
+
     @Test func eachShapesRestoreButtonHasItsOwnName() {
         #expect(WidgetShape.allCases.map(WidgetWords.restoreIdentifier) == ["restorePreset", "restoreRoundPreset", "restoreInlinePreset"])
     }

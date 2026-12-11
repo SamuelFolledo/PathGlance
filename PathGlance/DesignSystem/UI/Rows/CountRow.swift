@@ -8,21 +8,20 @@ import UIKit.UIGestureRecognizerSubclass
 //
 //     CountRow(id: "copies", title: "Copies", note: "Up to 9", count: $copies, most: 9)
 //
-// The row never writes `count`. `count` is the saved number; what is typed or stepped is
-// a pending number, held by the screen's `CountEditSession` (`CountDrafts`), and the
-// field shows it. The screen's Save hands the pending numbers over; its Cancel forgets
-// them. Cancel and Save belong to the screen, not the row: the screen's root owns the
-// session, puts it in the environment and shows `CountEditBar` at its bottom edge while
-// the keypad is up (see `ContentView`), and the Widget tab shows the same two buttons
-// under its page while it is down (`LookSaveBar`).
+// The row writes `count` as it is typed or stepped, so what draws from it shows the new
+// number at once. `saved` is the number the screen last saved for it: an erased field
+// goes back to it. Whether there is something to save, and Cancel and Save themselves,
+// belong to the screen, not the row: the screen's root owns a `CountEditSession`, puts
+// it in the environment and shows `CountEditBar` at its bottom edge while the keypad is
+// up (see `ContentView`), and the Widget tab shows the same two buttons under its page
+// while it is down (`LookSaveBar`).
 //
-// A touch anywhere else puts the keypad away, leaves the pending number in the field,
-// and goes on to do what it would have done: nothing lies over the screen to catch it.
-// The field watches the window's touches while it holds the keypad (`TouchWatcher`,
-// `OutsideTouch`).
+// A touch anywhere else puts the keypad away, keeps the typed number, and goes on to do
+// what it would have done: nothing lies over the screen to catch it. The field watches
+// the window's touches while it holds the keypad (`TouchWatcher`, `OutsideTouch`).
 //
-// The rules of what can be typed are `CountEntry`; what is pending and when Cancel and
-// Save are offered is `CountDrafts`. Both are plain values and unit-tested.
+// The rules of what can be typed, and what the count becomes, are `CountEntry`: a plain
+// value, unit-tested.
 
 /* TODO: iOS-69 CountRow, CountEntry/CountDrafts and the editing bar (SaveCancelButtons, CountEditBar, LookSaveBar) move to
    FolledoUI as a number row with a saved and a pending value. They depend on CountEditSession (an environment object the app's
@@ -39,6 +38,8 @@ struct CountRow: View {
     /// The grey line under the name; `nil` for a row that has none.
     let note: String?
     @Binding var count: Int
+    /// What the screen last saved for this count: where an erased field goes back to.
+    let saved: Int
     let entry: CountEntry
     var isEnabled = true
     /// Called when typing starts and when it ends, so the screen can bring the row into view.
@@ -46,21 +47,20 @@ struct CountRow: View {
 
     @EnvironmentObject private var session: CountEditSession
 
-    init(id: String, title: String, note: String? = nil, count: Binding<Int>, most: Int, isEnabled: Bool = true,
+    init(id: String, title: String, note: String? = nil, count: Binding<Int>, saved: Int, most: Int, isEnabled: Bool = true,
          onEditing: @escaping (Bool) -> Void = { _ in }) {
         self.id = id
         self.title = title
         self.note = note
         _count = count
+        self.saved = saved
         entry = CountEntry(most: most)
         self.isEnabled = isEnabled
         self.onEditing = onEditing
     }
 
-    /// The saved number: what Save last kept, and what everything but this row reads.
-    private var saved: Int { entry.clamped(count) }
-    /// The number the field shows: typed or stepped, saved or not.
-    private var pending: Int { session.drafts.pending(id, saved: saved) }
+    /// The count as it stands, saved or not: what the previews draw from.
+    private var shown: Int { entry.clamped(count) }
     private var isTyping: Bool { session.owner == id }
 
     var body: some View {
@@ -78,8 +78,12 @@ struct CountRow: View {
             HStack(spacing: CountRow.gap) {
                 field
                     .frame(maxHeight: .infinity)
-                // The stepper counts from the pending number and changes only that.
-                Stepper(title, value: Binding { pending } set: { session.step(id, to: entry.clamped($0), saved: saved) }, in: 1...entry.most)
+                // The stepper counts from the count as it stands; the field follows it.
+                Stepper(title, value: Binding { shown } set: { stepped in
+                    let value = entry.clamped(stepped)
+                    session.step(id, to: value)
+                    if value != count { count = value }
+                }, in: 1...entry.most)
                     .labelsHidden()
                     .disabled(!isEnabled)
             }
@@ -88,7 +92,7 @@ struct CountRow: View {
         .padding(.vertical, 6)
         .overlay(alignment: .bottom) { Divider() }
         .accessibilityElement(children: .contain)
-        .accessibilityValue(entry.editing(pending))
+        .accessibilityValue(entry.editing(shown))
         .accessibilityIdentifier(id)
         .onChange(of: isTyping) { _, typing in onEditing(typing) }
     }
@@ -109,13 +113,14 @@ struct CountRow: View {
                     .strokeBorder(Color(.separator), lineWidth: CountRow.border)
             }
             .overlay {
-                // What was typed, or the saved number: empty only while it is being typed into.
-                DigitField(text: session.drafts.text(id, saved: saved), isFocused: isTyping, isEnabled: isEnabled,
+                // What was typed, or the count: empty only while it is being typed into.
+                DigitField(text: session.text(id, count: shown), isFocused: isTyping, isEnabled: isEnabled,
                            label: title, identifier: "\(id)-field", barFrame: { session.shownBarFrame },
                            onBegin: { session.begin(id) }, onEnd: { session.end(id) }) { proposed in
-                    let typed = entry.typed(proposed, from: session.drafts.text(id, saved: saved))
-                    // Only the field changes. Nothing that reads the count hears of it until Save.
-                    session.type(id, text: typed.text, saved: saved)
+                    let typed = entry.typed(proposed, from: session.text(id, count: shown))
+                    session.type(id, text: typed.text)
+                    // The count follows the field at once; an erased field is the saved number.
+                    if let value = entry.count(after: typed, saved: saved), value != count { count = value }
                     if typed.warns { CountRow.saysItChanged() }
                     return typed
                 }
@@ -378,10 +383,9 @@ struct SaveCancelButtons: View {
 /// over its bottom bar, whose room it takes (see `ContentView`), so the row being typed
 /// into comes to rest once, where it will be when the buttons appear.
 ///
-/// The buttons show only while there is something to save (`session.showsButtons`): a
-/// pending number that is not the saved one, or a change of the screen's own. Until
-/// then nothing is there, and a touch is the page's. They are the screen's Cancel and
-/// Save: they do what the pair under the page does when the keypad is down.
+/// The buttons show only while the screen has something to save (`session.showsButtons`).
+/// Until then nothing is there, and a touch is the page's. They are the screen's Cancel
+/// and Save: they do what the pair under the page does when the keypad is down.
 struct CountEditBar: View {
     @ObservedObject var session: CountEditSession
 
@@ -402,21 +406,15 @@ struct CountEditBar: View {
     }
 }
 
-/// The Widget tab's Cancel and Save, over the bottom of the page while the look has
-/// unsaved changes or a count has a pending number, and the keypad is down (with it up
-/// they stand over it: `CountEditBar`). One pair for the whole tab: Save keeps the
-/// pending numbers with every other change, Cancel drops them all.
+/// The Widget tab's Cancel and Save, over the bottom of the page while what is viewed
+/// is not what the widget has saved, and the keypad is down (with it up they stand over
+/// it: `CountEditBar`). One pair: both act on what the page is showing.
 ///
-/// It also tells the session what the tab's Save and Cancel do, whether the tab has
-/// changes of its own, and when the saved numbers changed under the rows (`resetKey`:
-/// another preset, or anything else that moved a count without a row), so that the tab
-/// itself is not drawn again each time the keypad comes or goes.
+/// It also tells the session what Save and Cancel do and whether there is something to
+/// save, so the pair over the keypad is the same pair.
 struct LookSaveBar: View {
     let hasChanges: Bool
-    /// Changes when a saved count or the preset in hand does.
-    let resetKey: AnyHashable
-    /// The pending numbers that differ, by row id, then the tab's own save.
-    let onSave: ([String: Int]) -> Void
+    let onSave: () -> Void
     let onCancel: () -> Void
     @EnvironmentObject private var counts: CountEditSession
 
@@ -437,6 +435,5 @@ struct LookSaveBar: View {
             counts.onCancel = onCancel
         }
         .onChange(of: hasChanges, initial: true) { _, has in counts.screenHasChanges = has }
-        .onChange(of: resetKey) { counts.dropDrafts() }
     }
 }

@@ -70,6 +70,14 @@ struct CountEntry: Equatable {
         return Typed(text: text, value: number)
     }
 
+    /// What a row's count becomes when its field has been typed into: the number the
+    /// field reads; the **saved** number while the field is empty (so an erased field is
+    /// no change, and shows the saved number again once the keypad goes); and `nil`,
+    /// nothing to write, when the change was refused.
+    func count(after typed: Typed, saved: Int) -> Int? {
+        typed.refused ? nil : typed.value ?? clamped(saved)
+    }
+
     /// What the field holds when editing starts, and what the row reads at rest: the number.
     func editing(_ value: Int) -> String { "\(clamped(value))" }
 
@@ -125,48 +133,56 @@ struct OutsideTouch: Equatable {
     }
 }
 
-/// The count rows of one screen: which one holds the keypad, and the numbers typed or
-/// stepped into them that are not saved yet (`CountDrafts`). The screen's root owns it.
+/// The count rows of one screen: which one holds the keypad, and what its field reads
+/// while it is typed into. The screen's root owns it.
 ///
-/// The rows only ever change pending numbers. Save and Cancel belong to the screen:
-/// it says what they do (`onSave`, `onCancel`) and whether it has other changes of its
-/// own waiting for the same two buttons (`screenHasChanges`), so that a screen has one
-/// Cancel and one Save, not a pair for its counts and a pair for the rest.
+/// A row writes its count as it is typed or stepped, so whatever draws from the count
+/// (on the Widget tab, the preset's preview) shows it at once. Whether that is a change
+/// waiting for Save is the screen's to say (`screenHasChanges`): it compares what it
+/// shows with what it has saved. Save and Cancel belong to the screen too (`onSave`,
+/// `onCancel`), so a screen has one Cancel and one Save, over the keypad while it is up
+/// and wherever the screen puts them while it is down.
 @MainActor
 final class CountEditSession: ObservableObject {
     /// The row whose field holds the keypad, by its id.
     @Published private(set) var owner: String?
-    @Published private(set) var drafts = CountDrafts()
-    /// The screen has changes of its own that Save would keep and Cancel would drop.
+    /// What that field reads once something has been typed into it: digits, or nothing.
+    /// `nil` until then, and the field reads the row's count.
+    @Published private(set) var typed: String?
+    /// The screen has changes that Save would keep and Cancel would drop.
     @Published var screenHasChanges = false
     /// Where the Cancel and Save bar is on screen, so a touch on it is not taken for a
     /// touch elsewhere. The bar says so itself.
     var barFrame: CGRect?
-    /// Save: handed the pending numbers that differ, by row id, to keep with whatever
-    /// else the screen saves.
-    var onSave: ([String: Int]) -> Void = { _ in }
-    /// Cancel: the screen drops its own changes. The pending numbers are already gone.
+    /// Save and Cancel, as the screen does them.
+    var onSave: () -> Void = {}
     var onCancel: () -> Void = {}
 
     /// A field holds the keypad.
     var isEditing: Bool { owner != nil }
-    /// Cancel and Save are offered: a pending number differs from its saved one, or
-    /// the screen has something else to save. Over the keypad and under the page alike.
-    var showsButtons: Bool { drafts.hasChange || screenHasChanges }
+    /// Cancel and Save are offered, over the keypad and under the page alike.
+    var showsButtons: Bool { screenHasChanges }
     /// The bar's place while it can be touched.
     var shownBarFrame: CGRect? { showsButtons ? barFrame : nil }
 
-    /// A row's field took the keypad. Nothing is pending for that yet.
+    /// What the field of row `id` reads: what was typed while it holds the keypad (an
+    /// erased field is empty), and the row's count otherwise.
+    func text(_ id: String, count: Int) -> String {
+        owner == id ? typed ?? "\(count)" : "\(count)"
+    }
+
+    /// A row's field took the keypad. Nothing has been typed into it yet.
     func begin(_ id: String) {
-        if let owner, owner != id { drafts.rest(owner) }
         owner = id
+        typed = nil
     }
 
     /// A row's field gave the keypad up, however that came about: a touch elsewhere,
-    /// another field, another tab. Its pending number stays in the field, unsaved.
+    /// another field, another tab. The field reads the row's count again.
     func end(_ id: String) {
-        drafts.rest(id)
-        if owner == id { owner = nil }
+        guard owner == id else { return }
+        owner = nil
+        typed = nil
     }
 
     /// The keypad is put away from outside: another tab came forward.
@@ -175,34 +191,26 @@ final class CountEditSession: ObservableObject {
     }
 
     /// The field of row `id` now reads `text`.
-    func type(_ id: String, text: String, saved: Int) {
-        drafts.type(id, text: text, saved: saved)
+    func type(_ id: String, text: String) {
+        if owner == id { typed = text }
     }
 
-    /// The stepper of row `id` was pressed. With the keypad down the row is at rest, so
-    /// a number stepped back to the saved one is forgotten at once.
-    func step(_ id: String, to value: Int, saved: Int) {
-        drafts.type(id, text: "\(value)", saved: saved)
-        if owner != id { drafts.rest(id) }
+    /// The stepper of row `id` was pressed: with the keypad up its field follows.
+    func step(_ id: String, to value: Int) {
+        if owner == id { typed = "\(value)" }
     }
 
-    /// Save: the pending numbers become the saved ones, with the screen's other changes.
+    /// Save: the keypad goes and the screen keeps what it shows.
     func save() {
-        let changes = drafts.changes
-        drafts.clear()
         owner = nil
-        onSave(changes)
+        typed = nil
+        onSave()
     }
 
-    /// Cancel: every row goes back to its saved number, and the screen's other changes go.
+    /// Cancel: the keypad goes and the screen drops what was not saved.
     func cancel() {
-        drafts.clear()
         owner = nil
+        typed = nil
         onCancel()
-    }
-
-    /// The saved numbers changed under the rows: what was pending no longer applies.
-    func dropDrafts() {
-        if drafts != CountDrafts() { drafts.clear() }
     }
 }
