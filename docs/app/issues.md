@@ -113,7 +113,8 @@ The issue's sheet lies over the archive: closing it goes back to the archive, an
 
 Tapping an issue, here or on a Trains banner, opens design DA (`IssueDetailView`). (decided 2026-11-25, built 2026-11-26)
 
-- **Title:** the issue's title, in the sheet's header.
+- **Title:** the issue's title, in the sheet's header. It is PATH's own, also for a suspension ("Service Suspended"); the line's word is in the kind tag under it.
+- **The kind tag of an open suspension reads "Suspended"** (the owner's choice, 2026-12-11; `Issue.kindTag`): the banner's word, `LineStatus.suspendedText`, in place of the kind's name "Suspension", so a suspended line is called one thing on the tab, the banner, the widgets and this sheet. It is the kind tag reworded, not a second tag: it shows whenever PATH's alert is of the suspension kind and still open, which is one condition short of the banner's (the banner also needs the live feed to have no train for the line). Ended, the tag reads "Suspension". The cards on the Issues tab have no tags; they show PATH's title.
 - **Tags:** "Your station" or "Your line" when the text names one (`IssueMatcher`; from the Issues tab "Your line" means any line from your station that you have not hidden, since 2026-11-30), the kind (with its symbol, in its colour), each line code with a dot in its map colour, and "Still open" in orange or "Ended Nov 24 at 6:13 PM".
 - **A delay the app measured** says under the tags: "Noticed by the app from live arrival times, not announced by PATH."
 - **Time rail:** every update PATH sent about the incident, newest first, each with its time on the left; the day is added only when it is not today. The newest of an open issue has the filled dot. PATH's feed gives every update of one incident the same id, so the rail is real history, not a guess.
@@ -136,6 +137,8 @@ A suspension that names a line takes that line's times off the widgets and puts 
 The red count on the Issues tab in the tab bar: the open issues whose kind is not muted, including delays the app measured and issues under "Other" (`AppModel.badgeIssues`, `TabBadge`). No badge at zero. VoiceOver: "Issues, 3 open". The tabs' own counts leave "Other" out, so the badge can be higher than the three counts together.
 
 ## Muting
+
+**Muting is by kind, and there are five**: Delay, Suspension, Planned work, Elevator or escalator, and **Notice**, which is every alert whose words name none of the other four (`IssueLog.kind`). So "Notice" holds customer-service notes, track and platform changes, single-tracking advisories, and also a station PATH says is closed. **A big notice is never muted** (decided 2026-12-11; `Issue.isSilenced(by:)`): with Notices muted, an issue PATH's latest words make big (a station closed, trains bypassing a stop, not running, single-tracking) still counts on the badge, shows its banner and puts its sign on the widgets; the small ones are silenced. Muting Suspensions or Delays silences those kinds big or small, since the rider named them. The guide for Notices says so in a fifth point.
 
 Only from an issue's sheet here; Settings has the same switches under Muted issues ([Widget and Settings](widget.md#settings-sheet)). What a muted kind loses, the two guides' exact words and when a tap asks first are in [Rules: issues](../shared/rules-issues.md#muting).
 

@@ -643,7 +643,7 @@ final class AppModel: ObservableObject {
 
     /// Open issues that count towards the Issues badge: the ones whose kind is not muted.
     var badgeIssues: [Issue] {
-        openIssues.filter { !mutedKinds.contains($0.kind) }
+        openIssues.filter { !$0.isSilenced(by: mutedKinds) }
     }
 
     // MARK: Banners

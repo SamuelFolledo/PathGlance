@@ -123,11 +123,67 @@ struct DirectionWordsTests {
         #expect(board.stationSign == .minor)
     }
 
+    /// The owner's 12:55 AM train from Hoboken was four minutes late, in yellow on the
+    /// Trains tab, with no sign on the widget: a sign starts at ten minutes.
+    @Test func aTrainFourMinutesLatePutsNoSignOnTheWidget() {
+        #expect(BoardPlan.delayLevel(minutes: 4) == DelayLevel.none && BoardPlan.delayLevel(minutes: 9) == DelayLevel.none)
+        #expect(BoardPlan.delayLevel(minutes: 10) == .minor && BoardPlan.smallDelay == 10)
+    }
+
     /// The owner's lock screen from Hoboken at 1:00 AM: the same two alerts open.
     @Test func fromHobokenTheTwoAlertsMarkTheLinesTheyAreDown() {
         let board = board(from: .hoboken, [newport, fourteenth])
         #expect(board.stationSign == .none, "Neither is at Hoboken")
         #expect(signs(board)[.thirtyThirdStreet] == .minor, "14th Street is on the way to 33rd")
         #expect(signs(board)[.worldTradeCenter] == .minor, "Newport is on the way to World Trade Center")
+    }
+}
+
+/// Muting is by kind, and a big issue filed under "Notice" is never silenced with the small ones.
+@Suite("Muting notices never hides a big one")
+struct MuteLimitTests {
+    private let now = Fixture.date("2026-11-24 08:00")
+
+    private func issue(_ kind: IssueKind, _ message: String) -> PathGlance.Issue {
+        PathGlance.Issue(id: message, kind: kind, title: "T", updates: [IssueUpdate(id: 1, date: now, subject: "PATHAlert: T", message: message)], startedAt: now)
+    }
+
+    @Test func aClosedStationIsANoticeByKindAndStaysWhenNoticesAreMuted() {
+        let closed = issue(.other, "Journal Square station is closed due to police activity.")
+        let note = issue(.other, "The customer service line is closed for the holiday.")
+        #expect(closed.kind == .other && closed.severity == .major && note.severity == .minor)
+        #expect(!closed.isSilenced(by: [.other]), "Big: never silenced by muting notices")
+        #expect(note.isSilenced(by: [.other]) && !note.isSilenced(by: [.delay]))
+        // On the widget: the closed station still puts the filled sign at From.
+        let targets = BoardRules.widgetTargets(from: .journalSquare, hidden: [], order: BoardRules.terminals, schedule: Fixture.schedule, count: 2)
+        var plan = BoardPlan(station: .journalSquare, targets: targets, schedule: Fixture.schedule, now: now)
+        plan.apply(issues: [closed, note], muted: [.other])
+        #expect(plan.board(at: now).stationSign == .major)
+        // On the Issues tab's count.
+        #expect(IssueBoard.count(.journalSquare33, issues: [closed], muted: [.other]) == 1)
+    }
+
+    @Test func aKindTheRiderNamedIsSilencedBigOrSmall() {
+        let suspension = issue(.suspension, "JSQ-33 service is suspended.")
+        #expect(suspension.severity == .major && suspension.isSilenced(by: [.suspension]), "Suspensions are their own kind: muting them is the rider's choice")
+        let bypass = issue(.delay, "JSQ-33 trains are bypassing Grove Street.")
+        #expect(bypass.isSilenced(by: [.delay]))
+        #expect(!suspension.isSilenced(by: [.other, .delay, .elevator, .plannedWork]))
+    }
+
+    @Test func theGuideForNoticesSaysWhatIsNeverMuted() {
+        guard case .ask(_, let title, let points, _, _) = IssueKind.other.muteStep(isMuted: false) else { Issue.record("Muting asks first"); return }
+        #expect(title == "Mute notices?" && points.count == 5)
+        #expect(points[3] == "Notices are everything PATH posts that is not a delay, a suspension, planned work or an elevator. A big one, such as a station closed or trains bypassing a stop, is never muted.")
+        guard case .ask(_, _, let delayPoints, _, _) = IssueKind.delay.muteStep(isMuted: false) else { return }
+        #expect(delayPoints.count == 4 && IssueKind.delay.muteLimit.isEmpty)
+    }
+
+    @Test func anOpenSuspensionsTagIsTheBannersWord() {
+        var suspension = issue(.suspension, "JSQ-33 service is suspended.")
+        #expect(suspension.kindTag == "Suspended" && suspension.kindTag == LineStatus.suspendedText)
+        suspension.endedAt = now
+        #expect(suspension.kindTag == "Suspension", "Ended, it is the kind's name")
+        #expect(issue(.other, "A note.").kindTag == "Notice" && issue(.delay, "Delays.").kindTag == "Delay")
     }
 }

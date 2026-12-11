@@ -1008,7 +1008,9 @@ struct StationAndLineIssueTests {
     /// Muting a kind takes its signs and its word off every shape.
     @Test func mutedIssuesChangeNothingOnAnyShape() {
         var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
-        plan.apply(issues: [stationBypassed, suspended33, lineDelay], muted: [.other, .suspension, .delay])
+        // (A big notice, such as trains bypassing the station, is never muted with the
+        // small ones: `MuteLimitTests`.)
+        plan.apply(issues: [suspended33, lineDelay], muted: [.other, .suspension, .delay])
         let board = plan.board(at: now)
         #expect(board.stationSign == .none && signs(board, showsStation: true) == [.none, .none] && board.lines[0].status == nil)
         #expect(round(board)?.sign == DelayLevel.none && inline(board)?.symbol == nil)

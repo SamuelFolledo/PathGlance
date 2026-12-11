@@ -119,7 +119,8 @@ struct IssueWordsTests {
         }
         #expect(id == "mute-issues" && confirm == "Mute" && mutes)
         #expect(title == "Mute \(kind.pluralTitle.lowercased())?")
-        #expect(points.count == 4 && points[3].contains("Settings"))
+        #expect(points.count == (kind == .other ? 5 : 4) && (points.last ?? "").contains("Settings"))
+        #expect(points.contains { $0.contains("never muted") } == (kind == .other), "Only notices can hold a big issue with no kind of its own")
         #expect(points[2].contains("late trains") == (kind == .delay), "Only delays also carry the late trains' warning signs")
         if kind != .elevator {
             #expect(kind.muteStep(isMuted: true) == .unmute)

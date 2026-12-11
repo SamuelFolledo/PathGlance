@@ -152,7 +152,7 @@ private struct IssueLinePage: View {
                                 .accessibilityAddTraits(.isHeader)
                             VStack(alignment: .leading, spacing: Theme.Spacing.md) {
                                 ForEach(other) { issue in
-                                    IssueEntry(issue: issue, isMuted: muted.contains(issue.kind), name: "otherIssue", open: open)
+                                    IssueEntry(issue: issue, isMuted: issue.isSilenced(by: muted), name: "otherIssue", open: open)
                                 }
                             }
                             .padding(Theme.Spacing.contentSide)
@@ -196,7 +196,7 @@ private struct IssueListCard: View {
             }
             ForEach(Array(issues.enumerated()), id: \.element.id) { index, issue in
                 if index > 0 { Divider() }
-                IssueEntry(issue: issue, isMuted: muted.contains(issue.kind), name: "listIssue", open: open)
+                IssueEntry(issue: issue, isMuted: issue.isSilenced(by: muted), name: "listIssue", open: open)
             }
         }
         .padding(Theme.Spacing.contentSide)
@@ -228,7 +228,7 @@ struct IssueStripCard: View {
                         .textCase(.uppercase)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(strip.wholeLine) { issue in
-                        IssueEntry(issue: issue, isMuted: muted.contains(issue.kind), name: "lineIssue", open: open)
+                        IssueEntry(issue: issue, isMuted: issue.isSilenced(by: muted), name: "lineIssue", open: open)
                     }
                 }
                 Divider()
@@ -277,7 +277,7 @@ private struct IssueStopRow: View {
             }
             .accessibilityElement(children: .combine)
             ForEach(stop.issues) { issue in
-                IssueEntry(issue: issue, isMuted: muted.contains(issue.kind), name: "stopIssue", open: open)
+                IssueEntry(issue: issue, isMuted: issue.isSilenced(by: muted), name: "stopIssue", open: open)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -418,7 +418,7 @@ private struct IssueArchiveList: View {
                         .accessibilityAddTraits(.isHeader)
                     VStack(alignment: .leading, spacing: Theme.Spacing.md) {
                         ForEach(entry.issues) { issue in
-                            IssueRow(issue: issue, isMuted: muted.contains(issue.kind), open: open)
+                            IssueRow(issue: issue, isMuted: issue.isSilenced(by: muted), open: open)
                                 .accessibilityIdentifier("archivedIssue-\(issue.id)")
                         }
                     }

@@ -67,7 +67,7 @@ struct IssueDetailView: View {
                 if let relevance {
                     Tag(text: relevance.tag, color: Theme.Colors.brand, isStrong: true)
                 }
-                Tag(text: issue.kind.title, color: issue.kind.color, symbol: issue.kind.symbolName)
+                Tag(text: issue.kindTag, color: issue.kind.color, symbol: issue.kind.symbolName)
                 ForEach(issue.shownLines, id: \.self) { code in
                     Tag(text: code, color: .secondary, dot: PathLines.color(code))
                 }

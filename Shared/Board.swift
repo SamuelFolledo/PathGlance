@@ -842,7 +842,7 @@ struct BoardPlan: Sendable {
                 groups[index].delay = .none
             }
         }
-        for issue in issues where issue.isActive && !issue.detected && !muted.contains(issue.kind) {
+        for issue in issues where issue.isActive && !issue.detected && !issue.isSilenced(by: muted) {
             let weight = issue.severity
             let place = IssueMatcher.place(of: issue)
             for index in groups.indices where IssueMatcher.touches(place, from: station, to: groups[index].target) {

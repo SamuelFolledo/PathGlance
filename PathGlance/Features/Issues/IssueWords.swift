@@ -63,6 +63,13 @@ extension Issue {
         severity == .major ? .red : kind.color
     }
 
+    /// The tag in the issue's sheet that says what kind it is. An open suspension reads
+    /// "Suspended", the banner's own word (`LineStatus.suspendedText`), so a suspended
+    /// line is called one thing everywhere; ended, it is the kind's name again.
+    var kindTag: String {
+        kind == .suspension && isActive ? LineStatus.suspendedText : kind.title
+    }
+
     /// The issue as a banner: its title, PATH's latest words, and when they came.
     func banner(now: Date) -> IssueBannerItem {
         IssueBannerItem(id: id, symbol: symbolName, color: color, title: title,
@@ -125,6 +132,12 @@ extension IssueKind {
         case ask(id: String, title: String, points: [String], confirm: String, mutes: Bool)
     }
 
+    /// What muting this kind does not hide, said plainly in its guide. "Notice" is
+    /// whatever PATH posts that names no other kind, a closed station among them.
+    var muteLimit: [String] {
+        self == .other ? ["Notices are everything PATH posts that is not a delay, a suspension, planned work or an elevator. A big one, such as a station closed or trains bypassing a stop, is never muted."] : []
+    }
+
     /// Muting is explained first, since it hides things. Unmuting just happens, except
     /// for elevator notices, which start muted for a reason.
     func muteStep(isMuted: Bool) -> MuteStep {
@@ -139,6 +152,7 @@ extension IssueKind {
             "Issues of this kind will still be listed in the Issues tab.",
             "They will no longer count on the Issues badge or show as banners on Trains.",
             "They will no longer show on the lock screen widgets." + (self == .delay ? " That includes the warning signs for late trains." : ""),
+        ] + muteLimit + [
             "Unmute here or in Settings, under Muted issues.",
         ], confirm: "Mute", mutes: true)
     }

@@ -158,7 +158,7 @@ enum IssueBoard {
     static func count(_ tab: IssueTab, issues: [Issue], muted: Set<IssueKind>) -> Int {
         var seen = Set<String>()
         for code in tab.lines {
-            for issue in strip(code, issues: issues).issues where !muted.contains(issue.kind) {
+            for issue in strip(code, issues: issues).issues where !issue.isSilenced(by: muted) {
                 seen.insert(issue.id)
             }
         }
@@ -201,6 +201,6 @@ extension IssueStop {
     /// The issue the stop's marker is colored for: the first that is not muted, or
     /// failing that the first.
     func marked(muted: Set<IssueKind>) -> Issue? {
-        issues.first { !muted.contains($0.kind) } ?? issues.first
+        issues.first { !$0.isSilenced(by: muted) } ?? issues.first
     }
 }

@@ -94,6 +94,17 @@ struct Issue: Codable, Hashable, Identifiable, Sendable {
         return IssueWording.saysBig(latest) ? .major : .minor
     }
 
+    /// Whether muting `muted` kinds silences this issue: takes it off the badge, the
+    /// banners and the widgets. It does when its kind is muted, with one exception: a
+    /// **big** issue whose kind is only "Notice" is never silenced. "Notice" is every
+    /// alert whose words name no other kind, so it holds the customer-service notes
+    /// and also a station PATH says is closed; muting the small ones must not hide the
+    /// big one (2026-12-11). A suspension or a delay is its own kind, and muting that
+    /// kind silences it, big or small: that is what the rider asked for by name.
+    func isSilenced(by muted: Set<IssueKind>) -> Bool {
+        muted.contains(kind) && !(kind == .other && severity == .major)
+    }
+
     /// Whether this issue slows or stops trains from `origin` towards `target`.
     func affects(from origin: Station, to target: Station) -> Bool {
         affectedLines.contains { code in

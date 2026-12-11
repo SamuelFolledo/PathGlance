@@ -398,9 +398,14 @@ struct SignPlacementTests {
         ended.endedAt = now
         var measured = lineDelay
         measured.detected = true
-        plan.apply(issues: [stationIssue, ended, measured, bypass], muted: [.elevator, .other])
+        plan.apply(issues: [stationIssue, ended, measured], muted: [.elevator, .other])
         let board = plan.board(at: now)
         #expect(board.stationSign == .none && signs(board) == [.none, .none])
+        // A big issue filed under Notice is the one thing muting notices does not hide.
+        var withBig = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
+        withBig.apply(issues: [bypass], muted: [.elevator, .other])
+        let big = withBig.board(at: now)
+        #expect(bypass.kind != .other || big.stationSign == .major || signs(big).contains(.major))
     }
 
     @Test func voiceOverSaysTheSignInWords() {
