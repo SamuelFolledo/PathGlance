@@ -12,6 +12,8 @@ struct ContentView: View {
     @State private var loadingScreenDone = false
     /// The count being typed into a `CountRow`, if any, on whichever tab.
     @StateObject private var counts = CountEditSession()
+    /// The footer the tab showing has pinned over its bottom, if any (`pinnedFooter`).
+    @State private var footer: PinnedFooterItem?
 
     var body: some View {
         ZStack {
@@ -20,6 +22,10 @@ struct ContentView: View {
             page(.issues) { IssuesView().ignoresSafeArea(.keyboard, edges: .bottom) }
             page(.widget) { WidgetView() }
         }
+        // A tab's Cancel and Save, or whatever else it pins there: above the tab bar,
+        // and in the bar's place over the keypad while a count is typed.
+        .onPinnedFooterChange { footer = $0 }
+        .pinnedFooterArea(footer, isKeyboardUp: counts.isEditing)
         // The sheets more than one tab opens, over whichever tab or sheet asked.
         .appSheet(item: $model.popup, isCovered: model.guide != nil, title: \.title) { popup in
             AppPopupContentView(popup: popup)
@@ -29,7 +35,7 @@ struct ContentView: View {
             GuideView(guide: guide) { model.guide = nil }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            BottomBar(counts: counts)
+            BottomBar(counts: counts, footer: footer)
         }
         // Under the loading screen nothing is there for VoiceOver or a UI test to find.
         .accessibilityHidden(coveredByLoadingScreen)
@@ -42,7 +48,7 @@ struct ContentView: View {
         .environmentObject(counts)
         // Another tab came forward: like a touch anywhere else, the keypad goes and the
         // number stays in its field, unsaved.
-        .onChange(of: model.tab) { counts.dismiss() }
+        .onChange(of: model.tab) { counts.finish() }
         .dynamicTypeSize(AppModel.textSize(system: systemTextSize, offset: model.textSizeOffset))
     }
 
@@ -62,20 +68,16 @@ struct ContentView: View {
 }
 
 /// The screen's bottom edge, which the keyboard pushes up: the tab bar, and in its place
-/// while a count is typed the room for Cancel and Save, which show once the number has
-/// changed. The tab bar stays where it is, unseen, so the edge keeps one height and the
+/// while a count is typed the tab's pinned footer (Cancel and Save once the number has
+/// changed). The tab bar stays where it is, unseen, so the edge keeps one height and the
 /// pages are not laid out again when the keypad comes or goes for the bar's sake.
 private struct BottomBar: View {
     @ObservedObject var counts: CountEditSession
+    let footer: PinnedFooterItem?
 
     var body: some View {
         AppTabBar()
-            .opacity(counts.isEditing ? 0 : 1)
-            .allowsHitTesting(!counts.isEditing)
-            .accessibilityHidden(counts.isEditing)
-            .overlay {
-                if counts.isEditing { CountEditBar(session: counts) }
-            }
+            .pinnedFooterBar(footer, isKeyboardUp: counts.isEditing) { counts.barFrame = $0 }
             // What scrolls passes softly behind the tab bar, as it does behind a header.
             // Not while the keypad's Cancel and Save stand in the bar's place.
             .underBarFade(isShown: !counts.isEditing)

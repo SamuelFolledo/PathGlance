@@ -235,7 +235,7 @@ struct SettingsSheet: View {
 
     /// Where the station comes from, and what the phone last found nearest.
     private var stationDetail: String {
-        SettingsText.stationDetail(nearest: location.station?.name, isFarFromPath: location.isFarFromPath, isManual: model.manualStation != nil,
+        SettingsText.stationDetail(nearest: location.station?.name, isFarFromPath: location.isFarFromPath, isManual: model.shownManualStation != nil,
                                    shown: model.station(nearest: location.station).name)
     }
 
@@ -272,7 +272,7 @@ struct SettingsSheet: View {
         AppInfo.email(
             subject: "\(AppInfo.name): problem report",
             body: "What happened:\n\n\nWhat you expected:\n",
-            details: SettingsText.reportDetails(station: model.station(nearest: location.station).name, isNearest: model.manualStation == nil,
+            details: SettingsText.reportDetails(station: model.station(nearest: location.station).name, isNearest: model.shownManualStation == nil,
                                                 status: location.authorization, feedVersion: model.schedule?.feedVersion)
         )
     }

@@ -27,6 +27,8 @@ Fold id `settings-preferences`. Folded, it shows the station's short name ("J Sq
 
 ### From
 
+**With location on, picking a station here is a pick that waits for Save** on the Trains tab ([Trains](trains.md#title-from-journal-square), 2026-12-11): the row shows the picked station at once, and the widgets change when Save is tapped. Without location it is stored at once, as before.
+
 - **Title:** "From \<station\>", the full name ("From Journal Square"). At its end `chevron.up.chevron.down`. `settingsFrom`.
 - **Second line** (`SettingsText.stationDetail`):
 

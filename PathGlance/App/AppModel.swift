@@ -132,6 +132,13 @@ final class AppModel: ObservableObject {
         didSet { SharedStore.manualStation = manualStation; reloadWidgets() }
     }
 
+    /// A station picked by hand with location on, and not saved yet (`StationPick`): the
+    /// app shows it, the stored station and the widgets wait for Save. Never stored.
+    @Published private(set) var stationDraft: StationDraft?
+
+    /// The station picked by hand as the app shows it; `nil` follows the nearest.
+    var shownManualStation: Station? { StationPick.shown(saved: manualStation, draft: stationDraft) }
+
     /// Live arrivals are always used: the first train or two on each line is PATH's prediction.
     let useRealtime = true
 
@@ -617,18 +624,38 @@ final class AppModel: ObservableObject {
     /// The station everything starts from: one the widget sent us to, else the one the
     /// user chose, else the nearest, else Journal Square.
     func station(nearest: Station?) -> Station {
-        visitingStation ?? manualStation ?? nearest ?? .journalSquare
+        visitingStation ?? shownManualStation ?? nearest ?? .journalSquare
     }
 
     /// Chooses the "from" station and remembers it. `nil` follows the nearest station.
-    func chooseStation(_ station: Station?) {
+    /// With location on (`hasLocation`) the pick is a draft until `saveStation`; without,
+    /// it is stored at once, as it always was.
+    func chooseStation(_ station: Station?, hasLocation: Bool = false) {
         visitingStation = nil
-        manualStation = station
+        switch StationPick.outcome(picking: station, saved: manualStation, hasLocation: hasLocation) {
+        case .save(let station):
+            stationDraft = nil
+            manualStation = station
+        case .draft(let draft):
+            stationDraft = draft
+        }
+    }
+
+    /// Save on the station's footer: the pick is stored and the widgets follow it.
+    func saveStation() {
+        guard let draft = stationDraft else { return }
+        stationDraft = nil
+        manualStation = draft.station
+    }
+
+    /// Cancel: back to the stored station, or the nearest when none is stored.
+    func cancelStation() {
+        stationDraft = nil
     }
 
     /// Shows today's trains from `origin` towards `target`, as when a widget line is tapped.
     func open(origin: Station, target: Station) {
-        visitingStation = origin == (manualStation ?? LocationService.shared.station ?? .journalSquare) ? nil : origin
+        visitingStation = origin == (shownManualStation ?? LocationService.shared.station ?? .journalSquare) ? nil : origin
         browseTarget = target
         keepsBrowseTarget = true
         show(.trains)
@@ -727,6 +754,7 @@ final class AppModel: ObservableObject {
         for key in keys {
             UserDefaults.standard.removeObject(forKey: key)
         }
+        stationDraft = nil
         manualStation = SharedStore.manualStation
         mutedKinds = SharedStore.mutedKinds
         // What the widgets draw and which preset each is on were reset or kept above;

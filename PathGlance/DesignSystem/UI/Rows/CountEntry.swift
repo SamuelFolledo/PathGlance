@@ -138,10 +138,9 @@ struct OutsideTouch: Equatable {
 ///
 /// A row writes its count as it is typed or stepped, so whatever draws from the count
 /// (on the Widget tab, the preset's preview) shows it at once. Whether that is a change
-/// waiting for Save is the screen's to say (`screenHasChanges`): it compares what it
-/// shows with what it has saved. Save and Cancel belong to the screen too (`onSave`,
-/// `onCancel`), so a screen has one Cancel and one Save, over the keypad while it is up
-/// and wherever the screen puts them while it is down.
+/// waiting for Save, and Save and Cancel themselves, are the screen's: it shows them in
+/// its pinned footer (`pinnedFooter`), which stands over the keypad while it is up, and
+/// its buttons put the keypad away with `finish`.
 @MainActor
 final class CountEditSession: ObservableObject {
     /// The row whose field holds the keypad, by its id.
@@ -149,21 +148,13 @@ final class CountEditSession: ObservableObject {
     /// What that field reads once something has been typed into it: digits, or nothing.
     /// `nil` until then, and the field reads the row's count.
     @Published private(set) var typed: String?
-    /// The screen has changes that Save would keep and Cancel would drop.
-    @Published var screenHasChanges = false
-    /// Where the Cancel and Save bar is on screen, so a touch on it is not taken for a
-    /// touch elsewhere. The bar says so itself.
+    /// Where the screen's footer is while it stands over the keypad, so a touch on it is
+    /// not taken for a touch elsewhere. The footer's host says so, and says `nil` when
+    /// it is not there.
     var barFrame: CGRect?
-    /// Save and Cancel, as the screen does them.
-    var onSave: () -> Void = {}
-    var onCancel: () -> Void = {}
 
     /// A field holds the keypad.
     var isEditing: Bool { owner != nil }
-    /// Cancel and Save are offered, over the keypad and under the page alike.
-    var showsButtons: Bool { screenHasChanges }
-    /// The bar's place while it can be touched.
-    var shownBarFrame: CGRect? { showsButtons ? barFrame : nil }
 
     /// What the field of row `id` reads: what was typed while it holds the keypad (an
     /// erased field is empty), and the row's count otherwise.
@@ -185,9 +176,11 @@ final class CountEditSession: ObservableObject {
         typed = nil
     }
 
-    /// The keypad is put away from outside: another tab came forward.
-    func dismiss() {
-        if let owner { end(owner) }
+    /// The keypad is put away from outside: another tab came forward, or the screen's
+    /// Save or Cancel was tapped.
+    func finish() {
+        owner = nil
+        typed = nil
     }
 
     /// The field of row `id` now reads `text`.
@@ -198,19 +191,5 @@ final class CountEditSession: ObservableObject {
     /// The stepper of row `id` was pressed: with the keypad up its field follows.
     func step(_ id: String, to value: Int) {
         if owner == id { typed = "\(value)" }
-    }
-
-    /// Save: the keypad goes and the screen keeps what it shows.
-    func save() {
-        owner = nil
-        typed = nil
-        onSave()
-    }
-
-    /// Cancel: the keypad goes and the screen drops what was not saved.
-    func cancel() {
-        owner = nil
-        typed = nil
-        onCancel()
     }
 }

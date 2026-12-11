@@ -1,0 +1,196 @@
+import SwiftUI
+
+// A footer pinned over the bottom of a tab's page: it slides up from the tab bar when
+// the page has something to offer (Cancel and Save while a change is not saved) and
+// slides back when it has not. A page says what its footer is; the screen's root, which
+// owns the tab bar, draws it, so every tab's footer stands in the same place, and while
+// a keyboard is up it stands in the tab bar's place, riding on the keyboard.
+//
+//     // A page: the built-in form, one or more buttons.
+//     page.pinnedFooter(id: "look", isShown: hasChanges, buttons: [.cancel(id: "cancelLook") { … }, .save(id: "saveLook") { … }])
+//     // Or any content.
+//     page.pinnedFooter(id: "tip", isShown: true) { Text("3 of 5 chosen") }
+//
+//     // The root: over its pages, and on its bottom bar for when a keyboard is up.
+//     pages.pinnedFooterArea(footer, isKeyboardUp: isTyping)          // footer from .onPinnedFooterChange
+//     AppTabBar().pinnedFooterBar(footer, isKeyboardUp: isTyping)
+//
+// It matches UsualSpots' pinned footers in look and words (`uiPinnedBarBottom`,
+// `UI.Stack.buttonPair`, `UI.Sheet.footerTransition`: no strip and no background of its
+// own, glass capsules, the content scrolling on under it and showing between them).
+// UsualSpots has no footer that belongs to a tab and rises from the tab bar, and none
+// that moves over the keyboard: that part is new here.
+
+/* TODO: iOS-65 A tab's pinned footer belongs in FolledoUI, beside its pinned bar for full screens, sheets and cards.
+   WHAT IT IS: a footer a tab's page declares (buttons, or any view) and the app's root draws above the tab bar; it slides
+   up from the bar when shown, takes the bar's place over the keyboard while one is up, and reports its frame so a field that
+   watches touches elsewhere knows a touch on it is not "elsewhere".
+   WHY THE PACKAGE SHOULD OWN IT: both apps have "Save once something changed" footers (UsualSpots in sheets and cards, with
+   `UI.Sheet.footerTransition`; PathGlance on two tabs). The look (glass capsules, no strip), the transition, the margins
+   (`uiPaddingPinnedFooter`), the words "Save" and "Cancel" in every language and the keyboard behaviour should be decided
+   once. Today the words are English literals here and the root has to wire the host by hand.
+   SUGGESTED DESIGNS:
+   1. One modifier family, by container: keep `uiPinnedBarBottom` for a full screen and add `uiPinnedBarBottom(in: .tab)`,
+      with the package's tab container (the pager of iOS-69) as the host, so no root wiring is left to an app. Smallest API.
+   2. A footer as a value on the screen's configuration, like its header actions: `UI.Tab.screen(footer: .buttons([.cancel,
+      .save]))`, built-in actions carrying their words and VoiceOver labels (the two-ways-in rule: a built-in form, and an
+      initializer taking any view). Most consistent with FolledoUI's headers owning every button in them.
+   3. A preference-based slot, as built here (`pinnedFooter` sets it, a host reads it), generalised to named slots
+      (`.uiSlot(.footer) { … }`) that sheets, cards, full screens and tabs all read. Most flexible; the lint must then
+      stop a screen from filling a slot its container does not have.
+   Whichever is chosen: the keyboard rule (footer in the bar's place while a keyboard is up) and the frame report belong to
+   the container, not to the screen. */
+/* TODO: iOS-69 Call sites that change when PathGlance adopts the package: WidgetView's `.pinnedFooter(id: "look", …)`,
+   TrainsView's `.pinnedFooter(id: "station", …)`, and ContentView (`onPinnedFooterChange`, `pinnedFooterArea`, `BottomBar.pinnedFooterBar`),
+   which goes away when the package's tab container hosts the footer. `PinnedFooterButton.cancel/.save` become the package's
+   built-in actions. */
+
+/// What a page's footer is, handed up to whoever draws it. Two are the same footer when
+/// their ids and tokens match: the token says its content changed.
+struct PinnedFooterItem: Equatable {
+    let id: String
+    var token: AnyHashable
+    var buttons: [PinnedFooterButton]?
+    var content: AnyView?
+
+    static func == (lhs: PinnedFooterItem, rhs: PinnedFooterItem) -> Bool {
+        lhs.id == rhs.id && lhs.token == rhs.token && lhs.buttons == rhs.buttons && (lhs.content == nil) == (rhs.content == nil)
+    }
+}
+
+private struct PinnedFooterKey: PreferenceKey {
+    static let defaultValue: PinnedFooterItem? = nil
+    static func reduce(value: inout PinnedFooterItem?, nextValue: () -> PinnedFooterItem?) {
+        // One footer at a time: the first page that has one. Pages that are not on
+        // screen say they have none.
+        value = value ?? nextValue()
+    }
+}
+
+extension View {
+    /// Gives this page a footer of buttons (the built-in form), shown while `isShown`.
+    func pinnedFooter(id: String, isShown: Bool, buttons: [PinnedFooterButton]) -> some View {
+        preference(key: PinnedFooterKey.self, value: isShown ? PinnedFooterItem(id: id, token: AnyHashable(0), buttons: buttons, content: nil) : nil)
+    }
+
+    /// Gives this page a footer of any content, shown while `isShown`. `token` changes
+    /// when what the content shows does.
+    func pinnedFooter<Content: View>(id: String, isShown: Bool, token: AnyHashable = AnyHashable(0), @ViewBuilder content: () -> Content) -> some View {
+        preference(key: PinnedFooterKey.self, value: isShown ? PinnedFooterItem(id: id, token: token, buttons: nil, content: AnyView(content())) : nil)
+    }
+
+    /// For the root: hears which footer its pages have.
+    func onPinnedFooterChange(_ action: @escaping (PinnedFooterItem?) -> Void) -> some View {
+        onPreferenceChange(PinnedFooterKey.self, perform: action)
+    }
+
+    /// For the root's pages (the area above its bottom bar): draws `footer` over their
+    /// bottom edge, sliding up from the bar, while no keyboard is up.
+    func pinnedFooterArea(_ footer: PinnedFooterItem?, isKeyboardUp: Bool) -> some View {
+        modifier(PinnedFooterArea(footer: footer, isKeyboardUp: isKeyboardUp))
+    }
+
+    /// For the root's bottom bar: while a keyboard is up the bar keeps its place, unseen,
+    /// and `footer` stands in it, riding on the keyboard. `onFrame` is told where the
+    /// footer is on screen while it can be touched there, and `nil` when it cannot.
+    func pinnedFooterBar(_ footer: PinnedFooterItem?, isKeyboardUp: Bool, onFrame: @escaping (CGRect?) -> Void = { _ in }) -> some View {
+        modifier(PinnedFooterBar(footer: footer, isKeyboardUp: isKeyboardUp, onFrame: onFrame))
+    }
+}
+
+private struct PinnedFooterArea: ViewModifier {
+    let footer: PinnedFooterItem?
+    let isKeyboardUp: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var place: PinnedFooterRules.Place {
+        PinnedFooterRules.place(hasFooter: footer != nil, isKeyboardUp: isKeyboardUp)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                ZStack {
+                    if place == .aboveBar, let footer {
+                        PinnedFooterRow(footer: footer, place: .aboveBar)
+                            .padding(.bottom, Theme.Spacing.md)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .animation(reduceMotion ? nil : Theme.Motion.sheet, value: place)
+                .animation(reduceMotion ? nil : Theme.Motion.sheet, value: footer?.id)
+            }
+    }
+}
+
+private struct PinnedFooterBar: ViewModifier {
+    let footer: PinnedFooterItem?
+    let isKeyboardUp: Bool
+    let onFrame: (CGRect?) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var place: PinnedFooterRules.Place {
+        PinnedFooterRules.place(hasFooter: footer != nil, isKeyboardUp: isKeyboardUp)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            // The bar keeps its place, unseen, while a keyboard is up: the bottom edge
+            // keeps one height and nothing above it is laid out again.
+            .opacity(isKeyboardUp ? 0 : 1)
+            .allowsHitTesting(!isKeyboardUp)
+            .accessibilityHidden(isKeyboardUp)
+            .overlay {
+                ZStack {
+                    if place == .overKeyboard, let footer {
+                        PinnedFooterRow(footer: footer, place: .overKeyboard)
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { onFrame($0) }
+                            .onDisappear { onFrame(nil) }
+                            .transition(.opacity)
+                    }
+                }
+                .animation(reduceMotion ? nil : Theme.Motion.mark, value: place)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+    }
+}
+
+/// A footer's content in a row: its buttons, side by side, or whatever the page gave.
+private struct PinnedFooterRow: View {
+    let footer: PinnedFooterItem
+    let place: PinnedFooterRules.Place
+
+    var body: some View {
+        if let buttons = footer.buttons {
+            HStack(spacing: Theme.Spacing.sm) {
+                ForEach(buttons) { button in
+                    PinnedFooterButtonView(button: button, identifier: PinnedFooterRules.identifier(button, place: place))
+                }
+            }
+        } else if let content = footer.content {
+            content
+        }
+    }
+}
+
+/// One built-in button: a glass capsule, the confirming one filled with the tint.
+private struct PinnedFooterButtonView: View {
+    let button: PinnedFooterButton
+    let identifier: String
+
+    var body: some View {
+        let label = Label(button.title, systemImage: button.symbol)
+            .font(.headline)
+            .padding(.horizontal, button.role == .confirm ? Theme.Spacing.md : Theme.Spacing.sm)
+            .frame(height: 40)
+        Group {
+            if button.role == .confirm {
+                Button(action: button.action) { label }.buttonStyle(.glassProminent)
+            } else {
+                Button(action: button.action) { label }.buttonStyle(.glass)
+            }
+        }
+        .accessibilityLabel(button.spoken ?? button.title)
+        .accessibilityIdentifier(identifier)
+    }
+}

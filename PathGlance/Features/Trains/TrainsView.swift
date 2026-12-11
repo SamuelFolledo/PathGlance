@@ -105,6 +105,12 @@ struct TrainsView: View {
         }
         .background(Color(.systemGroupedBackground))
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomCover = $0 }
+        // A station picked by hand with location on waits for Save: Cancel and Save
+        // slide up above the tab bar, as the Widget tab's do.
+        .pinnedFooter(id: "station", isShown: model.tab == .trains && StationPick.showsButtons(draft: model.stationDraft), buttons: [
+            .cancel(id: "cancelStation", spoken: "Cancel the station change") { withMotion(Theme.Motion.content) { model.cancelStation() } },
+            .save(id: "saveStation") { model.saveStation() },
+        ])
         .backToTop("Back to now", symbol: "clock.arrow.trianglehead.counterclockwise.rotate.90", identifier: "backToNow",
                    isShown: isAway && model.schedule != nil) {
             backToNow()

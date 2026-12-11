@@ -269,3 +269,15 @@ No UI test was run. The same probe (not in the repo) drove the app from inside; 
 
 **UI tests to run:** `testASuspendedLineSaysSoOnItsTabAndInBothBanners` (new, uses `-stagedScene suspended`); `testIssueBannersPageOpenAndDismiss`, `testTrainOpensItsStopsAndStepsToTheNext`, `testIssuesAreLaidOutByLineAndStop`, `testIssuesSwitchToAListAndBack` (banner and issue colours, one list for the tab and the stops sheet); `testHeadersLetContentShowThrough`, `testHeaderGivesWayToTheDateWhenScrolled`, `testBackToNowComesSixRowsOnAndGoesInsideThat`, `testEveryLookOfTheTrainList`, `testTheChosenTrainLeadsTheListWhileItsStopsShow` (the header's cover at rest); `testEveryPresetInItsCard`, `testLiveSwitchFontStyleAndTheRoundCircle` (the Round sign and number size); `testSettingsSheetDragsUpAndDownAndRestoresDefaults`, `testSettingsShowAboutAndSupport` (a debug card above About).
 
+## The thirteenth round (2026-12-11): what was seen, and how
+
+No UI test was run. The same probe (not in the repo); pictures in `/tmp/pathglance-shots/v13`, not kept.
+
+- `B-<dark|light>-…`: every tab at rest and scrolled with the header as glass again (Trains in Default, Timeline and Cards, carried from code; Issues and Widget moved by their scroll views).
+- `E-<dark|light>-1…6`: the pinned footer: Cancel and Save on Trains after a station was picked with location on, gone on another tab and after Save; the Widget tab's pair above the tab bar and over the keypad.
+- Part A rests on unit tests with PATH's three alerts word for word (`DirectionWordsTests`) and on a re-reading of the 73 real alerts stored on the simulator; no picture was taken of it.
+- **Not seen:** a tap on any footer button; the footer sliding; a real lock screen.
+- The test scripts now end `xcodebuild` themselves once the verdict is in the log: it did not exit after a passing run three times in rounds 11 to 13.
+
+**UI tests to run:** `testStationButtonChangesTheStation` (with location on it now walks Cancel and Save), `testStationButtonBringsTheTrainsTabForward`, `testTrainMenuOpensTheStationListForFavorites`; every Widget test that taps `saveLook`, `cancelLook`, `countSave` or `countCancel`, since the bar is now the shared footer: `testWidgetLookIsEditedThenSaved`, `testACountCanBeTypedAndIsHeldToItsRange`, `testPresetDraftsStayWithTheirPresetUntilSaved`, `testInlineTabAndPresetsWithoutTheStation`, `testTheLineChoiceWaitsForSave`, `testNewOptionsAndPreviewChanges`, `testDefaultLeadsEveryStripAndDotsChooseAPreset`, `testLegendAndShowOptions`, `testWordsSlideInThePreviews`, `testLiveSwitchFontStyleAndTheRoundCircle`; `testIssueBannersPageOpenAndDismiss`, `testIssuesAreLaidOutByLineAndStop`, `testMutingAnIssueKindAsksFirst` (placement, the down-the-line rule, the mute guide); `testHeadersLetContentShowThrough`, `testHeaderGivesWayToTheDateWhenScrolled` (the header is glass at rest again).
+

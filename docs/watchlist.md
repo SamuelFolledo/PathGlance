@@ -246,6 +246,13 @@
 	- **Check:** type a count, then tap a tick, scroll, swipe the strip, each as the first touch.
 	- **Screenshot:**
 	- **Confirmed:**
+- [ ] **The from station waits for Save with location on** (2026-12-11).
+	- **Assumes (my reading of the owner's words):** the pick is a draft the whole app shows while the widgets keep the stored station; no guide is shown with location on; the pair is on the Trains tab only; after Save the station stays put when you move, as a manual pick always did.
+	- **Shows:** Cancel and Save above the tab bar on Trains after picking a station by hand.
+	- **Could be wrong:** the owner wanted location to take over again later; the buttons are not tappable where they stand (no touch was made in testing); with a draft showing, the widgets and the app disagree until Save.
+	- **Check:** with location on, pick Hoboken: the pair slides up, the lock screen still shows the old station; Save, and the widget follows; Cancel on another pick goes back. With location off: no pair, stored at once.
+	- **Screenshot:**
+	- **Confirmed:**
 - [ ] **Preset drafts by touch.** Edit one preset, view another, come back, Save; Cancel on a preset only looked at.
 	- **Assumes:** what the pictures driven from inside the app show (`/tmp/pathglance-shots/v11/A-*`) is what a finger gets.
 	- **Check:** the owner's own scenario on the phone, on Round and Rectangle; run `testPresetDraftsStayWithTheirPresetUntilSaved`.

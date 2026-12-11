@@ -474,7 +474,21 @@ Radios and checks never share a section.
 
 A row that belongs to the row above it (an option that only matters while the one above is on, or the choices under a radio) sits directly under it, **set in by 34 points at its leading edge** (`dependent()` in `WidgetView`). It is never greyed out and it keeps what it is set to. Since 2026-12-03 it is always listed, whatever the row above is set to, and says in a note under its name when it waits for the other choice; before that it slid in and out. Which rows these are is in [Widget](../app/widget.md#look-settings). The rows that open under Muted issues in Settings are set in by 12 instead, and do slide in and out with the row that opens them.
 
+### Pinned footer
+
+`PinnedFooter.swift`, `PinnedFooterRules.swift` (`DesignSystem/UI/Footer/`; 2026-12-11). One piece for whatever a tab pins over its bottom edge: today the Widget tab's Cancel and Save and the Trains tab's (the station picked by hand). It replaced the Widget tab's own bar (`LookSaveBar`, `SaveCancelButtons`, `CountEditBar`), so both tabs use the same piece.
+
+- **A page says what its footer is**: `.pinnedFooter(id:isShown:buttons:)`, the built-in form, with one or more `PinnedFooterButton`s (`.cancel(id:…)`, `.save(id:…)`, or any title, symbol and role), or `.pinnedFooter(id:isShown:token:content:)` with any view. A page that is not the tab showing says it has none.
+- **The root draws it** (`ContentView`: `onPinnedFooterChange`, `pinnedFooterArea` over the pages, `pinnedFooterBar` on the bottom bar), so every tab's footer stands in the same place:
+	- **keyboard down:** over the bottom of the page, 12 above the tab bar, sliding up from the bar and fading (`Theme.Motion.sheet`, 0.3 s; nothing moves under Reduce Motion);
+	- **keyboard up** (a count being typed): in the tab bar's own place, riding on the keypad; the tab bar stays where it is, unseen, so the bottom edge keeps one height. With nothing to show the place is empty and a touch there is the page's. It fades in and out (`Theme.Motion.mark`). Where it stands is reported (`onFrame`), so the field that watches touches elsewhere knows a touch on it is not elsewhere. `PinnedFooterRules.place`.
+- **The buttons:** side by side, 8 apart, each 40 high, `headline`: glass capsules, the confirming one filled with the tint (12 of padding at its sides, 8 on the others). No strip and no background behind them: the page shows between and around them, as UsualSpots' pinned footers do (`uiPinnedBarBottom`, `UI.Stack.buttonPair`, `UI.Sheet.footerTransition`). UsualSpots has no footer that belongs to a tab or moves over the keyboard; that part is new here and marked `TODO: iOS-65` with three ways the package could own it.
+- **Identifiers:** a button's `id` (`cancelLook`, `saveLook`, `cancelStation`, `saveStation`); over the keypad a button may answer to another (`countCancel`, `countSave`), as the Widget tab's did before.
+- **Rules tested:** `PinnedFooterRulesTests` (where it stands, the built-in pair, what makes two footers the same), `StationPickTests`, `StationDraftModelTests`, `CountEditSessionTests`.
+
 ### Count row and its edit bar
+
+*(Since 2026-12-11 the bar is the [pinned footer](#pinned-footer): what this section says of `CountEditBar`, `LookSaveBar` and `SaveCancelButtons` is how it was until then; where they stood and how they looked is unchanged.)*
 
 **Purpose.** `CountRow` sets a small whole number, from 1 to a most, two ways: a stepper, and beside it a field to type into, as the system's Print sheet sets copies. The Widget tab's "Number of trains to show" and "Number of lines to show" are these.
 

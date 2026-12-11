@@ -157,19 +157,10 @@ struct TypedCountTests {
     }
 }
 
-@MainActor @Suite("Typing a count: the field, Save, Cancel")
+@MainActor @Suite("Typing a count: which field holds the keypad")
 struct CountEditSessionTests {
-    /// A session whose Save and Cancel are counted, as a screen's would be.
-    private func session() -> (CountEditSession, () -> Int, () -> Int) {
-        let session = CountEditSession()
-        var saves = 0, cancels = 0
-        session.onSave = { saves += 1 }
-        session.onCancel = { cancels += 1 }
-        return (session, { saves }, { cancels })
-    }
-
     @Test func theFieldReadsWhatIsTypedWhileItHoldsTheKeypadAndTheCountOtherwise() {
-        let (session, _, _) = session()
+        let session = CountEditSession()
         #expect(session.text("a", count: 8) == "8" && !session.isEditing)
         session.begin("a")
         #expect(session.isEditing && session.owner == "a" && session.text("a", count: 8) == "8", "Opened: it reads the count until something is typed")
@@ -182,29 +173,18 @@ struct CountEditSessionTests {
         #expect(!session.isEditing && session.text("a", count: 8) == "8", "The keypad went: the count again")
     }
 
-    @Test func theButtonsAreTheScreensToShow() {
-        let (session, _, _) = session()
-        session.barFrame = CGRect(x: 0, y: 500, width: 400, height: 60)
-        session.begin("a")
-        #expect(!session.showsButtons && session.shownBarFrame == nil, "The keypad opens without the buttons")
-        session.screenHasChanges = true
-        #expect(session.showsButtons && session.shownBarFrame == session.barFrame, "What the screen shows differs from what it saved: over the keypad too")
-    }
-
-    @Test func saveAndCancelPutTheKeypadAwayAndTellTheScreen() {
-        let (session, saves, cancels) = session()
+    @Test func theScreensSaveOrCancelPutsTheKeypadAway() {
+        let session = CountEditSession()
         session.begin("a")
         session.type("a", text: "2")
-        session.save()
-        #expect(saves() == 1 && !session.isEditing && session.typed == nil)
-        session.begin("a")
-        session.type("a", text: "3")
-        session.cancel()
-        #expect(cancels() == 1 && !session.isEditing && session.text("a", count: 8) == "8")
+        session.finish()
+        #expect(!session.isEditing && session.typed == nil && session.text("a", count: 8) == "8")
+        session.finish()
+        #expect(!session.isEditing, "With no keypad up it changes nothing")
     }
 
     @Test func theStepperMovesTheFieldOnlyWhileItHoldsTheKeypad() {
-        let (session, _, _) = session()
+        let session = CountEditSession()
         session.step("a", to: 4)
         #expect(session.typed == nil && session.text("a", count: 4) == "4")
         session.begin("a")
@@ -213,42 +193,13 @@ struct CountEditSessionTests {
         #expect(session.text("a", count: 5) == "5", "With the keypad up the field follows the stepper")
     }
 
-    @Test func anotherTabOrAnotherFieldTakesTheKeypad() {
-        let (session, _, _) = session()
+    @Test func anotherFieldTakesTheKeypad() {
+        let session = CountEditSession()
         session.begin("a")
         session.type("a", text: "5")
         session.begin("b")
         #expect(session.owner == "b" && session.typed == nil, "Another field: nothing typed into it yet")
         session.end("a")
         #expect(session.owner == "b", "The first field ending late takes nothing from the second")
-        session.dismiss()
-        session.dismiss()
-        #expect(!session.isEditing)
-    }
-}
-
-/// The Widget tab's one pair of buttons, drawn for real: the bar tells the session what
-/// Save and Cancel do and whether the tab has something to save.
-@MainActor @Suite("The Widget tab's Cancel and Save")
-struct LookSaveBarTests {
-    @Test func theBarWiresTheSessionToTheTab() async {
-        final class Box { var saves = 0; var cancels = 0 }
-        let box = Box()
-        let session = CountEditSession()
-        let bar = LookSaveBar(hasChanges: true) { box.saves += 1 } onCancel: { box.cancels += 1 }
-            .environmentObject(session)
-        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 300, height: 200)
-        window.rootViewController = UIHostingController(rootView: bar)
-        window.isHidden = false
-        window.layoutIfNeeded()
-        for _ in 0..<40 where !session.screenHasChanges { try? await Task.sleep(for: .milliseconds(25)) }
-        #expect(session.screenHasChanges && session.showsButtons, "The tab's unsaved changes show the buttons")
-        session.save()
-        #expect(box.saves == 1, "Save is the tab's own")
-        session.cancel()
-        #expect(box.cancels == 1)
-        window.isHidden = true
     }
 }

@@ -9,10 +9,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-46 decisions, in [`trains.md`](trains.md).
+47 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [With location on, a station picked by hand is stored on Save](trains.md#d-20261211-28) | built; not tried by touch |
 | 2026-12-11 | [A suspended line's tab reads "Suspended" in red, not a wait](trains.md#d-20261211-16) | built |
 | 2026-12-11 | [An issue's banner is renamed in one place; the tab and the stops sheet show the same item](trains.md#d-20261211-17) | built |
 | 2026-12-11 | [A banner's colour and symbol follow the issue's size before its kind](trains.md#d-20261211-18) | built |
@@ -242,10 +243,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-64 decisions, in [`shared.md`](shared.md).
+65 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [One pinned footer for every tab, in the design system](shared.md#d-20261211-29) | built; FolledoUI design open (iOS-65) |
 | 2026-12-11 | [The header is glass at rest and while moving, on every tab; no solid cover](shared.md#d-20261211-25) | built |
 | 2026-12-11 | [Standing still, a header covers what is under it; moving, it shows through](shared.md#d-20261211-21) | replaced by [2026-12-11](shared.md#d-20261211-25) |
 | 2026-12-11 | [The header fade is a long gradient: top two thirds fully on, a ramp over the bottom third](shared.md#d-20261211-11) | built; the numbers wait for the owner's eye on a phone |

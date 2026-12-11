@@ -31,6 +31,8 @@ private struct PresetCard<Look>: Identifiable {
 struct WidgetView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var location: LocationService
+    /// Which count holds the keypad: Save and Cancel put it away.
+    @EnvironmentObject private var counts: CountEditSession
     @StateObject private var feed = PreviewFeed()
     @State private var showsSettings: SettingsItem?
     /// Says which count row has just been opened for typing, so its page brings it into
@@ -120,16 +122,19 @@ struct WidgetView: View {
                 if !feed.usesSample { await feed.tick() }
             }
         }
-        .overlay(alignment: .bottom) {
-            // Cancel and Save for the preset being viewed on the shape showing, while it
-            // is not what that widget has saved. Neither touches another preset or shape.
-            LookSaveBar(hasChanges: model.showsSaveButtons(shape)) {
-                withMotion(Theme.Motion.section) { model.saveLook(shape) }
-            } onCancel: {
+        // Cancel and Save for the preset being viewed on the shape showing, while it is
+        // not what that widget has saved: the tab's pinned footer, above the tab bar and
+        // over the keypad while a count is typed. Neither touches another preset or shape.
+        .pinnedFooter(id: "look", isShown: model.tab == .widget && model.showsSaveButtons(shape), buttons: [
+            .cancel(id: "cancelLook", keyboardID: "countCancel") {
+                counts.finish()
                 withMotion(Theme.Motion.section) { model.cancelLook(shape) }
-            }
-        }
-        .animation(reduceMotion ? nil : Theme.Motion.sheet, value: model.showsSaveButtons(shape))
+            },
+            .save(id: "saveLook", keyboardID: "countSave") {
+                counts.finish()
+                withMotion(Theme.Motion.section) { model.saveLook(shape) }
+            },
+        ])
         .appSheet(item: $showsSettings, title: { _ in "Settings" }) { _ in
             SettingsSheet()
         }

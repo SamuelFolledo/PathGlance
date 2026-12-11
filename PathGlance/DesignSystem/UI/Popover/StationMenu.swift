@@ -18,17 +18,23 @@ struct StationMenu: View {
     }
 
     private var followsNearest: Bool {
-        StationChoice.followsNearest(manual: model.manualStation, visiting: model.visitingStation)
+        StationChoice.followsNearest(manual: model.shownManualStation, visiting: model.visitingStation)
     }
 
     private var current: Station {
         model.station(nearest: location.station)
     }
 
-    /// Changing the station also changes the widget, so the first time it is explained.
+    /// With location on, a pick shows at once and waits for Save in the Trains tab's
+    /// footer, which is where the widgets change. Without, it is stored at once, so the
+    /// first time it is explained.
     private func choose(_ station: Station?) {
         isShowing = false
-        model.ask(StationChoice.guide(station, hasLocation: hasLocation) { model.chooseStation(station) })
+        if hasLocation {
+            withMotion(Theme.Motion.content) { model.chooseStation(station, hasLocation: true) }
+        } else {
+            model.ask(StationChoice.guide(station, hasLocation: false) { model.chooseStation(station) })
+        }
     }
 
     var body: some View {

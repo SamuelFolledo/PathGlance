@@ -734,12 +734,30 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(hoboken.waitForExistence(timeout: 5))
         shot("07-station-popover")
         hoboken.tap()
+        // Without location the first change is explained and stored at once. With it,
+        // the pick shows at once and Cancel and Save slide up above the tab bar.
         confirmGuideIfShown()
         XCTAssertTrue(app.buttons["From Hoboken. Change station"].firstMatch.waitForExistence(timeout: 5))
+        let save = app.buttons["saveStation"], cancel = app.buttons["cancelStation"]
+        if save.waitForExistence(timeout: 2) {
+            shot("07a-station-picked-save-offered")
+            XCTAssertTrue(cancel.exists)
+            cancel.tap()
+            XCTAssertTrue(save.waitForNonExistence(timeout: 5), "Cancel takes the pair away")
+            XCTAssertFalse(app.buttons["From Hoboken. Change station"].firstMatch.exists, "and goes back to the station before")
+            app.buttons["stationButton"].firstMatch.tap()
+            XCTAssertTrue(hoboken.waitForExistence(timeout: 5))
+            hoboken.tap()
+            XCTAssertTrue(save.waitForExistence(timeout: 5))
+            save.tap()
+            XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["From Hoboken. Change station"].firstMatch.exists, "Saved: it stays on Hoboken")
+        }
         // Put it back so later runs start from the default.
         app.buttons["stationButton"].firstMatch.tap()
         app.buttons["station-journalSquare"].tap()
         confirmGuideIfShown()
+        if save.waitForExistence(timeout: 2) { save.tap() }
     }
 
     func testLandscapeKeepsTheList() {
