@@ -1,48 +1,38 @@
 PathGlance Demos
 ================
 
-How this folder works (set Dec 8, 2026; subfolders Dec 9)
+How this folder works (set Dec 8, 2026; shapes Dec 9; versions Dec 10)
    review/   Demos waiting for your review, under their plain names.
    old/      Versions you gave feedback on, renamed <name>_v<N> (N counts from 0).
              When you ask for changes, the reviewed file moves here and the new one goes to review/.
    final/    Demos you have approved.
-   Each of the three has the same two subfolders, by shape:
-      9x16/  tall, full-phone videos: Instagram and Facebook Reels, Stories, YouTube Shorts, TikTok, and
-             the website's Watch row. The loading screen recordings are here too (they are the phone's
-             own screen, a little taller than 9:16).
-      4x5/   Instagram and Facebook feed posts and carousels, which show at most 4:5.
-   thumbnails/ inside a shape folder holds each video's cover at that shape, named as its video.
+   Each of the three is split by version, then by shape:
+      version<N>/   one generation of the demos. version1 is the reels and pictures up to Dec 9;
+                    the next regeneration is version2, and so on.
+         9x16/      tall, full-phone: Reels, Stories, YouTube Shorts, TikTok, the portfolio site and the
+                    app's landing site. The loading screen recordings live here too.
+         4x5/       Instagram and Facebook feed posts and carousels (4:5 at most).
+         images/    stills, inside a shape folder.
+         thumbnails/ covers, inside a shape folder.
+   Thumbnails (rule, Dec 10):
+      - Every thumbnail is the same size as its video (1080 x 1920 for 9x16, 1080 x 1350 for 4x5), with
+        no black bars wherever possible.
+      - Up to three options for each video, named <video name>_thumbnail1, _thumbnail2, _thumbnail3.
+        The one picked keeps its video's name: <video name>_thumbnail.
    Voice samples (reference)/   Every American English Kokoro voice, for picking a narrator. Not demos.
 
 
-final/9x16/ (approved Dec 9, 2026)
-   R5 - I built my own PATH app.mp4  46.4 s  v4  the maker's story, told as "I"
-   R3 - Make it yours.mp4            21.4 s  v4  the satisfying-UI reel: the real Widget tab, presets and Save
-   R1 - Don't unlock.mp4             31.6 s  v4  the hero reel: the train is already on your lock screen
-   Loading screen - fresh install.mp4            a quick load: one trip straight off the screen
-   Loading screen - slow load.mp4                a long load: the last car waits at the edge, then leaves
-   thumbnails/   each reel's cover, 1080 x 1920, picked by the owner on Dec 9: R5 at 0:14 (the 8:38 lock
-                 screen), R3 at 0:05 (the Countdown preset), R1 at 0:06 (the lit phone). The site's
-                 540-wide copies are landing/videos/*.jpg.
+final/   empty: everything from version1 moved to old/ on Dec 10, since all of it is being regenerated.
 
-final/4x5/   empty until the 4:5 versions are approved.
+review/version2/   the regenerated reels, their 4x5 versions, stills and thumbnails (in progress).
 
-review/4x5/ (Dec 9)
-   R5, R3, R1 (4x5).mp4   1080 x 1350, full-bleed: a 4:5 window cut from each 9:16 reel that follows the
-                          scene, so the hook, subtitles, callouts and end card stay in. 9:16 originals unchanged.
-   images/      twelve annotated stills, three versions (A, B, C) each of the lock screen, the Trains tab,
-                a train's stops and the Widget tab, with yellow callouts and white-box headlines.
-   thumbnails/  three covers for each video at 4:5: A the picked frame, B the frame with its title,
-                C a title card.
-review/9x16/thumbnails/   covers B and C for each video at 9:16 (A is in final/9x16/thumbnails/).
-   The posting plan, the slide captions and nine whole-post captions are in instagram.md.
-
-old/4x5/
-   R5 and R3 (4x5)_v0   the first 4:5 copies: each whole reel centred over a blurred copy of itself.
-                        Replaced by full-bleed versions at the owner's request (no bars).
-
-   Where this folder lives: marketing/PathGlance Demos/ in the PathGlance repo (moved from ~/Downloads
-   on Dec 9, 2026). The reel sources are in marketing/animatics/src/.
+old/version1/
+   9x16/   R1, R3, R5 _v0 to _v4 (_v4 was approved Dec 9 and served the sites); the loading recordings
+           (fresh install _v0 to _v2, slow load _v0 and _v1, quick load _v0).
+           thumbnails/ the owner's picks for _v4: R5 frame + title, R3 frame + title, R1 title card.
+   4x5/    R5 and R3 (4x5)_v0 (blurred fill), R1, R3, R5 (4x5)_v1 (full-bleed, following each scene),
+           thumbnails/ the same picks at 4:5, images/ the twelve annotated stills _v0.
+   The posting plan and captions are in instagram.md.
 
    The reels are drawn animatics (moving storyboards), 1080 x 1920 (9:16), 30 fps, not the final ads:
    the final edit still adds music and live footage.
@@ -81,14 +71,6 @@ old/4x5/
    since v1. Free, including for ads (Apache-2.0). The design page's in-page players speak with your
    browser's own voice instead, as a quick preview only.
 
-
-old/9x16/
-   R1, R3, R5 _v0   the first drafts, read by macOS Samantha (Apple's voices: personal use only, never ads)
-   R1, R3, R5 _v1   af_heart, the first text and camera style (subtitles and callouts looked alike)
-   R1, R3, R5 _v2   distinct text kinds with blue callouts and camera moves, drawn widgets
-   R1, R3, R5 _v3   yellow callouts, real widget renders, late-evening times
-   Loading screen - quick load / slow load / fresh install _v0
-                    the loading screen before the larger text and the credit
 
 
 Licences

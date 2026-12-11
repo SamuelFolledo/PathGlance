@@ -65,7 +65,7 @@ Confirmed by the owner 2026-11-29; changed 2026-12-09, when the site renamed its
 | Part of samuelfolledo.com | Owner | Changed by | How |
 |---|---|---|---|
 | `/apps/pathglance/` itself, the app page (its `index.html`), and the rest of the site | the site repo | Samuel, or Claude in the site repo | `npm run add:project`, the site's `docs/guides/release-project.md` |
-| The other files under `/apps/pathglance/`: `privacy.html`, `support.html`, `releases.json`, `style.css`, `fonts/`, `screenshots/`, `videos/` (the approved reels R5, R3, R1 as `.mp4` with a `.jpg` poster each, copied from `marketing/PathGlance Demos/final/9x16/` with `-movflags +faststart`; the site's app page plays them) | this repo | Samuel, or Claude in this repo | edit `landing/`, then `build_release.sh` option `s` (asked for each time), which uploads all of `landing/` but `index.html` |
+| The other files under `/apps/pathglance/`: `privacy.html`, `support.html`, `releases.json`, `style.css`, `fonts/`, `screenshots/`, `videos/` (the approved reels R5, R3, R1 as `.mp4` with a `.jpg` poster each, copied from the approved 9x16 reels (`marketing/PathGlance Demos/old/version1/9x16/`, `_v4`, until version2 is approved) with `-movflags +faststart`; the site's app page plays them) | this repo | Samuel, or Claude in this repo | edit `landing/`, then `build_release.sh` option `s` (asked for each time), which uploads all of `landing/` but `index.html` |
 
 - **Neither side writes in the other's part.** This repo's upload skips `index.html`, so it neither overwrites nor deletes the site's page; this repo never edits the site repo.
 - **This repo uploads its files** on each TestFlight build (`releases.json`), and when the privacy or support page, the screenshots or the videos change (`s`).
