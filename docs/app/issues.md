@@ -57,6 +57,8 @@ Underline tabs (`UnderlineTabs`), the same as on Trains, with pages that slide s
 
 ## A line's card
 
+**An issue's symbol and colour follow its size before its kind** (2026-12-11; `Issue.symbolName`, `Issue.color`): a big issue is red with the filled warning sign (a suspension keeps its octagon), a small one keeps its kind's. See [Trains](trains.md#banners). The kind's own tag in the issue's sheet is unchanged.
+
 The line's stops on a vertical rail in the colour PATH's map gives the line ([Tokens](../shared/tokens.md#paths-lines); `IssueStrip.lines`, `PathLine.color`): NWK–WTC red, HOB–WTC green, JSQ–33rd yellow, HOB–33rd blue. The rail is 3 points wide at full strength; each stop has a 14-point ring in the line's colour. **JSQ–33rd drawn with Hoboken on it is the combined service by way of Hoboken and is drawn half and half**: the rail is two strips side by side, yellow and blue (4 points in all), and each ring is yellow on its left half and blue on its right (`SplitRail`, `SplitRing`). (decided 2026-12-11; until then the colours were the system's red, orange and green and the app's accent, and the rail stood at 45%)
 
 - **A stop with nothing wrong** is one dim line: the station's full name in grey. Your station (the one the Trains tab starts from) is semibold and carries a "You" tag in the brand colour, which VoiceOver reads as "Your station".

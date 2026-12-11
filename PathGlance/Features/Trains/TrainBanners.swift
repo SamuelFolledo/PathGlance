@@ -50,6 +50,17 @@ enum TrainBanners {
         return item
     }
 
+    /// A line's issue banners as every place shows them (the tab, and a train's stops):
+    /// the banner of the issue behind a line's "Suspended" carries the status's title,
+    /// symbol and red, in its own place among the others. This is the one place an
+    /// issue's banner is renamed; everywhere else a banner has the issue's own title,
+    /// which is PATH's subject line.
+    static func issues(_ shown: [IssueBannerItem], status: LineStatus?, target: Station?, day: Int, suspension: Issue?) -> [IssueBannerItem] {
+        guard status == .suspended, let target, let suspension,
+              let renamed = TrainBanners.status(.suspended, target: target, day: day, shown: shown, suspension: suspension) else { return shown }
+        return shown.map { $0.id == renamed.id ? renamed : $0 }
+    }
+
     /// The banners in the order they page: the line's status first, then the issues, the
     /// holiday note and the schedule warning. `issues` have had the ones put away today
     /// taken out already (theirs come back when PATH posts something new); the other

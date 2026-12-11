@@ -48,9 +48,24 @@ extension Issue {
         return PathTime.ymd(of: date) == PathTime.ymd(of: now) ? CompactTimes.clockWithPeriod(date) : PathFormat.dayTime(date)
     }
 
+    /// The symbol and colour the issue is drawn with, in a banner and on the Issues tab.
+    /// They follow its **size** first: an issue PATH's latest words make a big one
+    /// (`severity`: trains suspended, not running, bypassing a station, a station
+    /// closed) is red, with the filled warning sign unless its kind has a symbol that
+    /// already says so (a suspension's). A small issue keeps its kind's symbol and
+    /// colour. Until 2026-12-11 only the kind was read, so "Station Closed", whose
+    /// subject names no kind, was a grey megaphone.
+    var symbolName: String {
+        severity == .major && kind != .suspension ? WarningSign.big : kind.symbolName
+    }
+
+    var color: Color {
+        severity == .major ? .red : kind.color
+    }
+
     /// The issue as a banner: its title, PATH's latest words, and when they came.
     func banner(now: Date) -> IssueBannerItem {
-        IssueBannerItem(id: id, symbol: kind.symbolName, color: kind.color, title: title,
+        IssueBannerItem(id: id, symbol: symbolName, color: color, title: title,
                         subtitle: updates.last?.body ?? "",
                         time: latestTime(now: now))
     }

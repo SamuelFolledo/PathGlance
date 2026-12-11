@@ -18,10 +18,16 @@ enum TrainsBoard {
         case none
         case onTime
         case late
+        /// PATH has the line suspended: there is no wait to offer.
+        case suspended
     }
 
-    /// The line under a destination's name on its tab: the wait for its next train.
-    static func tabWait(next: TrainTime?, now: Date) -> (text: String, tone: WaitTone) {
+    /// The line under a destination's name on its tab: the wait for its next train, or
+    /// "Suspended" when the line's `status` (the one the banner over its list is made
+    /// from, `status(of:origin:arrivals:issues:quiet:now:)`) says PATH has suspended it.
+    /// "No live trains" is the app's guess and keeps the schedule's wait.
+    static func tabWait(next: TrainTime?, now: Date, status: LineStatus? = nil) -> (text: String, tone: WaitTone) {
+        if status == .suspended { return (LineStatus.suspendedText, .suspended) }
         guard let next else { return ("No trains", .none) }
         return (TrainList.waitText(until: next.time, now: now), next.isLate ? .late : .onTime)
     }

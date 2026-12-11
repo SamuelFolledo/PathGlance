@@ -259,7 +259,7 @@ private struct IssueStopRow: View {
 
     /// The marker takes the colour of the first issue that is not muted.
     private var markerColor: Color? {
-        stop.marked(muted: muted)?.kind.color
+        stop.marked(muted: muted)?.color
     }
 
     var body: some View {
@@ -343,9 +343,9 @@ private struct IssueEntry: View {
         } label: {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Image(systemName: issue.kind.symbolName)
+                    Image(systemName: issue.symbolName)
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(issue.kind.color)
+                        .foregroundStyle(issue.color)
                         .accessibilityLabel(issue.kind.title)
                     Text(issue.title)
                         .font(.subheadline.weight(.semibold))

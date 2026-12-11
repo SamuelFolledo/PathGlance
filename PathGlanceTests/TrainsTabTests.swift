@@ -40,6 +40,58 @@ struct TrainsBoardTests {
         #expect(hardlyLate.tone == .onTime, "A minute behind is within PATH's tolerance")
     }
 
+    @Test func aSuspendedLinesTabOffersNoWait() {
+        let next = train("2026-11-24 07:05")
+        let suspended = TrainsBoard.tabWait(next: next, now: tuesday, status: .suspended)
+        #expect(suspended.text == "Suspended" && suspended.tone == .suspended, "The same word as the banner over its list, and no count to a train that is not coming")
+        #expect(suspended.text == TrainBanners.status(.suspended, target: .thirtyThirdStreet, day: 20261124).title)
+        #expect(TrainsBoard.tabWait(next: nil, now: tuesday, status: .suspended).text == "Suspended")
+        let quiet = TrainsBoard.tabWait(next: next, now: tuesday, status: .noLive)
+        #expect(quiet.text == "4 min" && quiet.tone == .onTime, "No live trains is the app's guess: the schedule's wait stays")
+    }
+
+    @Test func anIssuesBannerIsRenamedInOnePlaceForTheTabAndTheStopsSheet() {
+        let now = tuesday
+        let suspension = Issue(id: "s1", kind: .suspension, title: "Service Suspended",
+                               updates: [IssueUpdate(id: 1, date: now, subject: "PATHAlert: Service Suspended", message: "JSQ-33 service is suspended.")],
+                               startedAt: now, affectedLines: ["JSQ-33"])
+        let other = Issue(id: "e1", kind: .elevator, title: "Elevator", updates: [IssueUpdate(id: 2, date: now, subject: "PATHAlert: Elevator", message: "Elevator out at Journal Square.")], startedAt: now)
+        let shown = [other.banner(now: now), suspension.banner(now: now)]
+        #expect(shown[1].title == "Service Suspended", "An issue's own banner has PATH's subject as its title")
+        let line = TrainBanners.issues(shown, status: .suspended, target: .thirtyThirdStreet, day: 20261124, suspension: suspension)
+        #expect(line.map(\.id) == ["e1", "s1"] && line[1].title == "Suspended" && line[1].color == .red && line[0] == shown[0], "Renamed where it stands; the others untouched")
+        // The tab's stack puts the status first and never shows an id twice: the same item both times.
+        let status = TrainBanners.status(.suspended, target: .thirtyThirdStreet, day: 20261124, shown: line, suspension: suspension)
+        let paged = TrainBanners.items(issues: line, status: status, note: nil, warning: nil, isDismissed: { _ in false })
+        #expect(paged.map(\.title) == ["Suspended", "Elevator"] && paged[0] == line[1])
+        // Nothing to rename: no status, the app's own guess, no target, or no issue behind it.
+        #expect(TrainBanners.issues(shown, status: nil, target: .thirtyThirdStreet, day: 20261124, suspension: suspension) == shown)
+        #expect(TrainBanners.issues(shown, status: .noLive, target: .thirtyThirdStreet, day: 20261124, suspension: suspension) == shown)
+        #expect(TrainBanners.issues(shown, status: .suspended, target: nil, day: 20261124, suspension: suspension) == shown)
+        #expect(TrainBanners.issues(shown, status: .suspended, target: .thirtyThirdStreet, day: 20261124, suspension: nil) == shown)
+        #expect(TrainBanners.issues([shown[0]], status: .suspended, target: .thirtyThirdStreet, day: 20261124, suspension: suspension) == [shown[0]], "Put away today: nothing to rename")
+    }
+
+    @Test func anIssuesColourAndSymbolFollowItsSizeBeforeItsKind() {
+        let now = tuesday
+        func issue(_ kind: IssueKind, _ message: String) -> PathGlance.Issue {
+            Issue(id: message, kind: kind, title: "T", updates: [IssueUpdate(id: 1, date: now, subject: "PATHAlert: T", message: message)], startedAt: now)
+        }
+        let closed = issue(.other, "Christopher Street station is closed due to a water main break.")
+        #expect(closed.severity == .major && closed.color == .red && closed.symbolName == WarningSign.big, "A closed station is a big issue: red, the filled sign, not a grey megaphone")
+        #expect(closed.banner(now: now).color == .red && closed.banner(now: now).symbol == WarningSign.big)
+        let suspended = issue(.suspension, "JSQ-33 service is suspended.")
+        #expect(suspended.color == .red && suspended.symbolName == IssueKind.suspension.symbolName, "A suspension's own symbol already says it")
+        let notice = issue(.other, "The customer service line is closed for the holiday.")
+        #expect(notice.severity == .minor && notice.color == .gray && notice.symbolName == IssueKind.other.symbolName)
+        let delay = issue(.delay, "JSQ-33 delayed up to 15 min.")
+        #expect(delay.color == .yellow && delay.symbolName == "hourglass")
+        let bypass = issue(.delay, "JSQ-33 trains are bypassing Grove Street.")
+        #expect(bypass.color == .red && bypass.symbolName == WarningSign.big)
+        let elevator = issue(.elevator, "The elevator at Journal Square station is out of service. The Grove Street entrance is closed.")
+        #expect(elevator.color == Theme.Colors.brand, "A closed entrance is not a closed station")
+    }
+
     @Test func theNextTrainOfEachLineIsLiveWhereTheFeedHasIt() throws {
         let targets: [Station] = [.thirtyThirdStreet, .worldTradeCenter]
         let scheduled = TrainsBoard.nextTrains(station: .journalSquare, targets: targets, schedule: Fixture.schedule, overrides: [:],

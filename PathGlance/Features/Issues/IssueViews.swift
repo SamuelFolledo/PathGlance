@@ -13,9 +13,9 @@ struct IssueRow: View {
             open(issue)
         } label: {
             HStack(alignment: .center, spacing: Theme.Spacing.md) {
-                Image(systemName: issue.kind.symbolName)
+                Image(systemName: issue.symbolName)
                     .font(.title3)
-                    .foregroundStyle(issue.kind.color)
+                    .foregroundStyle(issue.color)
                     .frame(width: 28)
                     .accessibilityLabel(issue.kind.title)
                 VStack(alignment: .leading, spacing: 2) {
