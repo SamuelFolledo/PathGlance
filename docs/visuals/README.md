@@ -12,6 +12,8 @@ The pictures are not files in this repo. They are on private claude.ai pages, op
 
 The separate wireframes page was merged into the design page on 2026-11-26.
 
+**The one set of pictures kept in this repo** is the owner's own phone screenshots, where they are the record of a bug: [`owner-phone-2026-12-11/`](owner-phone-2026-12-11/README.md) (nine pictures from the night of 2026-12-10, with what each showed and what answered it). Lock screen pictures are cropped to the widgets before they are kept.
+
 ## Rules
 
 1. **A picture never owns a decision.** The doc that owns it is linked from the picture's section or named here.

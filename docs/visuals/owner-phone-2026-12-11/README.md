@@ -1,0 +1,21 @@
+# The owner's phone, night of 2026-12-10 to 11
+
+Nine screenshots the owner took about 1 AM on 2026-12-11 on a 440-point phone, on a build from before the eleventh round. They are kept as the record of what was wrong and what real PATH alerts look like in the app. The two lock screen pictures are cropped to the top of the screen, down to just under the widgets; the rest of those screens is not kept. Resized to 1,400 pixels on the long side.
+
+PATH's alerts open that night, word for word in `DirectionWordsTests`:
+
+- "Newport - Single-Tracking Down": "All service at Newport temporarily runs from JSQ-bound track. We will issue an update when trains resume service from their normal tracks."
+- "14 St Overnight Advisory - Single-Tracking Up": "All service at 14 St operates from 33 St-bound track until 5am. The single entrance to the 33 St-bound track is on the east side of 6 Av, next to 510 6th Av."
+- "NWK-WTC Service Update - Newark and Harrison track/platform changes": "Service to/from Newark runs from Platform B (next to Track 1) and Platform C (next to Track 2), and service to/from Harrison runs from WTC-bound track …"
+
+| File | What it shows | What was wrong or notable | Answered by (2026-12-11, thirteenth round) |
+|---|---|---|---|
+| `issues-stops-newport-on-journal-square-and-14st-on-33rd.png` | Issues, JSQ–33rd, by stop, 12:47 AM | The Newport alert hangs on Journal Square **and** Newport; the 14 St alert on 14th Street **and** 33rd Street. "JSQ-bound" and "33 St-bound" were read as places. | Part A: a station followed by "bound" is a direction ([decision](../../decisions/issues.md#d-20261211-23)). Each now hangs on its own stop only. |
+| `issues-list-newport-and-14st.png` | The same tab as a list, 12:46 AM | Nothing wrong: the two alerts as PATH wrote them, both grey megaphones (kind Notice, small by PATH's latest words). | Reference for the alerts' wording. |
+| `lock-screen-rectangle-outline-sign-on-from.png` | Lock screen at 12:53 AM, Rectangle from Journal Square (cropped) | The outline sign stands beside "From J Sq" and none beside "33rd". The owner: "what Im expecting is only the 33rd gets a warning, not the from station". The sign on the WTC row is the Newark and Harrison alert, which names the line NWK-WTC. | Part A: the sign is now on the 33rd row and "From" has none ([decision](../../decisions/issues.md#d-20261211-24)). The WTC row's sign stays: asked of the owner. |
+| `trains-33rd-tab-newport-banner-from-journal-square.png` | Trains from Journal Square, 33rd tab, 1:10 AM | The Newport banner, shown because Journal Square was taken to have the issue. | Part A: it still shows on this tab, now because 33rd trains call at Newport. |
+| `trains-wtc-tab-newport-banner-from-journal-square.png` | The same on the WTC tab | The Newport banner on a tab whose trains do not call at Newport: a station's own issue shows on every tab, and Journal Square was misread as having it. Rows show blurred through the banner's fill. | Part A: gone from this tab. The banner's fill: see the round's report. |
+| `trains-wtc-tab-newark-harrison-banner.png` | WTC tab, second banner | The Newark and Harrison platform alert on the WTC tab from Journal Square: PATH's title names the line NWK-WTC. | Unchanged, by today's rule; asked of the owner. |
+| `issue-sheet-newport-notice-mute.png` | The Newport alert's sheet at Newport, 1:17 AM | Tags "Your station", "Notice", "Still open" and "Mute issues like this": the owner asked what muting a Notice hides. | Part D: muting is by kind; a big Notice is never muted ([decision](../../decisions/issues.md#d-20261211-27)). |
+| `trains-live-delay-from-hoboken.png` | Trains from Hoboken, 12:55 AM | The 12:56 train struck out, 1:00 AM in yellow, the tab's "5 min" yellow: a live train four minutes late. | Part F: correct. The Trains tab marks a train late from two minutes. |
+| `lock-screen-from-hoboken-no-sign.png` | Lock screen at 1:00 AM, Rectangle from Hoboken (cropped) | No sign anywhere, with a train four minutes late and two issues open on the Hoboken lines. | Part F: four minutes is under the widget's ten; the two issues were at Newport and 14 St, stations down the lines, which the widget did not show until part A's rule. Now the 33rd and WTC rows carry the outline sign. |
