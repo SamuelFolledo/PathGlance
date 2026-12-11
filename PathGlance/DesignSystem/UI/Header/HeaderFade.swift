@@ -67,12 +67,16 @@ extension View {
         modifier(FirstUnderHeaderModifier(style: style, hasBar: hasBar))
     }
 
-    /// For a bar that floats at the bottom of the screen: draws the header's fade upside
-    /// down behind it, from the bottom edge of the screen to one padding above the bar,
-    /// so what scrolls passes softly behind the bar. `isShown` takes it away while
-    /// something else stands in the bar's place.
-    func underBarFade(color: Color = Color(uiColor: .systemGroupedBackground), style: HeaderFadeStyle = .standard, isShown: Bool = true) -> some View {
-        modifier(UnderBarFadeModifier(color: color, style: style, isShown: isShown))
+    /// For a bar or a footer at the bottom of the screen. **Clear by default**: the bar
+    /// floats over the content with nothing behind it (the owner, 2026-12-11: "by
+    /// default, especially for TabViews, the background should be clear"). Asked to
+    /// (`fades: true`), it draws the header's fade upside down behind the bar, from the
+    /// bottom edge of the screen to one padding above the bar, so what scrolls passes
+    /// softly behind it.
+    // TODO: iOS-65 The bottom container (tab bar, pinned footer) is clear by default in FolledoUI too; the fade behind it is
+    // an opt-in of the same HeaderFadeStyle, upside down, for a bar or footer that wants it.
+    func underBarFade(fades: Bool = false, color: Color = Color(uiColor: .systemGroupedBackground), style: HeaderFadeStyle = .standard) -> some View {
+        modifier(UnderBarFadeModifier(color: color, style: style, isShown: fades))
     }
 }
 

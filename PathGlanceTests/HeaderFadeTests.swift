@@ -149,6 +149,12 @@ struct HeaderFadeStyleTests {
         #expect(style.tintStops(Extent(height: 60, ramp: 60)).last == 60 && style.tintStops(Extent(height: 0, ramp: 0)).isEmpty)
     }
 
+    @Test func theGlassIsAsLightAsItWasApproved() {
+        // 2026-12-03's numbers. A day at 0.7, 0.62 and 0.45 read as a solid block on the phone.
+        #expect(style.maxBlur == 0.5 && style.tint == 0.5 && style.tintAtFull == 0.2)
+        #expect(style.tintOpacity(up: 300, Extent(height: 300, ramp: 100)) <= 0.5, "At its strongest, half of what is under the header still shows")
+    }
+
     @Test func theRampHasNoEdgeAtEitherEnd() {
         #expect(HeaderFadeStyle.ease(0) == 0 && HeaderFadeStyle.ease(1) == 1)
         #expect(HeaderFadeStyle.ease(0.5) == 0.5)

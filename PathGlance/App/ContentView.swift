@@ -78,9 +78,9 @@ private struct BottomBar: View {
     var body: some View {
         AppTabBar()
             .pinnedFooterBar(footer, isKeyboardUp: counts.isEditing) { counts.barFrame = $0 }
-            // What scrolls passes softly behind the tab bar, as it does behind a header.
-            // Not while the keypad's Cancel and Save stand in the bar's place.
-            .underBarFade(isShown: !counts.isEditing)
+            // Clear behind the tab bar: it floats over the rows. (The same container can
+            // be asked for the header's fade, `fades: true`; nothing asks today.)
+            .underBarFade()
     }
 }
 

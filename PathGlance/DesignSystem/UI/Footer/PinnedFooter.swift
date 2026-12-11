@@ -38,6 +38,8 @@ import SwiftUI
    3. A preference-based slot, as built here (`pinnedFooter` sets it, a host reads it), generalised to named slots
       (`.uiSlot(.footer) { … }`) that sheets, cards, full screens and tabs all read. Most flexible; the lint must then
       stop a screen from filling a slot its container does not have.
+   DEFAULT LOOK: clear. Neither the footer nor the tab bar it rises from has a background or a fade behind it (the owner,
+   2026-12-11); the fade of `underBarFade(fades: true)` is an opt-in the same container offers.
    Whichever is chosen: the keyboard rule (footer in the bar's place while a keyboard is up) and the frame report belong to
    the container, not to the screen. */
 /* TODO: iOS-69 Call sites that change when PathGlance adopts the package: WidgetView's `.pinnedFooter(id: "look", …)`,

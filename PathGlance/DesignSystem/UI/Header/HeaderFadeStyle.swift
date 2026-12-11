@@ -34,7 +34,9 @@ struct HeaderFadeStyle: Equatable {
     /// for a touch): the pinned edge is that much above the bar's own lower edge.
     var tail: CGFloat = 0
     /// The blur where the fade is fully on, from 0 (none) to 1 (the system's full blur).
-    var maxBlur: CGFloat = 0.7
+    /// 0.5, as approved on 2026-12-03. It was 0.7 for a day (2026-12-11), which with the
+    /// stronger tint read as a solid grey block: the owner asked for the glass back.
+    var maxBlur: CGFloat = 0.5
     /// How many blurs are stacked along the ramp. More is smoother and costs more to draw.
     var steps: Int = 8
     /// Where along the ramp the blurs begin. At 1 they begin at even distances, so the
@@ -43,9 +45,10 @@ struct HeaderFadeStyle: Equatable {
     /// through. At 0.5 the blur itself grows evenly, and rows stay sharp further up.
     var spread: CGFloat = 1
     /// How much of the page's color lies over the blur at the top of the screen, 0 to 1.
-    var tint: Double = 0.62
+    /// 0.5 and 0.2, as approved on 2026-12-03 (0.62 and 0.45 for a day, 2026-12-11).
+    var tint: Double = 0.5
     /// How much of it lies over the blur where the ramp ends and the fade is fully on.
-    var tintAtFull: Double = 0.45
+    var tintAtFull: Double = 0.2
 
     /// How far below the pinned edge the fade ends, in points.
     var reach: CGFloat { max(0, padding * reachShare) }

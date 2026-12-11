@@ -200,11 +200,11 @@ Exactly 500 is not a flick. With the numbers above: half way to half is 188.28; 
 | `padding` | 14 (`Theme.Spacing.underHeader`) | The room between the last pinned thing and the first content |
 | `reachShare` | 0.75 | How far under the pinned edge the fade ends, as a share of the padding |
 | `rampShare` | 1/3 | How much of the pinned height the ramp takes |
-| `maxBlur` | 0.7 | The blur where the fade is fully on, as a share of the system's blur (0.5 until 2026-12-11) |
+| `maxBlur` | 0.5 | The blur where the fade is fully on, as a share of the system's blur (0.7 for part of 2026-12-11: too solid) |
 | `steps` | 8 | How many blurs are stacked along the ramp (4 until then) |
 | `spread` | 1 | Where along the ramp the blurs begin: 1 is at even distances |
-| `tint` | 0.62 | The page's colour over the blur at the top of the screen |
-| `tintAtFull` | 0.45 | The page's colour over the blur where the ramp ends |
+| `tint` | 0.5 | The page's colour over the blur at the top of the screen (0.62 for part of 2026-12-11) |
+| `tintAtFull` | 0.2 | The page's colour over the blur where the ramp ends (0.45 for part of 2026-12-11) |
 | `solidBelowEdge` | none | For a strip nothing may be read through: fully on down to this far under the pinned edge |
 | `tail` | 0 | Room at the end of a page's bar that shows nothing |
 
@@ -213,9 +213,9 @@ Exactly 500 is not a flick. With the numbers above: half way to half is 188.28; 
 Eight backdrop blurs, each covering the whole fade and each showing only through a mask that is solid above and clear below. Measured upward from the fade's lower edge, with R the ramp: layer i (the lowest is 0) is clear at and below R × i/8 and solid at and above R × (i+2)/8, never past R. Each is still coming in when the next begins, so no step stands out, and all are solid where the ramp ends.
 
 - **The mask's ramp** between "clear" and "solid" is eased: 1 − ease(x), with ease(t) = t²(3 − 2t), drawn as a gradient with eleven stops.
-- **Every layer blurs by the same amount**: `maxBlur` / √`steps` ≈ 0.25 of the system's blur. Blurs laid over each other add like the sides of a right triangle, so eight make 0.7, and a quarter of the way up the ramp the blur is already about half its most.
+- **Every layer blurs by the same amount**: `maxBlur` / √`steps` ≈ 0.18 of the system's blur. Blurs laid over each other add like the sides of a right triangle, so eight make 0.5, and a quarter of the way up the ramp the blur is already about half its most.
 - **Why the blurs begin at even distances and the blur itself does not grow evenly** (`spread` 1, tried at 0.5 first): with even growth the lowest third of the ramp was nearly sharp, and on the Trains tab, whose list rests with earlier trains under the header, a row's time could be read straight through the column names (seen in the first pictures of 2026-12-11). At 1 a label pinned low in the header is not read through, and the ramp is still the whole third.
-- **Nothing coloured glows through the fully-on part** (the Timeline look's yellow rail showed as a blurred column to the top of the screen until 2026-12-11): the stronger blur spreads it thin and the stronger tint covers what is left.
+- **Colour shows through, and that is accepted** (the owner, 2026-12-11): with the glass as light as it was approved, the Timeline look's yellow rail shows as a soft column up the header again. For a day a stronger blur and tint hid it, and the header read as a solid grey block.
 - **iOS:** each layer is a system backdrop blur (the "ultra-thin material" effect) taken part-way from no effect to its full strength and held there. A part-way material lifts a black page a little. **Not verified:** the blur radius of the full material, so a port has no exact pixel radius.
 
 ### The tint
@@ -224,7 +224,7 @@ Over the blurs, a vertical gradient of the page's own colour (`systemGroupedBack
 
 ### Behind the tab bar
 
-`underBarFade` (on `ContentView.BottomBar`; new 2026-12-11): the same fade upside down. With B the distance from the tab bar's top edge to the very bottom of the screen (the bar and the home indicator's room, 96 on a phone with one): the fade is B + the padding high (110), fully on at the bottom, and its ramp is the top third of that (`bottomExtent`), so rows pass softly behind the bar. The pill itself lies wholly in the fully-on part. It is not drawn while the keypad's Cancel and Save stand in the bar's place. The tab bar's own glass sits over it and was not seen to go muddy in the simulator, dark or light; **not verified on a phone**.
+**Clear** (the owner, 2026-12-11: "by default, especially for TabViews, the background should be clear. I prefer the previous clear look"). The tab bar and a tab's pinned footer float over the content with nothing behind them, as before the eleventh round. The container keeps the fade as an opt-in: `underBarFade(fades: true)` draws the header's fade upside down behind a bar, from the bottom of the screen to one padding above it, its ramp the top third (`HeaderFadeStyle.bottomExtent`). Nothing asks for it today. It was on for part of 2026-12-11.
 
 ### The Widget tab's strip
 

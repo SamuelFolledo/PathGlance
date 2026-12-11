@@ -237,10 +237,6 @@
 	- **Check:** scroll each tab fast; background the app for an hour, switch appearance in Control Centre, come back.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **The fade behind the tab bar** does not muddy the bar's own glass.
-	- **Check:** each tab, dark and light, with rows passing behind the bar.
-	- **Screenshot:**
-	- **Confirmed:**
 - [ ] **Touches while the keypad shows.** A tap elsewhere taps what is under it and puts the keypad away; a scroll scrolls; a swipe on the strip moves the strip; nothing is ignored for a moment afterwards.
 	- **Assumes:** watching the window's touches without taking them (`TouchWatcher`) behaves on a phone as in unit tests. No real touch has ever been made in testing.
 	- **Check:** type a count, then tap a tick, scroll, swipe the strip, each as the first touch.
@@ -291,7 +287,7 @@
 	- **Check:** Settings › Schedule after a week: one entry per real schedule.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **The Timeline look's rail glowing up the header as a blurred yellow column** (fixed 2026-12-11 with the new fade). Seen gone in simulator pictures only (`/tmp/pathglance-shots/v11/C-dark-trains-timeline-at-rest.png` against `v10/C-dark-timeline-dividers-tonight.png`).
+- [x] **The Timeline look's rail glowing up the header as a blurred yellow column**: *no longer a bug. The owner chose the lighter glass on 2026-12-11 and accepts colour showing through.* (fixed 2026-12-11 with the new fade, then taken back). Seen gone in simulator pictures only (`/tmp/pathglance-shots/v11/C-dark-trains-timeline-at-rest.png` against `v10/C-dark-timeline-dividers-tonight.png`).
 	- **Check:** Timeline look, dark mode, on the phone.
 	- **Screenshot:**
 	- **Confirmed:**

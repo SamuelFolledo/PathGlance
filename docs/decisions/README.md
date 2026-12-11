@@ -243,16 +243,18 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-65 decisions, in [`shared.md`](shared.md).
+67 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [The header's glass is as light as it was approved: blur 0.5, tint 0.2 to 0.5](shared.md#d-20261211-30) | built |
+| 2026-12-11 | [Clear behind the tab bar and the pinned footer; the fade there is an opt-in](shared.md#d-20261211-31) | built |
 | 2026-12-11 | [One pinned footer for every tab, in the design system](shared.md#d-20261211-29) | built; FolledoUI design open (iOS-65) |
 | 2026-12-11 | [The header is glass at rest and while moving, on every tab; no solid cover](shared.md#d-20261211-25) | built |
 | 2026-12-11 | [Standing still, a header covers what is under it; moving, it shows through](shared.md#d-20261211-21) | replaced by [2026-12-11](shared.md#d-20261211-25) |
-| 2026-12-11 | [The header fade is a long gradient: top two thirds fully on, a ramp over the bottom third](shared.md#d-20261211-11) | built; the numbers wait for the owner's eye on a phone |
+| 2026-12-11 | [The header fade is a long gradient: top two thirds fully on, a ramp over the bottom third](shared.md#d-20261211-11) | built; its blur and tint replaced by [2026-12-11](shared.md#d-20261211-30) |
 | 2026-12-11 | [One vertical padding, 14, between a header and the first content on every tab](shared.md#d-20261211-12) | built |
-| 2026-12-11 | [The same fade stands behind the tab bar, upside down](shared.md#d-20261211-13) | built; not seen on a phone |
+| 2026-12-11 | [The same fade stands behind the tab bar, upside down](shared.md#d-20261211-13) | replaced by [2026-12-11](shared.md#d-20261211-31) |
 | 2026-12-11 | [The Widget tab's strip keeps its whole ramp in the 14 points under the dots](shared.md#d-20261211-14) | built; asked of the owner |
 | 2026-12-11 | [The app opens the way it was left](shared.md#d-20261211-10) | built |
 | 2026-12-11 | [An issue's detail sheet is one sheet, shared by the Trains and Issues tabs](shared.md#d-20261211-04) | built |

@@ -281,3 +281,13 @@ No UI test was run. The same probe (not in the repo); pictures in `/tmp/pathglan
 
 **UI tests to run:** `testStationButtonChangesTheStation` (with location on it now walks Cancel and Save), `testStationButtonBringsTheTrainsTabForward`, `testTrainMenuOpensTheStationListForFavorites`; every Widget test that taps `saveLook`, `cancelLook`, `countSave` or `countCancel`, since the bar is now the shared footer: `testWidgetLookIsEditedThenSaved`, `testACountCanBeTypedAndIsHeldToItsRange`, `testPresetDraftsStayWithTheirPresetUntilSaved`, `testInlineTabAndPresetsWithoutTheStation`, `testTheLineChoiceWaitsForSave`, `testNewOptionsAndPreviewChanges`, `testDefaultLeadsEveryStripAndDotsChooseAPreset`, `testLegendAndShowOptions`, `testWordsSlideInThePreviews`, `testLiveSwitchFontStyleAndTheRoundCircle`; `testIssueBannersPageOpenAndDismiss`, `testIssuesAreLaidOutByLineAndStop`, `testMutingAnIssueKindAsksFirst` (placement, the down-the-line rule, the mute guide); `testHeadersLetContentShowThrough`, `testHeaderGivesWayToTheDateWhenScrolled` (the header is glass at rest again).
 
+
+## The fourteenth round (2026-12-11): what was seen, and how
+
+No UI test was run. The same probe (not in the repo); pictures in `/tmp/pathglance-shots/v14`, not kept.
+
+- `H-<dark|light>-trains-<standard|timeline>-<at-rest|moving|scrolled-at-rest>`, `H-…-issues-scrolled-110|230`, `H-…-widget-scrolled`: the header with the lighter glass (blur 0.5, tint 0.2 to 0.5) and nothing behind the tab bar.
+- **Not seen:** a real finger's scroll; the phone itself, where the owner judged the header too solid.
+- Why `xcodebuild test` did not exit after a passing run (rounds 11 to 13): it was collecting simulator diagnostics (`simctl diagnose`, up to ten minutes). `-collect-test-diagnostics never` ends the run at once.
+
+**UI tests to run:** `testHeadersLetContentShowThrough`, `testHeaderGivesWayToTheDateWhenScrolled`, `testEveryLookOfTheTrainList`, `testIssuesAreLaidOutByLineAndStop`, `testSwipingThePresetStripDoesNotMoveTheSettings`.
