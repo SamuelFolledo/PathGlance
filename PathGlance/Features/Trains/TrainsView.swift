@@ -108,7 +108,7 @@ struct TrainsView: View {
         // A station picked by hand with location on waits for Save: Cancel and Save
         // slide up above the tab bar, as the Widget tab's do.
         .pinnedFooter(id: "station", isShown: model.tab == .trains && StationPick.showsButtons(draft: model.stationDraft), buttons: [
-            .cancel(id: "cancelStation", spoken: "Cancel the station change") { withMotion(Theme.Motion.content) { model.cancelStation() } },
+            .cancel(id: "cancelStation", spoken: "Cancel the station change") { model.cancelStation() },
             .save(id: "saveStation") { model.saveStation() },
         ])
         .backToTop("Back to now", symbol: "clock.arrow.trianglehead.counterclockwise.rotate.90", identifier: "backToNow",
@@ -515,6 +515,17 @@ struct TrainsView: View {
             if page == nil { page = current }
         }
         .ignoresSafeArea(edges: .bottom)
+        // One pager for one station (`TrainsBoard.pagerID`): at another station the lists
+        // are built anew, standing on the page the tabs underline, and nothing of that
+        // is animated. Until 2026-12-11 the old pager was kept and its pages changed in
+        // place inside the animation that slides Cancel and Save up: the new lists slid
+        // in over the old ones, two header fades deep, and could come to rest on a page
+        // other than the tab underlined.
+        .id(TrainsBoard.pagerID(origin: origin))
+        // The old pager is gone at once: never two of them on screen, even inside
+        // somebody else's animation.
+        .transition(.identity)
+        .transaction(value: origin) { $0.animation = nil }
     }
 
     private var emptyState: some View {

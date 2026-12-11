@@ -14,6 +14,8 @@ struct BackToTopButton: View {
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The page's pinned footer, when one is showing: the button stands above it.
+    @Environment(\.pinnedFooterClearance) private var footerClearance
 
     var body: some View {
         // The room the button comes into and leaves: it stays, so the button has
@@ -38,6 +40,10 @@ struct BackToTopButton: View {
                 .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
             }
         }
+        // Always above the page's pinned footer, never level with it: it rises by the
+        // footer's height as the footer slides up, and comes back down with it.
+        .padding(.bottom, footerClearance)
+        .animation(reduceMotion ? nil : Theme.Motion.sheet, value: footerClearance)
         .animation(reduceMotion ? Theme.Motion.mark : Theme.Motion.row, value: isShown)
     }
 }

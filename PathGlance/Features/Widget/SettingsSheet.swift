@@ -154,6 +154,19 @@ struct SettingsSheet: View {
             }
             .infoPopover("Widget room (debug)", "The size iOS gave each lock screen widget's view the last time it drew it on this phone, and whether the previews use it.",
                          "Shown in debug builds only.")
+            // Debug builds only: two strengths of the header's blur to compare on a phone.
+            FoldCard(id: "settings-debug-glass", title: "Header glass (debug)", value: model.headerGlass.name) {
+                ForEach(HeaderFadeStyle.Glass.allCases) { glass in
+                    RadioRow(isSelected: model.headerGlass == glass) {
+                        model.headerGlass = glass
+                    } label: {
+                        Text(glass.name)
+                    }
+                    .accessibilityIdentifier("debugGlass-\(glass.rawValue)")
+                }
+            }
+            .infoPopover("Header glass (debug)", "How strongly every header blurs what scrolls under it. The tint is the same in both.",
+                         "Shown in debug builds only. Goes back to Current when the app is opened again.")
             #endif
 
             FoldCard(id: "settings-about", title: "About", value: AppInfo.versionText) {

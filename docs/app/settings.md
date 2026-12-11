@@ -243,6 +243,10 @@ Whether the group shows depends on where this copy of the app was installed from
 
 `SettingsText.roomRow`, `LockScreenRoom.report` (2026-12-11). A card above About, in debug builds only (`settings-debug-room`, rows `debugRoom-rectangle`, `debugRoom-round`): for the Rectangle and the Round, what the widget last measured for its room, the screen width that measurement is tagged with, and whether it was believed or the slot's share is used. "Measured 156 × 60 on a 440-point screen. Believed: the previews use it (slot 172 × 76)." / "… Not believed for this screen's slot 160 × 72: the previews use the share, 145 × 57." / "Nothing measured yet: the widget has not been drawn on this phone. …" Inline has no slot of its own and no row. Not seen on screen: the probe cannot open the Settings sheet.
 
+## Header glass (debug builds only)
+
+A card under the widget room, in debug builds only (`settings-debug-glass`, radio rows `debugGlass-current`, `debugGlass-sharper`): "Current (blur 0.5)" and "Sharper (blur 0.35)" (`HeaderFadeStyle.Glass.name`). The choice applies at once to every header (`AppModel.headerGlass`, not stored: Current again at the next launch). There for the owner to compare the two on a phone (2026-12-11). → [Components](../shared/components.md#two-glasses-to-compare-debug-builds)
+
 ## About
 
 Fold id `settings-about`. Folded, it shows the version, "1.0 (3)".

@@ -46,6 +46,8 @@ struct ContentView: View {
         }
         .animation(reduceMotion ? nil : Theme.Motion.content, value: coveredByLoadingScreen)
         .environmentObject(counts)
+        // Debug builds can try another header blur (Settings); it is the approved one otherwise.
+        .environment(\.headerGlass, model.headerGlass)
         // Another tab came forward: like a touch anywhere else, the keypad goes and the
         // number stays in its field, unsaved.
         .onChange(of: model.tab) { counts.finish() }

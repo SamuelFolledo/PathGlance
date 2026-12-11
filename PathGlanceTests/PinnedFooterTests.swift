@@ -13,6 +13,19 @@ struct PinnedFooterRulesTests {
         #expect(PinnedFooterRules.place(hasFooter: true, isKeyboardUp: true) == .overKeyboard)
     }
 
+    @Test func whatFloatsOverThePageStandsAboveTheFooter() {
+        // A 40-point footer with 16 under it: a Back to top button is lifted by 56.
+        #expect(PinnedFooterRules.clearance(place: .aboveBar, footerHeight: 40, below: 16) == 56)
+        #expect(PinnedFooterRules.clearance(place: .hidden, footerHeight: 40, below: 16) == 0, "No footer: where it always was")
+        #expect(PinnedFooterRules.clearance(place: .overKeyboard, footerHeight: 40, below: 16) == 0, "Over a keyboard the footer is not over the page")
+        #expect(PinnedFooterRules.clearance(place: .aboveBar, footerHeight: 0, below: 16) == 16, "Before it is measured: at least the room under it")
+        #expect(PinnedFooterRules.clearance(place: .aboveBar, footerHeight: -3, below: -1) == 0)
+        // Whatever the footer's height, the button's lower edge is never under the footer's top.
+        for height in stride(from: CGFloat(20), through: 120, by: 20) {
+            #expect(PinnedFooterRules.clearance(place: .aboveBar, footerHeight: height, below: 16) >= height + 16)
+        }
+    }
+
     @Test func theBuiltInPairIsCancelAndSave() {
         var taps: [String] = []
         let cancel = PinnedFooterButton.cancel(id: "cancelLook", keyboardID: "countCancel") { taps.append("cancel") }

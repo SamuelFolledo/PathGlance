@@ -50,7 +50,8 @@
 
 ### Shared UI
 
-- 2026-12-11 · The header fade is a long gradient with one vertical padding under it; the same fade stands behind the tab bar. → [decision](decisions/shared.md#d-20261211-11)
+- 2026-12-11 · The header fade is a long gradient with one vertical padding under it, its glass at blur 0.5 and tint 0.2 to 0.5; clear behind the tab bar. → [decision](decisions/shared.md#d-20261211-30)
+- 2026-12-11 · **Open, the owner's to choose on a phone:** header blur 0.5 or 0.35 (Settings, debug card). → [decision](decisions/shared.md#d-20261211-34)
 - 2026-12-06 · The UI moves into FolledoUI, a private package shared with UsualSpots. → [decision](decisions/shared.md#d-20261206-01)
 - A file either draws or decides; logic files hold 85% coverage. → [Testing](process/testing.md)
 
@@ -267,6 +268,14 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **A second Trains list sliding in after a station change, with a heavier header** (owner's report, 2026-12-11). Fixed by one pager per station and no animation around the change; seen fixed in a probe that counts the fades on screen, never by a finger on the menu.
+	- **Check:** on Trains, tap WTC or NWK, then pick another From station in the menu, several times, also Cancel.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **Back to now level with Cancel and Save** (owner's report, 2026-12-11). Now 12 points above the footer; seen in a picture, the slide itself never seen.
+	- **Check:** pick another From station with location on, scroll the list three hours on.
+	- **Screenshot:**
+	- **Confirmed:**
 - [ ] **Taps and swipes ignored for about a second after the keypad goes** (owner's report, 2026-12-04). Fixed by not redrawing what has not changed; measured in the simulator only (about 200 ms as the keypad closes). Since 2026-12-11 a typed count redraws the preview as it is typed, which is new work on that path.
 	- **Check:** type a count, tap elsewhere, tap again at once.
 	- **Screenshot:**

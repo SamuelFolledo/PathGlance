@@ -9,10 +9,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-47 decisions, in [`trains.md`](trains.md).
+48 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [One pager of lists for one station: a station change swaps it whole, at once](trains.md#d-20261211-32) | built; seen in a probe, not on a phone |
 | 2026-12-11 | [With location on, a station picked by hand is stored on Save](trains.md#d-20261211-28) | built; not tried by touch |
 | 2026-12-11 | [A suspended line's tab reads "Suspended" in red, not a wait](trains.md#d-20261211-16) | built |
 | 2026-12-11 | [An issue's banner is renamed in one place; the tab and the stops sheet show the same item](trains.md#d-20261211-17) | built |
@@ -243,10 +244,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-67 decisions, in [`shared.md`](shared.md).
+69 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [Back to top always stands above a pinned footer](shared.md#d-20261211-33) | built; seen in a picture |
+| 2026-12-11 | [A debug choice between two header blurs, 0.5 and 0.35](shared.md#d-20261211-34) | built; waits for the owner's choice |
 | 2026-12-11 | [The header's glass is as light as it was approved: blur 0.5, tint 0.2 to 0.5](shared.md#d-20261211-30) | built |
 | 2026-12-11 | [Clear behind the tab bar and the pinned footer; the fade there is an opt-in](shared.md#d-20261211-31) | built |
 | 2026-12-11 | [One pinned footer for every tab, in the design system](shared.md#d-20261211-29) | built; FolledoUI design open (iOS-65) |

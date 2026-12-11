@@ -22,6 +22,14 @@ enum PinnedFooterRules {
         return isKeyboardUp ? .overKeyboard : .aboveBar
     }
 
+    /// How much of the page's bottom the footer stands over, for whatever else floats
+    /// there (a "Back to top" button) to stand clear above it: the footer's own height
+    /// and the room kept under it, while it stands above the bar; nothing while it is
+    /// hidden or over a keyboard (where the page's bottom is the keyboard's, not ours).
+    static func clearance(place: Place, footerHeight: CGFloat, below: CGFloat) -> CGFloat {
+        place == .aboveBar ? max(0, footerHeight) + max(0, below) : 0
+    }
+
     /// The identifier a built-in button answers to for tests: its own, or the one it
     /// carries for when it stands over a keyboard.
     static func identifier(_ button: PinnedFooterButton, place: Place) -> String {

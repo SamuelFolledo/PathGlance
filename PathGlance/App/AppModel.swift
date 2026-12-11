@@ -135,6 +135,9 @@ final class AppModel: ObservableObject {
     /// A station picked by hand with location on, and not saved yet (`StationPick`): the
     /// app shows it, the stored station and the widgets wait for Save. Never stored.
     @Published private(set) var stationDraft: StationDraft?
+    /// The header blur being tried (a debug build's Settings offers the choice). Not
+    /// stored: every launch starts with the approved one.
+    @Published var headerGlass: HeaderFadeStyle.Glass = .current
 
     /// The station picked by hand as the app shows it; `nil` follows the nearest.
     var shownManualStation: Station? { StationPick.shown(saved: manualStation, draft: stationDraft) }

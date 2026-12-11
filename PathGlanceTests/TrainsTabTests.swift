@@ -29,6 +29,14 @@ struct TrainsBoardTests {
         #expect(TrainsBoard.selected(.hoboken, in: []) == nil)
     }
 
+    @Test func thereIsOnePagerOfListsForOneStation() {
+        // The owner, 2026-12-11: "there should only be one TrainView". The pager is
+        // told apart by the station alone, so a change of station swaps it whole.
+        let ids = Set(Station.allCases.map { TrainsBoard.pagerID(origin: $0) })
+        #expect(ids.count == Station.allCases.count, "Every station has a pager of its own")
+        #expect(TrainsBoard.pagerID(origin: .hoboken) == TrainsBoard.pagerID(origin: .hoboken), "The same station never makes a second one")
+    }
+
     @Test func aTabReadsTheWaitAndItsTone() {
         let none = TrainsBoard.tabWait(next: nil, now: tuesday)
         #expect(none.text == "No trains" && none.tone == .none)

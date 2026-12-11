@@ -100,10 +100,20 @@ extension View {
     }
 }
 
+extension EnvironmentValues {
+    /// How much of a page's bottom its pinned footer stands over just now
+    /// (`PinnedFooterRules.clearance`): what floats at the bottom of the page, as
+    /// `BackToTopButton` does, stands that much higher, so it is always above the
+    /// footer and never beside or under it. Zero without a footer.
+    @Entry var pinnedFooterClearance: CGFloat = 0
+}
+
 private struct PinnedFooterArea: ViewModifier {
     let footer: PinnedFooterItem?
     let isKeyboardUp: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The footer's own height, as last measured.
+    @State private var height: CGFloat = 0
 
     private var place: PinnedFooterRules.Place {
         PinnedFooterRules.place(hasFooter: footer != nil, isKeyboardUp: isKeyboardUp)
@@ -111,10 +121,14 @@ private struct PinnedFooterArea: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // The pages are told how high the footer stands, for what floats over
+            // their bottom to stand above it.
+            .environment(\.pinnedFooterClearance, PinnedFooterRules.clearance(place: place, footerHeight: height, below: Theme.Spacing.md))
             .overlay(alignment: .bottom) {
                 ZStack {
                     if place == .aboveBar, let footer {
                         PinnedFooterRow(footer: footer, place: .aboveBar)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { height = $0 }
                             .padding(.bottom, Theme.Spacing.md)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }

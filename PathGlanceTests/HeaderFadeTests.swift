@@ -155,6 +155,22 @@ struct HeaderFadeStyleTests {
         #expect(style.tintOpacity(up: 300, Extent(height: 300, ramp: 100)) <= 0.5, "At its strongest, half of what is under the header still shows")
     }
 
+    @Test func theSharperGlassOnlyChangesTheBlur() {
+        typealias Glass = HeaderFadeStyle.Glass
+        #expect(Glass.allCases == [.current, .sharper])
+        #expect(style.with(.current) == style, "Current is the approved style itself")
+        let sharper = style.with(.sharper)
+        #expect(sharper.maxBlur == 0.35)
+        var back = sharper
+        back.maxBlur = style.maxBlur
+        #expect(back == style, "Nothing but the blur differs: tint, ramp and reach are the same")
+        #expect(Glass.current.name == "Current (blur 0.5)" && Glass.sharper.name == "Sharper (blur 0.35)")
+        let extent = Extent(height: 219, ramp: 73)
+        let total = sharper.layers(extent).reduce(0.0) { $0 + Double($1.blur * $1.blur) }.squareRoot()
+        #expect(abs(total - 0.35) < 0.001, "The stacked blurs add up to the sharper total")
+        #expect(StripMetrics.fade.with(.sharper).tail == StripMetrics.fade.tail, "The strip's own fade keeps its shape")
+    }
+
     @Test func theRampHasNoEdgeAtEitherEnd() {
         #expect(HeaderFadeStyle.ease(0) == 0 && HeaderFadeStyle.ease(1) == 1)
         #expect(HeaderFadeStyle.ease(0.5) == 0.5)

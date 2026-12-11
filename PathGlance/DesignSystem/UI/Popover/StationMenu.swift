@@ -31,7 +31,10 @@ struct StationMenu: View {
     private func choose(_ station: Station?) {
         isShowing = false
         if hasLocation {
-            withMotion(Theme.Motion.content) { model.chooseStation(station, hasLocation: true) }
+            // Not inside an animation: the footer slides by itself, and the lists of
+            // another station are simply there (they slid in over the old ones until
+            // 2026-12-11).
+            model.chooseStation(station, hasLocation: true)
         } else {
             model.ask(StationChoice.guide(station, hasLocation: false) { model.chooseStation(station) })
         }

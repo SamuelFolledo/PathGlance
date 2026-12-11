@@ -6,6 +6,9 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 ## 2026-12-11
 
+- <a id="d-20261211-33"></a>**Back to top always stands above a pinned footer.** The owner: "My issue is back to top button is placed at the same y coordinates as the footer buttons (cancel and save buttons). Make sure the back to top button is always on top of footer container view". The footer's container says how high it stands; the button rises by that. → [Components](../shared/components.md#back-to-top)
+- <a id="d-20261211-34"></a>**A debug choice between two header blurs, 0.5 and 0.35, for the owner to compare.** "Looks better, I want to see 3 to see if I would prefer it" (option 3: keep the tint, lower the blur). Open until the owner picks; the other is then deleted. → [Components](../shared/components.md#two-glasses-to-compare-debug-builds)
+
 - <a id="d-20261211-30"></a>**The header's glass is as light as it was approved: blur 0.5, tint 0.2 to 0.5.** The owner, on the phone: "The background of the header container view is not see through/glossy looking enough, it's too solid. Make this less solid color". The eleventh round's 0.7 and 0.45 to 0.62 are taken back; the shape of [d-20261211-11](#d-20261211-11) (bottom third a ramp, full glass above) and its eight evenly begun blurs stay. Colour shows through again, the Timeline's yellow rail among it, which the owner accepts. → [Components](../shared/components.md#the-numbers)
 - <a id="d-20261211-31"></a>**Clear behind the tab bar and the pinned footer; the fade there is an opt-in.** "We can reuse this container view as bottom for tabbar and footer views, but by default, especially for TabViews, the background should be clear. I prefer the previous clear look". `underBarFade(fades:)` defaults to clear; nothing asks for the fade. Replaces [d-20261211-13](#d-20261211-13). → [Components](../shared/components.md#behind-the-tab-bar)
 

@@ -5,6 +5,11 @@ import Foundation
 /// what the line says beyond its times. Plain values in and out; `TrainsView` only draws
 /// the answers.
 enum TrainsBoard {
+    /// What makes the sideways pager of lists the one it is: the station the trains
+    /// leave from, and nothing else. A change of station makes a new pager (standing on
+    /// the page its tabs underline); another destination, date, look or issue never does.
+    static func pagerID(origin: Station) -> Station { origin }
+
     /// The destination whose list shows: the one last chosen while it is still offered,
     /// otherwise the first.
     static func selected(_ chosen: Station?, in destinations: [Station]) -> Station? {

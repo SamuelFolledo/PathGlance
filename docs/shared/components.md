@@ -234,6 +234,10 @@ The preset strip passes its own style, `StripMetrics.fade`: the standard with `t
 
 The header is glass whether its page stands still or moves, on every tab (the owner, 2026-12-11: "I like the previous implementation"). For a few hours that day a solid cover stood behind the header while its page was at rest (`HeaderFadeStyle.covers`, `ListWindow.coversHeader`, `underGlassHeader(isCovered:)`); the owner turned it down and it is gone. What that leaves, knowingly: on the Trains tab, whose list rests with earlier trains above it, the row above shows as grey smudges beside the column names at rest; and on the Issues tab a line's colour can glow under the tabs when the page is stopped mid-scroll. No backing is to be added for either.
 
+### Two glasses to compare (debug builds)
+
+`HeaderFadeStyle.Glass`: `current` (blur 0.5) and `sharper` (blur 0.35), the tint the same in both; `HeaderFadeStyle.with(_:)` changes `maxBlur` and nothing else. The root sets `EnvironmentValues.headerGlass` from `AppModel.headerGlass` and every `underGlassHeader` draws with it, the Widget tab's strip included. A debug build's Settings has the choice ("Header glass (debug)"); it is not stored, so every launch starts with Current. For the owner to choose on a phone (2026-12-11); the loser is to be deleted.
+
 ### Reduce Transparency
 
 With the system's Reduce Transparency on there is no fade: the page's colour stands behind the header and the pinned bar, solid, to the bar's lower edge, and behind the tab bar to its top edge. Nothing shows through.
@@ -374,6 +378,7 @@ This is UsualSpots' shape at PathGlance's size: there `AppPopup` holds only the 
 
 - **The rule** is one plain type, [written out with its numbers under Rules: trains](rules-trains.md#back-to-now): the button is offered when the list's home is out of the visible room and the list stands six items, or three fifths of the room where that is less, from it.
 - **The button** is a glass capsule, 36 points high, semibold subheadline, a symbol and words, 16 points from the right edge and 12 from the bottom of what it lies over. It slides in from the right edge with its margins, so it is wholly off the edge before it is gone (`Theme.Motion.row`); with Reduce Motion it fades (`Theme.Motion.mark`).
+- **Always above a pinned footer** (the owner, 2026-12-11: "Make sure the back to top button is always on top of footer container view"): the footer's container tells its pages how much of their bottom the footer stands over (`EnvironmentValues.pinnedFooterClearance`, from `PinnedFooterRules.clearance(place:footerHeight:below:)`: the footer's measured height plus the 12 under it while it stands above the bar, 0 while hidden or over a keyboard), and the button stands that much higher, moving with the footer's slide (`Theme.Motion.sheet`). With Cancel and Save showing (40 high) it is 52 points higher, so its lower edge is 12 above the footer's top. The page's content still scrolls on under both. No screen has a number for this.
 - **Two ways to adopt it:**
 	- A list that keeps its own place (the Trains tab) works the rule out itself and uses `.backToTop("Back to now", symbol:identifier:isShown:) { … }`.
 	- A plain `ScrollView` whose home is its top uses `.backToTopWhenScrolled("Back to top", itemHeight:)`: it watches the scroll view, asks the rule and scrolls to the top on a tap. What covers the scroll view has to reach it as a safe area inset (as `glassHeader` and the tab bar do), and the scroll view must not have a `scrollPosition` of its own.
@@ -484,7 +489,8 @@ A row that belongs to the row above it (an option that only matters while the on
 	- **keyboard up** (a count being typed): in the tab bar's own place, riding on the keypad; the tab bar stays where it is, unseen, so the bottom edge keeps one height. With nothing to show the place is empty and a touch there is the page's. It fades in and out (`Theme.Motion.mark`). Where it stands is reported (`onFrame`), so the field that watches touches elsewhere knows a touch on it is not elsewhere. `PinnedFooterRules.place`.
 - **The buttons:** side by side, 8 apart, each 40 high, `headline`: glass capsules, the confirming one filled with the tint (12 of padding at its sides, 8 on the others). No strip and no background behind them: the page shows between and around them, as UsualSpots' pinned footers do (`uiPinnedBarBottom`, `UI.Stack.buttonPair`, `UI.Sheet.footerTransition`). UsualSpots has no footer that belongs to a tab or moves over the keyboard; that part is new here and marked `TODO: iOS-65` with three ways the package could own it.
 - **Identifiers:** a button's `id` (`cancelLook`, `saveLook`, `cancelStation`, `saveStation`); over the keypad a button may answer to another (`countCancel`, `countSave`), as the Widget tab's did before.
-- **Rules tested:** `PinnedFooterRulesTests` (where it stands, the built-in pair, what makes two footers the same), `StationPickTests`, `StationDraftModelTests`, `CountEditSessionTests`.
+- **What floats over the page stands above it:** the container publishes `pinnedFooterClearance` to its pages ([Back to top](#back-to-top) reads it).
+- **Rules tested:** `PinnedFooterRulesTests` (where it stands, how much it lifts what floats over the page, the built-in pair, what makes two footers the same), `StationPickTests`, `StationDraftModelTests`, `CountEditSessionTests`.
 
 ### Count row and its edit bar
 

@@ -50,6 +50,37 @@ struct HeaderFadeStyle: Equatable {
     /// How much of it lies over the blur where the ramp ends and the fade is fully on.
     var tintAtFull: Double = 0.2
 
+    /// How strong the blur of every header is: the approved one, and a sharper one the
+    /// owner asked to look at beside it (2026-12-11). The tint is the same in both.
+    enum Glass: String, CaseIterable, Identifiable, Sendable {
+        /// Blur 0.5.
+        case current
+        /// Blur 0.35: what passes under the header keeps more of its shape.
+        case sharper
+
+        var id: String { rawValue }
+
+        var maxBlur: CGFloat {
+            switch self {
+            case .current: return 0.5
+            case .sharper: return 0.35
+            }
+        }
+
+        /// "Current (blur 0.5)", "Sharper (blur 0.35)".
+        var name: String {
+            let word = self == .current ? "Current" : "Sharper"
+            return "\(word) (blur \(Double(maxBlur).formatted(.number.precision(.fractionLength(1...2)))))"
+        }
+    }
+
+    /// This style with the blur of `glass`, and nothing else changed.
+    func with(_ glass: Glass) -> HeaderFadeStyle {
+        var style = self
+        style.maxBlur = glass.maxBlur
+        return style
+    }
+
     /// How far below the pinned edge the fade ends, in points.
     var reach: CGFloat { max(0, padding * reachShare) }
 
