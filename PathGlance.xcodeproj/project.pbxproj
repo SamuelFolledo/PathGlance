@@ -58,29 +58,93 @@
 		000000000000000000000420 /* PathGlanceUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PathGlanceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		0000000000000000000000E1 /* Exceptions for "PathGlance" folder in "PathGlance" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				CLAUDE.md,
+				Data/CLAUDE.md,
+				DesignSystem/CLAUDE.md,
+				Features/CLAUDE.md,
+			);
+			target = 000000000000000100000000 /* PathGlance */;
+		};
+		0000000000000000000000E2 /* Exceptions for "Shared" folder in "PathGlance" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				CLAUDE.md,
+			);
+			target = 000000000000000100000000 /* PathGlance */;
+		};
+		0000000000000000000000E3 /* Exceptions for "Shared" folder in "PathGlanceWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				CLAUDE.md,
+			);
+			target = 000000000000000200000000 /* PathGlanceWidget */;
+		};
+		0000000000000000000000E4 /* Exceptions for "PathGlanceWidget" folder in "PathGlanceWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				CLAUDE.md,
+			);
+			target = 000000000000000200000000 /* PathGlanceWidget */;
+		};
+		0000000000000000000000E5 /* Exceptions for "PathGlanceTests" folder in "PathGlanceTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				CLAUDE.md,
+			);
+			target = 000000000000000300000000 /* PathGlanceTests */;
+		};
+		0000000000000000000000E6 /* Exceptions for "PathGlanceUITests" folder in "PathGlanceUITests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				CLAUDE.md,
+			);
+			target = 000000000000000400000000 /* PathGlanceUITests */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		000000000000000000000010 /* PathGlance */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0000000000000000000000E1 /* Exceptions for "PathGlance" folder in "PathGlance" target */,
+			);
 			path = PathGlance;
 			sourceTree = "<group>";
 		};
 		000000000000000000000011 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0000000000000000000000E2 /* Exceptions for "Shared" folder in "PathGlance" target */,
+				0000000000000000000000E3 /* Exceptions for "Shared" folder in "PathGlanceWidget" target */,
+			);
 			path = Shared;
 			sourceTree = "<group>";
 		};
 		000000000000000000000012 /* PathGlanceWidget */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0000000000000000000000E4 /* Exceptions for "PathGlanceWidget" folder in "PathGlanceWidget" target */,
+			);
 			path = PathGlanceWidget;
 			sourceTree = "<group>";
 		};
 		000000000000000000000013 /* PathGlanceTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0000000000000000000000E5 /* Exceptions for "PathGlanceTests" folder in "PathGlanceTests" target */,
+			);
 			path = PathGlanceTests;
 			sourceTree = "<group>";
 		};
 		000000000000000000000014 /* PathGlanceUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0000000000000000000000E6 /* Exceptions for "PathGlanceUITests" folder in "PathGlanceUITests" target */,
+			);
 			path = PathGlanceUITests;
 			sourceTree = "<group>";
 		};

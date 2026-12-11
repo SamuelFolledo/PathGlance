@@ -1,6 +1,39 @@
 # CLAUDE.md — PathGlance
 
-Read [`README.md`](README.md) and [`docs/README.md`](docs/README.md) first; decisions are in [`docs/decisions/`](docs/decisions/README.md).
+An iPhone app (SwiftUI + WidgetKit): PATH trains on the lock screen and in three tabs. This file holds the standing rules. **Read only what your task needs** (the table under the rules), and the `CLAUDE.md` of each folder you touch: each is short and says what bites there.
+
+Protocols live in these `CLAUDE.md` files. Decisions and how things work live in [`docs/`](docs/README.md); link to them, never copy them here.
+
+## Standing rules (every task)
+
+1. **The tree is shared.** Another session may be working here at the same time. Stage files by path, never `git add -A` or `git add .`. Leave `marketing/`, `landing/` and `.claude/` alone unless that is your task: they belong to other workstreams. If a push is rejected, `git pull --rebase --autostash` and say what happened.
+2. **Commit and push only when asked.** Commit messages are plain sentences saying what the app now does.
+3. **No UI tests unless the owner says.** Keep `PathGlanceUITests/` compiling and matching the behaviour you changed, and list by name the tests the owner should run.
+4. **Unit tests pass and `scripts/coverage.py` passes** (85% for every logic file) before a change is done, with a clean build and no warnings of ours in the app and the widget.
+5. **A file either draws or decides.** Anything that counts, picks, orders, words or measures is a plain type in a file of its own, with unit tests. → [`docs/process/testing.md`](docs/process/testing.md)
+6. **Words.** "schedule", never "timetable"; "issues", never "alerts"; the coloured notices above the train list are "banners", never "strips". → [`docs/glossary.md`](docs/glossary.md)
+7. **No release and no TestFlight upload without the owner's go-ahead.** Do not run `scripts/build_release.sh` on your own. Never read, edit or stage `scripts/release.local.env`.
+8. **Every decision is dated and written twice**, in the same change as the code: the owning doc under `docs/app/` or `docs/shared/` says how it works now, and `docs/decisions/` records it with an index row. A replaced decision is marked and linked.
+9. **Say what was checked and how**: a picture you looked at, a unit test, or "not verified". A guess the app makes, or a fix nobody has seen on a phone, goes in [`docs/watchlist.md`](docs/watchlist.md).
+10. **Design pages** (the wireframe canvas, review pages, published artifacts) are kept by the owner's assistant, not from this repo: do not create or edit them from app work.
+11. **Ticket ids in code.** `TODO: iOS-69` marks what changes when this app adopts FolledoUI; `TODO: iOS-65` marks FolledoUI's own rules and boundary. Keep them where you touch such code, and add one where you build something the package will own.
+12. **Nothing of the project goes to an outside service**, and nothing outside this repo is edited (the `usualspots` repo beside it is read-only reference).
+
+## What to read, by task
+
+| Your task | Read |
+|---|---|
+| Anything | [`docs/README.md`](docs/README.md): where every doc is and how they are kept |
+| A screen | that tab's doc in [`docs/app/`](docs/app/README.md), then its file in [`docs/decisions/`](docs/decisions/README.md); [`PathGlance/Features/CLAUDE.md`](PathGlance/Features/CLAUDE.md) |
+| A shared piece of UI, a colour, a spacing | [`docs/shared/ui.md`](docs/shared/ui.md), [`components.md`](docs/shared/components.md), [`tokens.md`](docs/shared/tokens.md); [`PathGlance/DesignSystem/CLAUDE.md`](PathGlance/DesignSystem/CLAUDE.md); the FolledoUI rules below |
+| Data, feeds, storage, time | [`docs/shared/data.md`](docs/shared/data.md) and the rule pages it links; [`Shared/CLAUDE.md`](Shared/CLAUDE.md), [`PathGlance/Data/CLAUDE.md`](PathGlance/Data/CLAUDE.md) |
+| The widgets | [`docs/app/widget.md`](docs/app/widget.md), [`docs/shared/rules-widgets.md`](docs/shared/rules-widgets.md); [`PathGlanceWidget/CLAUDE.md`](PathGlanceWidget/CLAUDE.md) |
+| Tests | [`docs/process/testing.md`](docs/process/testing.md), [`docs/process/ui-tests.md`](docs/process/ui-tests.md); [`PathGlanceTests/CLAUDE.md`](PathGlanceTests/CLAUDE.md), [`PathGlanceUITests/CLAUDE.md`](PathGlanceUITests/CLAUDE.md) |
+| A release, the store listing | [`docs/process/releases.md`](docs/process/releases.md); [`scripts/CLAUDE.md`](scripts/CLAUDE.md) |
+| What is open; what is a guess still to be checked | [`docs/todos.md`](docs/todos.md); [`docs/watchlist.md`](docs/watchlist.md) |
+| Writing docs | [`docs/CLAUDE.md`](docs/CLAUDE.md) |
+
+`marketing/` and `landing/` are owned by another workstream: do not edit them from app work.
 
 ## The UI is moving into a shared package: FolledoUI
 
@@ -20,4 +53,4 @@ Until then, in this repo:
 6. **Every FolledoUI view has two ways in** (decided 2026-12-08): the built-in form for the common case (a toggle row, a Close button), and an initializer that takes any content for everything else. Use the built-in when there is one; the lint will report content where a built-in fits.
 7. A conflict between the two apps' ways of doing something is a question for the owner, never settled quietly.
 
-A session that was already running when this file was added sees it only after a restart.
+A session that was already running when a `CLAUDE.md` was added or changed sees it only after a restart.
