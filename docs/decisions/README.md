@@ -9,10 +9,14 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-42 decisions, in [`trains.md`](trains.md).
+46 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [A suspended line's tab reads "Suspended" in red, not a wait](trains.md#d-20261211-16) | built |
+| 2026-12-11 | [An issue's banner is renamed in one place; the tab and the stops sheet show the same item](trains.md#d-20261211-17) | built |
+| 2026-12-11 | [A banner's colour and symbol follow the issue's size before its kind](trains.md#d-20261211-18) | built |
+| 2026-12-11 | [At rest the Trains header covers the earlier trains under it](trains.md#d-20261211-20) | built; not seen on a phone |
 | 2026-12-11 | [The list has two dividers of one design: `dayDivider` and `trainDivider`](trains.md#d-20261211-05) | built |
 | 2026-12-11 | [PATH's own line colours draw the lines](trains.md#d-20261211-06) | built |
 | 2026-12-11 | [One banner for one thing: a line PATH has suspended shows a single banner](trains.md#d-20261211-02) | built |
@@ -77,10 +81,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Widget
 
-125 decisions, in [`widget.md`](widget.md).
+127 decisions, in [`widget.md`](widget.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [The Round widget's warning sign leads the top row, and stands alone only when nothing is there](widget.md#d-20261211-19) | built |
+| 2026-12-11 | [A debug-only card in Settings shows the room each widget last measured](widget.md#d-20261211-22) | built; not seen on screen |
 | 2026-12-11 | [A lock screen widget's room is Apple's slot less a margin measured on the phone, or the slot's share](widget.md#d-20261211-15) | built; the widget's measurement not seen on a phone |
 | 2026-12-11 | [Every edit shows in its preset's preview at once; the widget changes only on Save](widget.md#d-20261211-07) | built |
 | 2026-12-11 | [Each preset keeps its own unsaved changes, and Cancel and Save act only on the preset being viewed](widget.md#d-20261211-08) | built; Cancel going back to the preset in use is asked of the owner |
@@ -232,10 +238,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-62 decisions, in [`shared.md`](shared.md).
+63 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [Standing still, a header covers what is under it; moving, it shows through](shared.md#d-20261211-21) | built; asked of the owner; not seen on a phone |
 | 2026-12-11 | [The header fade is a long gradient: top two thirds fully on, a ramp over the bottom third](shared.md#d-20261211-11) | built; the numbers wait for the owner's eye on a phone |
 | 2026-12-11 | [One vertical padding, 14, between a header and the first content on every tab](shared.md#d-20261211-12) | built |
 | 2026-12-11 | [The same fade stands behind the tab bar, upside down](shared.md#d-20261211-13) | built; not seen on a phone |

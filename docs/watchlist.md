@@ -78,13 +78,13 @@
 	- **Confirmed:**
 - [ ] **"Suspended" needs both PATH's words and an empty feed.**
 	- **Assumes:** a line is suspended only when an open, unmuted PATH alert of the suspension kind names it **and** the live feed has no train for it; one live train outweighs the alert.
-	- **Shows:** one red "Suspended" banner on Trains; "33rd Suspended" on the Rectangle, the filled sign with "Suspended" in the circle, "JSQ → 33rd Suspended" inline.
+	- **Shows:** one red "Suspended" banner on Trains and the same banner in a train's stops, the tab reading "Suspended" in red in place of a wait (2026-12-11); "33rd Suspended" on the Rectangle, the filled sign with "Suspended" in the circle, "JSQ → 33rd Suspended" inline.
 	- **Could be wrong:** PATH suspends part of a line (trains still run on the rest, so nothing says Suspended); PATH's alert names the line in words `IssueMatcher` does not know; the feed keeps listing a stuck train.
 	- **Check:** at the next real suspension compare PATH's alert text, the feed and all three places. Staged pictures: `/tmp/pathglance-shots/v11/G-*` (2026-12-11, not kept in the repo).
 	- **Screenshot:**
 	- **Confirmed:**
 - [ ] **Which trains skip a closed stop is unknown.**
-	- **Assumes:** nothing: when PATH says a station is closed or trains are bypassing it, the app marks the issue big, puts it at that stop, and **still lists every train's time at that stop**.
+	- **Assumes:** nothing: when PATH says a station is closed or trains are bypassing it, the app marks the issue big (a red banner with the filled sign since 2026-12-11, a red disc at the stop on Issues), puts it at that stop, and **still lists every train's time at that stop**, unmarked. What to draw there waits for the owner's answers.
 	- **Shows:** Trains rows and the stops sheet keep times for the closed stop; the widgets keep the lines' times with the filled sign.
 	- **Could be wrong:** a rider reads a time for a train that will not stop there.
 	- **Check:** at a real closure, see what PATH's feed lists for the closed station and whether the app's rows mislead; decide whether to grey or strike them.
@@ -228,6 +228,12 @@
 	- **Assumes:** eight stacked part-blurs are cheap enough to scroll under at full frame rate; the blurs are set up again on returning from the background and on a change between light and dark; nothing coloured glows through.
 	- **Could be wrong:** dropped frames on an older phone; the header fully blurred or not at all after hours in the background.
 	- **Check:** scroll each tab fast; background the app for an hour, switch appearance in Control Centre, come back.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **The header covers what is under it while the page stands still, and uncovers the moment it moves** (2026-12-11).
+	- **Assumes:** a scroll view's phase says when a finger or a fling moves the page; the Trains list says so itself when it is carried from code.
+	- **Could be wrong:** the cover flickers on a slow drag, lags behind a fling, or stays on while a list is still coasting; a hard edge shows under the tabs on Issues.
+	- **Check:** on each tab, scroll slowly, fling, and stop: rows show through while moving, the header is clean a quarter second after it stops. On Trains at rest, no grey smudges beside the column names.
 	- **Screenshot:**
 	- **Confirmed:**
 - [ ] **The fade behind the tab bar** does not muddy the bar's own glass.

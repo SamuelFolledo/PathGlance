@@ -257,3 +257,15 @@ No UI test was run (the owner's instruction). The app was driven from inside by 
 - **Not seen:** any real touch, a tap on Save or Cancel, a real relaunch, a real lock screen.
 
 **UI tests to run:** `testPresetDraftsStayWithTheirPresetUntilSaved` and `testTheAppOpensWhereItWasLeft` (new); `testACountCanBeTypedAndIsHeldToItsRange` (the preview now follows a typed count); `testWidgetLookIsEditedThenSaved`, `testInlineTabAndPresetsWithoutTheStation`, `testTheLineChoiceWaitsForSave`, `testDefaultLeadsEveryStripAndDotsChooseAPreset`, `testNewOptionsAndPreviewChanges`, `testLiveSwitchFontStyleAndTheRoundCircle`, `testWordsSlideInThePreviews`, `testLegendAndShowOptions` (Save and Cancel now belong to the preset viewed on the page showing); `testHeadersLetContentShowThrough`, `testHeaderGivesWayToTheDateWhenScrolled`, `testSwipingThePresetStripDoesNotMoveTheSettings`, `testIssuesAreLaidOutByLineAndStop`, `testEveryPresetInItsCard`, `testEveryRectanglePresetInTheLockScreensRoom` (the fade, the padding under the headers, the rooms).
+
+## The twelfth round (2026-12-11): what was seen, and how
+
+No UI test was run. The same probe (not in the repo) drove the app from inside; pictures in `/tmp/pathglance-shots/v12`, not kept.
+
+- `G-suspended-*`: the tab reading "Suspended", the same banner on the tab and in the stops sheet, the three widget previews. `G-closed-stop-*`, `G-closed-own-station-*`: the red banner with the filled sign, the red disc on Issues, the Round presets with the sign beside "JSQ" (`-7-widget-round`, `-round-last-presets`).
+- `D-<dark|light>-trains-<look>-at-rest`, `-moving`, `-scrolled-at-rest` for Default, Timeline and Cards: the list carried from code three hours on (`AppModel.jump`), caught on the way and at rest there. `D-*-issues-scrolled-110`, `-230`, `D-*-widget-scrolled`: those pages moved by their scroll views.
+- **Not seen:** a finger scrolling; the cover coming and going in motion (a still cannot show it); the debug card in Settings (the probe cannot open the sheet).
+- `xcodebuild` did not exit after a passing unit-test run, twice in rounds 11 and 12; killed by hand, and the next run then failed once on a locked build database until the leftover process was gone.
+
+**UI tests to run:** `testASuspendedLineSaysSoOnItsTabAndInBothBanners` (new, uses `-stagedScene suspended`); `testIssueBannersPageOpenAndDismiss`, `testTrainOpensItsStopsAndStepsToTheNext`, `testIssuesAreLaidOutByLineAndStop`, `testIssuesSwitchToAListAndBack` (banner and issue colours, one list for the tab and the stops sheet); `testHeadersLetContentShowThrough`, `testHeaderGivesWayToTheDateWhenScrolled`, `testBackToNowComesSixRowsOnAndGoesInsideThat`, `testEveryLookOfTheTrainList`, `testTheChosenTrainLeadsTheListWhileItsStopsShow` (the header's cover at rest); `testEveryPresetInItsCard`, `testLiveSwitchFontStyleAndTheRoundCircle` (the Round sign and number size); `testSettingsSheetDragsUpAndDownAndRestoresDefaults`, `testSettingsShowAboutAndSupport` (a debug card above About).
+

@@ -191,10 +191,13 @@ struct TrainsView: View {
 
     /// Open issues that name this station or the line to `target`, less the ones put
     /// away today.
+    /// One list for the tab and for a train's stops, so an issue reads the same in both:
+    /// a line PATH has suspended is that issue's banner under the title "Suspended".
     private func issueBanners(target: Station?) -> [IssueBannerItem] {
-        model.relevantIssues(station: origin, target: target)
-            .filter { !model.isBannerDismissed($0.issue.id, issue: $0.issue, now: now) }
-            .map { $0.issue.banner(now: now) }
+        let relevant = model.relevantIssues(station: origin, target: target)
+        let shown = relevant.filter { !model.isBannerDismissed($0.issue.id, issue: $0.issue, now: now) }.map { $0.issue.banner(now: now) }
+        return TrainBanners.issues(shown, status: status(of: target), target: target, day: PathTime.ymd(of: now),
+                                   suspension: target.flatMap { TrainsBoard.suspension(origin: origin, target: $0, issues: relevant.map(\.issue)) })
     }
 
     /// The issues, then the holiday note for the day on screen.
@@ -404,12 +407,14 @@ struct TrainsView: View {
 
     /// The wait under a line's name on its tab.
     private func tab(_ station: Station) -> UnderlineTab<Station> {
-        let wait = TrainsBoard.tabWait(next: nextTrains[station], now: now)
+        let wait = TrainsBoard.tabWait(next: nextTrains[station], now: now, status: status(of: station))
         let color: Color
         switch wait.tone {
         case .none: color = .secondary
         case .late: color = .yellow
         case .onTime: color = .green
+        // The red of the banner over the line's list.
+        case .suspended: color = .red
         }
         return UnderlineTab(id: station, title: station.lineLabel, detail: wait.text, detailColor: color, spokenTitle: station.name)
     }

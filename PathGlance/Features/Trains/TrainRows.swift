@@ -13,6 +13,10 @@ final class ListWindowBox {
     var isMoving = false
     /// What the list was last put in its place for.
     var place: ListPlace?
+    /// Asks again whether the header covers, once a move from code has ended.
+    var coverCheck: Task<Void, Never>?
+    /// How often it has asked in a row: it gives up after ten seconds.
+    var coverTries = 0
 }
 
 /// The scrolling rows of a train list, in the look chosen for the tab. Redrawn only when
@@ -51,6 +55,9 @@ struct TrainRows: View, Equatable {
     /// Whether the way back to the next train is offered where the list stands
     /// (`BackToTop`): written as it is scrolled.
     @Binding var isAway: Bool
+    /// Whether the header covers what lies under it (`ListWindow.coversHeader`): written
+    /// as the list comes to rest and as it starts to move.
+    @Binding var coversHeader: Bool
     /// This is the list on screen: where it comes to rest is where the others follow.
     /// Compared, so `onSettle` is never an old one.
     var settles = true
@@ -129,6 +136,7 @@ struct TrainRows: View, Equatable {
         .id(look)
         .onScrollPhaseChange { _, phase in
             window.isMoving = phase != .idle
+            cover()
             if phase == .interacting {
                 // A finger has the list: wherever it was being put no longer matters.
                 runner.stop()
@@ -160,6 +168,7 @@ struct TrainRows: View, Equatable {
             } else {
                 track(new.window, slots: slots, frame: frame, home: home)
             }
+            cover()
         }
         .onAppear {
             window.rowHeight = height
@@ -292,6 +301,25 @@ struct TrainRows: View, Equatable {
     private func watch(_ place: ListWindow, frame: ListFrame, home: Int?) {
         let away = home.map { frame.backToTop(home: $0, in: place).isShown } ?? false
         if isAway != away { isAway = away }
+    }
+
+    /// Says whether the header covers what is under it, where the list now stands.
+    /// A list carried from code comes to rest without a last word from its scroll view,
+    /// so while it is only waiting on that, it is asked again a moment later.
+    private func cover() {
+        let covers = window.window.coversHeader(isMoving: window.isMoving, isRunning: runner.isRunning, isAimed: aim != nil)
+        if coversHeader != covers { coversHeader = covers }
+        window.coverCheck?.cancel()
+        window.coverCheck = nil
+        guard !covers, !window.isMoving, runner.isRunning || aim != nil, window.coverTries < 40 else {
+            window.coverTries = 0
+            return
+        }
+        window.coverTries += 1
+        window.coverCheck = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(250))
+            if !Task.isCancelled { cover() }
+        }
     }
 
     private func show(_ rows: Range<Int>) {

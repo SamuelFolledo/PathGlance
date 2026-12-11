@@ -230,6 +230,14 @@ Over the blurs, a vertical gradient of the page's own colour (`systemGroupedBack
 
 The preset strip passes its own style, `StripMetrics.fade`: the standard with `tail` 24 (the strip's frame ends 24 under its dots, room for a touch on a dot, so everything is measured from the dots), `solidBelowEdge` 0 and `reachShare` 1. The fade is fully on from the dots' lower edge upward, so nothing that scrolls can be read across the dots or the names, and its whole ramp is the 14 points under the dots, ending where the first row begins at rest. The standard ramp would run 90 points up across the names and the cards. It is the one place the change from blurred to clear is still a short band. See [Widget](../app/widget.md#preview-and-presets).
 
+### Standing still (2026-12-11)
+
+While a page stands still with something scrolled up under its header, the page's colour stands behind the header and its bar, solid, from the top of the screen to the last pinned thing (`HeaderFadeStyle.covers(isMoving:past:)`); the fade's 10.5 points under that still soften the edge. The moment the page moves, the cover fades out (0.25 s, `Theme.Motion.mark`) and the page passes under the glass as described above; when it comes to rest, the cover fades back. At the very top of a page there is nothing under the header and nothing is covered.
+
+- **Why:** standing still, what is under a header is not glass but a stain: grey smudges of the row above beside the Trains tab's column names, and an orange glow from the Issues tab's rail under its tabs (both in the pictures of 2026-12-11). Moving, the same thing reads as the page passing under the header.
+- **Who says the page is moving:** `underGlassHeader` watches its scroll view's phase and offset itself. The Trains list is also moved from code a frame at a time, which a scroll view does not report as moving, so it says so itself (`isCovered:`, from `ListWindow.coversHeader`).
+- **Not seen on a phone**, and not by touch: the pictures are of a list carried from code (`D-*-trains-*-moving` against `-scrolled-at-rest` in `/tmp/pathglance-shots/v12`).
+
 ### Reduce Transparency
 
 With the system's Reduce Transparency on there is no fade: the page's colour stands behind the header and the pinned bar, solid, to the bar's lower edge, and behind the tab bar to its top edge. Nothing shows through.

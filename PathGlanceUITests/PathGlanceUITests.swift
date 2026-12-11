@@ -927,6 +927,26 @@ final class PathGlanceUITests: XCTestCase {
         backToDefault()
     }
 
+    /// A line PATH has suspended (staged, debug builds): its tab offers no wait and says
+    /// "Suspended", and the banner over its list and the one in a train's stops are the
+    /// same banner under the same title. (`S1-` pictures.)
+    func testASuspendedLineSaysSoOnItsTabAndInBothBanners() {
+        launch(extra: ["-stagedScene", "suspended"])
+        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        let saysSuspended = NSPredicate(format: "label CONTAINS[c] 'Suspended' OR value CONTAINS[c] 'Suspended'")
+        XCTAssertTrue(picker.descendants(matching: .any).matching(saysSuspended).firstMatch.waitForExistence(timeout: 20), "The 33rd tab reads Suspended in place of a wait")
+        XCTAssertTrue(app.staticTexts["Suspended"].firstMatch.waitForExistence(timeout: 10), "The banner over the list is titled Suspended")
+        XCTAssertFalse(app.staticTexts["Service Suspended"].exists, "PATH's own title is on the issue's sheet, not on the line's banner")
+        shot("S1-01-suspended-tab-and-banner")
+        let train = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Departs'")).firstMatch
+        XCTAssertTrue(train.waitForExistence(timeout: 10))
+        train.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Today'")).firstMatch.waitForExistence(timeout: 10), "The stops sheet is open")
+        XCTAssertFalse(app.staticTexts["Service Suspended"].exists, "The stops sheet's banner is the same one, under the same title")
+        XCTAssertGreaterThanOrEqual(app.staticTexts.matching(identifier: "Suspended").count, 2, "Suspended on the tab's banner and on the sheet's")
+        shot("S1-02-suspended-stops-sheet")
+    }
+
     /// The app opens the way it was left: the main tab, the shape on the Widget tab and
     /// the line on the Issues tab come back after a relaunch.
     func testTheAppOpensWhereItWasLeft() {

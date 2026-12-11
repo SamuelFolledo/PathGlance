@@ -6,6 +6,11 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 ## 2026-12-11
 
+- <a id="d-20261211-16"></a>**A suspended line's tab reads "Suspended" in red, not a wait.** From the staged pictures: the tab still counted "2 min" in green over the red banner. `TrainsBoard.tabWait` takes the line's status, the same one the banner is made from. "No live trains" keeps the wait. → [Trains](../app/trains.md#destination-tabs)
+- <a id="d-20261211-17"></a>**An issue's banner is renamed in one place, and the tab and the stops sheet show the same item.** PATH's own subject is the issue's title ("Service Suspended"); "Suspended" is `LineStatus.suspendedText`, put on the banner of the issue behind a line's status by `TrainBanners.status`. `TrainBanners.issues` applies it to the one list both places draw. The issue's sheet and Issues card keep PATH's title. → [Trains](../app/trains.md#banners)
+- <a id="d-20261211-18"></a>**A banner's colour and symbol follow the issue's size before its kind.** A closed station was a grey megaphone because only the kind was read and its subject names none; a big issue is now red with the filled sign. A bug fix; nothing new is drawn for a closed stop in the stops sheet, which waits for the owner. → [Trains](../app/trains.md#banners)
+- <a id="d-20261211-20"></a>**At rest the Trains header covers the earlier trains under it.** They stood as grey smudges beside the column names. See [the shared decision](shared.md#d-20261211-21). → [Trains](../app/trains.md#column-names)
+
 *Ninth round, continued. Built, unit-tested, and seen in the simulator driven from inside the app. No UI test was run.*
 
 - <a id="d-20261211-01"></a>**The train whose stops are showing is the first row of the list.** The list scrolls it right under the column names when its row is tapped and each time the sheet's arrows or a swipe turn to another train, because the top of the list is what shows above the sheet. Closing the sheet leaves the list where it is. The owner's wish; it replaces "the list scrolls only if the marked row is out of view when the sheet closes". → [Trains](../app/trains.md#the-marked-train), [Rules: trains](../shared/rules-trains.md#the-marked-train-leads-the-list-while-its-stops-show)

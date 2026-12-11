@@ -139,6 +139,15 @@ struct HeaderFadeStyle: Equatable {
 
     static let rampStops = 10
 
+    /// Whether the header covers what lies under it, solid, instead of letting it show
+    /// through: while the page stands still with something scrolled up under the
+    /// header (`past` points of it). Standing still, what is under a header is a
+    /// smudge beside its labels and a glow of whatever colour is there; moving, it is
+    /// the page passing softly under the glass. (2026-12-11)
+    static func covers(isMoving: Bool, past: CGFloat) -> Bool {
+        !isMoving && past > 0.5
+    }
+
     /// Slow at both ends, 0 to 1: a ramp with no edge to see where it begins or ends.
     static func ease(_ x: Double) -> Double {
         let t = min(1, max(0, x))
