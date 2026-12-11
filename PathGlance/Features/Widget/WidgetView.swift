@@ -158,9 +158,10 @@ struct WidgetView: View {
                     }
                 }
                 .padding(.horizontal, Theme.Spacing.contentSide)
-                // The pinned strip ends with the room its dots' touch reaches down into:
-                // the first row starts as far under the dots as it always did.
-                .padding(.top, Theme.Spacing.md - (pinsPreview ? PageDotMetrics.reachBelow : 0))
+                // One vertical padding under the dots, as under every header. The pinned
+                // strip ends with the room its dots' touch reaches down into, which the
+                // strip's style counts off (`StripMetrics.fade.tail`).
+                .firstUnderGlassHeader(style: pinsPreview ? StripMetrics.fade : .standard, hasBar: pinsPreview)
                 .padding(.bottom, 80)
                 // Every row a setting adds or takes away slides, and the rows under it
                 // move to make room, whichever control made the change.
@@ -179,7 +180,7 @@ struct WidgetView: View {
             // which are the last pinned thing. The strip's last `reachBelow` points are
             // only room for a touch on a dot, so the fade is measured from the dots and
             // not from the strip's lower edge (`StripMetrics.fade`).
-            .underGlassHeader(style: StripMetrics.fade) {
+            .underGlassHeader(style: pinsPreview ? StripMetrics.fade : .standard) {
                 if pinsPreview {
                     carousel(shape)
                         .padding(.top, Theme.Spacing.xs)

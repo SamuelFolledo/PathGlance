@@ -17,6 +17,10 @@ enum Theme {
         static let contentSide: CGFloat = 16
         /// Above and below a row's content.
         static let row: CGFloat = 11
+        /// The one vertical padding between a header (or a pinned bar, or the tab bar)
+        /// and the first content, on every tab. The header's fade is measured from it:
+        /// it ends three quarters of this under the header (`HeaderFadeStyle`).
+        static let underHeader: CGFloat = 14
     }
 
     enum Radius {

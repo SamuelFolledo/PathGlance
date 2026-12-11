@@ -172,6 +172,7 @@ The tab bar does not follow any of this: its buttons are fixed at the default si
 | `xl` | 24 | A popup's margin at each side of the screen; the room kept under a sheet's content, above the tab bar |
 | `contentSide` | 16 | From the screen's edge to content, and from a card's edge to what is in it |
 | `row` | 11 | Above and below a row's content |
+| `underHeader` | 14 | The one vertical padding between a header, a pinned bar or the tab bar and the first content, on every tab; the header fade is measured from it (2026-12-11) |
 
 Numbers written where they are used (not in `Theme`): 2 between a title and the line under it, and between a tab's icon and name; 6 between a sheet's grabber and title, between a banner stack and its dots, between tags; 10 above and below a popover menu's row and a banner's text; 12 between a guide's points, between its buttons, and between a mark and its label; 34 for a dependent row's inset (see [Components](components.md#dependent-rows)).
 
@@ -253,7 +254,7 @@ One exception found in the code: Cancel and Save fading in over the keypad (`Cou
 | 0.14, 0.45 | A banner's fill and outline, in its own colour | A notice |
 | 0.16 | A strong `Tag`'s fill, in its own colour; the on-time and late chips | A coloured label |
 | 0.35 | The black dim behind a sheet | Everything behind waits |
-| 0 to 0.2 to 0.5 | The page's colour over the header fade, lower edge to pinned part to top (`HeaderFadeStyle`) | See [Header fade](components.md#header-fade) |
+| 0 to 0.45 to 0.62 | The page's colour over the header fade: lower edge, where the ramp ends, top of the screen (`HeaderFadeStyle`; 0, 0.2, 0.5 until 2026-12-11) | See [Header fade](components.md#header-fade) |
 | 0 | A tab that is not showing; the tab bar while a count is typed | Kept alive and in place, unseen and untouchable |
 
 ## Haptics

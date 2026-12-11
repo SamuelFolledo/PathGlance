@@ -230,29 +230,37 @@ struct PreviewStyleKeyTests {
 struct StripFadeTests {
     /// A strip `bar` points high ends `reachBelow` under its dots; the header is 150 high.
     private let bar: CGFloat = 120
-    private var height: CGFloat { StripMetrics.fade.height(header: 150, headerPadding: 8, bar: bar) }
+    private var extent: HeaderFadeStyle.Extent { StripMetrics.fade.extent(header: 150, headerPadding: 8, bar: bar) }
     private var dotsLowerEdge: CGFloat { 150 + bar - PageDotMetrics.reachBelow }
 
-    @Test func itEndsEighteenPointsUnderTheDots() {
-        #expect(height - dotsLowerEdge == 18)
-        #expect(StripMetrics.fadeEnd == 18 && StripMetrics.fadeClear == 4)
+    @Test func itIsMeasuredFromTheDotsAndEndsOnePaddingUnderThem() {
+        #expect(StripMetrics.fade.pinned(header: 150, headerPadding: 8, bar: bar) == dotsLowerEdge)
+        #expect(extent.height - dotsLowerEdge == 14, "Where the first row begins at rest, and no further")
+        #expect(StripMetrics.fadeEnd == 14 && StripMetrics.fadeClear == 0)
     }
 
-    @Test func itIsFullyOnFromFourPointsUnderTheDotsUpward() {
-        let lowest = StripMetrics.fade.layers(height: height)[0]
-        #expect(lowest.clearBelow == 0)
-        #expect(height - lowest.fullAbove - dotsLowerEdge == 4, "Nothing that scrolls is sharp across the dots or the names")
-        // The standard fade, measured the same way, was still coming on 10 points above the dots' lower edge.
-        var before = HeaderFadeStyle.standard
-        before.reach -= PageDotMetrics.reachBelow
-        let old = before.height(header: 150, headerPadding: 8, bar: bar)
-        #expect(old - before.layers(height: old)[0].fullAbove - dotsLowerEdge == -10)
+    @Test func itIsFullyOnFromTheDotsUpward() {
+        #expect(extent.ramp == 14)
+        #expect(extent.height - extent.ramp == dotsLowerEdge, "Nothing that scrolls is sharp across the dots or the names")
+        let layers = StripMetrics.fade.layers(extent)
+        #expect(layers.allSatisfy { $0.fullAbove <= 14 }, "Every blur is whole under the dots")
+        // The standard ramp, measured the same way, would run 90 points up across the names and the cards.
+        var standard = StripMetrics.fade
+        standard.solidBelowEdge = nil
+        let usual = standard.extent(header: 150, headerPadding: 8, bar: bar)
+        #expect(usual.height - usual.ramp - dotsLowerEdge == -82)
+    }
+
+    @Test func theFirstRowStartsOnePaddingUnderTheDots() {
+        // The strip's own frame ends 24 under the dots, so the page starts 10 higher than the strip's edge.
+        #expect(StripMetrics.fade.firstContentGap(headerPadding: 8, hasBar: true) == -10)
     }
 
     @Test func everyOtherNumberIsTheStandardFades() {
         var fade = StripMetrics.fade
-        fade.rise = HeaderFadeStyle.standard.rise
-        fade.reach = HeaderFadeStyle.standard.reach
+        fade.tail = 0
+        fade.solidBelowEdge = nil
+        fade.reachShare = HeaderFadeStyle.standard.reachShare
         #expect(fade == .standard)
     }
 }

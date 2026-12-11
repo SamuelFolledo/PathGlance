@@ -21,93 +21,21 @@ import UIKit
 // The fade belongs to each page because it has to lie over the page's rows and under the
 // page's pinned bar; side by side in a pager the pages' fades meet edge to edge.
 //
-// How the fade is made (`HeaderFadeStyle` holds every number):
+// How the fade is made (`HeaderFadeStyle`, in its own file, holds every number and the
+// arithmetic; this file only draws):
 // - several backdrop blurs stacked, each a `UIVisualEffectView` taken part-way into its
-//   blur by a `UIViewPropertyAnimator` that is then stopped there, and masked by a gradient. The lowest comes
-//   in over `rise` points from the fade's lower edge; each of the others starts higher,
-//   so the blur adds up toward the top;
+//   blur by a `UIViewPropertyAnimator` that is then stopped there, and masked by a gradient.
+//   They begin one after another along the ramp, so the blur grows from barely there at
+//   the fade's lower edge to the most where the ramp ends, and stays there to the top;
 // - over them, the page's color, clear at the lower edge and `tint` strong at the top.
+//
+// `underBarFade` is the same fade upside down, for a bar at the bottom of the screen.
 //
 // Keep the header's height independent of how far a page is scrolled: the pages are
 // inset by it, and a height that follows the scrolling feeds the scrolling back.
 // With Reduce Transparency on, the page's color stands behind the header, solid.
 
-// TODO: iOS-69 HeaderFade, glassHeader and underGlassHeader move to FolledoUI first (CLAUDE.md names them): nothing here names the app. HeaderFadeStyle.standard's numbers are the owner-approved look and go up unchanged; the call sites (.glassHeader { } on each tab, .underGlassHeader { } on each list) stay as they are.
-/// Every number of the header fade, in one place. `standard` is what all tabs use.
-struct HeaderFadeStyle: Equatable {
-    /// How far the fade runs below the last pinned thing, in points.
-    var reach: CGFloat = 14
-    /// Where the fade starts being fully on: this many points up from its lower edge the
-    /// first step of blur is complete. Smaller is a harder edge.
-    var rise: CGFloat = 24
-    /// The blur at the top of the screen, from 0 (none) to 1 (the system's full blur).
-    var maxBlur: CGFloat = 0.5
-    /// How many blurs are stacked. More is smoother and costs more to draw.
-    var steps: Int = 4
-    /// How much of the page's color lies over the blur at the top of the screen, 0 to 1.
-    var tint: Double = 0.5
-    /// How much of it lies over the blur behind the lowest pinned thing, 0 to 1.
-    var tintAtRise: Double = 0.2
-
-    static let standard = HeaderFadeStyle()
-
-    /// One stacked blur. Distances are in points up from the fade's lower edge.
-    struct Layer: Equatable {
-        /// At and below this the layer is not there at all.
-        var clearBelow: CGFloat
-        /// At and above this it is there in full.
-        var fullAbove: CGFloat
-        /// How far into the system's blur it is held, 0 to 1.
-        var blur: CGFloat
-    }
-
-    /// The stacked blurs for a fade `height` points high (pinned part plus `reach`).
-    /// Every layer blurs by the same amount. Blurs laid over each other add up like the
-    /// sides of a right triangle, so that amount is `maxBlur` over the root of the count:
-    /// the lowest step is already a clear blur (it lies behind the lowest pinned thing),
-    /// and each step up adds less than the one before.
-    func layers(height: CGFloat) -> [Layer] {
-        let count = max(1, steps)
-        guard height > 0, maxBlur > 0 else { return [] }
-        let first = min(max(rise, 1), height)
-        let segment = count > 1 ? max(0, height - first) / CGFloat(count - 1) : 0
-        return (0..<count).map { index in
-            let blur = min(1, maxBlur / CGFloat(count).squareRoot())
-            if index == 0 { return Layer(clearBelow: 0, fullAbove: first, blur: blur) }
-            // Each starts before the one under it has finished, so no step stands out.
-            let start = first * 0.5 + CGFloat(index - 1) * segment
-            // On a short fade it is never complete before the one under it is.
-            return Layer(clearBelow: start, fullAbove: min(height, max(first, start + segment * 1.5)), blur: blur)
-        }
-    }
-
-    /// How strong the page's color is over the blur, `up` points from the lower edge of
-    /// a fade `height` points high: nothing at the edge, `tintAtRise` where the fade is
-    /// fully on, `tint` at the top.
-    func tintOpacity(up: CGFloat, height: CGFloat) -> Double {
-        guard height > 0 else { return 0 }
-        let first = min(max(rise, 1), height)
-        if up <= 0 { return 0 }
-        if up < first { return tintAtRise * HeaderFadeStyle.ease(Double(up / first)) }
-        guard height > first else { return tintAtRise }
-        let part = min(1, Double((up - first) / (height - first)))
-        return tintAtRise + (tint - tintAtRise) * part
-    }
-
-    /// Where the fade's lower edge lies below the top of the screen: the header, then the
-    /// page's pinned bar, then `reach`. A page with no bar of its own does not count the
-    /// room kept under the header, so the reach is measured from the header's last thing.
-    func height(header: CGFloat, headerPadding: CGFloat, bar: CGFloat) -> CGFloat {
-        max(0, header + bar + reach - (bar > 0 ? 0 : headerPadding))
-    }
-
-    /// Slow at both ends, 0 to 1: a ramp with no edge to see where it begins or ends.
-    static func ease(_ x: Double) -> Double {
-        let t = min(1, max(0, x))
-        return t * t * (3 - 2 * t)
-    }
-}
-
+// TODO: iOS-69 HeaderFade, glassHeader, underGlassHeader and underBarFade move to FolledoUI first (CLAUDE.md names them): nothing here names the app. The numbers are HeaderFadeStyle's (its own file); the call sites (.glassHeader { } on each tab, .underGlassHeader { } on each list) stay as they are.
 extension View {
     /// Lays `header` over this view's pages instead of stacking it above them, and lets
     /// the pages run to the top of the screen. `bottomPadding` is the room kept under the
@@ -129,6 +57,21 @@ extension View {
 
     func underGlassHeader(color: Color = Color(uiColor: .systemGroupedBackground), style: HeaderFadeStyle = .standard) -> some View {
         modifier(UnderGlassHeaderModifier(bar: EmptyView(), color: color, style: style))
+    }
+
+    /// For the first content of a page under a `glassHeader`: starts it one vertical
+    /// padding (`style.padding`) under the last pinned thing, which is the header, or
+    /// the page's own bar when it has one (`hasBar`).
+    func firstUnderGlassHeader(style: HeaderFadeStyle = .standard, hasBar: Bool = false) -> some View {
+        modifier(FirstUnderHeaderModifier(style: style, hasBar: hasBar))
+    }
+
+    /// For a bar that floats at the bottom of the screen: draws the header's fade upside
+    /// down behind it, from the bottom edge of the screen to one padding above the bar,
+    /// so what scrolls passes softly behind the bar. `isShown` takes it away while
+    /// something else stands in the bar's place.
+    func underBarFade(color: Color = Color(uiColor: .systemGroupedBackground), style: HeaderFadeStyle = .standard, isShown: Bool = true) -> some View {
+        modifier(UnderBarFadeModifier(color: color, style: style, isShown: isShown))
     }
 }
 
@@ -187,40 +130,86 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
                         // Nothing shows through: a plain color instead.
                         color
                     } else {
-                        HeaderFade(style: style, color: color)
-                            // From the top of the screen to past the bar's own lower edge, by the reach.
-                            .frame(height: style.height(header: inset, headerPadding: headerPadding, bar: barHeight))
+                        let extent = style.extent(header: inset, headerPadding: headerPadding, bar: barHeight)
+                        HeaderFade(style: style, extent: extent, color: color)
+                            // From the top of the screen to a little past the last pinned thing.
+                            .frame(height: extent.height)
                     }
                 }
             }
     }
 }
 
+private struct FirstUnderHeaderModifier: ViewModifier {
+    let style: HeaderFadeStyle
+    let hasBar: Bool
+    @Environment(\.glassHeaderPadding) private var headerPadding
+
+    func body(content: Content) -> some View {
+        content.padding(.top, style.firstContentGap(headerPadding: headerPadding, hasBar: hasBar))
+    }
+}
+
+private struct UnderBarFadeModifier: ViewModifier {
+    let color: Color
+    let style: HeaderFadeStyle
+    let isShown: Bool
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    /// The bar's own height, and the room under it to the very bottom of the screen.
+    @State private var room = BarRoom()
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: BarRoom.self) { proxy in
+                BarRoom(bar: proxy.size.height.rounded(), below: proxy.safeAreaInsets.bottom.rounded())
+            } action: { room = $0 }
+            .background(alignment: .bottom) {
+                if isShown, room.bar > 0 {
+                    let extent = style.bottomExtent(bar: room.bar + room.below)
+                    Group {
+                        if reduceTransparency {
+                            // Nothing shows through: a plain color behind the bar itself.
+                            color.frame(height: room.bar + room.below)
+                        } else {
+                            HeaderFade(style: style, extent: extent, color: color)
+                                // The header's fade, upside down: fully on at the bottom edge.
+                                .scaleEffect(x: 1, y: -1)
+                                .frame(height: extent.height)
+                        }
+                    }
+                    // Down to the very bottom of the screen, under the home indicator.
+                    .offset(y: room.below)
+                    .allowsHitTesting(false)
+                }
+            }
+    }
+}
+
+private struct BarRoom: Equatable {
+    var bar: CGFloat = 0
+    var below: CGFloat = 0
+}
+
 /// The fade itself: stacked blurs under a gradient of the page's color. It fills the
 /// frame it is given, top to bottom, and takes no touches.
 struct HeaderFade: View {
     var style: HeaderFadeStyle = .standard
+    /// Its height and how much of it, from the lower edge, is the ramp.
+    let extent: HeaderFadeStyle.Extent
     let color: Color
 
     var body: some View {
-        GeometryReader { proxy in
-            let height = proxy.size.height
-            ZStack {
-                ProgressiveBlur(style: style)
-                LinearGradient(stops: tintStops(height: height), startPoint: .bottom, endPoint: .top)
-            }
+        ZStack {
+            ProgressiveBlur(style: style, extent: extent)
+            LinearGradient(stops: stops, startPoint: .bottom, endPoint: .top)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    private func tintStops(height: CGFloat) -> [Gradient.Stop] {
-        guard height > 0 else { return [] }
-        let first = min(max(style.rise, 1), height)
-        // Close stops through the rise, where the curve bends; a straight run above it.
-        let ups: [CGFloat] = [0, first * 0.25, first * 0.5, first * 0.75, first, height]
-        return ups.map { up in
-            Gradient.Stop(color: color.opacity(style.tintOpacity(up: up, height: height)), location: up / height)
+    private var stops: [Gradient.Stop] {
+        style.tintStops(extent).map { up in
+            Gradient.Stop(color: color.opacity(style.tintOpacity(up: up, extent)), location: up / extent.height)
         }
     }
 }
@@ -228,21 +217,28 @@ struct HeaderFade: View {
 /// The stacked blurs, as one UIKit view.
 private struct ProgressiveBlur: UIViewRepresentable {
     let style: HeaderFadeStyle
+    let extent: HeaderFadeStyle.Extent
 
     func makeUIView(context: Context) -> ProgressiveBlurView {
         let view = ProgressiveBlurView()
         view.style = style
+        view.ramp = extent.ramp
         return view
     }
 
     func updateUIView(_ view: ProgressiveBlurView, context: Context) {
         view.style = style
+        view.ramp = extent.ramp
     }
 }
 
 private final class ProgressiveBlurView: UIView {
     var style = HeaderFadeStyle.standard {
         didSet { if style != oldValue { setNeedsLayout() } }
+    }
+    /// How much of the height, from the lower edge, the blurs come in over.
+    var ramp: CGFloat = 0 {
+        didSet { if ramp != oldValue { setNeedsLayout() } }
     }
     private var blurs: [PartBlurView] = []
 
@@ -258,7 +254,7 @@ private final class ProgressiveBlurView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let height = bounds.height
-        let layers = style.layers(height: height)
+        let layers = style.layers(HeaderFadeStyle.Extent(height: height, ramp: ramp))
         while blurs.count > layers.count { blurs.removeLast().removeFromSuperview() }
         while blurs.count < layers.count {
             let blur = PartBlurView()
@@ -349,7 +345,7 @@ private final class GradientMaskView: UIView {
         // From the top down: solid until `fullAbove`, clear from `clearBelow`.
         let top = Double(max(0, min(1, (height - fullAbove) / height)))
         let bottom = Double(max(top, min(1, (height - clearBelow) / height)))
-        let steps = 8
+        let steps = HeaderFadeStyle.rampStops
         var colors: [CGColor] = []
         var locations: [NSNumber] = []
         for step in 0...steps {

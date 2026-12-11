@@ -168,7 +168,8 @@ private struct IssueLinePage: View {
                         .accessibilityIdentifier("archivedRow")
                 }
                 .padding(.horizontal, Theme.Spacing.contentSide)
-                .padding(.top, Theme.Spacing.md)
+                // One vertical padding under the line tabs, as under every header.
+                .firstUnderGlassHeader()
                 .padding(.bottom, Theme.Spacing.xl)
             }
             .refreshable { await refresh() }

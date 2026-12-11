@@ -56,9 +56,9 @@ Leave it in the view when it is only drawing: fonts, colors, paddings, `if flag 
 - A decision that ends in a side effect returns what to do as a value and leaves the doing to the view (`SettingsText.locationStep` returns `.request`, `.requestAlways`, `.openSettings` or `.nothing`; the sheet does it).
 - Colors stay out of the tested type where a tone will do (`TrainsBoard.WaitTone`), so the test does not compare colors.
 
-### The one exception
+### No exception
 
-`DesignSystem/UI/Header/HeaderFade.swift` holds `HeaderFadeStyle` with its views. The owner approved its look and numbers on the phone, so the file is left exactly as it is; `HeaderFadeTests` tests the style where it stands.
+Until 2026-12-11 `DesignSystem/UI/Header/HeaderFade.swift` held `HeaderFadeStyle` with its views, left as it was because the owner had approved its look on the phone. When the owner asked for a new shape the style moved to `HeaderFadeStyle.swift` beside it, a logic file like any other; `HeaderFade.swift` only draws.
 
 ## Tests
 

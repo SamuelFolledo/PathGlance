@@ -76,6 +76,9 @@ private struct BottomBar: View {
             .overlay {
                 if counts.isEditing { CountEditBar(session: counts) }
             }
+            // What scrolls passes softly behind the tab bar, as it does behind a header.
+            // Not while the keypad's Cancel and Save stand in the bar's place.
+            .underBarFade(isShown: !counts.isEditing)
     }
 }
 

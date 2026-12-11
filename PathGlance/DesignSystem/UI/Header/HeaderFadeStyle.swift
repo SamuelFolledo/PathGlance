@@ -1,0 +1,152 @@
+import CoreGraphics
+import Foundation
+
+// TODO: iOS-69 HeaderFadeStyle moves to FolledoUI with HeaderFade (CLAUDE.md names them). Its only tie to this app is `standard`
+// reading the theme's `underHeader` padding, which becomes the package theme's value.
+/// Every number of the header fade, in one place, and the arithmetic that turns a header's
+/// height into where the fade ends, where it is fully on, and how its blurs are stacked.
+/// `standard` is what the tabs use; the fade behind the tab bar is the same style turned
+/// upside down (`bottomExtent`).
+///
+/// The shape (the owner, 2026-12-11), for a header whose last pinned thing ends `pinned`
+/// points below the top of the screen, status bar included:
+///
+/// - over the **top two thirds** of that height the fade is fully on;
+/// - the **ramp** from fully on to nothing takes the bottom third (`rampShare`) and runs
+///   on below the pinned edge to end three quarters (`reachShare`) of the vertical
+///   padding under it. Content at rest starts one whole padding under the edge, so
+///   nothing at rest is blurred;
+/// - along the ramp the blur grows evenly, from barely there at the lower edge to the
+///   most at the top of the ramp, and the tint follows the same curve.
+struct HeaderFadeStyle: Equatable {
+    /// The room between the last pinned thing and the first content: the app's one
+    /// vertical padding (`Theme.Spacing.underHeader`).
+    var padding: CGFloat = 14
+    /// How far below the pinned edge the fade ends, as a share of `padding`.
+    var reachShare: CGFloat = 0.75
+    /// How much of the pinned height, counted up from the pinned edge, the ramp takes.
+    var rampShare: CGFloat = 1.0 / 3
+    /// For a bar nothing may be read through (a strip of cards with names and dots): the
+    /// fade is fully on down to this many points *below* the pinned edge, and the whole
+    /// ramp lies under that. `nil` is the usual ramp by `rampShare`.
+    var solidBelowEdge: CGFloat?
+    /// Room at the end of the page's bar that belongs to the bar but shows nothing (room
+    /// for a touch): the pinned edge is that much above the bar's own lower edge.
+    var tail: CGFloat = 0
+    /// The blur where the fade is fully on, from 0 (none) to 1 (the system's full blur).
+    var maxBlur: CGFloat = 0.7
+    /// How many blurs are stacked along the ramp. More is smoother and costs more to draw.
+    var steps: Int = 8
+    /// Where along the ramp the blurs begin. At 1 they begin at even distances, so the
+    /// blur is already about half its most a quarter of the way up (blurs add like the
+    /// sides of a right triangle) and a label pinned low in the header is not read
+    /// through. At 0.5 the blur itself grows evenly, and rows stay sharp further up.
+    var spread: CGFloat = 1
+    /// How much of the page's color lies over the blur at the top of the screen, 0 to 1.
+    var tint: Double = 0.62
+    /// How much of it lies over the blur where the ramp ends and the fade is fully on.
+    var tintAtFull: Double = 0.45
+
+    /// How far below the pinned edge the fade ends, in points.
+    var reach: CGFloat { max(0, padding * reachShare) }
+
+    /// A fade's size: how high it is, and how much of that, from its outer edge inward,
+    /// is the ramp.
+    struct Extent: Equatable {
+        var height: CGFloat
+        var ramp: CGFloat
+    }
+
+    /// One stacked blur. Distances are in points from the fade's outer edge inward (up,
+    /// for a header's fade).
+    struct Layer: Equatable {
+        /// At and below this the layer is not there at all.
+        var clearBelow: CGFloat
+        /// At and above this it is there in full.
+        var fullAbove: CGFloat
+        /// How far into the system's blur it is held, 0 to 1.
+        var blur: CGFloat
+    }
+
+    /// How far below the top of the screen the last pinned thing ends: the header, then
+    /// the page's bar less its `tail`. A page with no bar of its own does not count the
+    /// room the header keeps under itself.
+    func pinned(header: CGFloat, headerPadding: CGFloat, bar: CGFloat) -> CGFloat {
+        max(0, header + bar - (bar > 0 ? tail : headerPadding))
+    }
+
+    /// The fade of a header: from the top of the screen to `reach` under the pinned edge.
+    func extent(header: CGFloat, headerPadding: CGFloat, bar: CGFloat) -> Extent {
+        let pinned = pinned(header: header, headerPadding: headerPadding, bar: bar)
+        guard pinned > 0 else { return Extent(height: 0, ramp: 0) }
+        let height = pinned + reach
+        let ramp = solidBelowEdge.map { reach - $0 } ?? (max(0, min(1, rampShare)) * pinned + reach)
+        return Extent(height: height, ramp: min(height, max(1, ramp)))
+    }
+
+    /// The fade behind a bar at the bottom of the screen, `bar` points high (down to the
+    /// very bottom edge): it reaches one padding above the bar and its ramp is the top
+    /// `rampShare` of the whole.
+    func bottomExtent(bar: CGFloat) -> Extent {
+        guard bar > 0 else { return Extent(height: 0, ramp: 0) }
+        let height = bar + max(0, padding)
+        return Extent(height: height, ramp: min(height, max(1, max(0, min(1, rampShare)) * height)))
+    }
+
+    /// Where the first content starts under a page's top inset (the header, and the bar
+    /// when there is one), so that it rests one `padding` under the pinned edge.
+    func firstContentGap(headerPadding: CGFloat, hasBar: Bool) -> CGFloat {
+        padding - (hasBar ? tail : headerPadding)
+    }
+
+    /// The stacked blurs. Every layer blurs by the same amount, and blurs laid over each
+    /// other add up like the sides of a right triangle, so that amount is `maxBlur` over
+    /// the root of the count. They begin one after another along the whole ramp
+    /// (`spread`), each still coming in when the next begins, so no step shows: the
+    /// blur is barely there at the lower edge and the most where the ramp ends.
+    func layers(_ extent: Extent) -> [Layer] {
+        let count = max(1, steps)
+        guard extent.height > 0, maxBlur > 0 else { return [] }
+        let ramp = min(extent.height, max(1, extent.ramp))
+        let blur = min(1, maxBlur / CGFloat(count).squareRoot())
+        let power = max(0.1, spread)
+        func place(_ step: Int) -> CGFloat { ramp * CGFloat(pow(Double(min(step, count)) / Double(count), Double(power))) }
+        return (0..<count).map { index in
+            Layer(clearBelow: place(index), fullAbove: max(place(index + 2), min(ramp, place(index) + 1)), blur: blur)
+        }
+    }
+
+    /// How strong the page's color is over the blur, `up` points in from the fade's outer
+    /// edge: nothing at the edge, `tintAtFull` where the ramp ends, on the same eased
+    /// curve as the blur, then evenly up to `tint` at the far end.
+    func tintOpacity(up: CGFloat, _ extent: Extent) -> Double {
+        guard extent.height > 0, up > 0 else { return 0 }
+        let ramp = min(extent.height, max(1, extent.ramp))
+        if up < ramp { return tintAtFull * HeaderFadeStyle.ease(Double(up / ramp)) }
+        guard extent.height > ramp else { return tintAtFull }
+        let part = min(1, Double((up - ramp) / (extent.height - ramp)))
+        return tintAtFull + (tint - tintAtFull) * part
+    }
+
+    /// The places, in points in from the outer edge, where the tint's gradient is pinned:
+    /// close together along the ramp, where the curve bends, and one at the far end.
+    func tintStops(_ extent: Extent) -> [CGFloat] {
+        guard extent.height > 0 else { return [] }
+        let ramp = min(extent.height, max(1, extent.ramp))
+        let along = (0...HeaderFadeStyle.rampStops).map { ramp * CGFloat($0) / CGFloat(HeaderFadeStyle.rampStops) }
+        return extent.height > ramp ? along + [extent.height] : along
+    }
+
+    static let rampStops = 10
+
+    /// Slow at both ends, 0 to 1: a ramp with no edge to see where it begins or ends.
+    static func ease(_ x: Double) -> Double {
+        let t = min(1, max(0, x))
+        return t * t * (3 - 2 * t)
+    }
+}
+
+extension HeaderFadeStyle {
+    /// What every tab uses: the app's vertical padding, and the numbers above.
+    static let standard = HeaderFadeStyle(padding: Theme.Spacing.underHeader)
+}

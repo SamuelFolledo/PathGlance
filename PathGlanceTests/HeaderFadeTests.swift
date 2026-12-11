@@ -36,77 +36,117 @@ struct MotionDurationTests {
     }
 }
 
-/// The header's fade: where it ends, how its blurs are stacked, how its tint runs.
+/// The header's fade: where it ends, where it is fully on, how its blurs are stacked,
+/// how its tint runs, and the same fade behind the tab bar.
 @Suite("The header fade")
 struct HeaderFadeStyleTests {
     let style = HeaderFadeStyle.standard
+    typealias Extent = HeaderFadeStyle.Extent
 
-    @Test func theFadeEndsALittleBelowTheLastPinnedThing() {
+    @Test func oneVerticalPaddingSetsItAndTheFadeEndsThreeQuartersOfItUnderTheHeader() {
+        #expect(style.padding == Theme.Spacing.underHeader && Theme.Spacing.underHeader == 14)
+        #expect(style.reach == 10.5)
         // A page with a pinned bar: header, bar, then the reach.
-        #expect(style.height(header: 150, headerPadding: 8, bar: 120) == 150 + 120 + style.reach)
-        // A page with none: the room kept under the header is not counted twice.
-        #expect(style.height(header: 150, headerPadding: 8, bar: 0) == 150 - 8 + style.reach)
-        #expect(style.height(header: 0, headerPadding: 8, bar: 0) >= 0)
-        #expect(style.reach >= 12 && style.reach <= 16, "About 12 to 16 points below the pinned part")
+        #expect(style.extent(header: 150, headerPadding: 8, bar: 120).height == 280.5)
+        // A page with none: the room kept under the header is not counted.
+        #expect(style.extent(header: 150, headerPadding: 8, bar: 0).height == 152.5)
+        #expect(style.pinned(header: 150, headerPadding: 8, bar: 0) == 142 && style.pinned(header: 150, headerPadding: 8, bar: 120) == 270)
+    }
+
+    @Test func contentAtRestStartsOnePaddingUnderThePinnedEdgeAndIsNotBlurred() {
+        // No bar: the header keeps 8 under itself, so the page adds the other 6.
+        #expect(style.firstContentGap(headerPadding: 8, hasBar: false) == 6)
+        // A bar: the whole padding under it.
+        #expect(style.firstContentGap(headerPadding: 8, hasBar: true) == 14)
+        #expect(style.reach < style.padding, "The fade is gone before the first content begins")
+    }
+
+    @Test(arguments: [90.0, 142.0, 186.0, 270.0, 420.0])
+    func theTopTwoThirdsAreFullyOnAndTheRampTakesTheBottomThirdAndTheReach(points: Double) {
+        let pinned = CGFloat(points)
+        let extent = style.extent(header: pinned, headerPadding: 0, bar: 0)
+        #expect(abs(extent.ramp - (pinned / 3 + 10.5)) < 0.0001)
+        #expect(abs((extent.height - extent.ramp) - pinned * 2 / 3) < 0.0001, "Fully on over the top two thirds, measured from the top of the screen")
+        #expect(extent.ramp > 24, "Longer than the 24 points the fade came on over until 2026-12-11")
     }
 
     @Test(arguments: [40.0, 120.0, 180.0, 290.0, 400.0])
-    func theBlursStackFromTheLowerEdgeToTheTop(points: Double) {
-        let height = CGFloat(points)
-        let layers = style.layers(height: height)
-        #expect(layers.count == style.steps)
+    func theBlursBeginOneAfterAnotherAlongTheRamp(points: Double) {
+        let extent = style.extent(header: CGFloat(points), headerPadding: 0, bar: 0)
+        let layers = style.layers(extent)
+        #expect(layers.count == style.steps && style.steps >= 8, "Enough steps that none shows")
         // The lowest starts at the very edge, with nothing: no line where the fade begins.
         #expect(layers[0].clearBelow == 0)
-        let rise: CGFloat = min(style.rise, height)
-        #expect(layers[0].fullAbove == rise, "\(layers[0].fullAbove) against \(rise)")
         for (lower, upper) in zip(layers, layers.dropFirst()) {
-            #expect(upper.clearBelow >= lower.clearBelow, "Each blur starts no lower than the one under it")
+            #expect(upper.clearBelow > lower.clearBelow, "Each blur starts higher than the one under it")
             #expect(upper.fullAbove >= lower.fullAbove)
+            #expect(upper.clearBelow < lower.fullAbove, "and before the one under it has finished, so no step stands out")
         }
         for layer in layers {
             #expect(layer.clearBelow < layer.fullAbove, "Every blur comes in over a ramp, never at a line")
-            #expect(layer.fullAbove <= height && layer.clearBelow >= 0)
+            #expect(layer.fullAbove <= extent.ramp + 0.0001 && layer.clearBelow >= 0)
             #expect(layer.blur > 0 && layer.blur <= 1)
         }
-        // Every blur is fully on by the top of the screen.
-        #expect((layers.last?.fullAbove ?? .infinity) <= height)
+        #expect(abs((layers.last?.fullAbove ?? 0) - extent.ramp) < 0.0001, "Every blur is fully on where the ramp ends")
     }
 
-    @Test func theBlursAddUpToTheMostAtTheTop() {
-        // Blurs laid over each other add like the sides of a right triangle.
-        let layers = style.layers(height: 300)
+    @Test func theBlurComesInAlongTheWholeRampAndIsHalfWayAQuarterUp() {
+        let extent = Extent(height: 300, ramp: 80)
+        let layers = style.layers(extent)
+        /// The blur at a point: the layers begun there, added like the sides of a right triangle.
+        func begun(_ up: CGFloat, _ layers: [HeaderFadeStyle.Layer]) -> Double {
+            Double(layers.filter { $0.clearBelow < up }.count).squareRoot() / Double(layers.count).squareRoot()
+        }
+        #expect(begun(1, layers) < 0.4, "Barely blurred where the fade begins")
+        #expect(abs(begun(21, layers) - 0.6) < 0.15, "About half its most a quarter of the way up: a label pinned low is not read through")
+        #expect(begun(80, layers) == 1)
+        let starts = layers.map(\.clearBelow)
+        #expect(starts == (0..<8).map { CGFloat($0) * 10 }, "The blurs begin at even distances")
+        // The other setting: the blur itself grows evenly, and the low end stays sharper.
+        var even = style
+        even.spread = 0.5
+        #expect(begun(21, even.layers(extent)) < begun(21, layers))
+        even.spread = -3
+        #expect(even.layers(extent).count == 8, "A spread that makes no sense is held to one that does")
+    }
+
+    @Test func theBlursAddUpToTheMostWhereTheFadeIsFullyOn() {
+        let layers = style.layers(Extent(height: 300, ramp: 100))
         let total = layers.map { Double($0.blur * $0.blur) }.reduce(0, +).squareRoot()
         #expect(abs(total - Double(style.maxBlur)) < 0.0001)
-        // Every step blurs alike, so the lowest is already half of the most with four.
-        #expect(Set(layers.map(\.blur)).count == 1)
-        #expect(abs(Double(layers[0].blur) - Double(style.maxBlur) / Double(style.steps).squareRoot()) < 0.0001)
+        #expect(Set(layers.map(\.blur)).count == 1, "Every step blurs alike")
     }
 
     @Test func aStrongerSettingBlursMoreAndNoneBlursNothing() {
+        let extent = Extent(height: 300, ramp: 100)
         var strong = style
         strong.maxBlur = 1
-        #expect(strong.layers(height: 300).last!.blur > style.layers(height: 300).last!.blur)
+        #expect(strong.layers(extent).last!.blur > style.layers(extent).last!.blur)
         strong.maxBlur = 4
-        #expect(strong.layers(height: 300).allSatisfy { $0.blur <= 1 })
+        #expect(strong.layers(extent).allSatisfy { $0.blur <= 1 })
         var none = style
         none.maxBlur = 0
-        #expect(none.layers(height: 300).isEmpty)
-        #expect(style.layers(height: 0).isEmpty)
+        #expect(none.layers(extent).isEmpty)
+        #expect(style.layers(Extent(height: 0, ramp: 0)).isEmpty)
         var single = style
         single.steps = 1
-        #expect(single.layers(height: 300) == [HeaderFadeStyle.Layer(clearBelow: 0, fullAbove: single.rise, blur: single.maxBlur)])
+        #expect(single.layers(extent) == [HeaderFadeStyle.Layer(clearBelow: 0, fullAbove: 100, blur: single.maxBlur)])
     }
 
-    @Test func theTintIsNothingAtTheEdgeAndStrongestAtTheTopButNeverSolid() {
-        let height: CGFloat = 300
-        #expect(style.tintOpacity(up: 0, height: height) == 0)
-        #expect(style.tintOpacity(up: -20, height: height) == 0)
-        #expect(abs(style.tintOpacity(up: style.rise, height: height) - style.tintAtRise) < 0.0001)
-        #expect(abs(style.tintOpacity(up: height, height: height) - style.tint) < 0.0001)
-        #expect(style.tintOpacity(up: height + 50, height: height) <= style.tint)
+    @Test func theTintFollowsTheSameCurveAndIsNeverSolid() {
+        let extent = Extent(height: 300, ramp: 100)
+        #expect(style.tintOpacity(up: 0, extent) == 0 && style.tintOpacity(up: -20, extent) == 0)
+        #expect(abs(style.tintOpacity(up: 100, extent) - style.tintAtFull) < 0.0001)
+        #expect(abs(style.tintOpacity(up: 50, extent) - style.tintAtFull / 2) < 0.0001, "Half way up the ramp, half of it: the eased curve of the blurs' masks")
+        #expect(style.tintOpacity(up: 10, extent) < style.tintAtFull * 0.1, "Slow to begin")
+        #expect(abs(style.tintOpacity(up: 300, extent) - style.tint) < 0.0001)
+        #expect(style.tintOpacity(up: 350, extent) <= style.tint)
         #expect(style.tint < 1, "Never a solid block: what scrolls still shows at the very top")
-        let steps = stride(from: CGFloat(0), through: height, by: 5).map { style.tintOpacity(up: $0, height: height) }
+        let steps = stride(from: CGFloat(0), through: 300, by: 5).map { style.tintOpacity(up: $0, extent) }
         #expect(steps == steps.sorted(), "It only grows with height")
+        let stops = style.tintStops(extent)
+        #expect(stops.first == 0 && stops.last == 300 && stops.count == HeaderFadeStyle.rampStops + 2 && stops == stops.sorted())
+        #expect(style.tintStops(Extent(height: 60, ramp: 60)).last == 60 && style.tintStops(Extent(height: 0, ramp: 0)).isEmpty)
     }
 
     @Test func theRampHasNoEdgeAtEitherEnd() {
@@ -116,27 +156,32 @@ struct HeaderFadeStyleTests {
         #expect(HeaderFadeStyle.ease(0.1) < 0.1 && HeaderFadeStyle.ease(0.9) > 0.9, "Slow at both ends")
     }
 
-    @Test func aFadeShorterThanItsRiseStillRampsAndNeverPassesItsTop() {
-        // 10 points high, under the 24 the first blur usually takes to come in.
-        let layers = style.layers(height: 10)
-        #expect(layers.count == style.steps && layers[0].fullAbove == 10)
-        #expect(layers.allSatisfy { $0.fullAbove == 10 && $0.clearBelow < 10 }, "Every blur is whole at the top, none before the lowest")
-        #expect(style.tintOpacity(up: 10, height: 10) == style.tintAtRise, "With no room above the rise the tint stops at its lower value")
-        #expect(style.tintOpacity(up: 5, height: 10) < style.tintAtRise && style.tintOpacity(up: 5, height: 10) > 0)
-        #expect(style.tintOpacity(up: 5, height: 0) == 0 && style.tintOpacity(up: 5, height: -4) == 0)
+    @Test func behindTheTabBarItIsTheSameFadeUpsideDown() {
+        // The tab bar's top edge is 96 points above the bottom of the screen.
+        let extent = style.bottomExtent(bar: 96)
+        #expect(extent.height == 110, "The bar and one vertical padding above it")
+        #expect(abs(extent.ramp - 110.0 / 3) < 0.0001, "The ramp is the top third of that")
+        #expect(extent.height - extent.ramp > 54, "The pill itself, 54 high and 2 above the home indicator's room, lies wholly in the fully-on part")
+        #expect(style.bottomExtent(bar: 0) == Extent(height: 0, ramp: 0))
+        #expect(style.layers(extent).count == style.steps)
     }
 
     @Test func settingsThatMakeNoSenseAreHeldToOnesThatDo() {
         var none = style
         none.steps = 0
-        #expect(none.layers(height: 300).count == 1, "No steps counts as one")
+        #expect(none.layers(Extent(height: 300, ramp: 100)).count == 1, "No steps counts as one")
         none.steps = -3
-        #expect(none.layers(height: 300).count == 1)
-        var sharp = style
-        sharp.rise = 0
-        #expect(sharp.layers(height: 300)[0].fullAbove == 1, "A rise of nothing is held to a point: still a ramp")
+        #expect(none.layers(Extent(height: 300, ramp: 100)).count == 1)
+        #expect(style.layers(Extent(height: 300, ramp: 0))[0].fullAbove >= 1, "A ramp of nothing is held to a point: still a ramp")
+        #expect(style.layers(Extent(height: 30, ramp: 500)).allSatisfy { $0.fullAbove <= 30 }, "A ramp never passes the fade's own height")
         var high = style
-        high.reach = -500
-        #expect(high.height(header: 150, headerPadding: 8, bar: 120) == 0, "A fade never has less than no height")
+        high.padding = -500
+        #expect(high.reach == 0 && high.extent(header: 150, headerPadding: 8, bar: 120).height == 270, "A fade never ends above the pinned edge")
+        #expect(style.extent(header: 0, headerPadding: 8, bar: 0) == Extent(height: 0, ramp: 0), "No header yet: no fade")
+        #expect(style.tintOpacity(up: 5, Extent(height: 0, ramp: 0)) == 0)
+        #expect(style.tintOpacity(up: 10, Extent(height: 10, ramp: 10)) == style.tintAtFull, "With no room above the ramp the tint stops at its lower value")
+        var all = style
+        all.rampShare = 7
+        #expect(all.extent(header: 100, headerPadding: 0, bar: 0).ramp == 110.5, "The ramp is never more than the whole fade")
     }
 }

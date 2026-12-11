@@ -177,64 +177,64 @@ Exactly 500 is not a flick. With the numbers above: half way to half is 188.28; 
 - **The fade** is drawn behind the header and the bar and over what scrolls, from the top of the screen down to its lower edge. It takes no touches and is hidden from the screen reader. Each page has its own; side by side they meet edge to edge.
 - **The header must keep one height however far a page is scrolled**, since the pages are inset by it (see the Trains header in [UI](ui.md#glass-headers)).
 
-The fade's height (`HeaderFadeStyle.height`) is inset + bar + `reach`, less the 8 kept under the header when the page has no bar, so the reach is always counted from the last thing pinned. With a 150-point inset: 284 with a 120-point bar, 156 with none.
+**One vertical padding** (`Theme.Spacing.underHeader`, 14; the owner, 2026-12-11) stands between the last pinned thing and the first content on every tab, and the fade is measured from it. A page's first content takes it with `firstUnderGlassHeader()` (Issues: 6 more than the 8 the header keeps; the Widget tab: 14 under its dots). The Trains list is one continuous list that rests on the next train with earlier trains above it, so it has no first row to pad.
+
+### The shape (2026-12-11)
+
+`HeaderFadeStyle` (`UI/Header/HeaderFadeStyle.swift`, a plain value with every number and all the arithmetic; `HeaderFade.swift` only draws). With **P** the distance from the top of the screen, status bar included, to the last pinned thing (`pinned`: inset + bar, less the 8 kept under the header when the page has no bar):
+
+| Part | Where | With P = 270 |
+|---|---|---|
+| Fully on | the top two thirds of P | from the top of the screen down 180 |
+| The ramp, fully on to nothing | the bottom third of P (`rampShare` 1/3) and on to three quarters of the padding under the pinned edge (`reachShare` 0.75, `reach` 10.5) | 100.5 points: 90 above the pinned edge, 10.5 under it |
+| Nothing | from 10.5 under the pinned edge | the first content starts at 14, so nothing at rest is blurred |
+
+`extent(header:headerPadding:bar:)` gives the fade's `height` (P + reach) and its `ramp`. Until 2026-12-11 the fade was fully on 24 points up from its lower edge, which the owner found too short a change.
 
 ### The numbers
 
-`HeaderFadeStyle.standard`, used by Trains and Issues:
+`HeaderFadeStyle.standard`:
 
 | Name | Value | Meaning |
 |---|---|---|
-| `reach` | 14 | How far the fade runs below the last pinned thing |
-| `rise` | 24 | How far up from its lower edge the fade is fully on |
-| `maxBlur` | 0.5 | The blur at the top, as a share of the system's blur |
-| `steps` | 4 | How many blurs are stacked |
-| `tint` | 0.5 | The page's colour over the blur at the top |
-| `tintAtRise` | 0.2 | The page's colour over the blur where the fade is first fully on |
+| `padding` | 14 (`Theme.Spacing.underHeader`) | The room between the last pinned thing and the first content |
+| `reachShare` | 0.75 | How far under the pinned edge the fade ends, as a share of the padding |
+| `rampShare` | 1/3 | How much of the pinned height the ramp takes |
+| `maxBlur` | 0.7 | The blur where the fade is fully on, as a share of the system's blur (0.5 until 2026-12-11) |
+| `steps` | 8 | How many blurs are stacked along the ramp (4 until then) |
+| `spread` | 1 | Where along the ramp the blurs begin: 1 is at even distances |
+| `tint` | 0.62 | The page's colour over the blur at the top of the screen |
+| `tintAtFull` | 0.45 | The page's colour over the blur where the ramp ends |
+| `solidBelowEdge` | none | For a strip nothing may be read through: fully on down to this far under the pinned edge |
+| `tail` | 0 | Room at the end of a page's bar that shows nothing |
 
 ### The blurs
 
-Four backdrop blurs, each covering the whole fade and each showing only through a mask that is solid at the top and clear at the bottom. Measure upward from the fade's lower edge, with H the fade's height:
+Eight backdrop blurs, each covering the whole fade and each showing only through a mask that is solid above and clear below. Measured upward from the fade's lower edge, with R the ramp: layer i (the lowest is 0) is clear at and below R × i/8 and solid at and above R × (i+2)/8, never past R. Each is still coming in when the next begins, so no step stands out, and all are solid where the ramp ends.
 
-| Layer | Clear at and below | Solid at and above | With H = 300 |
-|---|---|---|---|
-| 1 (lowest) | 0 | 24 (`rise`, or H if the fade is shorter) | 0 to 24 |
-| 2 | 12 | the lesser of H and 12 + 1.5 × s | 12 to 150 |
-| 3 | 12 + s | the lesser of H and 12 + 2.5 × s | 104 to 242 |
-| 4 | 12 + 2 × s | the lesser of H and 12 + 3.5 × s | 196 to 300 |
-
-where s = (H − 24) / 3. In general, with `first` = `rise` held between 1 and H, s = (H − `first`) / (`steps` − 1), layer i (counting the lowest as 0) starts at `first` / 2 + (i − 1) × s and is solid by start + 1.5 × s, never before `first` and never past H. Each starts before the one under it has finished, so no step stands out.
-
-- **The mask's ramp** between "clear" and "solid" is eased, not straight: the mask's strength at a share x of the way down the ramp is 1 − ease(x), with ease(t) = t²(3 − 2t), slow at both ends. It is drawn as a gradient with nine stops, at x = 0, 1/8 … 1.
-- **Every layer blurs by the same amount**: `maxBlur` / √`steps` = 0.25 of the system's blur. Blurs laid over each other add like the sides of a right triangle, so four of them make 0.5 at the top, the lowest alone is already half of that, and each step up adds less than the one before.
-- **iOS:** each layer is a system backdrop blur (the "ultra-thin material" effect) taken a quarter of the way from no effect to its full strength and held there. Besides blurring, a part-way material lifts a black page a little: about `#0B0B0B` at the top against `#000000`. **Not verified:** the blur radius of the full material, so a port has no exact pixel radius. On the web each layer is a `backdrop-filter: blur()` under a `mask-image` gradient; start near 5 px a layer (which stacks to about 10 at the top) and tune by eye against a screenshot.
+- **The mask's ramp** between "clear" and "solid" is eased: 1 − ease(x), with ease(t) = t²(3 − 2t), drawn as a gradient with eleven stops.
+- **Every layer blurs by the same amount**: `maxBlur` / √`steps` ≈ 0.25 of the system's blur. Blurs laid over each other add like the sides of a right triangle, so eight make 0.7, and a quarter of the way up the ramp the blur is already about half its most.
+- **Why the blurs begin at even distances and the blur itself does not grow evenly** (`spread` 1, tried at 0.5 first): with even growth the lowest third of the ramp was nearly sharp, and on the Trains tab, whose list rests with earlier trains under the header, a row's time could be read straight through the column names (seen in the first pictures of 2026-12-11). At 1 a label pinned low in the header is not read through, and the ramp is still the whole third.
+- **Nothing coloured glows through the fully-on part** (the Timeline look's yellow rail showed as a blurred column to the top of the screen until 2026-12-11): the stronger blur spreads it thin and the stronger tint covers what is left.
+- **iOS:** each layer is a system backdrop blur (the "ultra-thin material" effect) taken part-way from no effect to its full strength and held there. A part-way material lifts a black page a little. **Not verified:** the blur radius of the full material, so a port has no exact pixel radius.
 
 ### The tint
 
-Over the blurs, a vertical gradient of the page's own colour (`systemGroupedBackground`), with these strengths upward from the lower edge:
+Over the blurs, a vertical gradient of the page's own colour (`systemGroupedBackground`): `tintAtFull` × ease(up / R) along the ramp (the same curve as the masks), then a straight line to `tint` at the top of the screen. It is never solid.
 
-| Up from the lower edge | Opacity |
-|---|---|
-| 0 | 0 |
-| 6 | 0.031 |
-| 12 | 0.1 |
-| 18 | 0.169 |
-| 24 (`rise`) | 0.2 (`tintAtRise`) |
-| H (the top of the screen) | 0.5 (`tint`) |
+### Behind the tab bar
 
-Up to the rise it follows `tintAtRise` × ease(up / `rise`); above, a straight line to `tint` at the top. It is never solid: what scrolls still shows at the very top.
-
-**The result.** Rows are sharp just below the pinned part, clearly blurred and a fifth washed out behind the lowest pinned thing, and most blurred and half washed out under the status bar, with no line anywhere.
+`underBarFade` (on `ContentView.BottomBar`; new 2026-12-11): the same fade upside down. With B the distance from the tab bar's top edge to the very bottom of the screen (the bar and the home indicator's room, 96 on a phone with one): the fade is B + the padding high (110), fully on at the bottom, and its ramp is the top third of that (`bottomExtent`), so rows pass softly behind the bar. The pill itself lies wholly in the fully-on part. It is not drawn while the keypad's Cancel and Save stand in the bar's place. The tab bar's own glass sits over it and was not seen to go muddy in the simulator, dark or light; **not verified on a phone**.
 
 ### The Widget tab's strip
 
-The preset strip passes its own style, `StripMetrics.fade`: the standard with `rise` 14 and `reach` −6. The strip's lower edge is 24 below its page dots (room for a touch on a dot), so a reach counted from that edge of −6 ends the fade 18 below the dots; with a rise of 14 it is fully on from 4 below the dots upward. Nothing that scrolls can be read across the dots or the names. See [Widget](../app/widget.md#preview-and-presets). Tested in `StripTests.swift`, suite "The fade under a strip".
+The preset strip passes its own style, `StripMetrics.fade`: the standard with `tail` 24 (the strip's frame ends 24 under its dots, room for a touch on a dot, so everything is measured from the dots), `solidBelowEdge` 0 and `reachShare` 1. The fade is fully on from the dots' lower edge upward, so nothing that scrolls can be read across the dots or the names, and its whole ramp is the 14 points under the dots, ending where the first row begins at rest. The standard ramp would run 90 points up across the names and the cards. It is the one place the change from blurred to clear is still a short band. See [Widget](../app/widget.md#preview-and-presets).
 
 ### Reduce Transparency
 
-With the system's Reduce Transparency on there is no fade: the page's colour stands behind the header and the pinned bar, solid, to the bar's lower edge. Nothing shows through.
+With the system's Reduce Transparency on there is no fade: the page's colour stands behind the header and the pinned bar, solid, to the bar's lower edge, and behind the tab bar to its top edge. Nothing shows through.
 
-**Rules tested** (`HeaderFadeTests.swift`, suite "The header fade"): `theFadeEndsALittleBelowTheLastPinnedThing`, `theBlursStackFromTheLowerEdgeToTheTop` (at heights 40, 120, 180, 290 and 400), `theBlursAddUpToTheMostAtTheTop`, `aStrongerSettingBlursMoreAndNoneBlursNothing`, `theTintIsNothingAtTheEdgeAndStrongestAtTheTopButNeverSolid`, `theRampHasNoEdgeAtEitherEnd` (ease(0.5) = 0.5, ease(0.1) < 0.1), `aFadeShorterThanItsRiseStillRampsAndNeverPassesItsTop` (a 10-point fade: every blur whole at 10, the tint stops at 0.2), `settingsThatMakeNoSenseAreHeldToOnesThatDo`.
+**Rules tested** (`HeaderFadeTests.swift`, suite "The header fade"): `oneVerticalPaddingSetsItAndTheFadeEndsThreeQuartersOfItUnderTheHeader`, `contentAtRestStartsOnePaddingUnderThePinnedEdgeAndIsNotBlurred`, `theTopTwoThirdsAreFullyOnAndTheRampTakesTheBottomThirdAndTheReach` (at 90, 142, 186, 270 and 420), `theBlursBeginOneAfterAnotherAlongTheRamp`, `theBlurComesInAlongTheWholeRampAndIsHalfWayAQuarterUp`, `theBlursAddUpToTheMostWhereTheFadeIsFullyOn`, `aStrongerSettingBlursMoreAndNoneBlursNothing`, `theTintFollowsTheSameCurveAndIsNeverSolid`, `theRampHasNoEdgeAtEitherEnd`, `behindTheTabBarItIsTheSameFadeUpsideDown`, `settingsThatMakeNoSenseAreHeldToOnesThatDo`; `StripTests.swift`, suite "The fade under a strip".
 
 ## Explanations on a press and hold
 
