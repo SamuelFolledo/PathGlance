@@ -359,6 +359,39 @@ struct RoundFace: Hashable, Sendable {
     /// The line is suspended: its name stands where the number would, "Suspended" under it.
     var isSuspended = false
 
+    /// Where the warning sign is drawn, so that it never lies over text.
+    enum SignPlace: Equatable, Sendable {
+        /// All is well: no sign.
+        case none
+        /// In the small top row, in front of its text ("⚠ JSQ"): the row and the sign
+        /// are one line, so one cannot cover the other, and they shrink together.
+        case inTopRow
+        /// Alone at the top of the circle, with nothing in a top row to meet: two lines,
+        /// a suspended line, or a number with the line under it. The rest is drawn a
+        /// little lower and the number one step smaller (`valueSize`, `signClearance`).
+        case above
+    }
+
+    /// Until 2026-12-11 the sign was always laid over the top of the circle, where a
+    /// top row ("JSQ") was already standing: the sign was drawn on the letters.
+    var signPlace: SignPlace {
+        if sign == .none { return .none }
+        return pairs.isEmpty && !top.isEmpty ? .inTopRow : .above
+    }
+
+    /// How far the circle's text is moved down to clear a sign that stands above it.
+    var signClearance: CGFloat { signPlace == .above && pairs.isEmpty ? 6 : 0 }
+
+    /// The large text's size before the look scales it: as big as its length allows,
+    /// bigger when nothing sits above it, and one step smaller when a sign does.
+    var valueSize: CGFloat {
+        // A unit beside the number takes about two digits' room, "m" about one.
+        let count = value.count + (suffix.isEmpty ? 0 : (suffix.count > 1 ? 2 : 1))
+        if !top.isEmpty { return count > 5 ? 14 : (count > 2 ? 18 : 26) }
+        if signPlace == .above { return count > 5 ? 14 : (count > 3 ? 18 : (count > 2 ? 20 : (count > 1 ? 26 : 32))) }
+        return count > 5 ? 16 : (count > 3 ? 20 : (count > 2 ? 24 : (count > 1 ? 32 : 38)))
+    }
+
     /// The sign a row brings to the face. A suspended line is always the filled one.
     private static func sign(of row: BoardRow) -> DelayLevel { row.status == .suspended ? .major : row.delay }
 

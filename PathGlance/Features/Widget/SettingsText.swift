@@ -17,6 +17,26 @@ enum SettingsText {
         return nearest.map { "Chosen by you. Nearest: \($0)" } ?? "Chosen by you."
     }
 
+    /// The debug row for a lock screen widget's room: the shape, and under it what the
+    /// widget last measured, the screen width that measurement is tagged with, and
+    /// whether it was believed or the slot's share is used. `nil` for a shape with no
+    /// slot of its own (Inline).
+    static func roomRow(_ shape: WidgetShape, report: LockScreenRoom.Report?) -> (title: String, detail: String)? {
+        guard let report else { return nil }
+        func size(_ size: CGSize) -> String { "\(Int(size.width)) × \(Int(size.height))" }
+        let slot = "slot \(size(report.slot))"
+        let detail: String
+        switch (report.source, report.measured) {
+        case (.measured, let measured?):
+            detail = "Measured \(Int(measured.width)) × \(Int(measured.height)) on a \(Int(measured.screenWidth))-point screen. Believed: the previews use it (\(slot))."
+        case (.notBelieved, let measured?):
+            detail = "Measured \(Int(measured.width)) × \(Int(measured.height)) on a \(Int(measured.screenWidth))-point screen. Not believed for this screen's \(slot): the previews use the share, \(size(report.used))."
+        default:
+            detail = "Nothing measured yet: the widget has not been drawn on this phone. The previews use the share, \(size(report.used)) (\(slot))."
+        }
+        return ("\(shape.name) room", detail)
+    }
+
     /// The row that asks for location can still do something.
     static func canAskForLocation(_ status: CLAuthorizationStatus) -> Bool {
         switch status {

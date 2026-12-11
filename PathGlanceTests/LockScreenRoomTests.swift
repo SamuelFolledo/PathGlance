@@ -89,3 +89,100 @@ extension StoredState {
         }
     }
 }
+
+/// The circle's warning sign never lies over text.
+@Suite("Where the Round widget's sign stands")
+struct RoundSignPlaceTests {
+    /// Each Round preset's face on the sample trains, with the station's own sign set.
+    private func face(_ preset: RoundPreset, sign: DelayLevel) -> RoundFace? {
+        var board = SampleBoard.board(style: preset.look.boardStyle)
+        board.stationSign = sign
+        return RoundFace.make(board: board, look: preset.look, line: nil, now: SampleBoard.now)
+    }
+
+    @Test func everyPresetWithASignPutsItWhereNoTextStands() throws {
+        for preset in RoundPreset.builtIn {
+            let face = try #require(face(preset, sign: .major), "\(preset.name)")
+            #expect(face.sign == .major)
+            if !face.pairs.isEmpty || face.top.isEmpty {
+                #expect(face.signPlace == .above, "\(preset.name): nothing stands at the top, the sign has it")
+            } else {
+                #expect(face.signPlace == .inTopRow, "\(preset.name): the sign leads the top row \"\(face.top)\" and is never laid over it")
+            }
+        }
+        let places = try RoundPreset.builtIn.map { try #require(face($0, sign: .minor)).signPlace }
+        #expect(Dictionary(uniqueKeysWithValues: zip(RoundPreset.builtIn.map(\.id), places)) ==
+            ["default": .inTopRow, "clock": .inTopRow, "nexttwo": .inTopRow, "twolines": .above, "arrival": .inTopRow, "bignumber": .above, "bare": .inTopRow])
+    }
+
+    @Test func withNoSignNothingChanges() throws {
+        for preset in RoundPreset.builtIn {
+            let face = try #require(face(preset, sign: .none))
+            #expect(face.signPlace == .none && face.signClearance == 0)
+        }
+    }
+
+    @Test func aSignAloneAtTheTopMovesTheTextDownAndTakesTheNumberAStepSmaller() {
+        var face = RoundFace(label: "33rd", value: "4", unit: "min", bottom: "33rd")
+        #expect(face.valueSize == 38 && face.signClearance == 0)
+        face.sign = .major
+        #expect(face.signPlace == .above && face.valueSize == 32 && face.signClearance == 6)
+        face.value = "Now"
+        #expect(face.valueSize == 20)
+        face.sign = .none
+        #expect(face.valueSize == 24)
+        // With a top row the sign is in that row: the number keeps its size.
+        var stacked = RoundFace(label: "33rd", value: "4", top: "JSQ", bottom: "33rd")
+        #expect(stacked.valueSize == 26)
+        stacked.sign = .minor
+        #expect(stacked.signPlace == .inTopRow && stacked.valueSize == 26 && stacked.signClearance == 0)
+        // Two lines stand in the middle of the circle, clear of the top: nothing moves.
+        var two = RoundFace(pairs: [.init(label: "33rd", value: "4m"), .init(label: "WTC", value: "7m")], sign: .major)
+        #expect(two.signPlace == .above && two.signClearance == 0)
+        two.sign = .none
+        #expect(two.signPlace == .none)
+    }
+
+    @Test(arguments: [("4", "", 38.0), ("14", "", 32.0), ("Now", "", 24.0), ("9:20", "", 20.0), ("4, 14", "m", 16.0), ("1h 5m", "", 20.0)] as [(String, String, Double)])
+    func theNumberIsAsLargeAsItsLengthAllows(value: String, suffix: String, size: Double) {
+        let found: CGFloat = RoundFace(value: value, suffix: suffix).valueSize
+        #expect(Double(found) == size, "\(value): \(found)")
+    }
+}
+
+/// The debug row in Settings says what the widget measured and whether it is used.
+@Suite("The widget room's debug row")
+struct RoomReportTests {
+    @Test func withNothingMeasuredTheShareIsUsedAndSaidSo() throws {
+        let report = try #require(LockScreenRoom.report(.rectangle, width: 402, height: 874, measured: nil))
+        #expect(report == LockScreenRoom.Report(slot: CGSize(width: 160, height: 72), measured: nil, used: CGSize(width: 145, height: 57), source: .share))
+        let row = try #require(SettingsText.roomRow(.rectangle, report: report))
+        #expect(row.title == "Rectangle room")
+        #expect(row.detail == "Nothing measured yet: the widget has not been drawn on this phone. The previews use the share, 145 × 57 (slot 160 × 72).")
+    }
+
+    @Test func aMeasurementOnThisScreenIsBelievedAndUsed() throws {
+        let measured = MeasuredRoom(width: 156, height: 60, screenWidth: 440)
+        let report = try #require(LockScreenRoom.report(.rectangle, width: 440, height: 956, measured: measured))
+        #expect(report.source == .measured && report.used == CGSize(width: 156, height: 60))
+        #expect(SettingsText.roomRow(.rectangle, report: report)?.detail == "Measured 156 × 60 on a 440-point screen. Believed: the previews use it (slot 172 × 76).")
+        let round = try #require(LockScreenRoom.report(.round, width: 440, measured: MeasuredRoom(width: 60, height: 60, screenWidth: 440)))
+        #expect(round.source == .measured && round.used == CGSize(width: 60, height: 60) && round.slot == CGSize(width: 76, height: 76))
+        #expect(SettingsText.roomRow(.round, report: round)?.title == "Round room")
+    }
+
+    @Test func aMeasurementFromAnotherScreenOrThatCannotBeTheLockScreensIsShownAndNotUsed() throws {
+        let other = MeasuredRoom(width: 156, height: 60, screenWidth: 440)
+        let report = try #require(LockScreenRoom.report(.rectangle, width: 402, height: 874, measured: other))
+        #expect(report.source == .notBelieved && report.used == CGSize(width: 145, height: 57) && report.measured == other)
+        #expect(SettingsText.roomRow(.rectangle, report: report)?.detail
+            == "Measured 156 × 60 on a 440-point screen. Not believed for this screen's slot 160 × 72: the previews use the share, 145 × 57.")
+        let tiny = try #require(LockScreenRoom.report(.round, width: 402, measured: MeasuredRoom(width: 20, height: 20, screenWidth: 402)))
+        #expect(tiny.source == .notBelieved && tiny.used == CGSize(width: 57, height: 57))
+    }
+
+    @Test func inlineHasNoSlotAndNoRow() {
+        #expect(LockScreenRoom.report(.inline, width: 402, measured: nil) == nil)
+        #expect(SettingsText.roomRow(.inline, report: nil) == nil)
+    }
+}

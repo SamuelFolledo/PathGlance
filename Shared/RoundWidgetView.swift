@@ -28,10 +28,11 @@ struct RoundWidgetView: View {
         .lineLimit(1)
         .minimumScaleFactor(0.5)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // The warning sign, as small as it reads, at the top of the circle: outline for a
-        // small issue or a short delay, filled for a big one. Nothing when all is well.
+        // The warning sign, as small as it reads: outline for a small issue or a short
+        // delay, filled for a big one, nothing when all is well. Alone at the top of the
+        // circle only when no top row stands there; otherwise it leads that row (`stacked`).
         .overlay(alignment: .top) {
-            if let symbol = face?.sign.symbolName {
+            if let face, face.signPlace == .above, let symbol = face.sign.symbolName {
                 Image(systemName: symbol)
                     .font(.system(size: 7, weight: .bold))
                     .padding(.top, 4)
@@ -42,26 +43,18 @@ struct RoundWidgetView: View {
         .accessibilityLabel(face?.spokenText ?? "No upcoming trains")
     }
 
-    /// The large text's size: as big as its length allows, and bigger still when
-    /// nothing sits above it.
-    private func valueSize(_ face: RoundFace) -> CGFloat {
-        // A unit beside the number takes about two digits' room, "m" about one.
-        let count = face.value.count + (face.suffix.isEmpty ? 0 : (face.suffix.count > 1 ? 2 : 1))
-        if face.top.isEmpty { return count > 5 ? 16 : (count > 3 ? 20 : (count > 2 ? 24 : (count > 1 ? 32 : 38))) }
-        return count > 5 ? 14 : (count > 2 ? 18 : 26)
-    }
-
     private func stacked(_ face: RoundFace) -> some View {
         VStack(spacing: -2) {
             if !face.top.isEmpty {
-                Text(face.top)
+                // A sign leads the row it would otherwise lie over.
+                Text("\(signLead(face).font(.system(size: 7, weight: .bold)))\(Text(face.top))")
                     .font(font(face.top.count > 5 ? 9 : 11, look.nameWeight))
                     .foregroundStyle(tint.top.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
                     // Where the view is animated (the app's preview), a row slides in
                     // and the rows beside it make room.
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
-            Text("\(Text(face.value).font(font(valueSize(face), face.isSuspended ? look.nameWeight : look.valueWeight)))\(Text(face.suffix.isEmpty ? "" : (face.suffix == "m" ? face.suffix : " \(face.suffix)")).font(font(10, look.boldTimes ? .semibold : .medium)))")
+            Text("\(Text(face.value).font(font(face.valueSize, face.isSuspended ? look.nameWeight : look.valueWeight)))\(Text(face.suffix.isEmpty ? "" : (face.suffix == "m" ? face.suffix : " \(face.suffix)")).font(font(10, look.boldTimes ? .semibold : .medium)))")
                 .contentTransition(.numericText())
                 .foregroundStyle(tint.value.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
                 // The circle is narrower at the top and bottom than its frame: the large
@@ -80,6 +73,14 @@ struct RoundWidgetView: View {
             }
         }
         .padding(.horizontal, 7)
+        .padding(.top, face.signClearance)
+    }
+
+    /// The sign in front of the top row's text, with a thin space after it; nothing
+    /// when the sign stands elsewhere or there is none.
+    private func signLead(_ face: RoundFace) -> Text {
+        guard face.signPlace == .inTopRow, let symbol = face.sign.symbolName else { return Text(verbatim: "") }
+        return Text("\(Image(systemName: symbol))\u{2009}")
     }
 
     /// Two lines take both of the circle's rows: the station is never drawn with them.

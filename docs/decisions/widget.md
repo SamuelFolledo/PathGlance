@@ -6,6 +6,9 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 ## 2026-12-11
 
+- <a id="d-20261211-19"></a>**The Round widget's warning sign leads the top row when there is one, and stands alone at the top only when nothing is there.** It was laid over "JSQ" on Default and Clock time. `RoundFace.signPlace`, `signClearance`, `valueSize` (moved out of the view). → [Widget](../app/widget.md#the-warning-sign)
+- <a id="d-20261211-22"></a>**A debug-only card in Settings shows the room each widget last measured, the screen width it is tagged with, and whether it is believed.** → [Settings](../app/settings.md#widget-room-debug-builds-only)
+
 - <a id="d-20261211-15"></a>**A lock screen widget's room is the slot Apple publishes, less a margin that is measured by the widget on the phone or, failing that, the slot's share from the owner's phone.** The owner: "Can we use percentage from the total diameter instead of a hard coded ... Or look up Apple's docs". Apple's Human Interface Guidelines give the slot for every screen size (now `LockScreenRoom.table`: 414-point phones have a 76-point circle beside a 160 × 72 rectangle, 375-point phones 157 × 72 or 153 × 68, which the app's two-row rule had wrong) and no margin for lock screen widgets. The share is 156/172 by 60/76 and 60/76 for the circle; other phones go from 144 × 56 to 145 × 57 and from a 56 to a 57-point circle, with no preset's train count changed. Replaces the fixed 8 points of [2026-12-04](#d-20261204-25). → [Widget](../app/widget.md#preview-and-presets)
 
 *Eleventh round: the owner's words on the tenth build. Built and unit-tested; seen in the simulator driven from inside the app (`/tmp/pathglance-shots/v11`). No UI test was run.*

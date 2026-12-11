@@ -76,6 +76,45 @@ enum LockScreenRoom {
 
     /// A 60-point circle in a 76-point slot, on the owner's lock screen.
     static let circleShare: CGFloat = 60.0 / 76
+
+    /// Where a shape's room comes from on this phone, for the debug row in Settings.
+    enum Source: Equatable, Sendable {
+        /// The widget's own measurement, believed.
+        case measured
+        /// A measurement is kept, but it was taken on another screen or cannot be the
+        /// lock screen's: the slot's share is used.
+        case notBelieved
+        /// The widget has not been drawn on this phone yet: the slot's share is used.
+        case share
+    }
+
+    /// Everything about one shape's room: the slot, what was measured, and what is used.
+    struct Report: Equatable, Sendable {
+        var slot: CGSize
+        var measured: MeasuredRoom?
+        var used: CGSize
+        var source: Source
+    }
+
+    /// The room of the Rectangle or the Round on a screen `width` by `height`, with why.
+    /// Inline has no slot of its own: iOS lays it out in the line above the clock.
+    static func report(_ shape: WidgetShape, width: CGFloat, height: CGFloat? = nil, measured: MeasuredRoom?) -> Report? {
+        let row = row(width: width, height: height)
+        let slot: CGSize, used: CGSize
+        switch shape {
+        case .rectangle:
+            slot = row.rectangle
+            used = rectangleRoom(width: width, height: height, measured: measured)
+        case .round:
+            slot = CGSize(width: row.circle, height: row.circle)
+            let across = circleRoom(width: width, height: height, measured: measured)
+            used = CGSize(width: across, height: across)
+        case .inline:
+            return nil
+        }
+        let believed = measured?.room(inSlot: slot, screenWidth: width) != nil
+        return Report(slot: slot, measured: measured, used: used, source: measured == nil ? .share : (believed ? .measured : .notBelieved))
+    }
 }
 
 /// The room a lock screen widget's view was really given, as the widget found it when

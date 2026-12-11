@@ -141,6 +141,21 @@ struct SettingsSheet: View {
             .infoPopover("Support the app", "Each one opens outside the app.", "Nothing in the app is locked behind a tip.")
             }
 
+            #if DEBUG
+            // Debug builds only: what each lock screen widget last measured for its room.
+            FoldCard(id: "settings-debug-room", title: "Widget room (debug)", value: "\(Int(InlineRoom.screenWidth)) pt screen") {
+                ForEach(WidgetShape.allCases) { shape in
+                    if let row = SettingsText.roomRow(shape, report: LockScreenRoom.report(shape, width: InlineRoom.screenWidth, height: InlineRoom.screenHeight,
+                                                                                             measured: SharedStore.measuredRoom(shape))) {
+                        DetailRow(title: row.title, detail: row.detail, symbol: nil) {}
+                            .accessibilityIdentifier("debugRoom-\(shape.rawValue)")
+                    }
+                }
+            }
+            .infoPopover("Widget room (debug)", "The size iOS gave each lock screen widget's view the last time it drew it on this phone, and whether the previews use it.",
+                         "Shown in debug builds only.")
+            #endif
+
             FoldCard(id: "settings-about", title: "About", value: AppInfo.versionText) {
                 LinkRow(title: "Email the developer", symbol: "envelope.fill", color: Theme.Colors.brand) {
                     if let url = AppInfo.email(subject: "\(AppInfo.name) feedback") { openURL(url) }
