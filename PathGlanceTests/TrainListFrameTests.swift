@@ -465,23 +465,3 @@ struct ListStandbyTests {
         #expect(ListStandbyBox().value == ListStandby())
     }
 }
-
-/// At rest a train list's earlier rows, under the header, are covered.
-@Suite("The header covers what is under it at rest")
-struct HeaderCoverTests {
-    private let resting = ListWindow(offset: 900, height: 874, topInset: 300, bottomInset: 0, bottomCover: 96)
-
-    @Test func atRestWithRowsAboveItCoversAndAnyMovementUncovers() {
-        #expect(resting.coversHeader(isMoving: false, isRunning: false, isAimed: false))
-        #expect(!resting.coversHeader(isMoving: true, isRunning: false, isAimed: false), "A finger or a fling: the rows show through the fade")
-        #expect(!resting.coversHeader(isMoving: false, isRunning: true, isAimed: false), "Carried from code, as Back to now does")
-        #expect(!resting.coversHeader(isMoving: false, isRunning: false, isAimed: true), "Still being put in its place")
-    }
-
-    @Test func withNothingAboveTheFirstRowThereIsNothingToCover() {
-        let top = ListWindow(offset: -300, height: 874, topInset: 300, bottomInset: 0, bottomCover: 96)
-        #expect(top.top == 0 && !top.coversHeader(isMoving: false, isRunning: false, isAimed: false))
-        let pulled = ListWindow(offset: -360, height: 874, topInset: 300, bottomInset: 0, bottomCover: 96)
-        #expect(!pulled.coversHeader(isMoving: false, isRunning: false, isAimed: false), "Pulled down past its top")
-    }
-}

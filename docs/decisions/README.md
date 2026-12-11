@@ -16,7 +16,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-11 | [A suspended line's tab reads "Suspended" in red, not a wait](trains.md#d-20261211-16) | built |
 | 2026-12-11 | [An issue's banner is renamed in one place; the tab and the stops sheet show the same item](trains.md#d-20261211-17) | built |
 | 2026-12-11 | [A banner's colour and symbol follow the issue's size before its kind](trains.md#d-20261211-18) | built |
-| 2026-12-11 | [At rest the Trains header covers the earlier trains under it](trains.md#d-20261211-20) | built; not seen on a phone |
+| 2026-12-11 | [At rest the Trains header covers the earlier trains under it](trains.md#d-20261211-20) | replaced by [2026-12-11](shared.md#d-20261211-25) |
 | 2026-12-11 | [The list has two dividers of one design: `dayDivider` and `trainDivider`](trains.md#d-20261211-05) | built |
 | 2026-12-11 | [PATH's own line colours draw the lines](trains.md#d-20261211-06) | built |
 | 2026-12-11 | [One banner for one thing: a line PATH has suspended shows a single banner](trains.md#d-20261211-02) | built |
@@ -240,11 +240,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-63 decisions, in [`shared.md`](shared.md).
+64 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
-| 2026-12-11 | [Standing still, a header covers what is under it; moving, it shows through](shared.md#d-20261211-21) | built; asked of the owner; not seen on a phone |
+| 2026-12-11 | [The header is glass at rest and while moving, on every tab; no solid cover](shared.md#d-20261211-25) | built |
+| 2026-12-11 | [Standing still, a header covers what is under it; moving, it shows through](shared.md#d-20261211-21) | replaced by [2026-12-11](shared.md#d-20261211-25) |
 | 2026-12-11 | [The header fade is a long gradient: top two thirds fully on, a ramp over the bottom third](shared.md#d-20261211-11) | built; the numbers wait for the owner's eye on a phone |
 | 2026-12-11 | [One vertical padding, 14, between a header and the first content on every tab](shared.md#d-20261211-12) | built |
 | 2026-12-11 | [The same fade stands behind the tab bar, upside down](shared.md#d-20261211-13) | built; not seen on a phone |

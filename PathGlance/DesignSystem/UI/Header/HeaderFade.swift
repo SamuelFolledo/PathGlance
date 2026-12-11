@@ -51,18 +51,13 @@ extension View {
     /// own: it tints the fade, and stands behind the header, solid, with Reduce
     /// Transparency on.
     ///
-    /// While the page stands still with something scrolled up under the header, the
-    /// page's color stands behind the header and the bar, solid: what is under them
-    /// shows through only while the page moves (`HeaderFadeStyle.covers`). The modifier
-    /// watches the scroll view itself; a page whose list is also moved from code, which
-    /// a scroll view does not report as moving, says so itself with `isCovered`.
     func underGlassHeader<Bar: View>(color: Color = Color(uiColor: .systemGroupedBackground), style: HeaderFadeStyle = .standard,
-                                     isCovered: Bool? = nil, @ViewBuilder bar: () -> Bar) -> some View {
-        modifier(UnderGlassHeaderModifier(bar: bar(), color: color, style: style, isCovered: isCovered))
+                                     @ViewBuilder bar: () -> Bar) -> some View {
+        modifier(UnderGlassHeaderModifier(bar: bar(), color: color, style: style))
     }
 
-    func underGlassHeader(color: Color = Color(uiColor: .systemGroupedBackground), style: HeaderFadeStyle = .standard, isCovered: Bool? = nil) -> some View {
-        modifier(UnderGlassHeaderModifier(bar: EmptyView(), color: color, style: style, isCovered: isCovered))
+    func underGlassHeader(color: Color = Color(uiColor: .systemGroupedBackground), style: HeaderFadeStyle = .standard) -> some View {
+        modifier(UnderGlassHeaderModifier(bar: EmptyView(), color: color, style: style))
     }
 
     /// For the first content of a page under a `glassHeader`: starts it one vertical
@@ -114,16 +109,6 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
     let bar: Bar
     let color: Color
     let style: HeaderFadeStyle
-    /// What the page says, or `nil` to go by the scroll view's own word.
-    let isCovered: Bool?
-    @State private var isMoving = false
-    @State private var isPast = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var covers: Bool {
-        isCovered ?? HeaderFadeStyle.covers(isMoving: isMoving, past: isPast ? 1 : 0)
-    }
-
     @Environment(\.glassHeaderInset) private var inset
     @Environment(\.glassHeaderPadding) private var headerPadding
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -133,12 +118,6 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
         content
             // Ours is the only softening: the system's is not drawn under it as well.
             .scrollEdgeEffectHidden(true, for: .top)
-            .onScrollPhaseChange { _, phase in
-                if isCovered == nil { isMoving = phase != .idle }
-            }
-            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 0.5 } action: { _, past in
-                if isCovered == nil { isPast = past }
-            }
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
                     // The header itself lies over this, in the screen's overlay.
@@ -153,18 +132,9 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
                         color
                     } else {
                         let extent = style.extent(header: inset, headerPadding: headerPadding, bar: barHeight)
-                        ZStack(alignment: .top) {
-                            // At rest, a list's rows above its first are covered down to
-                            // the last pinned thing; the fade's ramp still softens the edge.
-                            color
-                                .frame(height: style.pinned(header: inset, headerPadding: headerPadding, bar: barHeight))
-                                .opacity(covers ? 1 : 0)
-                                .animation(reduceMotion ? nil : Theme.Motion.mark, value: covers)
-                                .allowsHitTesting(false)
-                            HeaderFade(style: style, extent: extent, color: color)
-                        }
-                        // From the top of the screen to a little past the last pinned thing.
-                        .frame(height: extent.height, alignment: .top)
+                        HeaderFade(style: style, extent: extent, color: color)
+                            // From the top of the screen to a little past the last pinned thing.
+                            .frame(height: extent.height)
                     }
                 }
             }

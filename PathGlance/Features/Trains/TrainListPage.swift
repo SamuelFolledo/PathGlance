@@ -35,8 +35,6 @@ struct TrainListPage: View {
     /// Whether the list stands far enough from the next train for the way back to be
     /// offered, as its rows last said.
     @State private var isAway = false
-    /// The list is at rest with earlier trains above it: the header covers them.
-    @State private var coversHeader = false
     /// The last move of the list asked for from here, for the rows to carry out.
     @State private var place = ListMove()
     /// How many times a tap to hide each column has been turned down. Each one is a shake.
@@ -106,7 +104,7 @@ struct TrainListPage: View {
                     // rows must not be laid out again for that.
                     TrainRows(list: list, origin: origin, target: target, look: look, skipped: fit.skipped, hidesTarget: fit.hidesTarget, move: place,
                               showsPeriod: model.showsPeriod, hasHiddenColumns: !model.hiddenColumns.isEmpty, dimsScheduled: dimsScheduled,
-                              chosenID: chosenID, topID: $topID, isAway: $isAway, coversHeader: $coversHeader, settles: isSelected, bottomCover: bottomCover, window: window,
+                              chosenID: chosenID, topID: $topID, isAway: $isAway, settles: isSelected, bottomCover: bottomCover, window: window,
                               onSelectTrain: { onSelectTrain($0, list.trains) },
                               onMenu: handle,
                               onSettle: { model.listAnchor = TrainList.time(of: $0) },
@@ -116,9 +114,7 @@ struct TrainListPage: View {
                         // bar with it: scrolled, the trains and the card they are on go
                         // up under the names, the tabs, the date and the status bar, and
                         // show through the header's fade.
-                        // At rest the earlier trains above the list are covered; they
-                        // show through again as soon as the list moves.
-                        .underGlassHeader(isCovered: coversHeader) {
+                        .underGlassHeader {
                             columnNames(columns: fit.shown, canHide: fit.canHide)
                         }
                 }

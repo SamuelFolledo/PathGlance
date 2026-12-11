@@ -266,17 +266,6 @@ extension ListWindow {
     /// the pinned column names. This is the distance a scroll view is told to go to.
     var top: CGFloat { offset + topInset }
 
-    /// Whether what lies under the header is covered. A train list rests on the next
-    /// train with the earlier ones above it, under the header: left to show through the
-    /// header's fade they read as grey smudges beside the column names for as long as
-    /// the list stands still (seen in every picture of the tab at rest, 2026-12-11). So
-    /// at rest the header covers them, and they show through again the moment the list
-    /// moves: a finger on it (`isMoving`), a scroll run from code (`isRunning`), or a
-    /// place it is still being put at (`isAimed`). With nothing above its free top
-    /// there is nothing to cover.
-    func coversHeader(isMoving: Bool, isRunning: Bool, isAimed: Bool) -> Bool {
-        HeaderFadeStyle.covers(isMoving: isMoving || isRunning || isAimed, past: top)
-    }
 
     /// The header or the column names grew or shrank while the list was at rest (a
     /// banner came or went): where the list's free top has to be put to keep the same

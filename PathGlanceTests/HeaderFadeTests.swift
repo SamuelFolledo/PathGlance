@@ -166,13 +166,6 @@ struct HeaderFadeStyleTests {
         #expect(style.layers(extent).count == style.steps)
     }
 
-    @Test func standingStillWithSomethingUnderItTheHeaderCoversAndMovingItShowsThrough() {
-        #expect(HeaderFadeStyle.covers(isMoving: false, past: 120))
-        #expect(!HeaderFadeStyle.covers(isMoving: true, past: 120), "Moving: the page passes softly under the glass")
-        #expect(!HeaderFadeStyle.covers(isMoving: false, past: 0), "At its top there is nothing under the header to cover")
-        #expect(!HeaderFadeStyle.covers(isMoving: false, past: -40), "Pulled down past its top")
-    }
-
     @Test func settingsThatMakeNoSenseAreHeldToOnesThatDo() {
         var none = style
         none.steps = 0
