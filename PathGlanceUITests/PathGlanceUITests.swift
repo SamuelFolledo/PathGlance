@@ -11,11 +11,14 @@ final class PathGlanceUITests: XCTestCase {
         app = XCUIApplication()
     }
 
-    private func launch(tab: String = "trains", extra: [String] = [], keepsLook: Bool = false) {
+    private func launch(tab: String? = "trains", extra: [String] = [], keepsLook: Bool = false, remembers: Bool = false) {
         // The welcome note has a test of its own; everywhere else it would be in the way.
         // The train list starts in its default look, whatever a test that failed half way
-        // left chosen, unless the test is about the look being remembered.
-        app.launchArguments = ["-startTab", tab, "-skipWelcome", "YES"] + (keepsLook ? [] : ["-trainsLook", "standard"]) + extra
+        // left chosen, unless the test is about the look being remembered. Every screen
+        // opens on its default segment, whatever the last test left showing, unless the
+        // test is about that being remembered (`remembers`; `tab` nil then opens on the tab last showing).
+        app.launchArguments = (tab.map { ["-startTab", $0] } ?? []) + ["-skipWelcome", "YES"] + (keepsLook ? [] : ["-trainsLook", "standard"])
+            + (remembers ? [] : ["-forgetChoices", "YES"]) + extra
         app.launch()
     }
 
@@ -922,6 +925,37 @@ final class PathGlanceUITests: XCTestCase {
 
         // Back to the default for later runs.
         backToDefault()
+    }
+
+    /// The app opens the way it was left: the main tab, the shape on the Widget tab and
+    /// the line on the Issues tab come back after a relaunch.
+    func testTheAppOpensWhereItWasLeft() {
+        launch(tab: "widget", extra: ["-sampleWidgetData", "YES"], remembers: true)
+        let shapes = app.descendants(matching: .any)["shapePicker"].firstMatch
+        XCTAssertTrue(shapes.waitForExistence(timeout: 30))
+        shapes.buttons["Inline widget"].tap()
+        XCTAssertTrue(shapes.buttons["Inline widget"].waitForSelected(timeout: 5))
+        app.buttons["tab-issues"].tap()
+        let lines = app.descendants(matching: .any)["issueTabs"].firstMatch
+        XCTAssertTrue(lines.waitForExistence(timeout: 10))
+        let last = lines.buttons.element(boundBy: lines.buttons.count - 1)
+        last.tap()
+        XCTAssertTrue(last.waitForSelected(timeout: 5))
+        let lastLabel = last.label
+        app.terminate()
+
+        // No tab named: the one last showing, on the line last showing.
+        launch(tab: nil, extra: ["-sampleWidgetData", "YES"], remembers: true)
+        XCTAssertTrue(lines.waitForExistence(timeout: 30), "The app opens on Issues, where it was left")
+        XCTAssertTrue(lines.buttons[lastLabel].waitForSelected(timeout: 5), "on the line last looked at")
+        shot("Q1-01-issues-reopened-on-the-last-line")
+        app.buttons["tab-widget"].tap()
+        XCTAssertTrue(shapes.buttons["Inline widget"].waitForSelected(timeout: 10), "The Widget tab is on Inline, as it was left")
+        XCTAssertTrue(app.descendants(matching: .any)["inlinePreview"].firstMatch.waitForExistence(timeout: 5))
+        shot("Q1-02-widget-reopened-on-inline")
+        // Put back for later runs.
+        shapes.buttons["Rectangle widget"].tap()
+        app.buttons["tab-trains"].tap()
     }
 
     /// The owner's scenario of 2026-12-11: a preset keeps its unsaved changes while another

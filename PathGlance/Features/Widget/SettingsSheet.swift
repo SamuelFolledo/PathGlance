@@ -206,7 +206,10 @@ struct SettingsSheet: View {
             .accessibilityIdentifier("restoreDefaults")
             .infoPopover("Restore defaults", "Puts every setting back the way a fresh install has it.", "You can keep favorite stops and lines, muted issues or the lock screen presets.", "Always keeps the schedule, the issue history and what the app has learned about holidays.")
         }
+        // Muted issues opens in place: left open, it is open the next time.
+        .onChange(of: showsMuted) { _, shows in model.remember(showsMutedIssues: shows) }
         .onAppear {
+            showsMuted = model.remembered.showsMutedIssues
             TimetableArchive.removeDuplicates()
             timetables = TimetableArchive.entries()
             hasDayTypes = !DayTypeLog.load().observations.isEmpty

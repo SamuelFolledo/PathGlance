@@ -57,6 +57,16 @@ struct IssuesView: View {
         .onScrollPhaseChange { _, phase in
             if phase == .idle, let page, page != current { chosen = page }
         }
+        // The line last looked at comes back at launch, and is remembered as it changes.
+        .onAppear {
+            if chosen == nil, let last = model.remembered.issueTab, tabs.contains(last) {
+                chosen = last
+                page = last
+            }
+        }
+        .onChange(of: chosen) { _, tab in
+            if let tab { model.remember(issueTab: tab) }
+        }
         // The title and the line tabs are a bar over the pages: the issues scroll up
         // under it and show through, softened.
         .glassHeader {

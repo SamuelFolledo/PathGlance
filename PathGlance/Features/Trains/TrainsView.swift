@@ -421,7 +421,7 @@ struct TrainsView: View {
 
         return VStack(spacing: 0) {
             UnderlineTabs(tabs: destinations.map(tab), selection: current) { target in
-                model.browseTarget = target
+                model.browse(target, from: origin)
                 withMotion(Theme.Motion.page) { page = target }
             }
             .padding(.horizontal, Theme.Spacing.contentSide)
@@ -480,7 +480,7 @@ struct TrainsView: View {
         .onScrollPhaseChange { _, phase in
             // Only once the swipe has come to rest: changing the selection while the
             // page is still moving stops it and it springs back.
-            if phase == .idle, let page, page != current { model.browseTarget = page }
+            if phase == .idle, let page, page != current { model.browse(page, from: origin) }
         }
         .onChange(of: current) { _, target in
             // Another destination's list is on screen: the mark does not follow there.
@@ -490,7 +490,9 @@ struct TrainsView: View {
             // A widget line was tapped.
             if let target, target != page { page = target }
         }
-        .onChange(of: origin) {
+        // At launch and at another station: the destination last looked at from here.
+        .onChange(of: origin, initial: true) {
+            model.restoreTarget(from: origin)
             page = selected(in: self.destinations(schedule))
         }
         .onChange(of: destinations) { _, changed in

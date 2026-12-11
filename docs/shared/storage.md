@@ -91,6 +91,7 @@ Worked example, `SharedStoreTests.theStationFromLocationIsKeptWithWhenItWasFound
 | `showsPeriod` | boolean | `true` | AM and PM after times in the train list | `AppModel.showsPeriod` |
 | `hiddenColumns` | list of station ids | `[]` | favorite stops whose column is hidden for now, without unfavoriting them | `AppModel.hiddenColumns` |
 | `issuesAsList` | boolean | `false` | the Issues tab lists issues plainly instead of on the line's stops | `AppModel.issuesAsList` |
+| `rememberedChoices` | JSON object: `tabName`, `shapeName`, `issueTabName` (strings), `targets` (station id to station id), `showsMutedIssues` (boolean) | nothing remembered | where the rider last looked, so the app opens the way it was left ([What is remembered](#what-is-remembered)). Each field is read on its own; a value this build does not know reads as not remembered. | `RememberedChoices`, `AppModel.remembered` |
 | `foldedSections` | list of strings | `["settings-lines"]` | the fold cards the rider has folded, by name | `AppModel.foldedSections` |
 | `foldedNewSectionsOnce` | boolean | `false` | set once the default folded sections have been added to a set saved by an earlier build (see [Migrations](#migrations-of-stored-data)) | `AppModel.init` |
 | `bannerDismissals` | JSON bytes: an object from banner id to `BannerDismissal` | `{}` | banners put away with their X today | `AppModel.dismissedBanners` |
@@ -114,6 +115,28 @@ Example: `{"100": {"day": 20261124, "update": 2}}`. Only today's dismissals are 
 Keys that are only ever **removed** (left by earlier builds): `textSizeStep`, `dismissedBanners`, `customWidgetPreset`, `customRoundPreset`.
 
 **Launch arguments.** These are read through the same preferences interface but are passed on the command line by tests and screenshots, never stored by the app: `-skipWelcome YES`, `-startTab issues|settings|widget`, `-sampleBanners YES`, `-sampleWidgetData YES`, `-resetWidgetLooks YES`, and in debug builds `-motionScale <n>`. A port needs an equivalent only for its own UI tests.
+
+### What is remembered
+
+`RememberedChoices` (`PathGlance/Data/RememberedChoices.swift`), `RememberedChoicesTests` (the owner, 2026-12-11: "Let's also remember what the user has selected (e.g. TrainView's look, last selected segmented tabbar, sections folded/unfolded)"). The app opens the way it was left:
+
+| Remembered | Where it is kept | Since |
+|---|---|---|
+| The main tab last showing (Trains, Issues, Widget) | `rememberedChoices.tabName` | 2026-12-11 |
+| Trains: the destination last looked at, **per station you leave from** (the line taken from Journal Square is not offered at World Trade Center) | `rememberedChoices.targets` | 2026-12-11 |
+| Issues: the line tab last showing | `rememberedChoices.issueTabName` | 2026-12-11 |
+| Widget: the shape tab last showing | `rememberedChoices.shapeName` | 2026-12-11 |
+| Settings: whether "Muted issues" is open | `rememberedChoices.showsMutedIssues` | 2026-12-11 |
+| Trains: the look of the lists | `trainsLook` | 2026-12-04 |
+| Issues: list or stops | `issuesAsList` | before |
+| Folded and unfolded sections, on the Widget tab and in Settings | `foldedSections` | before |
+| Widget: the Live switch, the legend closed | `widgetPreviewLive`, `widgetLegendHidden` | before |
+| Trains: AM and PM, hidden favorite columns | `showsPeriod`, `hiddenColumns` | before |
+
+- **Restore defaults clears all of it** (the favorite columns only when favorites are not kept). The tab showing stays where it is; the next launch opens on Trains.
+- **`-startTab <name>`** on the command line wins over the remembered tab, and **`-forgetChoices YES`** opens every screen on its default segment (the UI tests pass it, so a test never starts where the last one ended).
+- **A widget's line, when tapped, wins once** over the destination remembered for that station (`AppModel.open`, `restoreTarget`).
+- **Deliberately not remembered:** how far a list is scrolled and the day it shows (the Trains tab always opens at now: an old place would show trains that have left); the preset *viewed* on the Widget tab and every unsaved change (a relaunch drops drafts, the owner's rule); which sheet, popover or keypad was open; a row opened in place in Earlier schedules or Learned day types (a detail looked up once); a station visited by tapping a widget (`visitingStation`), which ends when the app does.
 
 ## Restore defaults
 

@@ -39,6 +39,7 @@ struct WidgetView: View {
     /// The shape whose tab is underlined, and the page showing. They part only mid-swipe.
     @State private var shape = WidgetShape.rectangle
     @State private var page: WidgetShape? = .rectangle
+    @State private var restoredShape = false
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -84,6 +85,14 @@ struct WidgetView: View {
         .onScrollPhaseChange { _, phase in
             if phase == .idle, let page, page != shape { shape = page }
         }
+        // The shape last looked at comes back at launch, and is remembered as it changes.
+        .onAppear {
+            guard !restoredShape else { return }
+            restoredShape = true
+            shape = model.remembered.widgetShape
+            page = shape
+        }
+        .onChange(of: shape) { _, shape in model.remember(shape: shape) }
         // The title and the shape tabs lie over the pages, not in a block above them:
         // the options scroll up under them, and under the presets, and show through.
         .glassHeader {

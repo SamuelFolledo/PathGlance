@@ -4,7 +4,7 @@ import Combine
 import WidgetKit
 import BackgroundTasks
 
-enum AppTab: Hashable {
+enum AppTab: String, Hashable {
     case trains, issues, widget
 }
 
@@ -69,6 +69,44 @@ final class AppModel: ObservableObject {
     // MARK: Navigation
 
     @Published private(set) var tab: AppTab = .trains
+    /// Where the rider last looked on each screen, kept between launches (`RememberedChoices`).
+    /// Not published: a screen reads it as it appears and writes it as it changes.
+    private(set) var remembered = RememberedChoices() {
+        didSet { if remembered != oldValue { remembered.save(to: .standard) } }
+    }
+    /// A widget's line was just opened: the destination it asked for stands, whatever
+    /// was last looked at from that station.
+    private var keepsBrowseTarget = false
+
+    /// Brings a tab forward, and remembers it as the one last showing.
+    private func show(_ newTab: AppTab) {
+        tab = newTab
+        remembered.tab = newTab
+    }
+
+    /// The shape showing on the Widget tab.
+    func remember(shape: WidgetShape) { remembered.widgetShape = shape }
+    /// The line showing on the Issues tab.
+    func remember(issueTab: IssueTab) { remembered.issueTab = issueTab }
+    /// "Muted issues" in Settings was opened or closed.
+    func remember(showsMutedIssues: Bool) { remembered.showsMutedIssues = showsMutedIssues }
+
+    /// The rider turned to `target`'s trains at `origin`: shown, and remembered for that station.
+    func browse(_ target: Station?, from origin: Station) {
+        browseTarget = target
+        remembered.setTarget(target, from: origin)
+    }
+
+    /// The Trains tab is at `origin`, at launch or because the station changed: the
+    /// destination last looked at from there comes back, unless a widget's line has just
+    /// been opened.
+    func restoreTarget(from origin: Station) {
+        if keepsBrowseTarget {
+            keepsBrowseTarget = false
+        } else if let target = remembered.target(from: origin) {
+            browseTarget = target
+        }
+    }
     /// Goes up when the tab already showing is tapped again: its list returns to the top
     /// and any sheet over it closes.
     @Published private(set) var resetCount: [AppTab: Int] = [:]
@@ -516,12 +554,10 @@ final class AppModel: ObservableObject {
         favoriteStops = SharedStore.favoriteStops
         hiddenTargets = SharedStore.hiddenTargets
         lineOrder = SharedStore.lineOrder
-        // "-startTab issues" on the command line opens on that tab, for screenshots and UI tests.
-        switch UserDefaults.standard.string(forKey: "startTab") {
-        case "issues": tab = .issues
-        case "settings", "widget": tab = .widget
-        default: break
-        }
+        // The tab last showing, or "-startTab issues" on the command line for screenshots
+        // and UI tests; "-forgetChoices YES" opens every screen on its default.
+        remembered = RememberedChoices.load(from: .standard, forgets: UserDefaults.standard.bool(forKey: "forgetChoices"))
+        tab = RememberedChoices.startTab(argument: UserDefaults.standard.string(forKey: "startTab"), remembered: remembered.tab)
         if Guide.showsWelcomeAtLaunch() { showWelcome() }
         // "-showLoadingScreen 3": the wait ends after 3 seconds, to see the train leave.
         if let seconds = FirstLoad.forcedSeconds(UserDefaults.standard) {
@@ -550,7 +586,7 @@ final class AppModel: ObservableObject {
                 jump(to: Date())
             }
         } else {
-            tab = newTab
+            show(newTab)
         }
     }
 
@@ -570,13 +606,14 @@ final class AppModel: ObservableObject {
     func open(origin: Station, target: Station) {
         visitingStation = origin == (manualStation ?? LocationService.shared.station ?? .journalSquare) ? nil : origin
         browseTarget = target
-        tab = .trains
+        keepsBrowseTarget = true
+        show(.trains)
         jump(to: Date())
     }
 
     /// Opens the station list on the Trains tab, where each stop has its star.
     func editFavorites() {
-        tab = .trains
+        show(.trains)
         favoritesRequests += 1
     }
 
@@ -636,7 +673,7 @@ final class AppModel: ObservableObject {
     /// Brings the legend on the Widget tab back, and the tab to its top so it is in view.
     func showLegend() {
         legendHidden = false
-        tab = .widget
+        show(.widget)
         resetCount[.widget, default: 0] += 1
     }
 
@@ -660,7 +697,7 @@ final class AppModel: ObservableObject {
     func restoreDefaults(keeping kept: Set<SharedStore.Kept> = []) {
         SharedStore.restoreDefaults(keeping: kept)
         Guide.showAllAgain()
-        var keys = ["textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden", "locationOfferDeclined", TrainsLook.key]
+        var keys = ["textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden", "locationOfferDeclined", TrainsLook.key, RememberedChoices.key]
         if !kept.contains(.presets) { keys += AppModel.presetKeys }
         if !kept.contains(.favoriteStops) { keys.append("hiddenColumns") }
         for key in keys {
@@ -687,6 +724,8 @@ final class AppModel: ObservableObject {
         lineOrder = SharedStore.lineOrder
         textSizeOffset = 0
         visitingStation = nil
+        // Where to look is forgotten too, but the tab showing stays: the next launch opens on Trains.
+        remembered = RememberedChoices()
         reloadWidgets()
     }
 
