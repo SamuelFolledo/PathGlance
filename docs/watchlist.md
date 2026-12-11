@@ -1,0 +1,287 @@
+# Watchlist: key decisions, and guesses to verify
+
+> **What this is:** the short list to keep in mind. Part 1 is the decisions that shape the app, one line each. Part 2 is everything the app **assumes or guesses** that a unit test cannot prove, with how to check it in real life. Part 3 is bugs that were fixed but never seen fixed on a phone.
+> **Started 2026-12-11**, from the docs and the code as they stood that day. The full reasoning is always in the linked doc; this page only points.
+
+## How to use this
+
+- **To confirm something**, change `- [ ]` to `- [x]`, fill in **Confirmed:** with the date and what you saw, and put a screenshot's path after **Screenshot:** when you have one (anywhere under `marketing/screens/` or `docs/visuals/`; optional but preferred).
+- **If it turned out wrong**, leave the box open, write what happened after **Confirmed:** ("wrong 2026-12-20: fired at Grove Street with trains running"), and add a line to [`todos.md`](todos.md).
+- **To add one**: any time the app decides something from thin evidence (PATH's free text, a threshold, a size nobody measured), or a fix ships that only a real phone, a real outage or a real holiday can prove. Use the same six fields.
+- **A decision changes?** Update the owning doc and `decisions/` as always, then this page's line.
+- Each entry: **Assumes** (what the app takes to be true) · **Shows** (where a rider meets it) · **Could be wrong** (how) · **Check** (what to do in real life) · **Screenshot:** · **Confirmed:**.
+
+---
+
+## 1. Key decisions
+
+### Trains
+
+- 2026-12-11 · One banner for one thing: a line PATH has suspended shows a single banner titled "Suspended" that opens that issue. → [decision](decisions/trains.md#d-20261211-02)
+- 2026-12-11 · PATH's own line colours draw the lines; a new day and a change of route are two dividers of one design. → [colours](decisions/trains.md#d-20261211-06), [dividers](decisions/trains.md#d-20261211-05)
+- 2026-12-11 · The train whose stops are showing is the first row of the list. → [decision](decisions/trains.md#d-20261211-01)
+- 2026-12-06 · "Back to now" is offered by distance from the next train, not by the clock. → [decision](decisions/trains.md#d-20261206-03)
+- 2026-12-05 · The train list is carried by distance and only the trains near where it stands are drawn. → [decision](decisions/trains.md#d-20261205-01)
+- 2026-12-04 · The list has seven looks; a look is one case and one row view. → [decision](decisions/trains.md#d-20261204-13)
+- Today's trains are the schedule with PATH's live trains merged in; each live train stands for one scheduled train. → [Train rules](shared/rules-trains.md#merging-live-trains)
+
+### Issues
+
+- 2026-12-11 · An issue's detail sheet is one sheet, shared by the Trains and Issues tabs. → [decision](decisions/shared.md#d-20261211-04)
+- PATH's alerts are free text: where an issue applies and how big it is are read from its wording. → [Issue rules](shared/rules-issues.md), [Issues](app/issues.md#where-an-issue-goes-issueboard)
+- A banner closed with its X stays away for the day unless PATH posts something new that is not "it is over". → [Trains](app/trains.md#banners)
+
+### Widgets
+
+- 2026-12-11 · Every edit shows in its preset's preview at once; the widget changes only on Save. → [decision](decisions/widget.md#d-20261211-07)
+- 2026-12-11 · Each preset keeps its own unsaved changes; Cancel and Save act only on the preset being viewed; a relaunch drops drafts. → [decision](decisions/widget.md#d-20261211-08)
+- 2026-12-11 · A lock screen widget's room is Apple's slot less a margin measured on the phone, or the slot's share. → [decision](decisions/widget.md#d-20261211-15)
+- 2026-12-04 · The Rectangle is drawn and fitted in the room the lock screen gives it; a train is dropped before text is cut. → [decision](decisions/widget.md#d-20261204-25)
+- 2026-12-03 · Every preset of a shape shows the same settings with the same ranges; a setting keeps what you chose and a note says why less shows. → [Widget](app/widget.md#look-settings)
+- 2026-12-02 · One warning sign in two weights; nothing when all is well. → [Widget](app/widget.md#the-warning-sign)
+- A widget is read late: two hours of exact entries, two more of clock times marked "Schedule", then "Open PathGlance to refresh". → [Widget](app/widget.md#read-late)
+
+### Data
+
+- Two signals that a line is not running: PATH's word ("Suspended") and the app's guess ("No live trains"). → [Data](shared/data.md#two-signals-that-a-line-is-not-running)
+- Which schedule a day runs is learned from live trains and kept; a major holiday with nothing learned shows the Sunday schedule. → [Time and days](shared/time-and-days.md)
+- 2026-12-11 · The app opens the way it was left. → [decision](decisions/shared.md#d-20261211-10)
+- One look at PATH's feeds is shared by the three widgets and the app, and kept two minutes. → [Widget](app/widget.md#one-look-at-path-shared)
+
+### Shared UI
+
+- 2026-12-11 · The header fade is a long gradient with one vertical padding under it; the same fade stands behind the tab bar. → [decision](decisions/shared.md#d-20261211-11)
+- 2026-12-06 · The UI moves into FolledoUI, a private package shared with UsualSpots. → [decision](decisions/shared.md#d-20261206-01)
+- A file either draws or decides; logic files hold 85% coverage. → [Testing](process/testing.md)
+
+### Release and business
+
+- **PATH has not been asked yet.** The email asking the Port Authority about using its schedules, live times and alerts is drafted and waits for the owner to send it; App Store Connect's Content Rights answer waits on the reply. → [Asking the Port Authority](process/port-authority-email.md)
+- **"Waiting to hear from PATH."** is the loading screen's headline, on every launch. → [Loading](app/loading.md)
+- **No PATH logo in the app or its marketing.** The app uses the logo's blue as its brand colour and nothing else of PATH's marks; it says it is not affiliated (Settings, About). *No dated decision entry was found for "no logo": recorded here first, to be confirmed by the owner.* → [UI](shared/ui.md), [Settings](app/settings.md)
+- **The App Store release waits for FolledoUI**; a TestFlight build may go out before. → root [`CLAUDE.md`](../CLAUDE.md)
+- Tips are shown in debug and TestFlight copies only; the App Store copy leaves them to the website. → [Widget and Settings](app/widget.md#settings-sheet)
+- No release and no TestFlight upload without the owner's go-ahead. → [Releases](process/releases.md)
+
+---
+
+## 2. Guesses and assumptions to verify
+
+### A line that is not running
+
+- [ ] **"No live trains" (the orange banner, the outline warning sign).**
+	- **Assumes:** when PATH's live feed lists no train for a line for **four minutes** (`LiveGap.confirmAfter`) while the schedule says two or more are due in the next twenty, and the feed lists a later train for another destination at the same station, the line is not running. It is the app's guess, not PATH's word.
+	- **Shows:** an orange "No live trains" banner over that line's list on Trains, greyed scheduled rows, the outline warning sign on the widgets.
+	- **Could be wrong:** a false alarm at a mid-line station where the feed lists one train per destination; or never firing in a real outage because PATH lists phantom trains. Every threshold (20 min window, 5 min tolerance, 4 min to confirm, forgotten after 40) is untested: it has never been watched during a real outage, and fired for no station on one normal weekday.
+	- **Check:** during a real suspension or late-night gap, open Trains on that line and time how long the banner takes; on a normal rush hour, visit each tab at a mid-line station (Grove Street, Christopher Street) and see that it never shows.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **"Suspended" needs both PATH's words and an empty feed.**
+	- **Assumes:** a line is suspended only when an open, unmuted PATH alert of the suspension kind names it **and** the live feed has no train for it; one live train outweighs the alert.
+	- **Shows:** one red "Suspended" banner on Trains; "33rd Suspended" on the Rectangle, the filled sign with "Suspended" in the circle, "JSQ → 33rd Suspended" inline.
+	- **Could be wrong:** PATH suspends part of a line (trains still run on the rest, so nothing says Suspended); PATH's alert names the line in words `IssueMatcher` does not know; the feed keeps listing a stuck train.
+	- **Check:** at the next real suspension compare PATH's alert text, the feed and all three places. Staged pictures: `/tmp/pathglance-shots/v11/G-*` (2026-12-11, not kept in the repo).
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **Which trains skip a closed stop is unknown.**
+	- **Assumes:** nothing: when PATH says a station is closed or trains are bypassing it, the app marks the issue big, puts it at that stop, and **still lists every train's time at that stop**.
+	- **Shows:** Trains rows and the stops sheet keep times for the closed stop; the widgets keep the lines' times with the filled sign.
+	- **Could be wrong:** a rider reads a time for a train that will not stop there.
+	- **Check:** at a real closure, see what PATH's feed lists for the closed station and whether the app's rows mislead; decide whether to grey or strike them.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **Your own station closed: every line keeps its times.**
+	- **Assumes:** the owner's rule (2026-12-03): the filled sign stands by "From" and the lines still show, so the rider sees what else to take.
+	- **Shows:** all three widgets, the Trains tab.
+	- **Could be wrong:** it reads as "trains are running from here".
+	- **Check:** look at the staged pictures (`G-closed-*`) and at a real closure.
+	- **Screenshot:**
+	- **Confirmed:**
+
+### Reading PATH's words
+
+- [ ] **The phrases that mean "over"** (`IssueWording.saysOver`, used by `BannerRules`).
+	- **Assumes:** an update containing one of "final update", "resolved", "has/have resumed", "service resumed", "resumed normal", "resuming normal", "normal service", "operating normally", "on or close to schedule", "back in service", "has/have (been) cleared", "all clear", "has ended", "is over" only says the issue ended, unless it also says "residual", "expect delays", "still delayed" or "remain(s) suspended".
+	- **Shows:** a banner you closed stays closed when PATH's news is only "it is over"; an issue that began big is small again.
+	- **Could be wrong:** PATH words an ending another way (the banner comes back for nothing), or uses one of these inside a sentence about an issue that goes on.
+	- **Check:** read a week of PATH's real alerts in the Issues archive against the list.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **The words that make an issue big** (`IssueWording.bigWords`: suspended, no service, not running, bypassing, single-tracking, station closed).
+	- **Assumes:** these, as whole words in the latest update, mean trains are not running as scheduled.
+	- **Shows:** the filled warning sign; red against orange or yellow.
+	- **Could be wrong:** "elevator is not running" style sentences, or a big disruption worded without any of them.
+	- **Check:** the same week of real alerts; note any that got the wrong weight.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **Station or line, from free text** (`IssueMatcher.place`).
+	- **Assumes:** a line code or two terminals names a line; a station's name names the station; an alert that names nothing is about all of PATH; one that names only other lines or stations is not shown on your widget.
+	- **Shows:** which tab and stop an issue sits at; whether your widget carries a sign.
+	- **Could be wrong:** PATH abbreviates a station a new way; an alert about your line names only a far station.
+	- **Check:** each real alert for a month: is it where you would expect on Issues, and did the widget react?
+	- **Screenshot:**
+	- **Confirmed:**
+
+### Live trains and the schedule
+
+- [ ] **Which scheduled train a live train stands for.**
+	- **Assumes:** a live train is the latest scheduled train from 10 minutes before it to 3 minutes after it; it is late from 2 minutes behind; with a gap of 30 minutes or more it shows no scheduled time; a scheduled train has left 60 seconds after its time.
+	- **Shows:** the green dot rows on Trains, "late" marks, the first times on the widgets.
+	- **Could be wrong:** at short headways two live trains claim the same scheduled one, or an early train is shown as the one before it, very late.
+	- **Check:** at rush hour, compare three consecutive live rows with the station's own board.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **A delay worked out by the app** (10 to 29 minutes small, 30 or more big).
+	- **Assumes:** the first live train measured against the latest scheduled train it could be says how late the line is.
+	- **Shows:** the yellow "Delays" banner the app raises itself, the warning sign's weight.
+	- **Could be wrong:** a normal late-night gap reads as a delay; a real delay with trains bunched reads as none.
+	- **Check:** late at night on a normal day, see that no delay shows; during a PATH-announced delay, compare minutes.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **Holiday schedules learned from live trains.**
+	- **Assumes:** the schedule the day's live trains sit closest to is the one PATH is running, and the same holiday next year runs the same; a major US holiday with nothing learned runs the **Sunday** schedule; a holiday falling on a weekend is not moved to Monday or Friday.
+	- **Shows:** the day's note on Trains ("showing the Sunday schedule, as on most major holidays"), Learned day types in Settings, the outline sign on a guessed day.
+	- **Could be wrong:** PATH runs Saturday or a special schedule; the observed day differs.
+	- **Check:** on the next holiday (Christmas Day 2026, New Year's Day 2027) compare the app with PATH's posted holiday schedule, then open Settings › Learned day types the day after.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **PATH's head signs and page layout stay as they are.**
+	- **Assumes:** `RealtimeFeed.serves` knows every head sign; the schedule page keeps the keys the importer reads.
+	- **Shows:** a new head sign looks like "No live trains" for that line everywhere all day; a changed page shows "PATH's schedule page has changed".
+	- **Could be wrong:** PATH changes either without notice.
+	- **Check:** after any PATH service change, look for a line with no live trains all day, and at Settings › Schedule › Last updated.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **Staleness after a long sleep.**
+	- **Assumes:** coming to the foreground reads the schedule and issues again and downloads when the schedule is a day old; a widget timeline older than two hours writes clock times and "Schedule", and past four hours "Open PathGlance to refresh"; a count drawn more than 45 minutes after the timeline was made is not trusted.
+	- **Shows:** the Trains list and banners on the first seconds after opening the app from overnight; the lock screen in the morning.
+	- **Could be wrong:** the list shows last night's trains for a moment, or a widget keeps a count that is hours old.
+	- **Check:** leave the phone overnight without opening the app; look at the lock screen first, then open the app and watch the first three seconds.
+	- **Screenshot:**
+	- **Confirmed:**
+
+### Line colours
+
+- [ ] **Three cases the schedule cannot tell apart.**
+	- **Assumes:** (1) Exchange Place to World Trade Center is drawn red (Newark – WTC) though it may be a green Hoboken – WTC train; (2) Christopher Street to 33rd Street is drawn yellow (JSQ – 33rd) though it may be a blue Hoboken – 33rd train; (3) from Hoboken a train to 33rd Street reads as blue Hoboken – 33rd at all hours, though at night it is the combined yellow-and-blue service.
+	- **Shows:** the Timeline look's rail and rings, the route dividers.
+	- **Could be wrong:** the colour on screen is not the colour on the train.
+	- **Check:** stand at Exchange Place or Christopher Street and compare three trains' colours with the app; at night at Hoboken, the same.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **PATH yellow on white.** `#FDB827` is 1.7 : 1 against a white card, under the 3 : 1 a thin line wants.
+	- **Check:** the Timeline look in light mode, outdoors.
+	- **Screenshot:**
+	- **Confirmed:**
+
+### Widgets on a real lock screen
+
+- [ ] **The room on phones nobody has measured.**
+	- **Assumes:** Apple's published slot for the screen, and inside it the share measured on one 440-point phone (156/172 by 60/76; a 60-point circle in 76): 145 × 57 on 390 to 402-point phones, 142 × 57 on 375-point ones. Screens newer than Apple's table take the nearest row (402 the 393 row, 420 the 414 row).
+	- **Shows:** how many trains a line names in the previews against the real widget.
+	- **Could be wrong:** the preview names one train more or fewer than the lock screen.
+	- **Check:** on any phone that is not 430 or 440 points wide, put Default and Packed on the lock screen and count trains against the preview.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **The widget's own measurement reaches the app.**
+	- **Assumes:** the widget's view can note the size iOS laid it out in (`SharedStore.noteRoom`), the app reads it, and a size from the widget gallery or another context is rejected (no larger than the slot, at least two thirds of it).
+	- **Could be wrong:** nothing is written from a widget's layout pass, or the gallery's size is taken for the lock screen's.
+	- **Check:** with a widget on the lock screen, open the Widget tab: nothing should change on the owner's phone (156 × 60 either way). On another phone, compare as above. Not seen on any phone yet.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **Inline's room** (the screen's width less 28 points each side, a 22-point font, the date taking about 68 + 12 points, a sign 30).
+	- **Could be wrong:** the real line holds one train more or fewer; large text sizes.
+	- **Check:** Inline's Three trains and Two lines presets on the lock screen against the preview.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **Never seen on a real lock screen:** the Round and Inline widgets, three lines on the Rectangle, the Large size, the warning sign inside a line of text, a Rectangle counting minutes over an hour.
+	- **Check:** add each once and look.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **How often iOS really redraws.** The app asks every 30 minutes and gives two hours of entries; Apple grants some 40 to 70 rebuilds a day.
+	- **Check:** leave a minutes preset on the lock screen for a day; note any count that stood still or went wrong.
+	- **Screenshot:**
+	- **Confirmed:**
+
+### The app's own thresholds
+
+- [ ] **"Back to now"**: offered when the home row is out of view and the list stands six rows, or three fifths of what can be seen, away (`BackToTop.items`, `share`).
+	- **Could be wrong:** it shows too early on the compact looks or too late on Cards.
+	- **Check:** scroll each of the seven looks slowly both ways and note where it appears.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **Which station is nearest**: a fix under five minutes old, within 1 km accuracy and 30 km of a station.
+	- **Could be wrong:** with Precise Location off the station never follows you; underground the last station sticks.
+	- **Check:** ride two stops with the app open, then with Precise Location off.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **TestFlight told from the App Store by StoreKit** (`AppTransaction`: sandbox is TestFlight, production the App Store; no answer counts as the App Store).
+	- **Shows:** "Support the app" in Settings on TestFlight and debug copies only.
+	- **Could be wrong:** the tips show on an App Store copy (a review risk), or never on TestFlight.
+	- **Check:** a TestFlight build: Settings shows Support the app a moment after launch. The first App Store build: it never does.
+	- **Screenshot:**
+	- **Confirmed:**
+
+### Things only a finger or an old phone can show
+
+- [ ] **The header fade on a phone**, on older phones and after a long time in the background.
+	- **Assumes:** eight stacked part-blurs are cheap enough to scroll under at full frame rate; the blurs are set up again on returning from the background and on a change between light and dark; nothing coloured glows through.
+	- **Could be wrong:** dropped frames on an older phone; the header fully blurred or not at all after hours in the background.
+	- **Check:** scroll each tab fast; background the app for an hour, switch appearance in Control Centre, come back.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **The fade behind the tab bar** does not muddy the bar's own glass.
+	- **Check:** each tab, dark and light, with rows passing behind the bar.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **Touches while the keypad shows.** A tap elsewhere taps what is under it and puts the keypad away; a scroll scrolls; a swipe on the strip moves the strip; nothing is ignored for a moment afterwards.
+	- **Assumes:** watching the window's touches without taking them (`TouchWatcher`) behaves on a phone as in unit tests. No real touch has ever been made in testing.
+	- **Check:** type a count, then tap a tick, scroll, swipe the strip, each as the first touch.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **Preset drafts by touch.** Edit one preset, view another, come back, Save; Cancel on a preset only looked at.
+	- **Assumes:** what the pictures driven from inside the app show (`/tmp/pathglance-shots/v11/A-*`) is what a finger gets.
+	- **Check:** the owner's own scenario on the phone, on Round and Rectangle; run `testPresetDraftsStayWithTheirPresetUntilSaved`.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **The app opens where it was left**, after a real relaunch (swipe the app away, open it).
+	- **Check:** leave it on Issues › Hoboken and Widget › Inline; relaunch; run `testTheAppOpensWhereItWasLeft`.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **A real drag, fling and pull to refresh on the train list.** The list is carried by distance and was only ever moved from code in testing.
+	- **Check:** fling to another day and back; pull to refresh; swipe between lines mid-scroll.
+	- **Screenshot:**
+	- **Confirmed:**
+
+---
+
+## 3. Fixed, but never seen fixed on a device
+
+- [ ] **Taps and swipes ignored for about a second after the keypad goes** (owner's report, 2026-12-04). Fixed by not redrawing what has not changed; measured in the simulator only (about 200 ms as the keypad closes). Since 2026-12-11 a typed count redraws the preview as it is typed, which is new work on that path.
+	- **Check:** type a count, tap elsewhere, tap again at once.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **The Inline widget "does not apply" a change** (owner's report on build 2, 2026-11-30). Every edit is sent on Save; what was seen is taken to be the line having no room. Never checked on the lock screen.
+	- **Check:** change Inline's trains from 1 to 2 with the station hidden, Save, look at the lock screen.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **The Large preset's text running past its card** (2026-12-02). Not reproduced; every look measures inside its slot.
+	- **Check:** Large on the lock screen and in the strip.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **A row jumping when a swipe hands the choice to another preset card** (2026-12-03). Seen gone in a simulator recording only.
+	- **Check:** swipe the Rectangle strip one card at a time and watch the first settings row.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **The same schedule filed again at every download** (builds 1 and 2). Entries holding the same trains are folded when Settings opens.
+	- **Check:** Settings › Schedule after a week: one entry per real schedule.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **The Timeline look's rail glowing up the header as a blurred yellow column** (fixed 2026-12-11 with the new fade). Seen gone in simulator pictures only (`/tmp/pathglance-shots/v11/C-dark-trains-timeline-at-rest.png` against `v10/C-dark-timeline-dividers-tonight.png`).
+	- **Check:** Timeline look, dark mode, on the phone.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **"No live trains" lasting as long as its gap** (2026-12-05): a gap every look keeps seeing is never forgotten. Unit tests only.
+	- **Check:** during a long real gap, the banner stays until trains come back.
+	- **Screenshot:**
+	- **Confirmed:**

@@ -236,7 +236,7 @@ What every Rectangle preset reads on the sample trains is the `reads` column of 
 | | Widest phones (screen 430 points wide or more) | Other phones |
 |---|---|---|
 | Slot (the size iOS documents for the widget) | 172 × 76 | 160 × 72 |
-| Margin iOS keeps inside the slot, each side | 8 | 8 (assumed, not measured) |
+| Margin iOS keeps inside the slot, each side | 8 (measured) | the same share of the slot, about 7.5 (assumed, not measured) |
 | Room the widget's view is laid out in | 156 × 60 | 145 × 57 (assumed: the slot's share, `LockScreenRoom`; 144 × 56 until 2026-12-11; the widget's own measurement on the phone wins when there is one) |
 
 - The 156 × 60 is measured on the owner's lock screen. The widget does not ask iOS for the whole slot.
@@ -395,7 +395,7 @@ One row, one line of text, in the top-row size:
 
 ### The room
 
-The slot is 76 points square on the widest phones (430 points or more) and 72 on others; iOS keeps 8 points at each side, so the circle the widget draws in is **60 points across (56 on others)**. The 60 is measured; the 56 is the same 8 points assumed. The dim circle is iOS's own lock screen background (`AccessoryWidgetBackground`), drawn only while "Show a background" is on; off, the text stands on the wallpaper at the same size.
+The slot is Apple's published size for the screen (76 points square on 414 to 440-point phones, 72 on 360 to 402, 68 on the 375 × 667 phone: `LockScreenRoom.table`); the circle the widget draws in is the widget's own measurement on that phone or else 60/76 of the slot, **60 points across in a 76-point slot (57 in 72, assumed)**. The 60 is measured; the 56 is the same 8 points assumed. The dim circle is iOS's own lock screen background (`AccessoryWidgetBackground`), drawn only while "Show a background" is on; off, the text stands on the wallpaper at the same size.
 
 ### What is drawn, against what is set
 

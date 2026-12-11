@@ -17,6 +17,7 @@ Start with the doc that owns the thing you are about to touch, then read why it 
 | Building the app on Android or the web | [`port/README.md`](port/README.md): the reading order, what is iOS-only, a module split, the tests to port first | the rule pages under `shared/` it sends you to |
 | Releasing | [`process/releases.md`](process/releases.md) | [`decisions/release.md`](decisions/release.md) |
 | Finding what is open | [`todos.md`](todos.md) | |
+| Testing on a real phone; finding what the app only guesses | [`watchlist.md`](watchlist.md) | tick what you confirm, with the date |
 | Finding why something is the way it is | the index, [`decisions/README.md`](decisions/README.md) | the entry it links to; a row marked `replaced` links to the decision that took its place |
 
 **The rule for a decision.** Every decision is dated and recorded twice: as one bullet in the screen's file under `decisions/`, and as one row in the index, `decisions/README.md`. Both go in the same change that rewrites the owning doc under `app/` or `shared/`. The owning doc says how it works now and wins when the two disagree.
@@ -33,6 +34,7 @@ Start with the doc that owns the thing you are about to touch, then read why it 
 | [`visuals/`](visuals/README.md) | Where the pictures are: icons, header options, tab ideas, wireframes | you would rather see it than read it | a design round is published |
 | [`todos.md`](todos.md) | Open work and progress, as one dated checklist: open lines are what is left, ticked lines are what is done | you want to know what is left or what was finished | work starts, is decided, or is done |
 | [`decisions/`](decisions/README.md) | Every decision, dated: one file per screen (Trains, Issues, Widget, Settings, Shared, Release) and an index, `decisions/README.md`, with one row per decision and its status | you want to know what was decided, when, and whether it still stands | a decision is made |
+| [`watchlist.md`](watchlist.md) | The decisions to keep in mind, one line each, and every guess the app makes or fix nobody has seen on a phone, as a checklist to confirm | you are about to test on a real phone, during a real outage or holiday, or want the short list of what matters | a decision is made; a guess is added, confirmed or found wrong |
 | [`ideas.md`](ideas.md) | Ideas nobody has agreed to yet | you have an idea, or want to see what has been floated | an idea is raised, agreed or turned down |
 
 ## Where does it go?
@@ -43,6 +45,7 @@ Start with the doc that owns the thing you are about to touch, then read why it 
 | A rule used on more than one screen | `shared/ui.md` or `shared/data.md` | same |
 | Something to do | `todos.md` | one dated checkbox line |
 | An idea not agreed yet | `ideas.md` | one dated line |
+| A guess the app makes, or a fix not seen on a phone | `watchlist.md` | a checkbox with what it assumes, where it shows, how it could be wrong, how to check |
 | Any decision, once made | its owning doc, plus an entry in the screen's file under `decisions/` and one row in `decisions/README.md` | dated, with a link |
 | Something not decided yet | "Open questions" at the end of the doc that will own it, and a line in `todos.md` | the options, and the pick if there is one |
 | A rule a port must follow (inputs, outputs, examples) | the rule page under `shared/` that owns it (`rules-trains.md`, `rules-issues.md`, `rules-widgets.md`, `presets-and-settings.md`, `data-sources.md`, `storage.md`, `time-and-days.md`) | language-neutral, with a worked example that names its unit test |
@@ -66,5 +69,5 @@ Start with the doc that owns the thing you are about to touch, then read why it 
 - [Glossary](glossary.md)
 - **[Process](process/README.md)**: [Releases](process/releases.md) · [Where logic lives and how it is tested](process/testing.md) · [UI tests](process/ui-tests.md) · [App Store listing](process/app-store-listing.md) · [Asking the Port Authority](process/port-authority-email.md)
 - [Visuals](visuals/README.md)
-- [TODOs and progress](todos.md) · [Ideas](ideas.md)
+- [TODOs and progress](todos.md) · [Watchlist: key decisions and guesses to verify](watchlist.md) · [Ideas](ideas.md)
 - **[Decisions](decisions/README.md)**: [Trains](decisions/trains.md) · [Issues](decisions/issues.md) · [Widget](decisions/widget.md) · [Settings](decisions/settings.md) · [Shared](decisions/shared.md) · [Release](decisions/release.md)
