@@ -122,8 +122,8 @@ struct TrainSlotView: View, Equatable {
     @ViewBuilder
     private func slotView(_ slot: TrainList.Slot) -> some View {
         switch slot.kind {
-        case .day(let title, let isToday):
-            dayHeading(title, isToday: isToday)
+        case .dayDivider(let title, let isToday):
+            dayDivider(title, isToday: isToday)
         case .noTrains:
             rowHigh(alignment: .leading) {
                 Text("No trains to \(target.name) on this day.")
@@ -136,29 +136,25 @@ struct TrainSlotView: View, Equatable {
             }
         case .hour(let title, let trains):
             hourHeading(title, trains: trains)
-        case .route(let name):
-            routeNote(name)
+        case .trainDivider(let name):
+            trainDivider(name, lines: slot.lines)
         case .train(let train, let cells, let ride, let route):
             trainRow(slot, train: train, allCells: cells, ride: ride, route: route)
         }
     }
 
-    /// Where one day ends and the next begins. Today's is in the accent color.
-    private func dayHeading(_ title: String, isToday: Bool) -> some View {
-        rowHigh(alignment: .bottomLeading) {
-            Text(title)
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(isToday ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                .lineLimit(1)
-                .padding(.leading, look == .timeline ? Theme.Spacing.contentSide : look.leading)
+    /// Where one day ends and the next begins: the day's words between two lines, the
+    /// same in every look. Neutral, and today's in the brand color.
+    private func dayDivider(_ title: String, isToday: Bool) -> some View {
+        rowHigh(alignment: .center) {
+            LabelDivider(text: title, font: .subheadline.weight(.bold),
+                         textStyle: isToday ? AnyShapeStyle(Theme.Colors.brand) : AnyShapeStyle(.secondary),
+                         leading: isToday ? Theme.Colors.brand : Color(.separator), trailing: isToday ? Theme.Colors.brand : Color(.separator))
+                .padding(.leading, look.leading)
                 .padding(.trailing, look.trailing)
-                .padding(.bottom, 6)
         }
-        .background(look.hasCard ? Color(.tertiarySystemGroupedBackground) : Color.clear)
-        .overlay(alignment: .bottom) {
-            // With no card and no band, a line under the day's name parts it from its trains.
-            if look == .plain { Divider().padding(.leading, look.leading) }
-        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
         .accessibilityAddTraits(.isHeader)
     }
 
@@ -185,21 +181,20 @@ struct TrainSlotView: View, Equatable {
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// Says what the line means: from this train on, the route is another.
-    private func routeNote(_ name: String) -> some View {
-        rowHigh(alignment: .center) {
-            HStack(spacing: Theme.Spacing.sm) {
-                Rectangle().fill(.tint).frame(height: 1)
-                Text(TrainRowWords.routeNote(name).text)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tint)
-                    .fixedSize()
-                Rectangle().fill(.tint).frame(height: 1)
-            }
-            .padding(.leading, look.leading)
-            .padding(.trailing, look.trailing)
+    /// Where the route changes: its words between two lines in the colours of the
+    /// service that runs from here on. Both colours when trains start running by way
+    /// of Hoboken (the line being looked at first, on the left), one colour for both
+    /// lines when they go back to one line. The words stay in the primary color: a
+    /// line's yellow is not for reading on white.
+    private func trainDivider(_ name: String, lines: [PathLine]) -> some View {
+        let colors = lines.map(\.color)
+        return rowHigh(alignment: .center) {
+            LabelDivider(text: TrainRowWords.routeNote(name).text, textStyle: AnyShapeStyle(.primary),
+                         leading: colors.first ?? Theme.Colors.brand, trailing: colors.last ?? Theme.Colors.brand, lineWidth: 2)
+                .padding(.leading, look.leading)
+                .padding(.trailing, look.trailing)
         }
-        .background(alignment: .leading) { rail(dot: nil) }
+        .background(alignment: .leading) { rail(dot: nil, lines: lines) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(TrainRowWords.routeNote(name).spoken)
     }
@@ -244,7 +239,7 @@ struct TrainSlotView: View, Equatable {
                             .padding(.leading, (look.leading - Theme.Size.dot) / 2)
                     }
                 }
-                .background(alignment: .leading) { rail(dot: TrainRowWords.railMark(train: train, isPast: slot.isPast), label: train.liveLabel) }
+                .background(alignment: .leading) { rail(dot: TrainRowWords.railMark(train: train, isPast: slot.isPast), lines: slot.lines, label: train.liveLabel) }
                 .contentShape(.rect)
                 // A train that has gone is still there to look at, a little greyed.
                 .opacity(TrainRowWords.isDimmed(isPast: slot.isPast, dimsScheduled: dimsScheduled, isLive: train.isLive) ? 0.45 : 1)
@@ -293,16 +288,18 @@ struct TrainSlotView: View, Equatable {
     /// Where the rail runs, from a row's leading edge.
     private static let railX: CGFloat = 17
 
-    /// The Timeline look's rail: a line down the left of every row, with a dot where a
-    /// train is. Filled green or yellow for a live train (it is the live dot), a ring in
-    /// the brand color for one still to come, grey for one that has left.
+    /// The Timeline look's rail: a line down the left of every row in the colour of
+    /// the train's line, half and half for the combined service, with a dot where a
+    /// train is. A train still to come is a ring in the line's colour (two halves for
+    /// the combined service); a live train is a filled dot, green or yellow when late
+    /// (it is the live dot: filled is live, a ring is the schedule); one that has
+    /// left is a small grey dot, and its row's rail is dimmed with the row.
     @ViewBuilder
-    private func rail(dot: TrainRowWords.RailMark?, label: String = "") -> some View {
+    private func rail(dot: TrainRowWords.RailMark?, lines: [PathLine], label: String = "") -> some View {
         if look == .timeline {
+            let colors = lines.isEmpty ? [Color(.systemGray3)] : lines.map(\.color)
             ZStack {
-                Rectangle()
-                    .fill(Color(.systemGray3))
-                    .frame(width: 2)
+                SplitRail(colors: colors, width: colors.count > 1 ? 4 : 3)
                 switch dot {
                 case .live(let isLate):
                     Circle()
@@ -312,20 +309,19 @@ struct TrainSlotView: View, Equatable {
                         .accessibilityLabel(label)
                 case .past:
                     Circle()
-                        .fill(Color(.systemGray3))
+                        .fill(Color(.systemGray2))
                         .frame(width: 8, height: 8)
+                        .overlay { Circle().strokeBorder(Color(.secondarySystemGroupedBackground), lineWidth: 1) }
                 case .upcoming:
-                    Circle()
-                        .fill(Color(.secondarySystemGroupedBackground))
-                        .frame(width: 12, height: 12)
-                        .overlay { Circle().strokeBorder(Theme.Colors.brand, lineWidth: 2) }
+                    SplitRing(colors: colors, lineWidth: 2.5, fill: Color(.secondarySystemGroupedBackground))
+                        .frame(width: 13, height: 13)
                 case nil:
                     EmptyView()
                 }
             }
-            .frame(width: 12)
+            .frame(width: 14)
             .frame(maxHeight: .infinity)
-            .padding(.leading, TrainSlotView.railX - 6)
+            .padding(.leading, TrainSlotView.railX - 7)
         }
     }
 

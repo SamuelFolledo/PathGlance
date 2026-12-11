@@ -61,10 +61,12 @@ Tests: `IssueWordsTests.everyKindAndLineHasAColorOfItsOwn`, `AlertEntryTests.kin
 
 | Code | Name on the Issues tab | Map colour | Stations |
 |---|---|---|---|
-| `NWK-WTC` | NWK–WTC | red | Newark, Harrison, Journal Square, Grove Street, Exchange Place, World Trade Center |
-| `JSQ-33` | JSQ–33rd | orange | Journal Square, Grove Street, Newport, Hoboken, Christopher Street, 9th Street, 14th Street, 23rd Street, 33rd Street |
-| `HOB-33` | HOB–33rd | the brand colour | Hoboken, Christopher Street, 9th Street, 14th Street, 23rd Street, 33rd Street |
-| `HOB-WTC` | HOB–WTC | green | Hoboken, Newport, Exchange Place, World Trade Center |
+| `NWK-WTC` | NWK–WTC | red `#EF3941` | Newark, Harrison, Journal Square, Grove Street, Exchange Place, World Trade Center |
+| `JSQ-33` | JSQ–33rd | yellow `#FDB827` | Journal Square, Grove Street, Newport, Hoboken, Christopher Street, 9th Street, 14th Street, 23rd Street, 33rd Street |
+| `HOB-33` | HOB–33rd | blue `#0082C6` | Hoboken, Christopher Street, 9th Street, 14th Street, 23rd Street, 33rd Street |
+| `HOB-WTC` | HOB–WTC | green `#009E58` | Hoboken, Newport, Exchange Place, World Trade Center |
+
+A strip's colours are `IssueStrip.lines`: its line's, or for `JSQ-33` drawn with Hoboken among its stops the two of the combined service, `[JSQ-33, HOB-33]`, its own first ([Rules: trains](rules-trains.md#the-colours-of-a-service); test `PathLineTests.theIssuesDiagramIsItsLinesColourAndBothWhenHobokenIsOnJournalSquares`).
 
 The names use an en dash. An unknown code is drawn grey and named by the code itself. "The lines from A to B" (`IssueMatcher.lines(from:to:)`) are the codes whose station list contains both, in alphabetical order of the code: Journal Square to 33rd is `JSQ-33`; Journal Square to World Trade Center is `NWK-WTC`; Hoboken to 33rd is `HOB-33`, `JSQ-33`. Test: `IssueMatchTests.linesBetweenTwoStations`.
 

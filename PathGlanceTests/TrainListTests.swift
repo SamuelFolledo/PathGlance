@@ -97,7 +97,7 @@ struct TrainListTests {
     @Test func aDividerMarksWhereTheRoutingChanges() {
         let built = list(.journalSquare, .thirtyThirdStreet)
         let labels = built.days[7].rows.compactMap { row -> String? in
-            if case .routeChange(let name) = row.kind { return name }
+            if case .trainDivider(let name) = row.kind { return name }
             return nil
         }
         // Via Hoboken until 5:40 AM, direct through the day, via Hoboken again from 11 PM.
@@ -105,7 +105,7 @@ struct TrainListTests {
         // The same switch shows when the list is for Hoboken from 33rd Street.
         let hoboken = list(.thirtyThirdStreet, .hoboken)
         let hobokenLabels = hoboken.days[7].rows.compactMap { row -> String? in
-            if case .routeChange(let name) = row.kind { return name }
+            if case .trainDivider(let name) = row.kind { return name }
             return nil
         }
         #expect(hobokenLabels == ["Hoboken", "J Sq via Hob"])

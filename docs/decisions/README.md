@@ -9,10 +9,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-40 decisions, in [`trains.md`](trains.md).
+42 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [The list has two dividers of one design: `dayDivider` and `trainDivider`](trains.md#d-20261211-05) | built |
+| 2026-12-11 | [PATH's own line colours draw the lines](trains.md#d-20261211-06) | built |
 | 2026-12-11 | [One banner for one thing: a line PATH has suspended shows a single banner](trains.md#d-20261211-02) | built |
 | 2026-12-11 | [A banner's fill is as high as its own words; the dots stand under it in room of their own](trains.md#d-20261211-03) | built |
 | 2026-12-11 | [The train whose stops are showing is the first row of the list](trains.md#d-20261211-01) | built |

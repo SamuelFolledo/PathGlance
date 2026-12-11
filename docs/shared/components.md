@@ -525,6 +525,15 @@ A row that belongs to the row above it (an option that only matters while the on
 | `StatusDot` | A dot 8 across in a colour, or 18 across with a character inside ("!", white, 12-point heavy rounded) | Not a control. Its label says what it means ("Live", "Live, running late", "Counted on the Issues badge"). |
 | `Shake` | Not a row: an effect. The view swings 5 points each way, three times there and back, in 0.4 s. | For "that cannot be done", with the error haptic. Used when a column of the train list cannot be hidden. |
 
+### Label divider, split rail and split ring
+
+`LabelDivider`, `SplitRail`, `SplitRing`, `Color(hex:)` (`DesignSystem/UI/Rows/LineMarks.swift`). They take colours and words and name nothing of the app. (2026-12-11)
+
+- **`LabelDivider`**: a few words between two capsule lines across the width it is given, 8 points between words and lines, each line at least 16 long. Parameters: the words, their font (semibold footnote) and style (secondary), the colour of the line before and of the line after (the separator colour), and the lines' thickness (1). Used for the train list's `dayDivider` (bold subheadline; neutral, or the brand colour for today) and `trainDivider` (primary words, lines 2 thick in the line colours).
+- **`SplitRail`**: an upright rail of a given width, in one colour or in several side by side, sharing the width equally.
+- **`SplitRing`**: a ring in one colour, or with its left half in the first colour and its right half in the last; `fill` is what shows inside it.
+- Not in UsualSpots' design system, which has only the plain hairline (`DividerBaseView`); looked 2026-12-11.
+
 ## Tags
 
 **Purpose.** A `Tag` is a small rounded label: why something is shown, which line, whether it is still open.

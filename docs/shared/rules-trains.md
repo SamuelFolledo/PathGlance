@@ -110,7 +110,7 @@ Examples (`BoardPlanTests.aLiveTrainKnowsTheTimetableTimeItReplaces`, `aTrainOnT
 
 | Field | Type | Meaning |
 |---|---|---|
-| `id` | number | For a train: its `time` as seconds since 1970. For a route note: the time of the train it introduces, minus 0.5. |
+| `id` | number | For a train: its `time` as seconds since 1970. For a `trainDivider`: the time of the train it introduces, minus 0.5. |
 | `kind` | train or route change | A train carries its `TrainTime` and `cells`: one arrival instant per column, none where the train does not call. A route change carries the new route's name. |
 | `isPast` | boolean | `not isLive` and `time <= now − 60 s`. |
 | `ride` | integer or none | Minutes from the origin to the target by the schedule. |
@@ -578,17 +578,17 @@ Tests: `TrainStopsTests` (all eight). Example: a train 7 minutes late reads `"Ru
 
 For each day:
 
-1. A `day` slot, id = the day's `headerID`.
+1. A `dayDivider` slot (the day's title and whether it is today), id = the day's `headerID`.
 2. When the day has no rows: a `noTrains` slot, id = `headerID + 0.5`, and nothing else.
 3. Otherwise, for each row in order:
-	- With `byHour`: the row's hour is the New York hour of its time (for a route note, the hour of the train it introduces: its id + 0.5). When that differs from the hour last headed on this day, add an `hour` slot first, id = the row's id − 0.25, with `hourTitle(hour)` and the number of trains (not notes) of the day in that hour.
-	- The row's own slot: `route` or `train`, with the row's id.
+	- With `byHour`: the row's hour is the New York hour of its time (for a `trainDivider`, the hour of the train it introduces: its id + 0.5). When that differs from the hour last headed on this day, add an `hour` slot first, id = the row's id − 0.25, with `hourTitle(hour)` and the number of trains (not notes) of the day in that hour.
+	- The row's own slot: `trainDivider` or `train`, with the row's id and the row's `lines` ([The colours of a service](#the-colours-of-a-service)).
 
 Ids are strictly increasing through the whole list, and every slot has its own.
 
 `hasSlot(id, byHour)`: true for a row's id, a day's heading id, an empty day's note id, and (with `byHour`) an hour heading's id. `hasRow(id)`: true only for a row's id.
 
-Tests: `TrainsLookTests.slotsAreTheDaysHeadingsNotesAndTrainsInOrder` (slot count = for each day, 1 + max(rows, 1); a route note is followed by its train at id + 0.5), `aDayWithNoTrainsSaysSoInASlot`, `byHourEveryHourThatHasTrainsGetsAHeadingWithItsCount`, `aRouteNoteOnTheHourComesUnderTheNewHoursHeading`, `everyLookDrawsEveryTrainOfTheList`.
+Tests: `TrainsLookTests.slotsAreTheDaysHeadingsNotesAndTrainsInOrder` (slot count = for each day, 1 + max(rows, 1); a `trainDivider` is followed by its train at id + 0.5), `aDayWithNoTrainsSaysSoInASlot`, `byHourEveryHourThatHasTrainsGetsAHeadingWithItsCount`, `aRouteNoteOnTheHourComesUnderTheNewHoursHeading`, `everyLookDrawsEveryTrainOfTheList`.
 
 ## The columns that fit
 
@@ -707,7 +707,7 @@ Tests: `ScrollRunTests` (duration 0.375 s for one room of two; seven eighths of 
 
 A list has about 2,260 slots. Drawing them all, or asking a lazy list to stand at one by its id, cost a third of a second and more each time ([Trains](../app/trains.md#what-a-change-of-look-costs)). So only the slots near where the list stands are drawn, and the list is put in its place by arithmetic. A port needs the same arithmetic wherever its list is not virtualised for it, and the same rules for where the list rests in any case.
 
-**The frame.** `count` slots, each `rowHeight` high: the look's height times the text size's scale, rounded (`TrainsLook.rowHeight(scale:)`). A day's heading, an hour's heading, a route note and a train are each one slot of that height; the 8-point gap between cards is inside it.
+**The frame.** `count` slots, each `rowHeight` high: the look's height times the text size's scale, rounded (`TrainsLook.rowHeight(scale:)`). A day's heading, an hour's heading, a `trainDivider` and a train are each one slot of that height; the 8-point gap between cards is inside it.
 
 | Asked | Answer |
 |---|---|
@@ -785,6 +785,40 @@ It runs on the list on screen each time the stops sheet opens on a train (`opene
 
 Tests: `TrainListPlaceTests.theMarkedTrainsOwnRowIsTheOneThatLeadsTheList`.
 
+## The colours of a service
+
+`PathLine`, `PathService` (`Data/PathLine.swift`). (2026-12-11)
+
+The four lines and their colours are in [Tokens](tokens.md#paths-lines). A **service** is one line, or the combined service of nights, weekends and holidays, Journal Square – 33rd Street by way of Hoboken.
+
+`PathService.lines(viewed)`: a plain line gives `[that line]`. The combined service gives `[JSQ-33, HOB-33]`, or `[HOB-33, JSQ-33]` when `viewed` is `HOB-33`: the line being looked at comes first.
+
+`PathService.of(origin, terminal, viaHoboken)`: the schedule keeps each train's later stops and no line, so the service is read from where the train is boarded and where it ends.
+
+1. `origin == terminal`: none.
+2. `viaHoboken` (the train calls at Hoboken and carries on, `runsViaHoboken`): the combined service.
+3. Otherwise the lines that have both stops, Journal Square – 33rd Street counted without Hoboken, taken in the order NWK-WTC, JSQ-33, HOB-WTC, HOB-33: the first of them that ends at `terminal`, else the first of them.
+4. None has both, and Journal Square – 33rd Street with Hoboken has: the combined service (Hoboken to Journal Square).
+5. Otherwise none.
+
+On the Trains tab (`PathService.lines(origin, target, terminal, viaHoboken)`), `viewed` is `HOB-33` when the rider is at Hoboken or looking at trains to it, `JSQ-33` otherwise. Each train row and each `trainDivider` carries the result as `lines`; a divider has those of the train after it.
+
+| From | Train ends at | Via Hoboken | Colours |
+|---|---|---|---|
+| Journal Square | 33rd Street | no | yellow |
+| Journal Square | 33rd Street | yes | yellow, blue |
+| 33rd Street, list to Hoboken | Journal Square | yes | blue, yellow |
+| Hoboken | Journal Square | – | blue, yellow |
+| Grove Street | Journal Square / Newark | no | yellow / red |
+| Newport | World Trade Center | no | green |
+| Exchange Place | World Trade Center | no | red (it may be a green train: the schedule cannot tell) |
+| Christopher Street | 33rd Street | no | yellow (it may be a blue train) |
+| Hoboken | 33rd Street | no | blue (at night it is the combined service's train) |
+
+**Not known from the data:** the last three rows. The schedule file has no line per train; telling these apart needs the line kept at import. It is an open question in [Trains](../app/trains.md#open-questions).
+
+Tests: `PathLineTests` (`aTrainsServiceIsReadFromWhereItIsBoardedAndWhereItEnds`, `aPlainLineIsOneColourAndTheCombinedServiceTwoWithTheLineLookedAtFirst`, `onTheTrainsTabTheLineLookedAtComesFirst`, `aTrainDividerCarriesBothColoursWhereTrainsStartRunningViaHobokenAndOneWhereTheyStop`, `everyDayBeginsWithADayDividerInEveryLook`).
+
 ## The seven looks
 
 `TrainsLook`. The choice is stored under the key `trainsLook` as the raw value; an unknown or missing value is `standard`. Restore defaults returns to `standard`.
@@ -810,8 +844,8 @@ Every look shows, for a train: the departure time under the origin's column name
 | Look | A train's row | Extra |
 |---|---|---|
 | Default | One line of times, body size semibold. A late time has the schedule's time struck through above it (smaller, grey) and the live time under it in yellow. | Live dot in the left margin, centred in the 16-point leading. |
-| Plain | As Default. | No card behind the rows; the marked row is a rounded shape (radius 10); a hairline under a day's heading. |
-| Timeline | As Default, 34 points in from the edge. | A vertical rail 17 points from the row's leading edge, 2 points wide, behind every train row and route note (not behind a day's heading or an empty day's note). A day's heading keeps the 16-point leading. A train's dot on the rail (`TrainRowWords.railMark`): live: filled green or yellow, 12 points (this is the live dot; none in the margin); left: grey, 8 points; to come: a 12-point ring in the brand colour. Live wins over left. |
+| Plain | As Default. | No card behind the rows; the marked row is a rounded shape (radius 10); |
+| Timeline | As Default, 34 points in from the edge. | A vertical rail 17 points from the row's leading edge, behind every train row and `trainDivider` (not behind a `dayDivider` or an empty day's note), in the colours of the slot's `lines`: one colour 3 points wide, or two strips side by side, 4 points in all, for the combined service (grey when the service is not known). A train's dot on the rail (`TrainRowWords.railMark`): live: filled green or yellow, 12 points (this is the live dot; none in the margin); left: grey, 8 points; to come: a 13-point ring in the line's colour, its left half in the first colour and its right half in the second for the combined service. Live wins over left. |
 | Countdown | Departure at title-2 size, bold, yellow when late. Under it, one small line: when late, the schedule's time struck through; then the wait chip when there is one; with no wait and not late, `"To <route>"` (a single space when the route has no name). Under each arrival: when late, the schedule's arrival struck through; otherwise the ride from the departure to that arrival (`"23 min"`, a single space when there is none). | |
 | Compact | As Default at subheadline size. A late time has the struck schedule time **before** the live one on the same line, running over into the room beside the column. | |
 | By hour | As Default. | An hour heading slot: the title at the left (`"9 AM"`, bold footnote), the count at the right (`"6 trains"`), a hairline under it. |
@@ -823,7 +857,7 @@ Tests: `TrainsLookTests.sevenLooksWithTheirNamesDefaultFirst`, `defaultIsTheList
 
 | What | Text | Source |
 |---|---|---|
-| Route note | `"From here: to <route>"`; spoken `"From here, trains run to <route>"` | `TrainRowWords.routeNote` |
+| `trainDivider` | `"From here: to <route>"`; spoken `"From here, trains run to <route>"` | `TrainRowWords.routeNote` |
 | Empty day | `"No trains to <target name> on this day."` | `TrainRows` |
 | A row, spoken | `"Departs <clock with period>"` (or `"Departed ..."` for a past row); then `", live"` or `", live, <n> minutes late"`; then for each column the train calls at, `", <station name> <clock with period>"`. All of the list's columns are read, including ones that do not fit on screen. | `TrainRowWords.spoken` |
 | Report a wrong time | Subject `"<app name>: wrong time, <origin name> to <target name>"`. Details: `"Train: <Tue, Nov 24, 2026> <7:10 AM> from <origin name> to <target name>"` plus `" (live time)"` for a live train; `"Schedule: <the schedule's version text, or unknown>"`. The email body starts `"What was wrong:"`. | `TrainRowWords.report` |

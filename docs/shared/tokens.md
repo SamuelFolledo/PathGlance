@@ -23,6 +23,22 @@
 
 The [loading screen](../app/loading.md) is drawn in `Theme.Colors.brand` with white on it (the owner, 2026-12-08).
 
+### PATH's lines
+
+`PathLine.hex` (`Data/PathLine.swift`), drawn through `PathLine.color`. The colours PATH's own map gives its lines (the owner's figures, 2026-12-05; built 2026-12-11). They are the same in light and dark. They draw a line and nothing else: the Timeline look's rail and rings, a `trainDivider`'s two lines, the Issues tab's rail, rings and line tags. The app's accent (`Theme.Colors.brand`: selection, buttons, the mark) is not one of them and did not change.
+
+| Line | Code | Colour | Against a light card (`#FFFFFF`) | Against a dark card (`#1C1C1E`) |
+|---|---|---|---|---|
+| Newark – World Trade Center | `NWK-WTC` | `#EF3941` red | 3.9 : 1 | 4.3 : 1 |
+| Hoboken – World Trade Center | `HOB-WTC` | `#009E58` green | 3.5 : 1 | 4.9 : 1 |
+| Journal Square – 33rd Street | `JSQ-33` | `#FDB827` yellow | **1.7 : 1** | 9.8 : 1 |
+| Hoboken – 33rd Street | `HOB-33` | `#0082C6` blue | 4.2 : 1 | 4.1 : 1 |
+
+- **A line or a ring wants 3 : 1** (WCAG's figure for graphics). All four pass on the dark card; on the light one **the yellow does not** (1.7 : 1). It is drawn all the same, at the owner's figure, 2 to 3 points thick and never alone: a ring, a dot or words stand with it. A deeper yellow for light mode is an open question ([Trains](../app/trains.md#open-questions)).
+- **Small words want 4.5 : 1.** None of the four reaches it on white, so no words are set in a line's colour: a `trainDivider`'s words are primary, a `dayDivider`'s secondary (today's in the brand colour).
+- The combined service by way of Hoboken is two of them, half and half (`SplitRail`, `SplitRing`), in the order [Rules: trains](rules-trains.md#the-colours-of-a-service) gives.
+- Measured by `PathLineTests.howEachColourStandsOnALightAndADarkCard`.
+
 Dark is the blue of PATH's logo; light is a little deeper so small blue text stays readable on white (decided 2026-11-23, see [UI](ui.md#colour)). The asset is sRGB, alpha 1. It is the target's global accent colour and is also set as the tint at the app's root (`MyApp`), so every system control already uses it. Never plain system blue, with one exception: PayPal's own blue on its row in Support the app.
 
 ### Surfaces

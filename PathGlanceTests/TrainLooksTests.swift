@@ -111,14 +111,14 @@ struct TrainsLookTests {
         #expect(slots.count == built.days.reduce(0) { $0 + 1 + max($1.rows.count, 1) })
         let today = built.days[7]
         let start = slots.firstIndex { $0.id == today.headerID }!
-        if case .day(let title, let isToday) = slots[start].kind {
+        if case .dayDivider(let title, let isToday) = slots[start].kind {
             #expect(title == today.title && isToday)
         } else {
             Issue.record("A day begins with its heading")
         }
         #expect(slots[start + 1].id == today.rows[0].id)
         // A route note is a slot of its own, right before the train it introduces.
-        let notes = slots.indices.filter { if case .route = slots[$0].kind { return true } else { return false } }
+        let notes = slots.indices.filter { if case .trainDivider = slots[$0].kind { return true } else { return false } }
         #expect(!notes.isEmpty)
         for index in notes {
             #expect(slots[index + 1].isTrain && slots[index + 1].id == slots[index].id + 0.5)
@@ -151,7 +151,7 @@ struct TrainsLookTests {
             // The trains under a heading, up to the next heading of any kind, are that hour's.
             var under: [Date] = []
             for next in slots[(index + 1)...] {
-                if case .train(let train, _, _, _) = next.kind { under.append(train.time) } else if case .route = next.kind { continue } else { break }
+                if case .train(let train, _, _, _) = next.kind { under.append(train.time) } else if case .trainDivider = next.kind { continue } else { break }
             }
             #expect(under.count == count && count > 0, "\(title) says \(count) and has \(under.count)")
             let hour = calendar.component(.hour, from: under[0])
@@ -167,7 +167,7 @@ struct TrainsLookTests {
         let built = list()
         let slots = built.slots(byHour: true)
         for index in slots.indices.dropFirst() {
-            if case .route = slots[index].kind, case .hour = slots[index - 1].kind {
+            if case .trainDivider = slots[index].kind, case .hour = slots[index - 1].kind {
                 #expect(slots[index + 1].isTrain, "heading, note, train")
                 return
             }

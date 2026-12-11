@@ -121,7 +121,7 @@ private struct IssueLinePage: View {
                             // One line needs no name: the tab says it.
                             if tab.lines.count > 1 {
                                 HStack(spacing: 6) {
-                                    Circle().fill(PathLines.color(code)).frame(width: Theme.Size.dot, height: Theme.Size.dot)
+                                    SplitRing(colors: strip.lines.map(\.color), lineWidth: Theme.Size.dot / 2).frame(width: Theme.Size.dot, height: Theme.Size.dot)
                                     Text(IssueBoard.name(of: code))
                                 }
                                 .font(.subheadline.weight(.bold))
@@ -195,7 +195,7 @@ private struct IssueListCard: View {
 }
 
 /// A line as a card: how it is doing, anything about the whole line, then its stops on a rail.
-private struct IssueStripCard: View {
+struct IssueStripCard: View {
     let strip: IssueStrip
     let station: Station
     let muted: Set<IssueKind>
@@ -224,7 +224,7 @@ private struct IssueStripCard: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(strip.stops.enumerated()), id: \.element.id) { index, stop in
-                    IssueStopRow(stop: stop, lineColor: PathLines.color(strip.code), isYou: stop.station == station, muted: muted,
+                    IssueStopRow(stop: stop, lineColors: strip.lines.map(\.color), isYou: stop.station == station, muted: muted,
                                  isFirst: index == 0, isLast: index == strip.stops.count - 1, open: open)
                 }
             }
@@ -238,7 +238,8 @@ private struct IssueStripCard: View {
 /// One stop on the rail: a quiet name, or the name and every issue there.
 private struct IssueStopRow: View {
     let stop: IssueStop
-    let lineColor: Color
+    /// The line's colour, or the two of the combined service, the strip's own first.
+    let lineColors: [Color]
     let isYou: Bool
     let muted: Set<IssueKind>
     let isFirst: Bool
@@ -271,22 +272,31 @@ private struct IssueStopRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, 28)
         .padding(.bottom, isLast ? 0 : (hasIssues ? Theme.Spacing.lg : Theme.Spacing.md))
-        // The rail: the line in its map colour for the height of this stop, its dot at the top.
+        // The rail: the line in its map colour for the height of this stop, half and half
+        // for the combined service, its marker at the top. A stop without an issue is a
+        // ring in the line's colour; a stop with one is a filled disc in the colour of
+        // the issue's kind, a little larger, with the card's colour around it: filled
+        // against hollow, so a delay's yellow on the yellow line still reads as an issue.
         .overlay(alignment: .topLeading) {
             ZStack(alignment: .top) {
-                Rectangle()
-                    .fill(lineColor.opacity(0.45))
-                    .frame(width: 3)
+                SplitRail(colors: lineColors, width: lineColors.count > 1 ? 4 : 3)
                     .padding(.top, isFirst ? 8 : 0)
                     .opacity(isFirst && isLast ? 0 : 1)
-                Circle()
-                    .fill(markerColor.map(AnyShapeStyle.init) ?? AnyShapeStyle(Color(.secondarySystemGroupedBackground)))
-                    .overlay { Circle().strokeBorder(markerColor ?? lineColor, lineWidth: 2.5) }
-                    .frame(width: 14, height: 14)
-                    .padding(.top, 3)
+                if let markerColor {
+                    Circle()
+                        .fill(markerColor)
+                        .overlay { Circle().strokeBorder(Color(.secondarySystemGroupedBackground), lineWidth: 2) }
+                        .frame(width: 18, height: 18)
+                        .padding(.top, 1)
+                } else {
+                    SplitRing(colors: lineColors, lineWidth: 2.5, fill: Color(.secondarySystemGroupedBackground))
+                        .frame(width: 14, height: 14)
+                        .padding(.top, 3)
+                }
             }
-            .frame(width: 14)
-            .frame(maxHeight: isLast ? 17 : .infinity, alignment: .top)
+            .frame(width: 18)
+            .frame(maxHeight: isLast ? 19 : .infinity, alignment: .top)
+            .offset(x: -2)
             .accessibilityHidden(true)
         }
     }

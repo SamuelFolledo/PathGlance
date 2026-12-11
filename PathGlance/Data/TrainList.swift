@@ -9,8 +9,9 @@ struct TrainList: Sendable {
             /// `cells` are the arrival times for each of the list's columns; `nil` where
             /// this train does not call.
             case train(TrainTime, cells: [Date?])
-            /// The routing changes here, for example to "J Sq via Hob".
-            case routeChange(String)
+            /// The routing changes here, for example to "J Sq via Hob": a `trainDivider`
+            /// stands in the list before the first train of the new routing.
+            case trainDivider(String)
         }
 
         /// Seconds since 1970, so rows sort and compare as times. A divider sits just
@@ -23,6 +24,10 @@ struct TrainList: Sendable {
         var ride: Int?
         /// Where this train ends, as the stops sheet names it: "33rd", "J Sq via Hob".
         var route = ""
+        /// The lines whose colours the train's service is drawn in (`PathService.lines`):
+        /// one for a plain line, two for the combined service, the line being looked at
+        /// first. For a divider, those of the trains that follow it.
+        var lines: [PathLine] = []
 
         var train: TrainTime? {
             if case .train(let train, _) = kind { return train }
@@ -119,11 +124,13 @@ struct TrainList: Sendable {
             }
 
             // Routing and ride times depend only on which stops a train makes: once per pattern.
-            var patterns: [Int: (via: Bool, name: String, rides: [Station: Int])] = [:]
-            func pattern(_ train: TrainTime) -> (via: Bool, name: String, rides: [Station: Int]) {
+            var patterns: [Int: (via: Bool, name: String, rides: [Station: Int], lines: [PathLine])] = [:]
+            func pattern(_ train: TrainTime) -> (via: Bool, name: String, rides: [Station: Int], lines: [PathLine]) {
                 if let known = patterns[train.downstream] { return known }
-                let value = (schedule.runsViaHoboken(train, from: origin), schedule.routeName(of: train, from: origin),
-                             schedule.rideTable(from: origin, downstream: train.downstream))
+                let via = schedule.runsViaHoboken(train, from: origin)
+                let value = (via, schedule.routeName(of: train, from: origin),
+                             schedule.rideTable(from: origin, downstream: train.downstream),
+                             PathService.lines(origin: origin, target: target, terminal: schedule.terminal(of: train, from: origin), viaHoboken: via))
                 patterns[train.downstream] = value
                 return value
             }
@@ -134,7 +141,7 @@ struct TrainList: Sendable {
             for train in trains {
                 let info = pattern(train)
                 if let previousVia, previousVia != info.via {
-                    rows.append(Row(id: train.time.timeIntervalSince1970 - 0.5, kind: .routeChange(info.name)))
+                    rows.append(Row(id: train.time.timeIntervalSince1970 - 0.5, kind: .trainDivider(info.name), lines: info.lines))
                 }
                 previousVia = info.via
                 let toTarget = info.rides[target]
@@ -145,7 +152,7 @@ struct TrainList: Sendable {
                     return train.time.addingTimeInterval(TimeInterval(minutes * 60))
                 }
                 rows.append(Row(id: train.time.timeIntervalSince1970, kind: .train(train, cells: cells),
-                                isPast: !train.isLive && train.time <= cutoff, ride: toTarget, route: info.name))
+                                isPast: !train.isLive && train.time <= cutoff, ride: toTarget, route: info.name, lines: info.lines))
             }
 
             return Day(id: ymd, date: date, title: TrainList.dayTitle(date, now: now), isToday: isToday,
@@ -262,15 +269,16 @@ struct TrainList: Sendable {
     /// the look's one height, so a slot's place in the list follows from its number.
     struct Slot: Identifiable, Equatable, Sendable {
         enum Kind: Equatable, Sendable {
-            /// "Today · Sun, Nov 22": where a day begins.
-            case day(title: String, isToday: Bool)
+            /// "Today · Sun, Nov 22": where a day begins, the day's words between two lines.
+            case dayDivider(title: String, isToday: Bool)
             /// A day with no trains to this destination says so.
             case noTrains
             /// "9 AM", over that hour's trains, with how many there are. Only in a look
             /// that groups by hour.
             case hour(title: String, trains: Int)
-            /// The routing changes here: "J Sq via Hob".
-            case route(String)
+            /// The routing changes here, "J Sq via Hob": the words between two lines in
+            /// the colours of the service that runs from here on (`Slot.lines`).
+            case trainDivider(String)
             /// A train: when it leaves, when it reaches each column's stop, how long it
             /// rides to the destination and where it ends.
             case train(TrainTime, cells: [Date?], ride: Int?, route: String)
@@ -281,6 +289,8 @@ struct TrainList: Sendable {
         var kind: Kind
         /// A train already gone: drawn dimmed.
         var isPast = false
+        /// The lines whose colours a train's service, or a `trainDivider`, is drawn in.
+        var lines: [PathLine] = []
 
         var isTrain: Bool {
             if case .train = kind { return true }
@@ -295,7 +305,7 @@ struct TrainList: Sendable {
         slots.reserveCapacity(days.reduce(days.count) { $0 + $1.rows.count } + (byHour ? days.count * 24 : 0))
         let calendar = PathTime.calendar
         for day in days {
-            slots.append(Slot(id: day.headerID, kind: .day(title: day.title, isToday: day.isToday)))
+            slots.append(Slot(id: day.headerID, kind: .dayDivider(title: day.title, isToday: day.isToday)))
             if day.rows.isEmpty {
                 slots.append(Slot(id: day.headerID + 0.5, kind: .noTrains))
                 continue
@@ -318,10 +328,10 @@ struct TrainList: Sendable {
                     }
                 }
                 switch row.kind {
-                case .routeChange(let name):
-                    slots.append(Slot(id: row.id, kind: .route(name)))
+                case .trainDivider(let name):
+                    slots.append(Slot(id: row.id, kind: .trainDivider(name), lines: row.lines))
                 case .train(let train, let cells):
-                    slots.append(Slot(id: row.id, kind: .train(train, cells: cells, ride: row.ride, route: row.route), isPast: row.isPast))
+                    slots.append(Slot(id: row.id, kind: .train(train, cells: cells, ride: row.ride, route: row.route), isPast: row.isPast, lines: row.lines))
                 }
             }
         }

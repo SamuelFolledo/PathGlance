@@ -143,7 +143,10 @@ Proposed 2026-11-30; the two signals were confirmed by the owner on 2026-12-02 (
 
 ## Train rows
 
-One row per train (`TrainRows`), 22 days one after another. Each day begins with a heading row, its title in bold subheadline type: in the brand colour for today, grey for any other day. The list draws five kinds of row, all one height (`TrainList.slots`): a day's heading, "No trains to \<destination\> on this day.", an hour's heading (By hour only), a route note ("From here: to 33rd via Hob", in the brand colour between two hairlines) and a train.
+One row per train (`TrainRows`), 22 days one after another. The list draws five kinds of row, all one height (`TrainList.slots`): a `dayDivider`, "No trains to \<destination\> on this day.", an hour's heading (By hour only), a `trainDivider` and a train. The two dividers are one design, a few words between two lines across the row (`LabelDivider`), in every look. (decided 2026-12-11)
+
+- **`dayDivider`**: where the date changes, the day's words ("Tomorrow · Sat, Dec 12") in bold subheadline type between two hairlines. Neutral: grey words and separator-coloured lines; today's has words and lines in the brand colour. It is the one thing that marks a new day (the grey band with the day's name at its left, and Plain's hairline under it, are gone). VoiceOver reads it as a heading.
+- **`trainDivider`**: where the route changes, "From here: to 33rd via Hob" in semibold footnote type, in the primary colour, between two lines 2 points thick in [PATH's line colours](../shared/tokens.md#paths-lines). Where trains start running by way of Hoboken the two lines are the two colours of the combined service, the line being looked at on the left (yellow then blue from Journal Square; blue then yellow at Hoboken or looking at trains to it); where they go back to Journal Square – 33rd Street only, both lines are that line's yellow. The words are never in a line's colour: yellow does not read on white. VoiceOver: "From here, trains run to 33rd via Hob".
 
 - **A train's row:** the departure time under your station's column name, then the arrival at each column's stop; an em dash where the train does not call. Whether times carry AM and PM follows the "Show AM and PM" choice (on by default).
 
@@ -167,7 +170,7 @@ One row per train (`TrainRows`), 22 days one after another. Each day begins with
 	| Favorite stops | `star` | always | Brings Trains forward, closes any sheet and opens the station list from the station button, where each stop has its star (it opened a sheet of check rows until 2026-11-30) |
 	| Report a wrong time | `envelope` | always | Opens an email to the developer about this train (subject and lines in [Rules: trains](../shared/rules-trains.md#words-every-look-shares)) |
 
-- **VoiceOver** reads a row as one button: "Departs 7:10 AM, 33rd Street 7:33 AM", with ", live" or ", live, 3 minutes late" after the departure, every column's stop it calls at (hidden by width or not), "Departed" for one that has left, the hint "Shows every stop", and "selected" on the marked row (`TrainRowWords.spoken`). The live dot alone says "Live" or "Live, running late". A day's and an hour's heading are headings; a route note says "From here, trains run to 33rd via Hob".
+- **VoiceOver** reads a row as one button: "Departs 7:10 AM, 33rd Street 7:33 AM", with ", live" or ", live, 3 minutes late" after the departure, every column's stop it calls at (hidden by width or not), "Departed" for one that has left, the hint "Shows every stop", and "selected" on the marked row (`TrainRowWords.spoken`). The live dot alone says "Live" or "Live, running late". A day's and an hour's heading are headings; a `trainDivider` says "From here, trains run to 33rd via Hob".
 
 ### Back to now
 
@@ -221,14 +224,14 @@ The menu behind the [look button](#look-button) lists seven looks as radio rows;
 |---|---|---|
 | **Default** (`standard`) | The list as it has always been: rows on one grey card | 44 |
 | **Plain** (`plain`) | The same rows straight on the page: no card, 4 points from the screen's edge, the marked row a rounded shape | 44 |
-| **Timeline** (`timeline`) | A rail down the left with a dot for each train: a brand ring for one to come, grey for one that has left, and the live dot, green or yellow, sits on the rail | 44 |
+| **Timeline** (`timeline`) | A rail down the left in the colour of the train's line, with a dot for each train: a ring in the line's colour for one to come, a small grey dot for one that has left (its row and rail dimmed), and the live dot, filled green or yellow, sits on the rail. The combined service by way of Hoboken is drawn half and half: two strips side by side and a ring in two halves. Filled is live, a ring is the schedule, so the green line's ring and the live dot do not read alike | 44 |
 | **Countdown** (`countdown`) | The departure large (title 2), with "in 4 min" under it for the next hour and where the train ends after that; under each arrival, how long the ride there takes | 60 |
 | **Compact** (`compact`) | Smaller text in rows of 30 points: about half as many trains again on a screen | 30 |
 | **By hour** (`hourly`) | A heading for each hour, "9 AM", with how many trains it has | 44 |
 | **Cards** (`cards`) | A card for each train: its times, then "To 33rd · 23 min ride" and the minutes left at the right | 72 |
 
 - **Every look keeps everything.** The header, the banners, the pinned column names and tapping one to hide a column, both times in every row and every favorite stop's column, the live dot, the struck-through schedule time of a late train, the greyed rows of trains that have left, the "From here" note, a day's heading, Back to now, a tap for the stops, the press-and-hold menu, the header's fade and the marked train are the same code in all seven. A look may add (a wait, a ride, an hour's count) and rearrange; it takes nothing away.
-- **A look is one case of `TrainsLook` and one row view.** The list is drawn by one view, `TrainRows`, from `TrainList.slots`: a day's heading, an hour's, a route note or a train. A look says how high a slot is, whether the rows lie on a card, how far the times stand from the edges (the pinned column names use the same numbers, so they stay over their columns), and which view draws a train (`TrainsLook.row`). Three views draw all seven: the line of times (`TrainTimesLine`: Default, Plain, Timeline, Compact, By hour), `CountdownTrainRow` and `CardTrainRow`.
+- **A look is one case of `TrainsLook` and one row view.** The list is drawn by one view, `TrainRows`, from `TrainList.slots`: a day's heading, an hour's, a `trainDivider` or a train. A look says how high a slot is, whether the rows lie on a card, how far the times stand from the edges (the pinned column names use the same numbers, so they stay over their columns), and which view draws a train (`TrainsLook.row`). Three views draw all seven: the line of times (`TrainTimesLine`: Default, Plain, Timeline, Compact, By hour), `CountdownTrainRow` and `CardTrainRow`.
 - **What a row shows is worked out once, with the list**, off the main thread: each train's ride to the destination and where it ends (`TrainList.Row.ride`, `route`), the hour headings and their counts (`slots(byHour:)`), and the wait from the moment the list was built for (`TrainList.waitChip`, `now`). No look works anything out for itself.
 - **One height for every child, within a look** (see [Row heights](#row-heights)). That is why an hour's heading is as high as a train, and a day's heading in Cards as high as a card.
 - **A late train in a look with one line for its times** (Compact, Cards) has the schedule time struck through before the live one, side by side, running over into the room beside the column instead of widening it. Elsewhere it is over the live time, as before.
@@ -304,8 +307,21 @@ The curves are in [UI: Motion](../shared/ui.md#motion). A list that moves becaus
 
 ## Open questions
 
-None open. The two found on 2026-12-04 were settled on 2026-12-05: each banner that is not an issue has [a sheet of its own](#banners), and "No live trains" stays for as long as the gap does ([Rules: issues](../shared/rules-issues.md#no-live-trains-inferred)).
+Raised 2026-12-11, with the builder's pick; none is decided.
+
+1. **The yellow on a light background.** `#FDB827` stands 1.7 : 1 against a white card, under the 3 : 1 a thin line wants ([Tokens](../shared/tokens.md#paths-lines)).
+	- Keep PATH's yellow as it is in both modes: it is the map's colour and reads as PATH's; thin yellow lines are faint in light mode. **The pick**, since nothing depends on the line alone.
+	- A deeper yellow in light mode only (about `#B97F00`, 3.4 : 1): passes for lines; it is no longer PATH's figure, and reads as ochre.
+	- Keep the yellow and give yellow lines a thin darker edge in light mode: the colour stays; more drawing, and a 2-point line has little room for an edge.
+2. **Trains the schedule cannot give a line** ([Rules: trains](../shared/rules-trains.md#the-colours-of-a-service)): Exchange Place to World Trade Center (red or green), Christopher Street to 33rd Street (yellow or blue), and Hoboken to 33rd Street at night (the combined service, drawn blue).
+	- Leave it: one fixed colour for each; wrong for some trains at those stops.
+	- Keep each train's line when the schedule is imported: right everywhere; a new field in the stored schedule, which the widgets read too, and a re-import on every phone. **The pick**, as its own piece of work.
+	- Draw the stretch two lines share in both colours: honest about not knowing; it would read as the combined service, which it is not.
+3. **The combined service on the Issues tab.** Today JSQ–33rd is drawn half and half only when an issue puts Hoboken on it.
+	- Leave it so: nothing changes with the hour; the combined service's colours are rarely seen there. **The pick** for now.
+	- Draw JSQ–33rd with Hoboken, half and half, whenever the schedule says its trains run by way of Hoboken now: true to what is running; the diagram changes with the time of day.
+	- Give the combined service a strip of its own under the JSQ–33rd tab at night: clearest; one more strip, and issues would have to be sorted onto it.
 
 ## Row heights
 
-Every child of the list (a train, a late train with its two lines, a day heading, an hour heading, a route note) is one fixed height that grows with the text size (`TrainsLook.rowHeight(scale:)`, from the look's `rowHeight`; the gap between two cards of the Cards look is inside it). This is not a look choice. It was decided on 2026-11-27 because the list was lazy and unequal heights made it jump hours back on the first scroll; since 2026-12-05 the list is put in its place by that height ([above](#what-a-change-of-look-costs)), so a child of another height would put every child under it in the wrong place. (decided 2026-11-27; relied on 2026-12-05)
+Every child of the list (a train, a late train with its two lines, a `dayDivider`, an hour heading, a `trainDivider`) is one fixed height that grows with the text size (`TrainsLook.rowHeight(scale:)`, from the look's `rowHeight`; the gap between two cards of the Cards look is inside it). This is not a look choice. It was decided on 2026-11-27 because the list was lazy and unequal heights made it jump hours back on the first scroll; since 2026-12-05 the list is put in its place by that height ([above](#what-a-change-of-look-costs)), so a child of another height would put every child under it in the wrong place. (decided 2026-11-27; relied on 2026-12-05)

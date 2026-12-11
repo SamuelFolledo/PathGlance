@@ -197,6 +197,12 @@ What has to be cut loose in this app before each piece can go up. Every place in
 	- Names nothing of the app; goes up first, numbers unchanged (the owner approved them on the phone). `ListWindow` no longer reads its reach (2026-12-11)
 - [ ] The rest of the design system: `UnderlineTabs`, `Carousel` / `PageDots`, `CountRow` with its editing bar (`CountEditSession`, `CountEditBar`, which need `ContentView`'s bottom bar to give way), the banner stack (`IssueBanner`, `IssueBannerStack`: default strings "Hide until tomorrow" and "Notice" are app words), `Theme` (becomes PathGlance's theme over the package's defaults) (2026-12-11)
 
+## Feedback of 2026-12-05, built 2026-12-06 to 2026-12-11
+
+- [x] "Back to now" by distance from the next train, as a shared back-to-top button; the train whose stops show first in the list; `dayDivider` and `trainDivider`; PATH's line colours; one banner for one thing; a banner's fill its own height; one shared issue sheet (2026-12-11)
+	- [ ] The owner runs the UI tests that changed: `testTheChosenTrainLeadsTheListWhileItsStopsShow`, `testBackToNowComesSixRowsOnAndGoesInsideThat` (both new, never run), `testEveryLookWhereADayBegins`, `testDateJumpAndBackToNow`, `testEveryLookOfTheTrainList`, `testIssueBannersPageOpenAndDismiss`, `testTrainOpensItsStopsAndStepsToTheNext`, `testHeaderGivesWayToTheDateWhenScrolled`, and the Issues tab's tests that open an issue's sheet (`testClosingAnArchivedIssueGoesBackToTheArchive` among them) (2026-12-11)
+	- [ ] Three open questions on the line colours: [Trains](app/trains.md#open-questions) (2026-12-11)
+
 ## Later, not now
 
 - [ ] Landscape: the app looks bad on its side, and on the Widget tab the neighbouring tab's page peeks in at the edge, which must never show. Decide between fixing the layout and locking the app to portrait (2026-12-04)

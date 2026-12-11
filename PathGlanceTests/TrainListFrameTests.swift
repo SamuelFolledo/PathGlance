@@ -54,7 +54,7 @@ struct ListFrameTests {
         var headings = 0
         for day in list.days.dropFirst() {
             let heading = TrainList.index(of: day.headerID, in: slots)
-            guard case .day = slots[heading].kind else {
+            guard case .dayDivider = slots[heading].kind else {
                 Issue.record("No heading for \(day.title)")
                 continue
             }

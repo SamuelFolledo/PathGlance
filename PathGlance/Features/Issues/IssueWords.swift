@@ -17,16 +17,27 @@ extension IssueKind {
     }
 }
 
+extension PathLine {
+    /// The line's own colour, as PATH's map has it (`hex`).
+    var color: Color { Color(hex: hex) }
+}
+
 extension PathLines {
-    /// The colours PATH's map gives its lines.
+    /// The colour PATH's map gives the line with this code; grey for a code the app
+    /// does not know.
     static func color(_ code: String) -> Color {
-        switch code {
-        case "NWK-WTC": return .red
-        case "JSQ-33": return .orange
-        case "HOB-33": return Theme.Colors.brand
-        case "HOB-WTC": return .green
-        default: return .gray
-        }
+        PathLine(rawValue: code)?.color ?? .gray
+    }
+}
+
+extension IssueStrip {
+    /// The lines whose colours the strip's rail and rings are drawn in. Journal Square
+    /// – 33rd Street drawn with Hoboken on it is the combined service by way of
+    /// Hoboken: both colours, its own first.
+    var lines: [PathLine] {
+        guard let line = PathLine(rawValue: code) else { return [] }
+        let service: PathService = line == .journalSquare33 && stops.contains { $0.station == .hoboken } ? .journalSquare33ViaHoboken : .line(line)
+        return service.lines(viewed: line)
     }
 }
 
