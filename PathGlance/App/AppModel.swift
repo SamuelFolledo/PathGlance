@@ -80,6 +80,9 @@ final class AppModel: ObservableObject {
 
     /// Brings a tab forward, and remembers it as the one last showing.
     private func show(_ newTab: AppTab) {
+        // The Trains view is left for another tab: a station picked and not saved is
+        // let go, and the last saved one shows when Trains is back.
+        if tab == .trains, newTab != .trains { stationLeft(.anotherTab) }
         tab = newTab
         remembered.tab = newTab
     }
@@ -649,6 +652,14 @@ final class AppModel: ObservableObject {
         guard let draft = stationDraft else { return }
         stationDraft = nil
         manualStation = draft.station
+    }
+
+    /// Something happened to the Trains view while a pick may be waiting
+    /// (`StationPick.Event`): the pick is kept or let go as `StationPick.leaves` says.
+    /// Whoever covers the Trains view with a screen of its own reports it here.
+    func stationLeft(_ event: StationPick.Event) {
+        let kept = StationPick.draft(stationDraft, after: event)
+        if kept != stationDraft { stationDraft = kept }
     }
 
     /// Cancel: back to the stored station, or the nearest when none is stored.

@@ -73,11 +73,56 @@ struct StationPickTests {
         #expect(StationPick.shown(saved: .journalSquare, draft: nil) == .journalSquare)
         #expect(StationPick.showsButtons(draft: StationDraft(station: nil)) && !StationPick.showsButtons(draft: nil))
     }
+
+    @Test(arguments: [
+        (StationPick.Event.anotherTab, true), (.fullScreenCover, true), (.relaunch, true),
+        (.sheet, false), (.alert, false), (.menu, false), (.destination, false), (.background, false),
+    ] as [(StationPick.Event, Bool)])
+    func anUnsavedPickIsLetGoOnlyWhenTheTrainsViewTrulyGoesAway(event: StationPick.Event, leaves: Bool) {
+        let draft = StationDraft(station: .hoboken)
+        #expect(StationPick.leaves(event) == leaves)
+        #expect(StationPick.draft(draft, after: event) == (leaves ? nil : draft))
+        #expect(StationPick.draft(nil, after: event) == nil, "Nothing waiting: nothing comes of it")
+        // Lost for whatever reason, the app shows the last saved station.
+        #expect(StationPick.shown(saved: .journalSquare, draft: StationPick.draft(draft, after: event)) == (leaves ? .journalSquare : .hoboken))
+    }
+
+    @Test func everyEventHasAnAnswer() {
+        #expect(StationPick.Event.allCases.count == 8, "A new event is added to the table above")
+    }
 }
 
 extension StoredState {
     @MainActor @Suite("The from station waits for Save when location is on")
     struct StationDraftModelTests {
+        @Test func leavingTheTrainsTabLetsAnUnsavedPickGo() {
+            StoredState.fresh {
+                let model = AppModel()
+                model.select(.trains)
+                model.chooseStation(.hoboken, hasLocation: true)
+                model.stationLeft(.sheet)
+                model.stationLeft(.background)
+                model.browse(.worldTradeCenter, from: .hoboken)
+                #expect(model.stationDraft == StationDraft(station: .hoboken), "A sheet, the background and another destination keep it")
+                model.select(.trains)
+                #expect(model.stationDraft != nil, "A second tap on Trains is not leaving")
+                model.select(.issues)
+                #expect(model.stationDraft == nil && model.station(nearest: .journalSquare) == .journalSquare, "Another tab: the last saved station, here the nearest")
+                model.select(.trains)
+                #expect(!StationPick.showsButtons(draft: model.stationDraft), "Back on Trains the pair is gone")
+                #expect(model.manualStation == nil && SharedStore.manualStation == nil, "Nothing was stored on the way")
+                // A saved pick is not a draft: it stays through a change of tab.
+                model.chooseStation(.newport, hasLocation: true)
+                model.saveStation()
+                model.select(.widget)
+                model.select(.trains)
+                #expect(model.station(nearest: .journalSquare) == .newport)
+                model.chooseStation(.hoboken, hasLocation: true)
+                model.stationLeft(.fullScreenCover)
+                #expect(model.station(nearest: .journalSquare) == .newport, "Covered by a whole screen: back to the saved station")
+            }
+        }
+
         @Test func withLocationThePickShowsAtOnceAndTheWidgetsWaitForSave() {
             StoredState.fresh {
                 let model = AppModel()

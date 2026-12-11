@@ -71,8 +71,22 @@ Chosen from round six on the design page. (decided 2026-11-25)
 	- **Save** stores the pick and the widgets reload. From then on it is a manual station as it always was: **location does not take over again** when the rider moves; the station stays until another is picked or "Nearest to you" is chosen in the menu (which, with location on, is itself a pick that waits for Save).
 	- **Cancel** drops the pick: back to the stored station, or the nearest when none is stored.
 	- Picking the stored station again leaves nothing to save. A pick that is not saved lives while the app lives: a relaunch and Restore defaults drop it.
-	- The pair shows on the Trains tab only; on the other tabs the picked station still shows, without the pair.
-- Seen in the simulator driven from inside the app (`/tmp/pathglance-shots/v13/E-*`); not by touch.
+	- **The pair shows on the Trains tab only, and a pick that is not saved is let go when the Trains view truly goes away** (the owner, 2026-12-11; `StationPick.Event`, `StationPick.leaves`, `AppModel.stationLeft`): back on Trains the pair is hidden and the last saved From station shows. The rule is a table, fed by explicit events and never by a view appearing:
+
+		| What happens while a pick waits | The pick |
+		|---|---|
+		| Another main tab comes forward (Issues, Widget) | let go |
+		| Another view takes the whole screen | let go (no such view exists today besides the first-load screen; whoever adds one calls `stationLeft(.fullScreenCover)`) |
+		| The app is closed and opened again | let go (it was never stored) |
+		| A sheet over Trains (a train's stops, an issue, Settings) | kept |
+		| An alert or a guide | kept |
+		| A menu, the station menu itself included | kept |
+		| Another destination tab (33rd, WTC, NWK) | kept |
+		| The app goes to the background and returns | kept |
+		| A second tap on the Trains tab (the list goes back to now) | kept |
+
+	  The pick is let go at the moment Trains is left, not when it returns, so the other tabs never show a station that is not saved. Whatever becomes of a pick, the app shows the last saved station without it (`StationPick.shown`).
+- Seen in the simulator driven from inside the app (`/tmp/pathglance-shots/v13/E-*`); not by touch. The letting go rests on unit tests (`StationPickTests`, `StationDraftModelTests`).
 
 Centered, at every text size, on two lines if it needs them: "From \<station name\>" in bold title-3 type with a small down chevron. VoiceOver: "From Journal Square. Change station" (`StationChoice.buttonLabel`). Tap it for the station list (`StationMenu`), the same list the station button beside the tab bar and Settings open. Each station has a star at its end: tap it to make that station a favorite stop, with its own column of arrival times. The star does not choose the station and does not close the list; "Clear favorite stops" at the bottom appears once there is one. (star decided 2026-11-27) Choosing a station is explained first by the `change-station` guide ([guides](welcome-and-guides.md)). (decided 2026-11-23)
 

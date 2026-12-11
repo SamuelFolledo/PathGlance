@@ -9,10 +9,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-48 decisions, in [`trains.md`](trains.md).
+49 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [A From station that is not saved is let go when the Trains view truly goes away](trains.md#d-20261211-35) | built; unit-tested, not tried by touch |
 | 2026-12-11 | [One pager of lists for one station: a station change swaps it whole, at once](trains.md#d-20261211-32) | built; seen in a probe, not on a phone |
 | 2026-12-11 | [With location on, a station picked by hand is stored on Save](trains.md#d-20261211-28) | built; not tried by touch |
 | 2026-12-11 | [A suspended line's tab reads "Suspended" in red, not a wait](trains.md#d-20261211-16) | built |

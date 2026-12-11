@@ -36,6 +36,45 @@ enum StationPick {
         draft.map(\.station) ?? saved
     }
 
+    /// Something that happens to the Trains view while a pick waits. Each is reported by
+    /// whoever causes it (the tab bar, a cover, the app's life cycle); none is guessed
+    /// from a view appearing or disappearing.
+    enum Event: Equatable, CaseIterable, Sendable {
+        /// Another of the app's main tabs came forward.
+        case anotherTab
+        /// Another view took the whole screen from the Trains view.
+        case fullScreenCover
+        /// A sheet rose over it: a train's stops, an issue, Settings.
+        case sheet
+        /// An alert or a guide's question stood over it.
+        case alert
+        /// A menu opened over it, the station menu itself among them.
+        case menu
+        /// Another destination's list was turned to (33rd, WTC, NWK).
+        case destination
+        /// The app went to the background and came back.
+        case background
+        /// The app was closed and opened again.
+        case relaunch
+    }
+
+    /// Whether the Trains view has truly gone away, so a pick that was not saved is
+    /// let go and the last saved station shows when it is back (the owner,
+    /// 2026-12-11). Another main tab or a view over the whole screen is going away,
+    /// and a relaunch starts from what is stored. Whatever only lies over the Trains
+    /// view, or turns its lists, or sends the app to the background, is not.
+    static func leaves(_ event: Event) -> Bool {
+        switch event {
+        case .anotherTab, .fullScreenCover, .relaunch: return true
+        case .sheet, .alert, .menu, .destination, .background: return false
+        }
+    }
+
+    /// The pick still waiting after `event`.
+    static func draft(_ draft: StationDraft?, after event: Event) -> StationDraft? {
+        leaves(event) ? nil : draft
+    }
+
     /// Cancel and Save are offered while a pick waits.
     static func showsButtons(draft: StationDraft?) -> Bool { draft != nil }
 }
