@@ -32,13 +32,13 @@ struct WidgetPreviewCard: View {
     /// The rectangular lock screen widget's slot in points: a little larger on the widest
     /// phones. The card is this size, so the strip's spacing is the lock screen's.
     static var widgetSize: CGSize {
-        StripMetrics.rectangleSize(screenWidth: PhoneScreen.bounds.width)
+        StripMetrics.rectangleSize(screenWidth: InlineRoom.screenWidth, screenHeight: InlineRoom.screenHeight)
     }
 
     /// The room inside the slot that the widget's view is laid out in: iOS keeps a margin
-    /// at every side (`StripMetrics.contentMargin`). The lines are fitted to this width.
+    /// at every side (`LockScreenRoom`). The lines are fitted to this width.
     static var contentSize: CGSize {
-        StripMetrics.rectangleContentSize(screenWidth: PhoneScreen.bounds.width)
+        StripMetrics.rectangleContentSize(screenWidth: InlineRoom.screenWidth, screenHeight: InlineRoom.screenHeight, measured: SharedStore.measuredRoom(.rectangle))
     }
 
     private var station: Station { model.station(nearest: location.station) }
@@ -158,7 +158,7 @@ struct RoundPreviewCard: View {
     /// The width of the circle the round lock screen widget draws in, in points: a
     /// little larger on the widest phones.
     static var widgetSize: CGFloat {
-        StripMetrics.roundContentSize(screenWidth: PhoneScreen.bounds.width)
+        StripMetrics.roundContentSize(screenWidth: InlineRoom.screenWidth, screenHeight: InlineRoom.screenHeight, measured: SharedStore.measuredRoom(.round))
     }
 
     private func face(_ look: RoundLook) -> RoundFace? {

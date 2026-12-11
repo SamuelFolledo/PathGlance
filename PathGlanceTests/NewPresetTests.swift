@@ -188,7 +188,7 @@ struct AlertMarkTests {
 struct RectangleInkTests {
     /// The room the view is laid out in on each phone; the slot is 8 points more at
     /// every side, and nothing may be drawn past the slot.
-    private let sizes = [CGSize(width: 144, height: 56), CGSize(width: 156, height: 60)]
+    private let sizes = [CGSize(width: 145, height: 57), CGSize(width: 156, height: 60)]
     private let margin: CGFloat = 30
 
     /// Whether anything is drawn in the `margin` around a widget-sized frame holding `look`.
@@ -196,7 +196,7 @@ struct RectangleInkTests {
         let view = BoardWidgetView(board: board, fetchedAt: SampleBoard.now, fontStyle: look.font, style: look.style,
                                    header: { $0 }, tapArea: { _ in EmptyView() })
             .frame(width: size.width, height: size.height, alignment: .leading)
-            .padding(StripMetrics.contentMargin)
+            .padding(8)
             .foregroundStyle(.white)
             .padding(margin)
             .background(.black)

@@ -77,10 +77,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Widget
 
-124 decisions, in [`widget.md`](widget.md).
+125 decisions, in [`widget.md`](widget.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [A lock screen widget's room is Apple's slot less a margin measured on the phone, or the slot's share](widget.md#d-20261211-15) | built; the widget's measurement not seen on a phone |
 | 2026-12-11 | [Every edit shows in its preset's preview at once; the widget changes only on Save](widget.md#d-20261211-07) | built |
 | 2026-12-11 | [Each preset keeps its own unsaved changes, and Cancel and Save act only on the preset being viewed](widget.md#d-20261211-08) | built; Cancel going back to the preset in use is asked of the owner |
 | 2026-12-11 | [A preset with unsaved changes that is not being viewed has a dashed accent outline and reads "· Unsaved"](widget.md#d-20261211-09) | built; the mark's form waits for the owner |

@@ -282,7 +282,7 @@ struct WidgetView: View {
     private func carousel(_ shape: WidgetShape) -> some View {
         // Each card is the widget at the size it has on the lock screen, spaced as the
         // lock screen spaces them (`StripMetrics`).
-        let metrics = StripMetrics.make(shape, screenWidth: InlineRoom.screenWidth)
+        let metrics = StripMetrics.make(shape, screenWidth: InlineRoom.screenWidth, screenHeight: InlineRoom.screenHeight, measured: SharedStore.measuredRoom(shape))
         switch shape {
         case .rectangle:
             let cards = WidgetPreset.builtIn.map {

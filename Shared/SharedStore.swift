@@ -156,6 +156,29 @@ enum SharedStore {
         }
     }
 
+    /// The room a lock screen widget's view was given the last time iOS drew it on this
+    /// phone (`MeasuredRoom`). A fact about the phone, not a preference: Restore
+    /// defaults leaves it.
+    static func measuredRoom(_ shape: WidgetShape) -> MeasuredRoom? {
+        defaults.data(forKey: "measuredRoom-\(shape.rawValue)").flatMap { try? JSONDecoder().decode(MeasuredRoom.self, from: $0) }
+    }
+
+    /// The phone's screen width held upright, in points, as the app last saw it. A
+    /// widget has no screen to ask, and a measurement is only good for the phone it was
+    /// taken on. Zero until the app has been opened on this phone.
+    static var screenWidth: CGFloat {
+        get { CGFloat(defaults.double(forKey: "screenWidth")) }
+        set { if newValue > 0, newValue != screenWidth { defaults.set(Double(newValue), forKey: "screenWidth") } }
+    }
+
+    /// Called by a widget's view with the size it was laid out in. Written only when it
+    /// is a size, the app has said how wide this phone's screen is, and it differs from
+    /// what is kept.
+    static func noteRoom(_ shape: WidgetShape, size: CGSize) {
+        guard let found = MeasuredRoom.noting(size: size, screenWidth: screenWidth, previous: measuredRoom(shape)) else { return }
+        defaults.set(try? JSONEncoder().encode(found), forKey: "measuredRoom-\(shape.rawValue)")
+    }
+
     static func restoreDefaults(keeping kept: Set<Kept> = []) {
         let spared = kept.reduce(into: Set<String>()) { $0.formUnion($1.keys) }
         for key in preferenceKeys where !spared.contains(key) {

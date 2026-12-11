@@ -60,6 +60,8 @@ Reading is forgiving everywhere: a missing file, a file that cannot be decoded a
 | `manualStation` | string, a station id | absent: follow location | the station picked by hand | the app (`AppModel.manualStation`) | app, widgets |
 | `autoStation` | string, a station id | absent | the last station worked out from location | the app (`LocationService`, through `SharedStore.setAutoStation`) | app, widgets |
 | `autoStationDate` | date | absent | when `autoStation` was found; a widget compares its own fix with it | same | widgets |
+| `screenWidth` | number | 0 | the phone's screen width held upright, as the app last saw it; says which phone a widget's measurement was taken on | the app (`AppModel.becameActive`) | widgets |
+| `measuredRoom-rectangle`, `measuredRoom-round` | JSON: `width`, `height`, `screenWidth` | absent | the room iOS gave the widget's view the last time it drew it ([Widget](../app/widget.md#preview-and-presets)); not a preference, never cleared | the widget (`SharedStore.noteRoom`) | the app's previews |
 | `useRealtime` | boolean | `true` | whether live times are used. **Nothing in the app writes it**: the app always uses live times (`AppModel.useRealtime` is the constant `true`), and the widgets read this key, which is therefore always its default outside tests | nothing (tests only) | widgets, the Widget tab's previews |
 | `mutedIssueKinds` | list of strings, `IssueKind` raw values, sorted | `["elevator"]` | kinds of issue that are listed but not counted on the badge, not shown as a banner and not shown on the widgets | the app | app, widgets |
 | `favoriteStops` | list of station ids, in the order starred | `[]` | stops that get their own column in the train list | the app | app |

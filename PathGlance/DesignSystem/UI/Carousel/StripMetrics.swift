@@ -64,52 +64,43 @@ struct StripMetrics: Equatable {
     static let fadeClear: CGFloat = 0
     static var fadeEnd: CGFloat { fade.reach }
 
-    /// The rectangular lock screen widget's slot: a little larger on the widest phones.
-    /// This is the size iOS documents, and what the cards across the screen are spaced by.
-    static func rectangleSize(screenWidth: CGFloat) -> CGSize {
-        screenWidth >= 430 ? CGSize(width: 172, height: 76) : CGSize(width: 160, height: 72)
+    /// The rectangular lock screen widget's slot: the size Apple publishes for the phone
+    /// (`LockScreenRoom.table`), and what the cards across the screen are spaced by.
+    static func rectangleSize(screenWidth: CGFloat, screenHeight: CGFloat? = nil) -> CGSize {
+        LockScreenRoom.row(width: screenWidth, height: screenHeight).rectangle
     }
 
-    /// The room the Rectangle widget's own view is laid out in: its slot less the margin
-    /// at each side, 156 by 60 points on the widest phones (the owner's decision,
-    /// 2026-12-04, from their lock screen photos). What fits in a line is decided in
-    /// this width, in the preview as on the lock screen. The 144 by 56 of other phones
-    /// is the same 8 points taken from their slot, not measured.
-    static func rectangleContentSize(screenWidth: CGFloat) -> CGSize {
-        let slot = rectangleSize(screenWidth: screenWidth)
-        return CGSize(width: slot.width - 2 * contentMargin, height: slot.height - 2 * contentMargin)
+    /// The room the Rectangle widget's own view is laid out in: what the widget measured
+    /// on this phone when there is such a measurement, else its slot's share as on the
+    /// owner's lock screen, 156 by 60 points on the widest phones (`LockScreenRoom`).
+    /// What fits in a line is decided in this width, in the preview as on the lock screen.
+    static func rectangleContentSize(screenWidth: CGFloat, screenHeight: CGFloat? = nil, measured: MeasuredRoom? = nil) -> CGSize {
+        LockScreenRoom.rectangleRoom(width: screenWidth, height: screenHeight, measured: measured)
     }
 
-    /// The round lock screen widget's slot: a little larger on the widest phones. This
-    /// is the size iOS documents, and what the four slots across the screen are spaced by.
-    static func roundSize(screenWidth: CGFloat) -> CGFloat {
-        screenWidth >= 430 ? 76 : 72
+    /// The round lock screen widget's slot, as Apple publishes it, and what the four
+    /// slots across the screen are spaced by.
+    static func roundSize(screenWidth: CGFloat, screenHeight: CGFloat? = nil) -> CGFloat {
+        LockScreenRoom.row(width: screenWidth, height: screenHeight).circle
     }
 
-    /// What iOS keeps clear inside a lock screen widget's slot, at every side: the
-    /// widget's own view, its dim circle included, is drawn in what is left. Measured on
-    /// the owner's lock screen (`marketing/lockscreen/lock-round.png`, 3x, 2026-12-02):
-    /// the Round widget's circle is 180 pixels across, 60 points in a 76-point slot. The
-    /// Rectangle in the same photo starts its text 7.7 points inside its slot and its top
-    /// row is 155 points wide. This one number sets both previews' room.
-    static let contentMargin: CGFloat = 8
-
-    /// The circle the Round widget really draws in: its slot less the margin at each side.
-    /// The widget's text is laid out in this, which is why it fills the circle.
-    static func roundContentSize(screenWidth: CGFloat) -> CGFloat {
-        roundSize(screenWidth: screenWidth) - 2 * contentMargin
+    /// The circle the Round widget really draws in: measured by the widget on this phone,
+    /// else its slot's share as on the owner's lock screen (60 points in a 76-point
+    /// slot). The widget's text is laid out in this, which is why it fills the circle.
+    static func roundContentSize(screenWidth: CGFloat, screenHeight: CGFloat? = nil, measured: MeasuredRoom? = nil) -> CGFloat {
+        LockScreenRoom.circleRoom(width: screenWidth, height: screenHeight, measured: measured)
     }
 
-    static func make(_ shape: WidgetShape, screenWidth: CGFloat) -> StripMetrics {
+    static func make(_ shape: WidgetShape, screenWidth: CGFloat, screenHeight: CGFloat? = nil, measured: MeasuredRoom? = nil) -> StripMetrics {
         switch shape {
         case .rectangle:
-            let size = rectangleSize(screenWidth: screenWidth)
+            let size = rectangleSize(screenWidth: screenWidth, screenHeight: screenHeight)
             return row(width: size.width, height: size.height, perScreen: 2, screenWidth: screenWidth)
         case .round:
             // Four slots across, as on the lock screen; the circle drawn in each is smaller.
-            let size = roundSize(screenWidth: screenWidth)
+            let size = roundSize(screenWidth: screenWidth, screenHeight: screenHeight)
             var metrics = row(width: size, height: size, perScreen: 4, screenWidth: screenWidth)
-            metrics.itemHeight = roundContentSize(screenWidth: screenWidth)
+            metrics.itemHeight = roundContentSize(screenWidth: screenWidth, screenHeight: screenHeight, measured: measured)
             return metrics
         case .inline:
             // The line above the clock: one, centered, nearly as wide as the screen.

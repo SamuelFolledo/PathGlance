@@ -55,6 +55,12 @@ enum InlineRoom {
         let bounds = PhoneScreen.bounds
         return min(bounds.width, bounds.height)
     }
+
+    /// And its height held upright.
+    static var screenHeight: CGFloat {
+        let bounds = PhoneScreen.bounds
+        return max(bounds.width, bounds.height)
+    }
 }
 
 extension InlineRoom {

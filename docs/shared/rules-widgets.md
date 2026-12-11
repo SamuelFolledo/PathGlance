@@ -237,7 +237,7 @@ What every Rectangle preset reads on the sample trains is the `reads` column of 
 |---|---|---|
 | Slot (the size iOS documents for the widget) | 172 × 76 | 160 × 72 |
 | Margin iOS keeps inside the slot, each side | 8 | 8 (assumed, not measured) |
-| Room the widget's view is laid out in | 156 × 60 | 144 × 56 (assumed) |
+| Room the widget's view is laid out in | 156 × 60 | 145 × 57 (assumed: the slot's share, `LockScreenRoom`; 144 × 56 until 2026-12-11; the widget's own measurement on the phone wins when there is one) |
 
 - The 156 × 60 is measured on the owner's lock screen. The widget does not ask iOS for the whole slot.
 - **Width decides what fits. Height decides nothing:** nothing is dropped or shrunk for height. Text taller than the room runs into the margin and is cut only at the slot's edge. Every preset is at most 60 points tall in 156 points of width; Large, Next train and Next two are 57 points tall in 144, one point over the assumed 56 (`RectangleFitTests.everyPresetFitsTheRoomOnTheWidestPhonesAndIsWithinAPointOfItOnTheOthers`). No font at any size with any option is taller than the slot (`noFontAtAnySizeIsCutWithEveryOptionThatAddsHeight`).

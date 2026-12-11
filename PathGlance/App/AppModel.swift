@@ -774,6 +774,8 @@ final class AppModel: ObservableObject {
     /// Called whenever the app comes to the foreground.
     func becameActive() {
         LocationService.shared.refresh()
+        // The widgets measure the room iOS gives them; the screen's width says which phone that was on.
+        SharedStore.screenWidth = InlineRoom.screenWidth
         Task {
             // The widget may have learned today's schedule or logged issues since last
             // time. Reading and decoding the files is kept off the main thread.

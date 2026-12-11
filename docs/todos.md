@@ -122,7 +122,7 @@ Open work, in one list. No tickets, no board.
 - [ ] Settle how wide the Rectangle widget's text really is on the lock screen: the photo shows 155 points where the preview draws 172 (2026-12-03)
 	- Settled from the lock screen crops: iOS keeps 8 points clear inside each widget's slot, so the Rectangle's room is 156 × 60 on the widest phones and the Round circle is 60. The Round preview now draws that (2026-12-04)
 	- [x] The owner chose: the Rectangle's preview is drawn and its fit measured in the smaller room, 156 × 60 on the widest phones. Seven presets name one train fewer there, five on other phones; the table is in [Widget](app/widget.md#what-the-smaller-room-changed) (2026-12-04)
-	- [ ] The room on phones under 430 points wide is assumed to be 144 × 56, the same 8 points; measure it from a lock screen photo of such a phone. Default shows two trains a line there where it showed three (2026-12-04)
+	- [ ] The room on phones under 430 points wide is assumed to be the slot's share from the owner's phone (145 × 57 in 160 × 72; 144 × 56 until 2026-12-11), unless the widget has measured it there (`SharedStore.measuredRoom`); measure it from a lock screen photo of such a phone. Default shows two trains a line there where it showed three (2026-12-04)
 	- [ ] That text taller than the room runs into the margin uncut on the lock screen, as the preview draws it, is assumed, not seen (2026-12-04)
 - [ ] See the new strip and headers on the owner's phone, in light mode, and with Reduce Transparency on (2026-12-03)
 	- Seen on the phone by the owner: the system's effect did not blur the Issues tabs and blurred too little behind the Widget tab's dots. Replaced by our own fade; light mode seen in the simulator (2026-12-03)

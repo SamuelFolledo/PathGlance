@@ -123,6 +123,7 @@ struct BoardView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .background { RoomNote(shape: .rectangle) }
         .containerBackground(.clear, for: .widget)
     }
 }
@@ -209,7 +210,25 @@ struct RoundView: View {
         }
         // Tapping the circle opens its line's trains in the app.
         .widgetURL(AppLink.line(board: entry.board, following: entry.line))
+        .background { RoomNote(shape: .round) }
         .containerBackground(.clear, for: .widget)
+    }
+}
+
+/// Notes the room iOS gave a lock screen widget's view, for the app's previews: Apple
+/// publishes the slot but not the margin inside it (`LockScreenRoom`). It fills what it
+/// is put behind and draws nothing. The size is noted as the view is laid out, since a
+/// widget's view has no life after that.
+private struct RoomNote: View {
+    let shape: WidgetShape
+
+    var body: some View {
+        GeometryReader { proxy in
+            let _ = SharedStore.noteRoom(shape, size: proxy.size)
+            Color.clear
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityHidden(true)
     }
 }
 

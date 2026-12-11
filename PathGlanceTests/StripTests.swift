@@ -21,7 +21,7 @@ struct StripMetricsTests {
         #expect(round.itemWidth == 76 && round.perScreen == 4 && round.sideMargin == 36)
         // In the photo the circle is 180 pixels across at 3x: 60 points in its 76-point slot.
         #expect(StripMetrics.roundContentSize(screenWidth: 440) == 60 && round.itemHeight == 60)
-        #expect(StripMetrics.roundContentSize(screenWidth: 393) == 56)
+        #expect(StripMetrics.roundContentSize(screenWidth: 393) == 57, "The same share of a 72-point slot, assumed (56 until 2026-12-11)")
         #expect(abs(round.spacing - 64.0 / 3) < 0.01)
         // One line, centered, as wide as the line above the clock.
         let inline = StripMetrics.make(.inline, screenWidth: 440)
@@ -46,7 +46,7 @@ struct StripMetricsTests {
         case .round:
             // The slot is the documented size; the circle drawn in it is the slot less the margin.
             #expect(metrics.itemWidth == StripMetrics.roundSize(screenWidth: width))
-            #expect(metrics.itemHeight == StripMetrics.roundContentSize(screenWidth: width) && metrics.itemHeight == metrics.itemWidth - 16)
+            #expect(metrics.itemHeight == StripMetrics.roundContentSize(screenWidth: width) && metrics.itemHeight == (metrics.itemWidth * 60 / 76).rounded())
         case .inline: #expect(metrics.itemWidth == InlineRoom.lineWidth(screenWidth: width))
         }
     }

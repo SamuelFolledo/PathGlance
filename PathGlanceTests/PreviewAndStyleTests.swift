@@ -223,14 +223,16 @@ struct InlineRoomTests {
 /// The owner saw the Large preset's text run past its preview card. Whatever the font,
 /// size, options or phone, the rectangle's text has to stay inside the widget's frame.
 ///
-/// The widget's view is laid out in the room iOS leaves inside its slot, 8 points in
-/// from every side (the owner's decision, 2026-12-04): 156 by 60 points on the widest
-/// phones, 144 by 56 on the others (assumed: the same 8 points). Text taller than the
-/// room runs into the margin and is cut only at the slot's own edge.
+/// The widget's view is laid out in the room iOS leaves inside its slot (the owner's
+/// decision, 2026-12-04): 156 by 60 points on the widest phones, measured, and the same
+/// share of the slot on the others (assumed, 2026-12-11: 145 by 57 in a 160 by 72 slot,
+/// 142 by 57 in a 157 by 72 one). Text taller than the room runs into the margin and is
+/// cut only at the slot's own edge.
 @MainActor @Suite("No rectangle look is taller than its widget")
 struct RectangleFitTests {
     /// Each phone's room for the view and the slot round it: most phones, and the widest.
-    private let rooms = [(room: CGSize(width: 144, height: 56), slot: CGSize(width: 160, height: 72)),
+    private let rooms = [(room: CGSize(width: 142, height: 57), slot: CGSize(width: 157, height: 72)),
+                         (room: CGSize(width: 145, height: 57), slot: CGSize(width: 160, height: 72)),
                          (room: CGSize(width: 156, height: 60), slot: CGSize(width: 172, height: 76))]
 
     private func height(_ look: WidgetLook, width: CGFloat) -> CGFloat {
@@ -240,29 +242,29 @@ struct RectangleFitTests {
         return UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: 1000)).height
     }
 
-    @Test func theRoomIsTheSlotLessEightPointsAtEverySide() {
-        #expect(StripMetrics.contentMargin == 8)
+    @Test func theRoomIsTheSlotsShareAsMeasuredOnTheOwnersPhone() {
         #expect(StripMetrics.rectangleContentSize(screenWidth: 440) == CGSize(width: 156, height: 60), "As in the owner's lock screen photos")
         #expect(StripMetrics.rectangleContentSize(screenWidth: 430) == CGSize(width: 156, height: 60))
-        #expect(StripMetrics.rectangleContentSize(screenWidth: 402) == CGSize(width: 144, height: 56), "The same margin, assumed, on other phones")
+        #expect(StripMetrics.rectangleContentSize(screenWidth: 402) == CGSize(width: 145, height: 57), "The same share, assumed, on other phones")
         for width in StripMetricsTests.widths {
             let slot = StripMetrics.rectangleSize(screenWidth: width), room = StripMetrics.rectangleContentSize(screenWidth: width)
-            #expect(rooms.contains { $0.room == room && $0.slot == slot })
+            #expect(rooms.contains { $0.room == room && $0.slot == slot }, "\(width): \(room) in \(slot)")
             // The strip is still spaced by the slot: the cards stand where the lock screen's do.
             #expect(StripMetrics.make(.rectangle, screenWidth: width).itemWidth == slot.width)
         }
     }
 
-    @Test func everyPresetFitsTheRoomOnTheWidestPhonesAndIsWithinAPointOfItOnTheOthers() {
+    @Test func everyPresetFitsTheRoomOnEveryPhone() {
         for preset in WidgetPreset.builtIn {
             let wide = height(preset.look, width: 156)
             #expect(wide <= 60, "\(preset.name) is \(wide) points tall in the 60-point room")
-            // Large, Next train and Next two are 57 points tall: one over the 56 assumed
-            // for other phones, half a point into the margin above and below, uncut.
-            let narrow = height(preset.look, width: 144)
-            #expect(narrow <= 56 + 1, "\(preset.name) is \(narrow) points tall in the 56-point room")
+            // Large, Next train and Next two are 57 points tall: exactly the 57 assumed
+            // for other phones since 2026-12-11 (one over the 56 assumed before).
+            for width: CGFloat in [145, 142] {
+                let narrow = height(preset.look, width: width)
+                #expect(narrow <= 57, "\(preset.name) is \(narrow) points tall in the 57-point room, \(width) wide")
+            }
         }
-        #expect(Set(WidgetPreset.builtIn.filter { height($0.look, width: 144) > 56 }.map(\.id)) == ["large", "arrivals", "nexttwo"])
     }
 
     @Test func noFontAtAnySizeIsCutWithEveryOptionThatAddsHeight() {
@@ -306,7 +308,8 @@ struct RectangleFitTests {
     }
 
     /// Trains on each line: in the whole slot, as the preview drew it until 2026-12-04,
-    /// then in the room, on the widest phones (172, 156) and on the others (160, 144).
+    /// then in the room, on the widest phones (172, 156) and on the others (160, 145;
+    /// the room was taken to be 144 until 2026-12-11, and no preset's count changed with it).
     static let trains: [(id: String, wideSlot: Int, wideRoom: Int, slot: Int, room: Int)] = [
         ("default", 3, 3, 3, 2), ("packed", 5, 4, 4, 4), ("large", 3, 3, 3, 2), ("arrivals", 1, 1, 1, 1),
         ("board", 4, 4, 4, 3), ("timetable", 3, 3, 3, 3), ("soft", 3, 3, 3, 2), ("commuter", 3, 2, 2, 2),
@@ -318,7 +321,7 @@ struct RectangleFitTests {
         #expect(RectangleFitTests.trains.map(\.id) == WidgetPreset.builtIn.map(\.id))
         for (preset, row) in zip(WidgetPreset.builtIn, RectangleFitTests.trains) {
             #expect(await fitted(preset.look, width: 156) == row.wideRoom, "\(preset.name) in 156 points")
-            #expect(await fitted(preset.look, width: 144) == row.room, "\(preset.name) in 144 points")
+            #expect(await fitted(preset.look, width: 145) == row.room, "\(preset.name) in 145 points")
         }
     }
 
