@@ -259,6 +259,10 @@ A line's own lateness, measured from live trains ([Rules: trains](rules-trains.m
 
 `IssueMatcher.place(of: issue)`.
 
+**Directions are taken out first** (2026-12-11). After the line codes are removed and before stations are looked for, every station name directly followed by "bound" is removed, with a hyphen, any dash, spaces or nothing between: the pattern is `(?<![a-z0-9])(<any station name>)\s*[-‐-―]?\s*bound\b` on the lowercased text, longest names first. "JSQ-bound track", "33 St-bound track", "WTC bound" name no station; "trains bound for Newark" still names Newark; "NJ-bound" names nothing either way. Examples (`DirectionWordsTests`, PATH's alerts of 2026-12-10 word for word): "All service at Newport temporarily runs from JSQ-bound track…" → stations {Newport}, no line; "All service at 14 St operates from 33 St-bound track until 5am…" → {14th Street}; "NWK-WTC Service Update - Newark and Harrison track/platform changes … service to/from Harrison runs from WTC-bound track…" → {Newark, Harrison}, line NWK-WTC.
+
+**An issue down the line** (2026-12-11; `IssueMatcher.stops(from:to:)`, `touches`): for someone at station A looking at trains to B, an issue is the line's (`relevance` `.line`) when it names a line code that runs from A to B, **or a station those trains call at after A, B included**, on any line joining the two (the stations between A and B in `PathLines.stations`, either way along it). Journal Square → 33rd Street: Grove Street, Newport, Hoboken, Christopher Street, 9th, 14th, 23rd, 33rd Street. Journal Square → World Trade Center: Grove Street, Exchange Place, World Trade Center. An issue at A itself is `.station`. The widgets' rows use the same test (`BoardPlan.apply(issues:)`).
+
 **A delay the app measured** (`detected`): split the id at `-`. With at least three parts where the second and third are station raw values: stations = the origin; lines = the lines from origin to target. Otherwise an empty place.
 
 **Any other issue:** join the title and every update's subject and message with spaces, then `place(in: text, affectedLines: issue.affectedLines)`:

@@ -872,14 +872,14 @@ struct StationAndLineIssueTests {
     // 2. The line's last stop is closed.
 
     /// PATH's alerts have no field for where they apply; the widget reads what the text
-    /// names. An alert that names only the station at the far end of the line names
-    /// neither this station nor a line code, so the widgets show nothing for it (it is on
-    /// the Issues tab). When PATH names the line too, the line gets the sign. Reported to
-    /// the owner on 2026-12-03, not changed.
+    /// names. An alert that names only the station at the far end of the line names a
+    /// stop this station's 33rd trains call at, so that line gets the sign and the
+    /// station you leave from gets none (the owner, 2026-12-11: an issue down the line
+    /// is that line's warning). Until then the widgets showed nothing for it.
     @Test func theLinesLastStopClosed() {
         let onlyTheStop = board([issue("33rd Street station is closed due to a water main break.")])
-        #expect(onlyTheStop.stationSign == .none && signs(onlyTheStop, showsStation: true) == [.none, .none])
-        #expect(round(onlyTheStop)?.sign == DelayLevel.none && inline(onlyTheStop)?.symbol == nil)
+        #expect(onlyTheStop.stationSign == .none && signs(onlyTheStop, showsStation: true) == [.major, .none])
+        #expect(round(onlyTheStop)?.sign == .major && inline(onlyTheStop)?.symbol == WarningSign.big, "They follow the 33rd line")
 
         let withTheLine = board([issue("JSQ-33 trains are terminating at 23rd Street. 33rd Street station is closed.")])
         // The sign is the filled one: the text says a station is closed. The line keeps its times.

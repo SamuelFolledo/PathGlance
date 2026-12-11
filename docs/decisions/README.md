@@ -62,10 +62,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Issues
 
-12 decisions, in [`issues.md`](issues.md).
+14 decisions, in [`issues.md`](issues.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [A station followed by "bound" is a direction, never where an issue is](issues.md#d-20261211-23) | built |
+| 2026-12-11 | [An issue at a station down a line marks that line, not the station you leave from](issues.md#d-20261211-24) | built; a line code with stations off your stretch is asked of the owner |
 | 2026-12-03 | [An issue update's date stands above its time](issues.md#d-20261203-14) | built |
 | 2026-11-29 (evening) | [A delay the app measured itself ends after 40 minutes unmeasured](issues.md#d-20261129-22) | built |
 | 2026-11-29 (evening) | [The issue and day-type logs change under a file lock; the archive keeps 90 days](issues.md#d-20261129-23) | built |

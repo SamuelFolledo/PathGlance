@@ -72,6 +72,8 @@ The line's stops on a vertical rail in the colour PATH's map gives the line ([To
 
 ### Where an issue goes (`IssueBoard`)
 
+**A station named as a direction is not a stop the issue is at** (2026-12-11; `IssueMatcher.withoutDirections`): "All service at Newport temporarily runs from JSQ-bound track" hangs on Newport only, and "All service at 14 St operates from 33 St-bound track" on 14th Street only. Until then each hung on two stops (Journal Square and Newport; 14th Street and 33rd Street), as in the owner's [pictures](../visuals/owner-phone-2026-12-11/README.md).
+
 | PATH's text names | It shows |
 |---|---|
 | A line and one or more of its stops | At those stops, on that line only |

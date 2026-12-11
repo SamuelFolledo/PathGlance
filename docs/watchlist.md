@@ -114,7 +114,14 @@
 	- **Check:** the same week of real alerts; note any that got the wrong weight.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **Station or line, from free text** (`IssueMatcher.place`).
+- [ ] **An issue down the line marks that line** (2026-12-11).
+	- **Assumes:** the stations between yours and the destination in the app's line table are the ones your train calls at. Journal Square → 33rd counts Hoboken, where only the night service calls; an alert that names a line code marks the whole line even when its stations are not on your stretch.
+	- **Shows:** the banner on that destination's tab, the sign on that widget row.
+	- **Could be wrong:** a daytime issue at Hoboken marks Journal Square's 33rd row; the nightly 14 St single-tracking advisory puts a sign on every 33rd row every night.
+	- **Check:** the next overnight advisory, from Journal Square and from Hoboken: the sign is on the 33rd row and not on "From".
+	- **Screenshot:** before the fix: [owner-phone-2026-12-11](visuals/owner-phone-2026-12-11/README.md)
+	- **Confirmed:**
+- [ ] **Station or line, from free text** (`IssueMatcher.place`). *Found wrong 2026-12-10 on the owner's phone and fixed 2026-12-11: a station named as a direction ("JSQ-bound track") was read as a place ([pictures](visuals/owner-phone-2026-12-11/README.md)). Still open for other wordings.*
 	- **Assumes:** a line code or two terminals names a line; a station's name names the station; an alert that names nothing is about all of PATH; one that names only other lines or stations is not shown on your widget.
 	- **Shows:** which tab and stop an issue sits at; whether your widget carries a sign.
 	- **Could be wrong:** PATH abbreviates a station a new way; an alert about your line names only a far station.

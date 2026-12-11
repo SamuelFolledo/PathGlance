@@ -824,12 +824,16 @@ struct BoardPlan: Sendable {
     /// read from the wording, the same way the Issues tab sorts them (`IssueMatcher.place`):
     ///
     /// - a LINE issue names a line code ("JSQ-33") that runs from this station to a
-    ///   destination shown: that line gets the sign;
+    ///   destination shown, **or a station that line's trains call at after this one**
+    ///   (the owner, 2026-12-11: single-tracking at Newport, seen from Journal Square,
+    ///   is the 33rd line's warning): that line gets the sign (`IssueMatcher.touches`);
     /// - a STATION issue names this station ("Grove St"): the station gets the sign.
-    ///   One issue can be both ("JSQ-33 trains bypassing Grove St");
+    ///   One issue can be both ("JSQ-33 trains bypassing Grove St"). A station named
+    ///   only as a direction ("JSQ-bound track") is not named at all;
     /// - an issue that names no line and no station is taken to be about all of PATH,
     ///   this station included;
-    /// - an issue that only names other lines or other stations is not shown here.
+    /// - an issue that only names other lines, or stations none of this station's
+    ///   trains shown call at, is not shown here.
     ///
     /// How heavy the sign is comes from the words (`Issue.severity`).
     mutating func apply(issues: [Issue], muted: Set<IssueKind>) {
@@ -841,7 +845,7 @@ struct BoardPlan: Sendable {
         for issue in issues where issue.isActive && !issue.detected && !muted.contains(issue.kind) {
             let weight = issue.severity
             let place = IssueMatcher.place(of: issue)
-            for index in groups.indices where !place.lines.isDisjoint(with: IssueMatcher.lines(from: station, to: groups[index].target)) {
+            for index in groups.indices where IssueMatcher.touches(place, from: station, to: groups[index].target) {
                 groups[index].delay = max(groups[index].delay, weight)
                 // Only a sentence that reports the suspension itself takes the times away.
                 if issue.kind == .suspension, issue.affects(from: station, to: groups[index].target) { groups[index].isSuspended = true }

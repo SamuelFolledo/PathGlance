@@ -60,7 +60,7 @@ enum IssueMatcher {
             rest = rest.replacingOccurrences(of: code, with: " ")
         }
         if !affectedLines.isEmpty { place.lines = Set(affectedLines) }
-        let lowered = rest.lowercased()
+        let lowered = withoutDirections(rest.lowercased())
         for (station, names) in names {
             for name in names where containsWord(name, in: lowered) {
                 place.stations.insert(station)
@@ -68,6 +68,43 @@ enum IssueMatcher {
             }
         }
         return place
+    }
+
+    /// `text`, lowercased, with every station that is only named as a direction taken
+    /// out: a station followed by "bound", with a hyphen, a dash, a space or nothing
+    /// between ("JSQ-bound track", "33 St-bound track", "WTC bound", "Newark–bound").
+    /// "All service at Newport runs from JSQ-bound track" is about Newport; Journal
+    /// Square is only where that track leads. Until 2026-12-11 such a station was read
+    /// as a place the issue was at: PATH's Newport single-tracking alert hung on Journal
+    /// Square as well, and raised a banner and a sign there.
+    static func withoutDirections(_ lowered: String) -> String {
+        let all = names.values.flatMap { $0 }.sorted { $0.count > $1.count }.map(NSRegularExpression.escapedPattern(for:))
+        let pattern = "(?<![a-z0-9])(" + all.joined(separator: "|") + ")\\s*[-\u{2010}-\u{2015}]?\\s*bound\\b"
+        return lowered.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
+    }
+
+    /// The stops a train from `origin` to `target` calls at after `origin`, `target`
+    /// included, on any line that runs between the two: where an issue further down the
+    /// line is. Journal Square to 33rd Street: Grove Street, Newport, (Hoboken, where
+    /// the night service calls), Christopher Street … 33rd Street. Journal Square to
+    /// World Trade Center: Grove Street, Exchange Place, World Trade Center, and not
+    /// Newport.
+    static func stops(from origin: Station, to target: Station) -> Set<Station> {
+        var stops = Set<Station>()
+        for code in lines(from: origin, to: target) {
+            guard let line = PathLines.stations[code], let from = line.firstIndex(of: origin), let to = line.firstIndex(of: target), from != to else { continue }
+            stops.formUnion(from < to ? line[(from + 1)...to] : line[to..<from])
+        }
+        return stops
+    }
+
+    /// Whether an issue at `place` is about the trains from `origin` to `target`: PATH
+    /// names a line that runs between them, or a station those trains call at after
+    /// `origin` (the owner, 2026-12-11: an issue down the line marks that line, not the
+    /// station you leave from). The station you leave from is `origin`'s own business
+    /// (`relevance` says `.station`).
+    static func touches(_ place: IssuePlace, from origin: Station, to target: Station) -> Bool {
+        !place.lines.isDisjoint(with: lines(from: origin, to: target)) || !place.stations.isDisjoint(with: stops(from: origin, to: target))
     }
 
     /// The lines that run from `origin` to `target`.
@@ -83,7 +120,7 @@ enum IssueMatcher {
     static func relevance(of issue: Issue, station: Station, target: Station?) -> IssueRelevance? {
         let place = place(of: issue)
         if place.stations.contains(station), !issue.detected { return .station }
-        if let target, !place.lines.isDisjoint(with: lines(from: station, to: target)) { return .line }
+        if let target, touches(place, from: station, to: target) { return .line }
         return nil
     }
 
