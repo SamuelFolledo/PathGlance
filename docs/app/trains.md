@@ -152,6 +152,7 @@ Under the tabs, above the column names: one banner per thing worth knowing befor
 	| Old schedule | "Schedule may be out of date" | the warning: "Last checked Nov 26. PATH may have changed it since." | "PATH changes its schedule without notice, so the app checks for a new one by itself when it is opened. To check now, open Settings from the Widget tab and choose Update schedule now." |
 	| Holiday note | "Holiday schedule" | the note: "Thanksgiving: Weekend schedule" | "PATH runs a different schedule on some holidays and does not always publish which. The app works it out from the live trains on the day and remembers it for next year." |
 
+- **A closed station says "Closed" on the tab** (2026-12-11; `TrainsBoard.tabWait(next:now:status:closure:)`, `IssueEffect.Answer`): when PATH has closed the station you leave from, every destination's tab reads "Closed" in the banner's red and the scheduled rows are greyed as for a suspension (`TrainsBoard.dimsTrains`); when it has closed a destination, that destination's tab reads "Closed" and its rows stay. A stop closed on the way changes neither: it shows in the train's stops. → [Rules: issues](../shared/rules-issues.md#what-an-issue-does-and-to-whom)
 - **A train's stops sheet** carries the issue banners only: no status banner, no holiday note, no schedule warning (`TrainsView.issueBanners`).
 - **When a banner goes or comes**, the stack changes with `Theme.Motion.content` (0.35 s). After an X the next banner takes its place, or the one before when it was the last.
 - **An old schedule says so.** After the issues and the holiday note comes "Schedule may be out of date" when the schedule on the phone was last checked more than three days ago, or the latest check failed (`AppModel.scheduleWarning`). Until 2026-11-30 a failed check was only said in Settings, so a schedule could go weeks out of date unnoticed. Its X puts it away for the day like any banner.
@@ -231,6 +232,10 @@ A train that has left is drawn at 55%.
 - **Stepping:** the arrows, or a sideways swipe that follows the finger, go to the train before or after in the whole list (it runs on across days). The sheet's title and time change in place (`Theme.Motion.content`, 0.35 s), and the mark in the list moves with them.
 - **Press and hold a stop** (not your own station): "Favorite Newport" (`star`) or "Unfavorite Newport" (`star.slash`), and "Hide AM and PM" / "Show AM and PM" (`clock`).
 - **While it is open, the train it shows is the first row of the list**, right under the column names, where it shows above the sheet; closing it leaves the list there and the mark on that train ([The marked train](#the-marked-train)).
+
+### Stops an issue closes or suspends
+
+`TrainStops.rows`, `TrainStops.Row`, `IssueEffect.status` (the owner, 2026-12-11: "it should say suspended and show the updated times"). A stop PATH has closed, or every stop of a suspended line, carries a red tag with the word ("Closed", "Suspended"; `stopStatus-<station>`) and its time is struck through in grey. The stops after a closed one show the schedule's time with a small grey "Scheduled" before it, unless the train is a live one (its times are then PATH's, moved by its delay as before). A time is never made up: PATH's feed has no train number to follow one train from stop to stop. VoiceOver: "Christopher Street, Closed, scheduled 7:25 PM".
 
 ## The marked train
 

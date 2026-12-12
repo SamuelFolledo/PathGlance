@@ -101,6 +101,14 @@
 
 ### Reading PATH's words
 
+- [ ] **What an issue does and to whom** (`IssueEffect`, 2026-12-11).
+	- **Assumes:** (1) a line PATH suspends is suspended along all of it, for Hoboken to 33rd too when the line is JSQ-33; (2) a named line with named stops is about those stops only, so "JSQ-33 delayed, signal problem at Grove St" is nothing from Hoboken towards 33rd; (3) "between X and Y" on a named line is not about another line through the same stops; (4) a direction ("33 St-bound") leaves nobody out, and a text that names only a direction marks nothing; (5) an issue at Hoboken is on the way from Journal Square to 33rd every day, though those trains call there only at nights and weekends; (6) "station closed" and "bypassing" both mean no train stops there, at the stops the latest update names.
+	- **Shows:** banners, the tabs' "Closed" and "Suspended", greyed rows, the tags on a train's stops and on the Issues tab, the widgets' signs.
+	- **Could be wrong:** each of the six; and only PATH's three alerts of 2026-12-10 and the staged scenes were run through it, not the stored archive.
+	- **Check:** on the next real closure or suspension, compare each surface with PATH's words; read the archive's alerts for wordings the table does not have.
+- [ ] **Times after a closed stop are the schedule's** and say "Scheduled"; a live train's are shown as before. PATH's feed has no train number, so no earlier arrival is shown.
+	- **Check:** during a real bypass, compare a live train's later stops with what the sheet shows.
+
 - [ ] **The phrases that mean "over"** (`IssueWording.saysOver`, used by `BannerRules`).
 	- **Assumes:** an update containing one of "final update", "resolved", "has/have resumed", "service resumed", "resumed normal", "resuming normal", "normal service", "operating normally", "on or close to schedule", "back in service", "has/have (been) cleared", "all clear", "has ended", "is over" only says the issue ended, unless it also says "residual", "expect delays", "still delayed" or "remain(s) suspended".
 	- **Shows:** a banner you closed stays closed when PATH's news is only "it is over"; an issue that began big is small again.

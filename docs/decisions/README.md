@@ -65,10 +65,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Issues
 
-16 decisions, in [`issues.md`](issues.md).
+18 decisions, in [`issues.md`](issues.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [One model says what an issue does and to whom; every surface asks it](issues.md#d-20261211-36) | built; seen in staged pictures, never on a real closure |
+| 2026-12-11 | [A named line marks a rider only when one of its stops is on their way, or it names no stop](issues.md#d-20261211-37) | built; six edge cases are guesses |
 | 2026-12-11 | [An open suspension's kind tag reads "Suspended" in the issue's sheet; the title stays PATH's](issues.md#d-20261211-26) | built |
 | 2026-12-11 | [Muting Notices never silences a big one](issues.md#d-20261211-27) | built |
 | 2026-12-11 | [A station followed by "bound" is a direction, never where an issue is](issues.md#d-20261211-23) | built |

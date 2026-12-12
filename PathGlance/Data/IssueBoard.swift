@@ -47,6 +47,12 @@ enum IssueTab: String, CaseIterable, Identifiable, Sendable {
 struct IssueStop: Equatable, Identifiable, Sendable {
     var station: Station
     var issues: [Issue]
+    /// What an open issue does to the stop itself (`IssueEffect.status`): every stop of
+    /// a suspended line is suspended, though the suspension's card stands once, above
+    /// the stops; a closed station is closed.
+    var status: IssueEffect.StopStatus?
+    /// The issue that gives the stop its status, for the marker's colour.
+    var statusIssue: Issue?
     var id: String { station.rawValue }
 }
 
@@ -124,14 +130,21 @@ enum IssueBoard {
         for issue in issues {
             let found = stations(of: issue, on: code)
             guard found.isOnLine else { continue }
-            if found.stops.isEmpty {
+            // A suspended line is one card above its stops, not hung on the one stop the
+            // text happens to mention as the cause (the owner, 2026-12-11).
+            if found.stops.isEmpty || IssueEffect(issue).suspends(code) {
                 whole.append(issue)
             } else {
                 for stop in found.stops { byStop[stop, default: []].append(issue) }
                 if !IssueMatcher.place(of: issue).lines.isEmpty { named.formUnion(found.stops) }
             }
         }
-        let stops = stops(of: code, naming: named).map { IssueStop(station: $0, issues: byStop[$0] ?? []) }
+        let effects = issues.map { (issue: $0, effect: IssueEffect($0)) }
+        let stops = stops(of: code, naming: named).map { station -> IssueStop in
+            let status = effects.map(\.effect).status(at: station, on: [code])
+            let cause = status.flatMap { status in effects.first { $0.effect.status(at: station, on: [code]) == status }?.issue }
+            return IssueStop(station: station, issues: byStop[station] ?? [], status: status, statusIssue: cause)
+        }
         return IssueStrip(code: code, wholeLine: whole, stops: stops)
     }
 
@@ -201,6 +214,13 @@ extension IssueStop {
     /// The issue the stop's marker is colored for: the first that is not muted, or
     /// failing that the first.
     func marked(muted: Set<IssueKind>) -> Issue? {
-        issues.first { !$0.isSilenced(by: muted) } ?? issues.first
+        issues.first { !$0.isSilenced(by: muted) } ?? issues.first ?? statusIssue.flatMap { $0.isSilenced(by: muted) ? nil : $0 }
+    }
+
+    /// The word beside the stop's name: "Suspended" or "Closed", unless the issue
+    /// behind it is muted.
+    func statusWord(muted: Set<IssueKind>) -> String? {
+        guard let status, let statusIssue, !statusIssue.isSilenced(by: muted) else { return nil }
+        return status.word
     }
 }

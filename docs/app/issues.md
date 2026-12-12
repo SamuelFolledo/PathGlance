@@ -87,6 +87,10 @@ A delay the app noticed itself sits at the station it was seen from, on every li
 
 **Reading the feed.** An alert the app cannot read is skipped and the rest still count; before, one bad entry lost them all. The log is changed under a file lock (`IssueLog.update`), so the app and a widget writing at the same moment do not undo each other, and a small second file holds only the open issues for a widget that is just drawing.
 
+### A suspended line and a closed station
+
+(2026-12-11; `IssueBoard.strip`, `IssueStop.status`, `IssueEffect`.) A suspension of the line is **one card under "Whole line"**, above the stops, even when its text names a stop as the cause; every stop of the line then has the filled marker in the issue's colour and a red "Suspended" tag beside its name. A closed station's issue stays on its stop, which is tagged "Closed". A muted issue gives no tag and no marker. → [Rules: issues](../shared/rules-issues.md#what-an-issue-does-and-to-whom)
+
 ## List view
 
 The second way to read a tab, asked for on 2026-11-29. The round button beside the title switches every tab at once, and the app remembers the choice (`AppModel.issuesAsList`; Restore defaults goes back to the stops).

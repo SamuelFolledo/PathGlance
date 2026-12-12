@@ -268,11 +268,15 @@ private struct IssueStopRow: View {
             HStack(spacing: Theme.Spacing.sm) {
                 Text(stop.station.name)
                     .font(.subheadline)
-                    .fontWeight(hasIssues || isYou ? .semibold : .regular)
-                    .foregroundStyle(hasIssues || isYou ? .primary : .secondary)
+                    .fontWeight(hasIssues || isYou || stop.status != nil ? .semibold : .regular)
+                    .foregroundStyle(hasIssues || isYou || stop.status != nil ? .primary : .secondary)
                 if isYou {
                     Tag(text: "You", color: Theme.Colors.brand, isStrong: true)
                         .accessibilityLabel("Your station")
+                }
+                if let word = stop.statusWord(muted: muted) {
+                    Tag(text: word, color: .red, isStrong: true)
+                        .accessibilityIdentifier("stopStatus-\(stop.station.rawValue)")
                 }
             }
             .accessibilityElement(children: .combine)

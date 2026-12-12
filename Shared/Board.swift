@@ -826,7 +826,7 @@ struct BoardPlan: Sendable {
     /// - a LINE issue names a line code ("JSQ-33") that runs from this station to a
     ///   destination shown, **or a station that line's trains call at after this one**
     ///   (the owner, 2026-12-11: single-tracking at Newport, seen from Journal Square,
-    ///   is the 33rd line's warning): that line gets the sign (`IssueMatcher.touches`);
+    ///   is the 33rd line's warning): that line gets the sign (`IssueEffect.answer(from:to:)`: an issue that names a line and stops none of which is on the way from here to there is not this line's);
     /// - a STATION issue names this station ("Grove St"): the station gets the sign.
     ///   One issue can be both ("JSQ-33 trains bypassing Grove St"). A station named
     ///   only as a direction ("JSQ-bound track") is not named at all;
@@ -844,13 +844,18 @@ struct BoardPlan: Sendable {
         }
         for issue in issues where issue.isActive && !issue.detected && !issue.isSilenced(by: muted) {
             let weight = issue.severity
-            let place = IssueMatcher.place(of: issue)
-            for index in groups.indices where IssueMatcher.touches(place, from: station, to: groups[index].target) {
+            // One reading of the issue for every surface (`IssueEffect`).
+            let effect = IssueEffect(issue)
+            for index in groups.indices {
+                let answer = effect.answer(from: station, to: groups[index].target)
+                // The station you leave from being closed is the station's sign, below,
+                // not every line's, unless PATH names the line with it.
+                guard answer != .nothing, !(answer == .originClosed && effect.lines.isEmpty) else { continue }
                 groups[index].delay = max(groups[index].delay, weight)
                 // Only a sentence that reports the suspension itself takes the times away.
-                if issue.kind == .suspension, issue.affects(from: station, to: groups[index].target) { groups[index].isSuspended = true }
+                if answer == .lineSuspended { groups[index].isSuspended = true }
             }
-            if place.stations.contains(station) || (place.stations.isEmpty && place.lines.isEmpty) {
+            if effect.stops.contains(station) || (effect.stops.isEmpty && effect.lines.isEmpty) {
                 stationSign = max(stationSign, weight)
             }
         }

@@ -46,6 +46,14 @@ enum IssueWording {
 
     /// Whether `text` says something big is wrong. A sentence that only says it is over
     /// ("service has resumed after an earlier suspension") does not count.
+    /// A station is closed or trains pass it without stopping: "bypass…", or "station
+    /// (is, remains…) closed". Not single-tracking and not a suspension, which stop no
+    /// train at one station only.
+    static func saysClosed(_ text: String) -> Bool {
+        hasWord("bypass", endings: ["es", "ed", "ing"], in: text)
+            || hasWord("station (is |are |remains |remain |has been |will be )?closed", in: text)
+    }
+
     static func saysBig(_ text: String) -> Bool {
         text.components(separatedBy: ". ").contains { sentence in
             !saysOver(sentence) && bigWords.contains { hasWord($0.word, endings: $0.endings, in: sentence) }

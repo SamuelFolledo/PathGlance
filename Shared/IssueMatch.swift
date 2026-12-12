@@ -98,15 +98,6 @@ enum IssueMatcher {
         return stops
     }
 
-    /// Whether an issue at `place` is about the trains from `origin` to `target`: PATH
-    /// names a line that runs between them, or a station those trains call at after
-    /// `origin` (the owner, 2026-12-11: an issue down the line marks that line, not the
-    /// station you leave from). The station you leave from is `origin`'s own business
-    /// (`relevance` says `.station`).
-    static func touches(_ place: IssuePlace, from origin: Station, to target: Station) -> Bool {
-        !place.lines.isDisjoint(with: lines(from: origin, to: target)) || !place.stations.isDisjoint(with: stops(from: origin, to: target))
-    }
-
     /// The lines that run from `origin` to `target`.
     static func lines(from origin: Station, to target: Station) -> [String] {
         PathLines.stations.keys.sorted().filter { code in
@@ -118,9 +109,9 @@ enum IssueMatcher {
     /// Whether an issue matters to someone at `station` looking at trains to `target`.
     /// `nil` when the text names neither: the issue stays on the Issues tab only.
     static func relevance(of issue: Issue, station: Station, target: Station?) -> IssueRelevance? {
-        let place = place(of: issue)
-        if place.stations.contains(station), !issue.detected { return .station }
-        if let target, touches(place, from: station, to: target) { return .line }
+        let effect = IssueEffect(issue)
+        if effect.stops.contains(station), !issue.detected { return .station }
+        if let target, effect.answer(from: station, to: target) != .nothing { return .line }
         return nil
     }
 

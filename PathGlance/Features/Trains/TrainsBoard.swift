@@ -31,8 +31,13 @@ enum TrainsBoard {
     /// "Suspended" when the line's `status` (the one the banner over its list is made
     /// from, `status(of:origin:arrivals:issues:quiet:now:)`) says PATH has suspended it.
     /// "No live trains" is the app's guess and keeps the schedule's wait.
-    static func tabWait(next: TrainTime?, now: Date, status: LineStatus? = nil) -> (text: String, tone: WaitTone) {
+    ///
+    /// A station PATH has closed at either end of the trip reads "Closed" the same way
+    /// (`closure`, from `closure(origin:target:issues:)`): no train stops there for
+    /// this rider, whatever the schedule lists.
+    static func tabWait(next: TrainTime?, now: Date, status: LineStatus? = nil, closure: IssueEffect.Answer = .nothing) -> (text: String, tone: WaitTone) {
         if status == .suspended { return (LineStatus.suspendedText, .suspended) }
+        if closure == .originClosed || closure == .destinationClosed, let word = closure.statusWord { return (word, .suspended) }
         guard let next else { return ("No trains", .none) }
         return (TrainList.waitText(until: next.time, now: now), next.isLate ? .late : .onTime)
     }
@@ -64,16 +69,29 @@ enum TrainsBoard {
         let hasLive = arrivals.contains {
             $0.station == origin && $0.arrival > now.addingTimeInterval(-liveGrace) && RealtimeFeed.serves(headSign: $0.headSign, from: origin, to: target)
         }
-        let suspended = issues.contains { $0.kind == .suspension && $0.affects(from: origin, to: target) }
+        let suspended = issues.map(IssueEffect.init).answer(from: origin, to: target) == .lineSuspended
         if suspended, !hasLive { return .suspended }
         return quiet.contains(target) ? .noLive : nil
+    }
+
+    /// What PATH's open issues mean for the trip from `origin` to `target`, the
+    /// heaviest of them (`IssueEffect.Answer`). `issues` are the open, unmuted ones.
+    static func answer(origin: Station, target: Station?, issues: [Issue]) -> IssueEffect.Answer {
+        guard let target else { return .nothing }
+        return issues.map(IssueEffect.init).answer(from: origin, to: target)
+    }
+
+    /// Whether the trains listed to `target` are greyed: the line is suspended or quiet
+    /// (`status`), or the station they leave from is closed.
+    static func dimsTrains(status: LineStatus?, answer: IssueEffect.Answer) -> Bool {
+        status != nil || answer == .originClosed
     }
 
     /// The issue behind a line's "Suspended": the open suspension that names the line
     /// from `origin` to `target`, the one PATH spoke about last when there are several.
     /// `issues` are the open, unmuted ones that name the station or the line.
     static func suspension(origin: Station, target: Station, issues: [Issue]) -> Issue? {
-        issues.filter { $0.kind == .suspension && $0.affects(from: origin, to: target) }
+        issues.filter { IssueEffect($0).answer(from: origin, to: target) == .lineSuspended }
             .max { ($0.updates.last?.date ?? $0.startedAt) < ($1.updates.last?.date ?? $1.startedAt) }
     }
 

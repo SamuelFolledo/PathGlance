@@ -82,7 +82,8 @@ struct DirectionWordsTests {
         #expect(tabs(newport) == [.thirtyThirdStreet: .line, .worldTradeCenter: nil, .newark: nil],
                 "33rd trains call at Newport; World Trade Center trains do not, and Journal Square itself has no issue")
         #expect(tabs(fourteenth) == [.thirtyThirdStreet: .line, .worldTradeCenter: nil, .newark: nil])
-        #expect(tabs(newark) == [.thirtyThirdStreet: nil, .worldTradeCenter: .line, .newark: .line], "PATH names the line NWK-WTC: both its directions from here")
+        #expect(tabs(newark) == [.thirtyThirdStreet: nil, .worldTradeCenter: nil, .newark: .line],
+                "PATH names the line NWK-WTC and two of its stops, Newark and Harrison: on the way to Newark, not on the way to World Trade Center (the owner, 2026-12-11)")
         #expect(IssueMatcher.relevance(of: newport, station: .journalSquare, target: nil) == nil, "No banner as if the station had it")
         #expect(IssueMatcher.relevance(of: newport, station: .newport, target: .thirtyThirdStreet) == .station, "At Newport it is your station's")
     }
@@ -114,7 +115,7 @@ struct DirectionWordsTests {
         #expect(signs(one)[.thirtyThirdStreet] == .minor && signs(one)[.worldTradeCenter] == DelayLevel.none)
         let all = board(from: .journalSquare, [newport, fourteenth, newark])
         #expect(all.stationSign == .none && signs(all)[.thirtyThirdStreet] == .minor)
-        #expect(signs(all)[.worldTradeCenter] == .minor, "The Newark alert names the line NWK-WTC, which Journal Square to World Trade Center is on")
+        #expect(signs(all)[.worldTradeCenter] == DelayLevel.none, "The Newark alert names NWK-WTC, but its stops, Newark and Harrison, are not between Journal Square and World Trade Center")
         #expect(newport.severity == .minor && fourteenth.severity == .minor, "PATH's latest words do not say single-tracking; the title does, and the title is not read for size")
     }
 

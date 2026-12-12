@@ -70,6 +70,53 @@ enum TrainStops {
         lateBy > 0 ? time.addingTimeInterval(-lateBy) : nil
     }
 
+    /// One row of a train's stops, the station it leaves from first.
+    struct Row: Identifiable, Equatable {
+        let station: Station
+        /// When the train is there, late trains already moved.
+        let time: Date
+        /// The first and the last row are set in heavier type.
+        var isEnd = false
+        /// The stop is closed or its line suspended (`IssueEffect.status`): a red tag
+        /// with the word, and the time struck through.
+        var status: IssueEffect.StopStatus?
+        /// It comes after a closed stop and the train is not a live one: its time is
+        /// the schedule's and is marked so. A train passing a closed stop may reach
+        /// the later ones sooner; the app does not make such a time up.
+        var isScheduleOnly = false
+
+        var id: Station { station }
+    }
+
+    /// The word beside a time that is only the schedule's.
+    static let scheduledWord = "Scheduled"
+
+    /// A train's stops as rows, with what the open issues do at each
+    /// (`effects`, already those that matter to the trip from `origin` to `target`).
+    /// - A stop an issue closes, or every stop when the line is suspended, carries the
+    ///   status.
+    /// - The stops after the first **closed** one are schedule-only unless the train is
+    ///   live. A suspended line marks every stop, so nothing is "after".
+    static func rows(origin: Station, departs: Date, stops: [(station: Station, time: Date)], target: Station,
+                     effects: [IssueEffect], isLive: Bool) -> [Row] {
+        let codes = Set(IssueMatcher.lines(from: origin, to: target))
+        var rows = [Row(station: origin, time: departs, isEnd: true, status: effects.status(at: origin, on: codes))]
+        var passedClosed = rows[0].status == .closed
+        for stop in stops {
+            let status = effects.status(at: stop.station, on: codes)
+            rows.append(Row(station: stop.station, time: stop.time, isEnd: stop.station == target, status: status,
+                            isScheduleOnly: status == nil && passedClosed && !isLive))
+            if status == .closed { passedClosed = true }
+        }
+        return rows
+    }
+
+    /// What VoiceOver reads for a row: "Christopher Street, Closed, scheduled 6:12 PM".
+    static func spoken(_ row: Row, time: String) -> String {
+        if let status = row.status { return "\(row.station.name), \(status.word), scheduled \(time)" }
+        return row.isScheduleOnly ? "\(row.station.name), \(time), scheduled" : "\(row.station.name), \(time)"
+    }
+
     /// The menu's line for a stop: adds it to the favorite stops or takes it out.
     static func favoriteAction(_ station: Station, isFavorite: Bool) -> (title: String, symbol: String) {
         isFavorite ? ("Unfavorite \(station.name)", "star.slash") : ("Favorite \(station.name)", "star")

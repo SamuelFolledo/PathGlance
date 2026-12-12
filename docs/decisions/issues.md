@@ -6,6 +6,9 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 ## 2026-12-11
 
+- <a id="d-20261211-36"></a>**One model says what an issue does and to whom (`IssueEffect`); every surface asks it.** The owner, on trains listed as normal from a closed station and an unmarked time at a closed stop: "really? Can we fix this? Let's come up with a way to tell the affected stations/stops and handle accordingly. Come up with a robust and scalable solution". Built: "Closed" on the tabs of a closed station or destination, greyed rows from a closed station, a red status tag and a struck time on a train's affected stops with "Scheduled" on the stops after a closed one, a line's suspension as one card with every stop marked. → [Rules: issues](../shared/rules-issues.md#what-an-issue-does-and-to-whom)
+- <a id="d-20261211-37"></a>**An alert that names a line marks a rider only when one of its stops is on the way from their station to their destination, or it names no stop.** The owner accepted it "if we have no issues and edge cases"; the edge cases are a table in the rule page, six of them guesses. Replaces the part of [down the line](#d-20261211-24) that let any named line mark both its directions. → [Rules: issues](../shared/rules-issues.md#edge-cases-and-what-the-model-answers)
+
 - <a id="d-20261211-26"></a>**In the issue's sheet an open suspension's kind tag reads "Suspended", the banner's word; the title stays PATH's.** The owner's answer (option 3). `Issue.kindTag`. → [Issues](../app/issues.md#an-issues-sheet)
 - <a id="d-20261211-27"></a>**Muting Notices never silences a big one.** "Notice" is whatever names no other kind, so a closed station was muted with the customer-service notes. `Issue.isSilenced(by:)`: a kind that is muted silences its issues, except a big issue of kind Notice. The guide for Notices gains a point that says so. → [Issues](../app/issues.md#muting)
 

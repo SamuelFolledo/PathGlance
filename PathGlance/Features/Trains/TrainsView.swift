@@ -120,7 +120,7 @@ struct TrainsView: View {
             case .stops(let train, let target, let trains):
                 if let schedule = model.schedule {
                     StopsView(schedule: schedule, origin: origin, target: target, train: train, trains: trains, now: now,
-                              banners: issueBanners(target: target),
+                              banners: issueBanners(target: target), effects: effects(to: target),
                               onOpenBanner: open,
                               onDismissBanner: { model.dismissBanner($0.id, now: now) }) { other in
                         // The mark in the list follows the sheet from train to train.
@@ -273,6 +273,16 @@ struct TrainsView: View {
                            quiet: quietTargets, now: now)
     }
 
+    /// What PATH's open issues mean for the trip to `target` (`IssueEffect.Answer`).
+    private func answer(to target: Station?) -> IssueEffect.Answer {
+        TrainsBoard.answer(origin: origin, target: target, issues: target == nil ? [] : model.relevantIssues(station: origin, target: target).map(\.issue))
+    }
+
+    /// The open issues' effects on the trip to `target`, for a train's stops.
+    private func effects(to target: Station) -> [IssueEffect] {
+        model.relevantIssues(station: origin, target: target).map { IssueEffect($0.issue) }
+    }
+
     private func backToNow() {
         chosen = TrainChoice.after(.backToNow, current: chosen)
         now = Date()
@@ -413,7 +423,7 @@ struct TrainsView: View {
 
     /// The wait under a line's name on its tab.
     private func tab(_ station: Station) -> UnderlineTab<Station> {
-        let wait = TrainsBoard.tabWait(next: nextTrains[station], now: now, status: status(of: station))
+        let wait = TrainsBoard.tabWait(next: nextTrains[station], now: now, status: status(of: station), closure: answer(to: station))
         let color: Color
         switch wait.tone {
         case .none: color = .secondary
@@ -465,7 +475,8 @@ struct TrainsView: View {
             LazyHStack(spacing: 0) {
                 ForEach(destinations, id: \.self) { target in
                     TrainListPage(origin: origin, target: target, isSelected: target == current, now: now,
-                                  arrivals: arrivals, dayTypes: dayTypes, dimsScheduled: status(of: target) != nil,
+                                  arrivals: arrivals, dayTypes: dayTypes,
+                                  dimsScheduled: TrainsBoard.dimsTrains(status: status(of: target), answer: answer(to: target)),
                                   chosenID: chosen?.row(origin: origin, target: target), leads: leads,
                                   onSelectTrain: { train, trains in
                                       chosen = TrainChoice.after(.opened(train, origin: origin, target: target), current: chosen)
@@ -566,6 +577,8 @@ struct StopsView: View {
     let now: Date
     /// Issues on this station or line, shown above the stops.
     var banners: [IssueBannerItem] = []
+    /// What the open issues do along this trip: a closed stop, a suspended line.
+    var effects: [IssueEffect] = []
     var onOpenBanner: (IssueBannerItem) -> Void = { _ in }
     var onDismissBanner: (IssueBannerItem) -> Void = { _ in }
     let show: (TrainTime) -> Void
@@ -621,7 +634,7 @@ struct StopsView: View {
 
             // A sideways scroll of lazy pages guesses its own height and can come out short,
             // cutting off the last stop, so the height is taken from this train's own page.
-            StopsPage(schedule: schedule, origin: origin, target: target, train: train, hasLeft: train.hasLeft(now: now))
+            StopsPage(schedule: schedule, origin: origin, target: target, train: train, hasLeft: train.hasLeft(now: now), effects: effects)
                 .hidden()
                 .accessibilityHidden(true)
                 .overlay(alignment: .top) { pager }
@@ -634,7 +647,7 @@ struct StopsView: View {
                 LazyHStack(alignment: .top, spacing: 0) {
                     ForEach(trains, id: \.time) { other in
                         StopsPage(schedule: schedule, origin: origin, target: target, train: other,
-                                  hasLeft: other.hasLeft(now: now))
+                                  hasLeft: other.hasLeft(now: now), effects: effects)
                             .containerRelativeFrame(.horizontal)
                             .id(id(other))
                     }
@@ -667,6 +680,7 @@ private struct StopsPage: View {
     let train: TrainTime
     /// Already gone: shown a little greyed.
     let hasLeft: Bool
+    var effects: [IssueEffect] = []
 
     @EnvironmentObject private var model: AppModel
 
@@ -692,16 +706,18 @@ private struct StopsPage: View {
             case nil:
                 EmptyView()
             }
-            row(name: origin.name, time: train.time, lateBy: delay, isFavorite: false, isEnd: true)
-            ForEach(stops, id: \.station) { stop in
-                row(name: stop.station.name, time: stop.time, lateBy: delay,
-                    isFavorite: model.favoriteStops.contains(stop.station), isEnd: stop.station == target)
+            let rows = TrainStops.rows(origin: origin, departs: train.time, stops: stops.map { ($0.station, $0.time) }, target: target,
+                                       effects: effects, isLive: train.isLive)
+            ForEach(rows) { stop in
+                row(stop, lateBy: delay, isFavorite: stop.station != origin && model.favoriteStops.contains(stop.station))
                     .contextMenu {
-                        Button {
-                            model.toggleFavorite(stop.station)
-                        } label: {
-                            let action = TrainStops.favoriteAction(stop.station, isFavorite: model.favoriteStops.contains(stop.station))
-                            Label(action.title, systemImage: action.symbol)
+                        if stop.station != origin {
+                            Button {
+                                model.toggleFavorite(stop.station)
+                            } label: {
+                                let action = TrainStops.favoriteAction(stop.station, isFavorite: model.favoriteStops.contains(stop.station))
+                                Label(action.title, systemImage: action.symbol)
+                            }
                         }
                         Button {
                             model.showsPeriod.toggle()
@@ -720,33 +736,51 @@ private struct StopsPage: View {
         .opacity(hasLeft ? 0.55 : 1)
     }
 
-    private func row(name: String, time: Date, lateBy: TimeInterval, isFavorite: Bool, isEnd: Bool) -> some View {
+    private func row(_ stop: TrainStops.Row, lateBy: TimeInterval, isFavorite: Bool) -> some View {
         HStack {
-            Text(name)
-                .fontWeight(isEnd ? .semibold : .regular)
+            Text(stop.station.name)
+                .fontWeight(stop.isEnd ? .semibold : .regular)
             if isFavorite {
                 Image(systemName: "star.fill")
                     .font(.caption)
                     .foregroundStyle(.yellow)
                     .accessibilityLabel("Favorite")
             }
+            if let status = stop.status {
+                // The stop is closed or its line suspended: the word, in the banner's red.
+                Tag(text: status.word, color: .red, isStrong: true)
+                    .accessibilityIdentifier("stopStatus-\(stop.station.rawValue)")
+            }
             Spacer()
-            if let scheduled = TrainStops.scheduled(time, lateBy: lateBy) {
+            if stop.status != nil {
+                // No train stops here: the schedule's time, struck through.
+                Text(model.clock(TrainStops.scheduled(stop.time, lateBy: lateBy) ?? stop.time))
+                    .strikethrough()
+                    .foregroundStyle(.secondary)
+            } else if let scheduled = TrainStops.scheduled(stop.time, lateBy: lateBy) {
                 Text(model.clock(scheduled))
                     .strikethrough()
                     .foregroundStyle(.yellow.opacity(0.7))
-                Text(model.clock(time))
+                Text(model.clock(stop.time))
                     .fontWeight(.semibold)
                     .foregroundStyle(.yellow)
             } else {
-                Text(model.clock(time))
-                    .foregroundStyle(isEnd ? .primary : .secondary)
+                if stop.isScheduleOnly {
+                    // After a closed stop, with no live word on this train: the
+                    // schedule's time, said to be that.
+                    Text(TrainStops.scheduledWord)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Text(model.clock(stop.time))
+                    .foregroundStyle(stop.isEnd ? .primary : .secondary)
             }
         }
         .monospacedDigit()
         .padding(.vertical, Theme.Spacing.row)
         .overlay(alignment: .bottom) { Divider() }
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(TrainStops.spoken(stop, time: model.clock(stop.time)))
     }
 }
 

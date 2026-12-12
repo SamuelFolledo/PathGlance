@@ -1,6 +1,6 @@
 # Rules: issues
 
-> **Code:** `Shared/Issues.swift` (`Issue`, `IssueUpdate`, `IssueKind`, `PathLines`, `IssueLog`), `Shared/IssueWording.swift`, `Shared/IssueMatch.swift` (`IssueMatcher`, `IssuePlace`, `IssueRelevance`), `Shared/LiveGap.swift`, `Shared/Board.swift` (`DelayLevel`, `LineStatus`, `BoardPlan.Group.status`) · app: `PathGlance/Data/IssueBoard.swift`, `BannerRules.swift`, `IssueSamples.swift`, `PathFormat.swift`, `PathGlance/Features/Issues/IssueWords.swift`, `PathGlance/Features/Trains/TrainBanners.swift`, `TrainsBoard.swift`, `PathGlance/DesignSystem/UI/Banner/IssueBannerItem.swift` (`BannerPaging`), `PathGlance/DesignSystem/UI/Popover/StationChoice.swift` (`TabBadge`), `PathGlance/App/AppModel.swift` · tests: `PathGlanceTests/IssueTests.swift`, `IssueMatchTests.swift`, `IssueBoardTests.swift`, `IssueWordsTests.swift`, `BannerRulesTests.swift`, `CorrectnessTests.swift` (`StoredLogTests`), `SignsAndFormatTests.swift` (`SeverityTests`), `TimeFormatTests.swift` (`LineStatusTests`, `LiveGapTests`), `TrainsTabTests.swift` (`TrainBannersTests`), `AppModelTests.swift`, `PreviewAndMenuTests.swift`
+> **Code:** `Shared/Issues.swift` (`Issue`, `IssueUpdate`, `IssueKind`, `PathLines`, `IssueLog`), `Shared/IssueWording.swift`, `Shared/IssueMatch.swift` (`IssueMatcher`, `IssuePlace`, `IssueRelevance`), `Shared/IssueEffect.swift` (`IssueEffect`: what an issue does and to whom), `Shared/LiveGap.swift`, `Shared/Board.swift` (`DelayLevel`, `LineStatus`, `BoardPlan.Group.status`) · app: `PathGlance/Data/IssueBoard.swift`, `BannerRules.swift`, `IssueSamples.swift`, `PathFormat.swift`, `PathGlance/Features/Issues/IssueWords.swift`, `PathGlance/Features/Trains/TrainBanners.swift`, `TrainsBoard.swift`, `PathGlance/DesignSystem/UI/Banner/IssueBannerItem.swift` (`BannerPaging`), `PathGlance/DesignSystem/UI/Popover/StationChoice.swift` (`TabBadge`), `PathGlance/App/AppModel.swift` · tests: `PathGlanceTests/IssueTests.swift`, `IssueMatchTests.swift`, `IssueBoardTests.swift`, `IssueWordsTests.swift`, `BannerRulesTests.swift`, `CorrectnessTests.swift` (`StoredLogTests`), `SignsAndFormatTests.swift` (`SeverityTests`), `TimeFormatTests.swift` (`LineStatusTests`, `LiveGapTests`), `TrainsTabTests.swift` (`TrainBannersTests`), `AppModelTests.swift`, `PreviewAndMenuTests.swift`
 
 The rules behind the [Issues tab](../app/issues.md) and the banners on the [Trains tab](../app/trains.md#banners), written without Swift so they can be rebuilt on another platform. Each rule gives its inputs, its output, its steps and its edge cases, then worked examples from the unit tests. The test named beside an example is the conformance test for that rule.
 
@@ -333,6 +333,85 @@ An issue's sheet shows the tag of the relevance it was opened with:
 - **From the Issues tab:** `relevance(of:station:targets:)` with the targets being the five terminals in the user's "Lines preferred" order without the hidden ones (`IssueBoard.shownTargets`). So "Your line" there means any line from your station to a line end you have not hidden. No tag when neither applies.
 
 Tests: `TrainBannersTests.aTapOpensTheIssueWithWhyItIsShown`, `IssueBoardWordsTests.yourLinesAreTheOnesNotHiddenInYourOrder`, `IssueWordsTests.whyAnIssueIsShownIsATag`.
+
+## What an issue does, and to whom
+
+`IssueEffect` (`Shared/IssueEffect.swift`; the owner, 2026-12-11: "Let's come up with a way to tell the affected stations/stops and handle accordingly"). One reading of an issue, made once, that every surface asks. It took the place of four separate checks (the matcher's "touches", the banner rule, the widgets' sign rule, the Issues tab's stop markers), which could disagree.
+
+### The shape
+
+| Field | Type | Read from |
+|---|---|---|
+| `kind` | `information` < `delayed` < `closed` < `suspended` | below |
+| `lines` | set of line codes | the lines PATH reports as delayed or suspended, else the codes it names ([above](#which-lines-and-stations-an-issue-is-about)) |
+| `stops` | set of stations | the stations it names as places (a station named only as a direction, "JSQ-bound", is not one); for "between X and Y", X, Y and every stop between them on the lines named (on every line that has both when none is named) |
+| `stretch` | two stations or none | the ends of the first "between X and Y" in the text: `between`, a station name, optionally the word `station`, `and`, a station name |
+| `toward` | a station or none | the one station followed by "bound"; none when there are two or more. **Recorded and not used**: nobody is left out for travelling the other way |
+
+`kind`, first match:
+
+1. **suspended**: the issue's kind is suspension and `affectedLines` is not empty (a sentence of the latest update reports a line as suspended or delayed).
+2. **closed**: the latest update (subject and message) says a station is closed or passed (`IssueWording.saysClosed`: `bypass`, `bypasses`, `bypassed`, `bypassing`, or `station` + optional `is`/`are`/`remains`/`remain`/`has been`/`will be` + `closed`) and the issue names a stop. The closed stops are the ones the latest update names, when it names any.
+3. **delayed**: the app measured it, or its kind is delay or suspension, or the latest update has a delay word.
+4. **information**: everything else (an elevator, planned work, a notice).
+
+### The question: a rider at S going to D
+
+`answer(from: S, to: D)`, the heaviest last: `nothing`, `information`, `delays`, `stopClosed`, `destinationClosed`, `originClosed`, `lineSuspended`. Of several issues the heaviest answer counts.
+
+1. *Between* = the line codes whose station list has both S and D. If there is none: `originClosed` / `delays` / `information` by kind when the issue names S, else `nothing`.
+2. A **suspended** issue whose lines meet *between*: `lineSuspended`, wherever along the line PATH puts the cause. A suspended issue about other lines goes on as a delayed one.
+3. *Codes* = the issue's lines that are in *between*, or all of *between* when the issue names no line. None: `nothing`.
+4. *Stretch* = on each of *codes*, the stops from S to D, **both ends included**.
+5. The issue names **no stop**: `delays` when it is delayed and names a line (the whole line); `information` when it names a line otherwise; `nothing` when it names neither (it is about all of PATH: the widgets put it on the station, the Issues tab under "Other").
+6. *Hit* = its stops on the stretch. For an issue that names stops and no line and is not a closure, S itself is taken out: an elevator at your own station is the station's business (its tag, its sign), not a line's. No hit: `nothing`. **This is the rule for a line named with stops off your stretch** (the owner, 2026-12-11): PATH's Newark and Harrison alert names NWK–WTC; from Journal Square it is nothing towards World Trade Center and information towards Newark.
+7. A hit: for a closure, `originClosed` when S is hit, else `destinationClosed` when D is, else `stopClosed`; `delays` for a delayed issue; `information` otherwise.
+
+`status(at: stop, on: codes)`, for a line's drawing and a train's stops: **Suspended** for every stop of a suspended line among *codes*; **Closed** for a closed stop, on every line that calls there; none otherwise. Suspended outweighs Closed. The two words are constants (`IssueEffect.suspendedWord`, `closedWord`).
+
+### What each surface does with it
+
+| Surface | Rule |
+|---|---|
+| Banner on a Trains tab, the "Your line" tag | shown when the issue names S (`Your station`) or the answer is not `nothing` (`IssueMatcher.relevance`) |
+| A destination's tab on Trains | "Suspended" for `lineSuspended` with no live train; "Closed" for `originClosed` and `destinationClosed`; the wait otherwise (`TrainsBoard.tabWait`) |
+| The rows of a Trains list | greyed for a suspended or quiet line and for `originClosed` (`TrainsBoard.dimsTrains`); a live train's row is never greyed |
+| A train's stops | each stop with a status carries a red tag with the word and its time struck through; the stops after the first **closed** one show the schedule's time with the word "Scheduled" unless the train is a live one (`TrainStops.rows`). No time is made up: PATH's live feed lists arrivals by station and head sign with no train number, so the app cannot say when *this* train reaches a later stop |
+| The Issues tab, by stop | a suspension of the line is one card under "Whole line", not on the stop its text names, and every stop is marked and tagged "Suspended"; a closed station's issue stays on its stop, tagged "Closed" (`IssueBoard.strip`, `IssueStop.status`) |
+| Widgets | a line's sign when the answer is not `nothing` (and not `originClosed` from an issue that names no line: that is the station's sign); "Suspended" in place of times for `lineSuspended`; the station's sign when the issue names S or names nothing at all. Size of the sign as before (`Issue.severity`); nothing new is drawn for a closed stop or destination |
+
+### Edge cases, and what the model answers
+
+`IssueEffectTests.cases` is this table, run. "Guess" marks an answer nobody has checked against a real day ([watchlist](../watchlist.md#reading-paths-words)).
+
+| Wording | Rider | Answer |
+|---|---|---|
+| "JSQ-33 service is suspended … at 14th Street" | Journal Square to 33rd, either way | line suspended |
+| the same | Journal Square to WTC; Hoboken to WTC | nothing |
+| the same | Hoboken to 33rd | line suspended. **Guess:** JSQ-33's list has Hoboken; HOB-33 may be running (the live feed then says so and the tab keeps its wait) |
+| "Christopher Street station remains closed. JSQ-33 and HOB-33 trains are bypassing…" | Journal Square or Hoboken to 33rd, 33rd to Hoboken | stop closed |
+| the same | from Christopher Street | origin closed |
+| "Journal Square station remains closed. Trains are bypassing Journal Square." | from Journal Square | origin closed |
+| the same | 33rd to Journal Square | destination closed |
+| the same | Newark to WTC | stop closed |
+| "All service at Newport … runs from JSQ-bound track" (direction only names Journal Square) | Journal Square to 33rd; Hoboken to WTC | information |
+| the same | Journal Square to WTC | nothing |
+| the same | from Newport | nothing for the line; "Your station" |
+| "NWK-WTC Service Update - Newark and Harrison …" | Journal Square to WTC | nothing |
+| the same | Journal Square or WTC to Newark; Newark to WTC (a terminal that is your own station) | information |
+| "JSQ-33 is single-tracking between Newport and Christopher Street" | Journal Square or Hoboken to 33rd | information |
+| the same | Hoboken to WTC | nothing. **Guess:** PATH named one line; another calls at Newport too |
+| "JSQ-33 and HOB-33 delayed" (two lines, no stop) | either line | delays |
+| "JSQ-33 delayed … signal problem at Grove St" | Journal Square to 33rd, either way | delays |
+| the same | Hoboken to 33rd | nothing. **Guess:** PATH says the line is delayed; Grove Street is not on this stretch |
+| names nothing ("The customer service line is closed") | anyone | nothing |
+| a direction and nothing else ("33 St-bound trains") | anyone | nothing. **Guess** |
+| an elevator at 33rd Street | Journal Square to 33rd | information |
+| the same | from 33rd | nothing for the line; "Your station" |
+| a stop-only issue at Hoboken | Journal Square to 33rd | information. **Guess:** JSQ-33 calls at Hoboken only at nights and weekends; the model does not know the day |
+| a delay the app measured, Journal Square to 33rd | that trip | delays |
+
+Both directions: an issue is never limited to one direction. Tests: `IssueEffectTests` (the table, the reading, stop statuses, the tab's word, a train's rows, the Issues strip), `DirectionWordsTests`, `StagedSceneTests`.
 
 ## A suspended line
 
