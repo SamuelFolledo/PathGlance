@@ -6,9 +6,9 @@ import Combine
 /// That makes it accurate: the same number of times fit here as on the lock screen. (The widget uses fixed type sizes, so neither
 /// the phone's text size setting nor the app's text size slider changes it.)
 ///
-/// It behaves like the widget too: the top row refreshes it, a line opens that
-/// destination's trains. A change of look is shown as it happens: what goes turns red,
-/// what comes arrives green, then both settle.
+/// Its top row refreshes it, as the widget's does. A line does not open its trains here:
+/// that is the lock screen's alone (the owner, 2026-12-10). A change of look is shown as
+/// it happens: what goes turns red, what comes arrives green, then both settle.
 struct WidgetPreviewCard: View {
     /// The look to draw: the one being edited, or a preset's own.
     let look: WidgetLook
@@ -114,17 +114,11 @@ struct WidgetPreviewCard: View {
                 .allowsHitTesting(isInteractive)
                 .accessibilityLabel("Refresh the preview")
                 .accessibilityIdentifier("previewRefresh")
-            } tapArea: { line in
-                if let target = line.target {
-                    Button {
-                        model.open(origin: board.station, target: target)
-                    } label: {
-                        Color.clear.contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .allowsHitTesting(isInteractive)
-                    .accessibilityHint("Shows these trains")
-                }
+            } tapArea: { _ in
+                // Only the real widget opens a line's trains; on the Widget tab a line is
+                // a picture, read by VoiceOver but not a button (the owner, 2026-12-10).
+                Color.clear
+                    .accessibilityElement()
             }
         } else {
             Text("Download the schedule to see the widgets")

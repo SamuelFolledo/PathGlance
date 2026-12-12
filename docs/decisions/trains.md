@@ -25,6 +25,12 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 - <a id="d-20261211-05"></a>**The list has two dividers of one design: `dayDivider` and `trainDivider`.** Where the date changes, the day's words stand between two lines, in every look, neutral and in the brand colour for today; it replaces the day's heading band. Where the route changes, the route note is named `trainDivider`, with primary words and its two lines in PATH's line colours. → [Trains](../app/trains.md#train-rows)
 - <a id="d-20261211-06"></a>**PATH's own line colours draw the lines.** Red `#EF3941` for Newark – World Trade Center, green `#009E58` for Hoboken – World Trade Center, yellow `#FDB827` for Journal Square – 33rd Street, blue `#0082C6` for Hoboken – 33rd Street: the Timeline look's rail and rings, the `trainDivider`'s lines and the Issues tab's diagram. Journal Square – 33rd Street by way of Hoboken is drawn half and half, the line being looked at first. The app's accent does not change. The builder's choices: the rail is split lengthwise and a ring in two halves; live stays a filled green or yellow dot and a departed train a small grey one; on the Issues tab a stop with an issue is a filled disc in the kind's colour against the plain stops' rings. → [Tokens](../shared/tokens.md#paths-lines), [Rules: trains](../shared/rules-trains.md#the-colours-of-a-service), [Issues](../app/issues.md)
 
+## 2026-12-10
+
+*The owner's feedback of 2026-12-10, built on 2026-12-12. Not tried by touch.*
+
+- <a id="d-20261210-08"></a>**In a train's stops, a favorite stop's time reads as the first and last stops' do**, not dimmed (`TrainStops.timeStandsOut`). → [Trains](../app/trains.md#the-stops-sheet)
+
 ## 2026-12-06
 
 *Ninth round: the owner's feedback on the build of 2026-12-05. Built, unit-tested, and seen in the simulator driven from inside the app. No UI test was run.*

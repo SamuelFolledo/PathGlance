@@ -25,9 +25,10 @@ struct NewPresetTests {
     }
 
     @Test func idsAreStableAndEveryLookDiffers() {
-        #expect(WidgetPreset.builtIn.suffix(4).map(\.id) == ["countdown", "ridetime", "myline", "nightowl"])
-        #expect(RoundPreset.builtIn.last?.id == "bare")
-        #expect(InlinePreset.builtIn.last?.id == "bothlines")
+        // The ids stay; the strip's order is Default, then A to Z (2026-12-10).
+        #expect(Set(["countdown", "ridetime", "myline", "nightowl"]).isSubset(of: WidgetPreset.builtIn.map(\.id)))
+        #expect(RoundPreset.builtIn.contains { $0.id == "bare" })
+        #expect(InlinePreset.builtIn.last?.id == "bothlines", "Two lines sorts last")
         #expect(Set(WidgetPreset.builtIn.map(\.look)).count == WidgetPreset.builtIn.count)
         // Default leads Round and Inline with the values of the preset that led before
         // it (2026-12-04); every other look is its own.

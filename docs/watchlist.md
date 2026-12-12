@@ -229,6 +229,16 @@
 	- **Screenshot:**
 	- **Confirmed:**
 
+- [ ] **A Rectangle line drawn 88% size to keep a train** (`BoardFit`, 2026-12-12). Before a train is dropped, the line is tried a little smaller. Seen in the simulator's previews only.
+	- **Could be wrong:** iOS draws the lock screen's text differently, so the widget keeps or drops a different train than the preview; the smaller line looks out of place beside a full-size one.
+	- **Check:** put Default and Next two on the lock screen with Live on and compare each line's trains and size with the Widget tab.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **The Inline second line's own sign inside the text** ("33rd 9:20 · ⚠ WTC 9:25", 2026-12-12). An SF Symbol inside an inline widget's text: iOS may drop it or draw it as a box.
+	- **Check:** with an issue on the second line only, put Inline Packed or Two lines on the lock screen.
+	- **Screenshot:**
+	- **Confirmed:**
+
 ### The app's own thresholds
 
 - [ ] **"Back to now"**: offered when the home row is out of view and the list stands six rows, or three fifths of what can be seen, away (`BackToTop.items`, `share`).

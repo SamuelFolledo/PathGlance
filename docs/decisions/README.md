@@ -9,7 +9,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-49 decisions, in [`trains.md`](trains.md).
+50 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
@@ -25,6 +25,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-11 | [One banner for one thing: a line PATH has suspended shows a single banner](trains.md#d-20261211-02) | built |
 | 2026-12-11 | [A banner's fill is as high as its own words; the dots stand under it in room of their own](trains.md#d-20261211-03) | built |
 | 2026-12-11 | [The train whose stops are showing is the first row of the list](trains.md#d-20261211-01) | built |
+| 2026-12-10 | [A favorite stop's time reads as the ends' do](trains.md#d-20261210-08) | built; not tried by touch, tests not run |
 | 2026-12-06 | ["Back to now" is offered by how far the list stands from the next train, not by the clock](trains.md#d-20261206-03) | built |
 | 2026-12-06 | [A list scrolled from code is carried a frame at a time, and never further than two screens](trains.md#d-20261206-05) | built |
 | 2026-12-05 | [The train list is carried by distance, and only the trains near where it stands are drawn](trains.md#d-20261205-01) | built |
@@ -93,7 +94,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Widget
 
-127 decisions, in [`widget.md`](widget.md).
+134 decisions, in [`widget.md`](widget.md).
 
 | Date | Decision | Status |
 |---|---|---|
@@ -103,6 +104,13 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-11 | [Every edit shows in its preset's preview at once; the widget changes only on Save](widget.md#d-20261211-07) | built |
 | 2026-12-11 | [Each preset keeps its own unsaved changes, and Cancel and Save act only on the preset being viewed](widget.md#d-20261211-08) | built; Cancel going back to the preset in use confirmed by the owner 2026-12-11 |
 | 2026-12-11 | [A preset with unsaved changes that is not being viewed has a dashed accent outline and reads "· Unsaved"](widget.md#d-20261211-09) | built; the mark's form confirmed by the owner 2026-12-11 |
+| 2026-12-10 | [Rows under an option that is off are disabled; an option keeps them usable](widget.md#d-20261210-01) | built; not tried by touch, tests not run |
+| 2026-12-10 | [Inline Packed names both lines; two-line looks put lines before trains](widget.md#d-20261210-02) | built; not tried by touch, tests not run |
+| 2026-12-10 | [Inline: the warning sign in front of the line it belongs to](widget.md#d-20261210-03) | built; not tried by touch, tests not run |
+| 2026-12-10 | [A preview line no longer opens its trains](widget.md#d-20261210-04) | built; not tried by touch, tests not run |
+| 2026-12-10 | [Presets Default first, then A to Z; none alike; five added](widget.md#d-20261210-05) | built; not tried by touch, tests not run |
+| 2026-12-10 | [The Rectangle tries a line 88% size before dropping a train](widget.md#d-20261210-06) | built; not tried by touch, tests not run |
+| 2026-12-10 | [Compact text drops the hour only for the same hour of the same day](widget.md#d-20261210-07) | built; not tried by touch, tests not run |
 | 2026-12-04 | [A count has a saved number and a pending one, and the preview waits for Save](widget.md#d-20261204-30) | replaced by [2026-12-11](widget.md#d-20261211-07) |
 | 2026-12-04 | [The Widget tab has one Cancel and one Save](widget.md#d-20261204-31) | replaced by [2026-12-11](widget.md#d-20261211-08) |
 | 2026-12-04 | [Nothing that scrolls is readable across a strip's dots or names](widget.md#d-20261204-27) | replaced by [2026-12-11](shared.md#d-20261211-38) |
@@ -154,7 +162,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-02 | ["No live trains" shows the outline sign, and "~" is gone everywhere](widget.md#d-20261202-19) | built |
 | 2026-12-02 | [Where the warning sign goes on the Rectangle](widget.md#d-20261202-20) | built |
 | 2026-12-02 | [Round: the sign sits on top; a suspended line shows its name and "Suspended"](widget.md#d-20261202-22) | built; where the sign sits replaced by [2026-12-11](widget.md#d-20261211-19) |
-| 2026-12-02 | [Inline: the sign leads the line; "Show the issue mark" is "Show a warning sign"](widget.md#d-20261202-23) | built |
+| 2026-12-02 | [Inline: the sign leads the line; "Show the issue mark" is "Show a warning sign"](widget.md#d-20261202-23) | replaced in part by [2026-12-10](widget.md#d-20261210-03) |
 | 2026-12-02 | [The legend gained the two warning signs; each entry explains itself when held](widget.md#d-20261202-24) | built |
 | 2026-12-02 | [The Rectangle's top row: "From J Sq" left, time and refresh right](widget.md#d-20261202-25) | built |
 | 2026-12-02 | [The sections come in one order on every shape](widget.md#d-20261202-26) | built |

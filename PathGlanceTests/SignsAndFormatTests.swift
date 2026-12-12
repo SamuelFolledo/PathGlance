@@ -73,7 +73,16 @@ struct PresetTableTests {
          ["From J Sq | 9:16 AM", "33rd 9:20 :30 :40"]),
         ("nightowl", "Night owl", .standard, ["showsPeriod": "true", "periodOnEvery": "true"],
          ["From J Sq | 9:16 AM", "33rd 9:20 AM, 9:30 AM, 9:40 AM, 9:50 AM", "WTC 9:23 AM, 9:33 AM, 9:43 AM, 9:53 AM"]),
+        ("boldtimes", "Bold times", .standard, ["boldTimes": "true"],
+         ["From J Sq | 9:16 AM", "33rd 9:20, 9:30, 9:40, 9:50", "WTC 9:23, 9:33, 9:43, 9:53"]),
     ]
+
+    /// The ids of `rows` in the strip's order: Default first, then A to Z by name
+    /// (`PresetOrder`, 2026-12-10). The tables above are in the order the presets came.
+    static func stripOrder(_ rows: [(id: String, name: String)]) -> [String] {
+        rows.filter { $0.id == "default" }.map(\.id)
+            + rows.filter { $0.id != "default" }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }.map(\.id)
+    }
 
     /// What a Rectangle look reads on the sample: the top row as its two texts, then each
     /// line at the number of trains its size holds, capped by "Number of trains to show".
@@ -84,8 +93,8 @@ struct PresetTableTests {
     }
 
     @Test func theRectanglePresetsAreTheseSixteenInThisOrder() {
-        #expect(WidgetPreset.builtIn.map(\.id) == PresetTableTests.rectangles.map(\.id))
-        #expect(WidgetPreset.builtIn.map(\.name) == PresetTableTests.rectangles.map(\.name))
+        #expect(WidgetPreset.builtIn.map(\.id) == PresetTableTests.stripOrder(PresetTableTests.rectangles.map { ($0.id, $0.name) }))
+        #expect(Set(WidgetPreset.builtIn.map(\.name)) == Set(PresetTableTests.rectangles.map(\.name)))
         #expect(fields(WidgetStyle()) == PresetTableTests.rectangleDefaults, "A new field needs a line in the table")
     }
 
@@ -124,11 +133,13 @@ struct PresetTableTests {
         ("arrival", "Arrival", ["showsMinutes": "false", "showsArrival": "true"], ["JSQ→33rd", "9:20", "→9:42"]),
         ("bignumber", "Big number", ["showsFrom": "false", "lineBelow": "true"], ["4 min", "33rd"]),
         ("bare", "Bare", ["showsCircle": "false"], ["JSQ", "4 min", "33rd"]),
+        ("ridetime", "Ride time", ["showsFrom": "false", "unitStyle": "short", "showsRide": "true"], ["33rd", "4m", "→22m"]),
+        ("nightowl", "Night owl", ["showsPeriod": "true", "showsMinutes": "false"], ["JSQ", "9:20", "AM"]),
     ]
 
     @Test func theRoundPresetsAreTheseSevenInThisOrder() {
-        #expect(RoundPreset.builtIn.map(\.id) == PresetTableTests.rounds.map(\.id))
-        #expect(RoundPreset.builtIn.map(\.name) == PresetTableTests.rounds.map(\.name))
+        #expect(RoundPreset.builtIn.map(\.id) == PresetTableTests.stripOrder(PresetTableTests.rounds.map { ($0.id, $0.name) }))
+        #expect(Set(RoundPreset.builtIn.map(\.name)) == Set(PresetTableTests.rounds.map(\.name)))
         #expect(fields(RoundLook()) == PresetTableTests.roundDefaults, "A new field needs a line in the table")
         // Badge and There by were removed on 2026-12-02.
         #expect(!RoundPreset.builtIn.contains { $0.id == "badge" || $0.id == "thereby" })
@@ -162,16 +173,20 @@ struct PresetTableTests {
         ("default", "Default", [:], ["JSQ → 33rd 9:20, 9:30", "JSQ → 33rd 9:20"]),
         ("arrival", "Arrival", ["showArrival": "true", "maxTrains": "1"], ["JSQ → 33rd 9:20 → 9:42"]),
         ("minutes", "Minutes", ["showsMinutes": "true"], ["JSQ → 33rd in 4 min, 14", "JSQ → 33rd in 4 min"]),
-        ("packed", "Packed", ["showsFrom": "false", "timeFormat": "short", "maxTrains": "4"],
-         ["33rd 9:20 :30 :40 :50", "33rd 9:20 :30 :40", "33rd 9:20 :30", "33rd 9:20"]),
+        ("packed", "Packed", ["showsFrom": "false", "timeFormat": "short", "maxTrains": "4", "lines": "2"],
+         ["33rd 9:20 :30 :40 :50 · WTC 9:23 :33 :43 :53", "33rd 9:20 :30 :40 · WTC 9:23 :33 :43", "33rd 9:20 :30 · WTC 9:23 :33", "33rd 9:20 · WTC 9:23",
+          "33rd 9:20 :30 :40 :50", "33rd 9:20 :30 :40", "33rd 9:20 :30", "33rd 9:20"]),
         ("three", "Three trains", ["showsFrom": "false", "maxTrains": "3"], ["33rd 9:20, 9:30, 9:40", "33rd 9:20, 9:30", "33rd 9:20"]),
         ("bothlines", "Two lines", ["showsFrom": "false", "showsMinutes": "true", "maxTrains": "1", "unitStyle": "short", "lines": "2"],
          ["33rd 4m · WTC 7m", "33rd in 4m"]),
+        ("ridetime", "Ride time", ["showsFrom": "false", "showsMinutes": "true", "unitStyle": "short", "showsRide": "true"],
+         ["33rd in 4m → 22m, 14", "33rd in 4m → 22m"]),
+        ("nightowl", "Night owl", ["showsPeriod": "true"], ["JSQ → 33rd 9:20, 9:30 AM", "JSQ → 33rd 9:20 AM"]),
     ]
 
     @Test func theInlinePresetsAreTheseSixInThisOrder() {
-        #expect(InlinePreset.builtIn.map(\.id) == PresetTableTests.inlines.map(\.id))
-        #expect(InlinePreset.builtIn.map(\.name) == PresetTableTests.inlines.map(\.name))
+        #expect(InlinePreset.builtIn.map(\.id) == PresetTableTests.stripOrder(PresetTableTests.inlines.map { ($0.id, $0.name) }))
+        #expect(Set(InlinePreset.builtIn.map(\.name)) == Set(PresetTableTests.inlines.map(\.name)))
         #expect(fields(InlineLook()) == PresetTableTests.inlineDefaults, "A new field needs a line in the table")
         // "Both lines" became "Two lines" on 2026-12-02; its id did not change.
         #expect(InlinePreset.builtIn.first { $0.id == "bothlines" }?.name == "Two lines")
@@ -477,10 +492,12 @@ struct SignPlacementTests {
         #expect(inline(sample(first: .major))?.candidates == ["JSQ → 33rd 9:20, 9:30", "JSQ → 33rd 9:20"])
         // Two lines in the row: one sign for both.
         var two = InlineLook(showsFrom: false, showsMinutes: true, maxTrains: 1, unitStyle: .short, lines: 2)
-        #expect(inline(sample(second: .minor), two)?.symbol == WarningSign.small)
+        // Two lines in the row: the second line's sign stands in front of it (2026-12-10).
+        #expect(inline(sample(second: .minor), two)?.symbol == nil && inline(sample(second: .minor), two)?.middleSymbol == WarningSign.small)
         // "Show a warning sign" off: never a sign.
         two.showsIssueMark = false
         #expect(inline(sample(station: .major, first: .major, second: .major), two)?.symbol == nil)
+        #expect(inline(sample(station: .major, first: .major, second: .major), two)?.middleSymbol == nil)
     }
 
     @Test func aSuspendedLineAboveTheClock() {
@@ -659,7 +676,8 @@ struct LineCountTests {
         look.lines = 2
         let two = try #require(InlineFace.make(board: board, look: look, line: nil, now: SampleBoard.now))
         // Both lines first; then the one line with as many trains as set, for when both do not fit.
-        #expect(two.leading == 1 && two.candidates == ["33rd 4m · WTC 7m", "33rd in 4m, 14", "33rd in 4m"])
+        // Both lines with two trains each, then one each, then the one line (2026-12-10).
+        #expect(two.leading == 2 && two.candidates == ["33rd 4m, 14 · WTC 7m, 17", "33rd 4m · WTC 7m", "33rd in 4m, 14", "33rd in 4m"])
         // In a room too narrow for the first, the widget draws the next that fits.
         let widths = two.candidates.map { InlineRoom.width(of: $0) }
         #expect(widths[0] > widths[2])

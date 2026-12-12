@@ -304,7 +304,10 @@ struct RoundPreset: Identifiable, Hashable, Sendable {
     /// "Default" leads, as on the Rectangle: what a fresh install shows and what Restore
     /// defaults returns to. "Minutes", which held the same values, was removed on
     /// 2026-12-04 (`retired`).
-    static let builtIn: [RoundPreset] = [
+    static let builtIn: [RoundPreset] = PresetOrder.ordered(all, id: \.id, name: \.name)
+
+    /// Every preset, in any order: `builtIn` puts Default first and the rest by name.
+    private static let all: [RoundPreset] = [
         RoundPreset(id: "default", name: "Default", detail: "Minutes until the next train, as the widget starts",
                     look: RoundLook()),
         RoundPreset(id: "clock", name: "Clock time", detail: "When the next train leaves",
@@ -319,6 +322,11 @@ struct RoundPreset: Identifiable, Hashable, Sendable {
                     look: RoundLook(showsFrom: false, lineBelow: true)),
         RoundPreset(id: "bare", name: "Bare", detail: "Minutes, with no circle behind them",
                     look: RoundLook(showsCircle: false)),
+        // Added 2026-12-10: combinations no other preset draws.
+        RoundPreset(id: "ridetime", name: "Ride time", detail: "The wait, and how long the ride is under it",
+                    look: RoundLook(showsFrom: false, unitStyle: .short, showsRide: true)),
+        RoundPreset(id: "nightowl", name: "Night owl", detail: "When the next train leaves, with AM or PM",
+                    look: RoundLook(showsPeriod: true, showsMinutes: false)),
     ]
 
     /// Presets that were removed because another draws the same, by id, with the id of

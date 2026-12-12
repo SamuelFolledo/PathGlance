@@ -80,16 +80,22 @@ extension InlineRoom {
     /// fullest first, that fits the width. `nil` when there is nothing to draw.
     static func fittedTrains(_ face: InlineFace?, date: Date = Date()) -> Int? {
         guard let face else { return nil }
-        let room = textRoom(date: date) - (face.symbol == nil ? 0 : InlineRoom.symbolWidth)
-        // The two-line form is not a count of trains: when it fits there is nothing to note.
-        if face.leading > 0, let both = face.candidates.first, InlineRoom.width(of: both) <= room { return nil }
+        // The two-line form is not a count of trains: when one of it fits there is nothing to note.
+        if showsBothLines(face, date: date) { return nil }
+        let room = textRoom(date: date) - (face.leadSymbol(at: face.leading) == nil ? 0 : InlineRoom.symbolWidth)
         return InlineRoom.fittedTrains(widths: face.candidates.dropFirst(face.leading).map { InlineRoom.width(of: $0) }, room: room)
     }
 
-    /// Whether the preview has room for the two-line form of `face`, and so draws it.
+    /// Whether the preview has room for one of the two-line forms of `face`, and so draws it.
     static func showsBothLines(_ face: InlineFace?, date: Date = Date()) -> Bool {
-        guard let face, face.leading > 0, let both = face.candidates.first else { return false }
-        return InlineRoom.width(of: both) <= textRoom(date: date) - (face.symbol == nil ? 0 : InlineRoom.symbolWidth)
+        guard let face, face.leading > 0 else { return false }
+        return (0..<min(face.leading, face.candidates.count)).contains { width(of: face, at: $0) <= textRoom(date: date) }
+    }
+
+    /// The width of candidate `index` with the signs it carries.
+    static func width(of face: InlineFace, at index: Int) -> CGFloat {
+        let signs = (face.leadSymbol(at: index) == nil ? 0 : 1) + (face.middleSymbol(at: index) == nil ? 0 : 1)
+        return width(of: face.candidates[index]) + CGFloat(signs) * symbolWidth
     }
 }
 

@@ -120,7 +120,7 @@ They wait for Save and are undone by Cancel like a look, but belong to no preset
 
 ## Presets
 
-A preset: `id` (stable, stored), `name` (on screen, under its card), `detail` (a sentence; not shown on screen today), `look`. The lists are in strip order. Pinned field by field and by what each reads on the sample by `PresetTableTests` (`SignsAndFormatTests.swift`).
+A preset: `id` (stable, stored), `name` (on screen, under its card), `detail` (a sentence; not shown on screen today), `look`. **The strip shows every shape's presets Default first, then A to Z by name** (`PresetOrder`, 2026-12-10); the lists below are in the order the presets were added. Pinned field by field and by what each reads on the sample by `PresetTableTests` (`SignsAndFormatTests.swift`).
 
 ### Rectangle presets
 
@@ -144,6 +144,7 @@ A preset: `id` (stable, stored), `name` (on screen, under its card), `detail` (a
 | `ridetime` | Ride time | The wait, then how long the ride is | standard | `showsMinutes` true, `unitStyle` short, `showsRide` true | top row / `33rd 4m→22m, 14, 24, 34` / `WTC 7m→12m, 17, 27, 37` |
 | `myline` | My line | Only your first line, large | rounded | `density` large, `timeFormat` short, `maxTimes` 3, `lines` 1, `fillsRoom` false | top row / `33rd 9:20 :30 :40` |
 | `nightowl` | Night owl | AM or PM after every time | standard | `showsPeriod` true, `periodOnEvery` true | top row / `33rd 9:20 AM, 9:30 AM, 9:40 AM, 9:50 AM` / `WTC 9:23 AM, 9:33 AM, 9:43 AM, 9:53 AM` |
+| `boldtimes` | Bold times | The times as heavy as the stations | standard | `boldTimes` true (added 2026-12-10) | top row / `33rd 9:20, 9:30, 9:40, 9:50` / `WTC 9:23, 9:33, 9:43, 9:53` |
 
 - "Reads" is the look's text at its unmeasured count (`perLine`, capped by `maxTimes`), not what fits a phone. What fits is in [Widget rules](rules-widgets.md#how-many-trains-fit).
 - The `timetable` id and several code names keep the word; on screen it is "Schedule".
@@ -163,6 +164,8 @@ A preset: `id` (stable, stored), `name` (on screen, under its card), `detail` (a
 | `arrival` | Arrival | When the next train leaves and arrives | `showsMinutes` false, `showsArrival` true | `JSQ→33rd` / `9:20` / `→9:42` |
 | `bignumber` | Big number | The wait as large as it goes | `showsFrom` false, `lineBelow` true | `4 min` / `33rd` |
 | `bare` | Bare | Minutes, with no circle behind them | `showsCircle` false | `JSQ` / `4 min` / `33rd` |
+| `ridetime` | Ride time | The wait, and how long the ride is under it | `showsFrom` false, `unitStyle` short, `showsRide` true (added 2026-12-10; the ride needs the station row off) | `33rd` / `4m` / `→22m` |
+| `nightowl` | Night owl | When the next train leaves, with AM or PM | `showsMinutes` false, `showsPeriod` true (added 2026-12-10) | `JSQ` / `9:20` / `AM` |
 
 Every Round preset is at `density` regular and follows the Rectangle for neither font nor size. One becomes another when its settings are changed to match (`LineRangeTests.oneRoundPresetBecomesAnotherBySettingsAlone`).
 
@@ -175,9 +178,13 @@ Every Round preset is at `density` regular and follows the Rectangle for neither
 | `default` | Default | From, the line and its next two trains, as the widget starts | none | `JSQ → 33rd 9:20, 9:30` · `JSQ → 33rd 9:20` |
 | `arrival` | Arrival | When the next train leaves and arrives | `showArrival` true, `maxTrains` 1 | `JSQ → 33rd 9:20 → 9:42` |
 | `minutes` | Minutes | Minutes until the next two trains | `showsMinutes` true | `JSQ → 33rd in 4 min, 14` · `JSQ → 33rd in 4 min` |
-| `packed` | Packed | No station, shortened times | `showsFrom` false, `timeFormat` short, `maxTrains` 4 | `33rd 9:20 :30 :40 :50` · `33rd 9:20 :30 :40` · `33rd 9:20 :30` · `33rd 9:20` |
+| `packed` | Packed | No station, shortened times, both lines | `showsFrom` false, `timeFormat` short, `maxTrains` 4, `lines` 2 (2 since 2026-12-10) | `33rd 9:20 :30 :40 :50 · WTC 9:23 :33 :43 :53` · … · `33rd 9:20 · WTC 9:23` · `33rd 9:20 :30 :40 :50` · … · `33rd 9:20` |
 | `three` | Three trains | No station, the next three trains | `showsFrom` false, `maxTrains` 3 | `33rd 9:20, 9:30, 9:40` · `33rd 9:20, 9:30` · `33rd 9:20` |
 | `bothlines` | Two lines | No station, the next train of two lines | `showsFrom` false, `showsMinutes` true, `maxTrains` 1, `unitStyle` short, `lines` 2 | `33rd 4m · WTC 7m` · `33rd in 4m` |
+| `ridetime` | Ride time | The wait, then how long the ride is | `showsFrom` false, `showsMinutes` true, `unitStyle` short, `showsRide` true (added 2026-12-10) | `33rd in 4m → 22m, 14` · `33rd in 4m → 22m` |
+| `nightowl` | Night owl | AM or PM after the times | `showsPeriod` true (added 2026-12-10) | `JSQ → 33rd 9:20, 9:30 AM` · `JSQ → 33rd 9:20 AM` |
+
+With `lines` 2, the two-line candidates come first, with as many trains each as `maxTrains` and then fewer, before the followed line alone (2026-12-10; the two-line form had one train each until then). With a sign on the second line only, it stands in front of that line (`InlineFace.middleSymbol`).
 
 ### Removed presets
 

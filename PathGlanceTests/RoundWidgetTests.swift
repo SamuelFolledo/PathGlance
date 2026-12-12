@@ -19,7 +19,7 @@ struct RoundWidgetTests {
     }
 
     @Test func defaultThenSixPresetsCoveringEveryContent() {
-        #expect(RoundPreset.builtIn.map(\.id) == ["default", "clock", "nexttwo", "twolines", "arrival", "bignumber", "bare"])
+        #expect(RoundPreset.builtIn.map(\.id) == ["default", "arrival", "bare", "bignumber", "clock", "nexttwo", "nightowl", "ridetime", "twolines"])
         // Each kind of face older builds had is a preset that is only a set of values.
         let presets = Dictionary(uniqueKeysWithValues: RoundPreset.builtIn.map { ($0.id, $0.look) })
         #expect(presets["default"] == RoundLook(content: .minutes))
@@ -30,7 +30,7 @@ struct RoundWidgetTests {
         #expect(presets["bignumber"] == RoundLook(content: .bigNumber, showsFrom: false))
         #expect(Set(RoundPreset.builtIn.dropFirst().map(\.look)).count == RoundPreset.builtIn.count - 1, "After Default, no two presets are the same values")
         // From station is on wherever the preset was not made to use its room.
-        #expect(RoundPreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["twolines", "bignumber"])
+        #expect(RoundPreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["bignumber", "twolines"])
         #expect(RoundPreset.matching(RoundLook()) == RoundPreset.builtIn[0])
         #expect(RoundPreset.matching(RoundLook(content: .minutes, font: .serif)) == nil)
     }
@@ -201,7 +201,7 @@ extension StoredState {
 
             // Another preset is as built; coming back finds the saved edit.
             model.selectPreset("packed", shape: .rectangle)
-            #expect(model.look == WidgetPreset.builtIn[1].look)
+            #expect(model.look == WidgetPreset.builtIn.first { $0.id == "packed" }!.look)
             #expect(model.isEdited(preset: "default", shape: .rectangle), "The card left behind still says Edited")
             model.selectPreset("default", shape: .rectangle)
             #expect(model.look.style.maxTimes == 1)
@@ -225,7 +225,7 @@ extension StoredState {
             // The same on the round widget, which keeps its own.
             model.roundLook.skipNext = true
             model.selectPreset("clock", shape: .round)
-            #expect(model.roundLook == RoundPreset.builtIn[1].look)
+            #expect(model.roundLook == RoundPreset.builtIn.first { $0.id == "clock" }!.look)
             #expect(model.isUnsaved(preset: "default", shape: .round))
 
             // Cancel on each page goes back to the preset its widget is on; the drafts
@@ -274,8 +274,8 @@ extension StoredState {
             model.selectPreset("packed", shape: .rectangle)
             model.saveLook()
             #expect(!model.hasUnsavedLook)
-            #expect(SharedStore.roundLook == RoundPreset.builtIn[2].look)
-            #expect(SharedStore.widgetLook == WidgetPreset.builtIn[1].look)
+            #expect(SharedStore.roundLook == RoundPreset.builtIn.first { $0.id == "nexttwo" }!.look)
+            #expect(SharedStore.widgetLook == WidgetPreset.builtIn.first { $0.id == "packed" }!.look)
             #expect(model.presets.selected == "packed" && model.roundPresets.selected == "nexttwo")
         }
     }
@@ -312,7 +312,7 @@ extension StoredState {
 
     @Test func anOlderSpareCustomLookBecomesEditsOnTheFirst() {
         let mine = RoundLook(content: .minutes, font: .monospaced)
-        let book = PresetBook.resolve(saved: RoundPreset.builtIn[1].look, storedID: nil, storedEdits: [:], custom: mine, builtIn: rounds, fallback: "default")
+        let book = PresetBook.resolve(saved: RoundPreset.builtIn.first { $0.id == "clock" }!.look, storedID: nil, storedEdits: [:], custom: mine, builtIn: rounds, fallback: "default")
         #expect(book.selected == "clock", "The widget stays on the preset it shows")
         #expect(book.edits == ["default": mine])
 
@@ -334,7 +334,7 @@ extension StoredState {
         try keepingDefaults {
             let old = OldCustomPreset(look: WidgetLook(font: .rounded, style: WidgetStyle(density: .regular)))
             UserDefaults.standard.set(try JSONEncoder().encode(old), forKey: "customWidgetPreset")
-            SharedStore.widgetLook = WidgetPreset.builtIn[1].look
+            SharedStore.widgetLook = WidgetPreset.builtIn.first { $0.id == "packed" }!.look
             let model = AppModel()
             #expect(model.presetID == "packed")
             #expect(model.look(forPreset: "default") == old.look)
@@ -395,7 +395,7 @@ struct RoundOptionTests {
         #expect(try value(.bigNumber, minutes: false).value == "7:10")
         #expect(try value(.nextTwo, minutes: false).value == "7:10 :20")
         #expect(try value(.twoLines, minutes: false).pairs.count == 2 && value(.twoLines, minutes: false).pairs.allSatisfy { $0.value.contains(":") })
-        #expect(RoundPreset.builtIn.filter { !$0.look.showsMinutes }.map(\.id) == ["clock", "arrival"])
+        #expect(RoundPreset.builtIn.filter { !$0.look.showsMinutes }.map(\.id) == ["arrival", "clock", "nightowl"])
         // AM and PM goes under the time, or beside it when the station has taken that row.
         let under = try #require(RoundFace.make(board: plain, look: RoundLook(content: .clock, showsPeriod: true, showsMinutes: false, showsFrom: false), line: nil, now: now))
         #expect(under.bottom == "AM" && under.suffix == "")
@@ -454,16 +454,19 @@ struct InlineWidgetTests {
     private func preset(_ id: String) -> InlineLook { InlinePreset.builtIn.first { $0.id == id }!.look }
 
     @Test func sixPresetsThatAllDiffer() {
-        #expect(InlinePreset.builtIn.map(\.id) == ["default", "arrival", "minutes", "packed", "three", "bothlines"])
-        #expect(Set(InlinePreset.builtIn.map(\.look)).count == 6)
-        #expect(InlinePreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["packed", "three", "bothlines"])
+        #expect(InlinePreset.builtIn.map(\.id) == ["default", "arrival", "minutes", "nightowl", "packed", "ridetime", "three", "bothlines"])
+        #expect(Set(InlinePreset.builtIn.map(\.look)).count == InlinePreset.builtIn.count)
+        #expect(InlinePreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["packed", "ridetime", "three", "bothlines"])
     }
 
     @Test func eachPresetReadsAsDrawn() throws {
         #expect(try face(preset("default")).candidates.first == "JSQ → 33rd 7:10, 7:20")
         #expect(try face(preset("arrival")).candidates == ["JSQ → 33rd 7:10 → 7:33"])
         #expect(try face(preset("minutes")).candidates.first == "JSQ → 33rd in 9 min, 19")
-        #expect(try face(preset("packed")).candidates.first == "33rd 7:10 :20 :30 :40")
+        // Packed names both lines first (2026-12-10), then the line alone.
+        let packed = try face(preset("packed"))
+        #expect(packed.candidates.first?.hasPrefix("33rd 7:10 :20 :30 :40 · ") == true)
+        #expect(packed.candidates[packed.leading] == "33rd 7:10 :20 :30 :40")
         #expect(try face(preset("three")).candidates.first == "33rd 7:10, 7:20, 7:30")
     }
 
@@ -533,7 +536,7 @@ struct HeaderlessRectangleTests {
     }
 
     @Test func sixteenPresetsAndOnlyThreeLinesHidesTheStation() {
-        #expect(WidgetPreset.builtIn.count == 16)
+        #expect(WidgetPreset.builtIn.count == 17, "Bold times was added on 2026-12-10")
         #expect(WidgetPreset.builtIn.filter { !$0.look.style.showsHeader }.map(\.id) == ["threelines"])
     }
 

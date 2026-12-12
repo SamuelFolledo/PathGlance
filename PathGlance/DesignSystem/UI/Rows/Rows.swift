@@ -90,6 +90,101 @@ private struct InfoPopoverModifier: ViewModifier {
 extension EnvironmentValues {
     /// The mark of the nearest view above that explains itself on a press and hold.
     @Entry var holdMark: HoldMark?
+    /// The row these rows belong to (a radio or a check above them, set in) is off: they
+    /// draw greyed, **each keeping its own on or off**, and a tap does not change them.
+    /// A press and hold still explains them. The name is UsualSpots' (`\.isSectionOff`),
+    /// for the move to FolledoUI.
+    @Entry var isSectionOff = false
+    /// Set where rows under an off parent may still be used: what a tap on one does
+    /// first, turning the parent on. `nil`: such rows are disabled.
+    @Entry var turnsSectionOn: SectionTurnOn?
+}
+
+/// What turns a parent row on, handed down to the rows under it (`dependent(on:turningOn:)`).
+final class SectionTurnOn {
+    let run: () -> Void
+    init(_ run: @escaping () -> Void) { self.run = run }
+}
+
+// TODO: iOS-65 This rule will also be transferred and become default behavior in FolledoUI
+/// What a radio or a check row under a parent row does (the owner, 2026-12-10): obvious
+/// and clear behaviour for options that only mean something while the option above them
+/// is chosen.
+///
+/// - The parent on: the row is as any other.
+/// - The parent off: the row looks disabled and a tap changes nothing, but a press and
+///   hold still explains it. What it is set to is kept, and ignored while the parent is off.
+/// - The parent off, with the parent's turn-on handed down (`turningOn`): the row does not
+///   look disabled, and a tap turns the parent on (a radio parent is chosen, so the one
+///   chosen before is not) and then this row on, if it was off.
+enum DependentRule {
+    enum Tap: Equatable {
+        /// The row's own action.
+        case own
+        /// Nothing: the row is disabled.
+        case ignored
+        /// The parent is turned on first, then the row's own action if the row was off.
+        case parentFirst
+    }
+
+    static func tap(sectionOff: Bool, canTurnSectionOn: Bool) -> Tap {
+        guard sectionOff else { return .own }
+        return canTurnSectionOn ? .parentFirst : .ignored
+    }
+
+    /// Whether the row draws as disabled.
+    static func looksDisabled(sectionOff: Bool, canTurnSectionOn: Bool) -> Bool {
+        sectionOff && !canTurnSectionOn
+    }
+
+    /// Whether the row's own action runs after the parent was turned on: only to turn
+    /// it on, never off.
+    static func runsOwnAfterParent(rowIsOn: Bool) -> Bool { !rowIsOn }
+}
+
+extension View {
+    // TODO: iOS-65 This rule will also be transferred and become default behavior in FolledoUI
+    /// Rows that belong to the row above them: set in under it, and disabled while it is
+    /// off (`DependentRule`). `turningOn`, when given, lets them be used anyway: a tap
+    /// turns the parent on first. Rows under rows under a parent are off when either is.
+    func dependent(on parentIsOn: Bool, turningOn: (() -> Void)? = nil) -> some View {
+        modifier(DependentRows(parentIsOn: parentIsOn, turningOn: turningOn))
+    }
+}
+
+/// How far a dependent row sits in under its parent: the width of a row's mark and the
+/// gap after it, so its own mark lines up with the parent's label.
+enum DependentRowMetrics {
+    static let indent: CGFloat = 34
+}
+
+private struct DependentRows: ViewModifier {
+    let parentIsOn: Bool
+    let turningOn: (() -> Void)?
+    @Environment(\.isSectionOff) private var outerOff
+    @Environment(\.turnsSectionOn) private var outerTurn
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.leading, DependentRowMetrics.indent)
+            .environment(\.isSectionOff, outerOff || !parentIsOn)
+            .environment(\.turnsSectionOn, combinedTurn)
+    }
+
+    /// What turns on everything above these rows that is off, outermost first. `nil`
+    /// when one of them cannot be turned on from here.
+    private var combinedTurn: SectionTurnOn? {
+        var steps: [SectionTurnOn] = []
+        if outerOff {
+            guard let outerTurn else { return nil }
+            steps.append(outerTurn)
+        }
+        if !parentIsOn {
+            guard let turningOn else { return nil }
+            steps.append(SectionTurnOn(turningOn))
+        }
+        return steps.isEmpty ? nil : SectionTurnOn { steps.forEach { $0.run() } }
+    }
 }
 
 /// A plain button that does nothing while its own explanation is open, so that pressing
@@ -146,9 +241,26 @@ private struct ChoiceRow<Label: View>: View {
     let action: () -> Void
     @ViewBuilder let label: Label
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isSectionOff) private var sectionOff
+    @Environment(\.turnsSectionOn) private var turnsSectionOn
+
+    private var looksDisabled: Bool {
+        DependentRule.looksDisabled(sectionOff: sectionOff, canTurnSectionOn: turnsSectionOn != nil)
+    }
+
+    /// A tap, by `DependentRule`: the row's own action, nothing, or the parent first.
+    private func tap() {
+        switch DependentRule.tap(sectionOff: sectionOff, canTurnSectionOn: turnsSectionOn != nil) {
+        case .own: action()
+        case .ignored: break
+        case .parentFirst:
+            turnsSectionOn?.run()
+            if DependentRule.runsOwnAfterParent(rowIsOn: isOn) { action() }
+        }
+    }
 
     var body: some View {
-        HoldSafeButton(action: action) {
+        HoldSafeButton(action: tap) {
             HStack(spacing: 12) {
                 // The mark fills in from its middle and empties the same way, instead
                 // of one symbol being swapped for the other.
@@ -168,11 +280,15 @@ private struct ChoiceRow<Label: View>: View {
                 Spacer(minLength: 0)
             }
             .padding(.vertical, 11)
+            // Greyed as a disabled control is, but not `.disabled`: a press and hold
+            // must still explain the row.
+            .opacity(looksDisabled ? 0.4 : 1)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .overlay(alignment: .bottom) { Divider() }
         .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityHint(looksDisabled ? "Unavailable while the option above is off" : "")
     }
 }
 

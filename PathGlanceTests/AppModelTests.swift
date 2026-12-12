@@ -432,7 +432,7 @@ extension StoredState {
             #expect(!model.canRestorePreset(.inline))
 
             model.selectPreset("packed", shape: .inline)
-            #expect(model.inlineLook == InlinePreset.builtIn[3].look)
+            #expect(model.inlineLook == InlinePreset.builtIn.first { $0.id == "packed" }!.look)
             #expect(model.hasUnsavedLook)
             #expect(SharedStore.inlineLook == InlineLook(), "The widget waits for Save")
             model.inlineLook.maxTrains = 2
@@ -449,7 +449,7 @@ extension StoredState {
 
             // Restore preset is an edit: Cancel undoes it, Save sends it.
             model.restorePreset(.inline)
-            #expect(model.inlineLook == InlinePreset.builtIn[3].look)
+            #expect(model.inlineLook == InlinePreset.builtIn.first { $0.id == "packed" }!.look)
             model.revertLook()
             #expect(model.inlineLook.maxTrains == 2)
             model.restorePreset(.inline)

@@ -466,6 +466,8 @@ struct RoundLineCountTests {
             var look = preset.look
             look.showsArrival = true
             look.showsMinutes = false
+            // AM and PM (Night owl's) would take the row the arrival stands in.
+            look.showsPeriod = false
             let face = try #require(roundFace(look))
             #expect(face.value == "9:20" && face.bottom == "→9:42", "\(preset.id): \(face.parts)")
             #expect(SettingNotes.arrival(look) == nil)
@@ -518,13 +520,14 @@ struct InlineLineCountTests {
         var look = preset.look
         look.lines = 2
         let face = try #require(inlineFace(look))
-        #expect(face.leading == 1, "\(preset.id)")
+        // Both lines with as many trains each as set, then fewer (2026-12-10).
+        #expect(face.leading >= 1 && face.leading <= max(look.maxTrains, 1), "\(preset.id)")
         let both = try #require(face.candidates.first)
         #expect(both.contains("33rd") && both.contains(" · WTC"), "\(preset.id): \(both)")
         // The station takes priority: it is in the two-line form, and when that does not
         // fit the row goes back to one line, still with the station.
         #expect(both.hasPrefix("JSQ → ") == look.showsFrom, "\(preset.id)")
-        let fallbacks = face.candidates.dropFirst()
+        let fallbacks = face.candidates.dropFirst(face.leading)
         #expect(!fallbacks.isEmpty && fallbacks.allSatisfy { !$0.contains("WTC") && $0.hasPrefix("JSQ → ") == look.showsFrom }, "\(preset.id)")
         look.lines = 1
         #expect(try #require(inlineFace(look)).leading == 0)
@@ -542,7 +545,8 @@ struct InlineLineCountTests {
     @Test func aRowTooNarrowForBothShowsOne() throws {
         let look = InlineLook(showsFrom: true, showsMinutes: true, maxTrains: 2, lines: 2)
         let face = try #require(inlineFace(look))
-        #expect(face.candidates.first == "JSQ → 33rd 4 min · WTC 7 min")
+        #expect(face.candidates.first == "JSQ → 33rd 4 min, 14 · WTC 7 min, 17")
+        #expect(face.leading == 2 && face.candidates[1] == "JSQ → 33rd 4 min · WTC 7 min")
         let widths = face.candidates.map { InlineRoom.width(of: $0) }
         // In a room one point too narrow for both, a one-line form is what fits.
         #expect(InlineRoom.fittedTrains(widths: Array(widths.dropFirst(face.leading)), room: widths[0] - 1) != nil)
@@ -854,7 +858,7 @@ struct StationAndLineIssueTests {
         let two = try #require(round(board, twoRound))
         #expect(two.pairs.count == 2 && two.sign == .major && two.pairs.allSatisfy { $0.value != "Susp." })
         let both = try #require(inline(board, twoInline))
-        #expect(both.leading == 1 && both.symbol == WarningSign.big && both.candidates.first?.contains("Susp") == false)
+        #expect(both.leading >= 1 && both.symbol == WarningSign.big && both.candidates.first?.contains("Susp") == false)
     }
 
     @Test func stationClosedWithTheStationRowHidden() {
@@ -888,9 +892,10 @@ struct StationAndLineIssueTests {
         #expect(signs(board([issue("JSQ-33 trains are terminating at 23rd Street. 33rd Street station is closed.")], style: hidden), showsStation: false) == [.major, .none])
         #expect(round(withTheLine)?.sign == .major && round(withTheLine, line: .worldTradeCenter)?.sign == DelayLevel.none)
         #expect(inline(withTheLine)?.symbol == WarningSign.big && inline(withTheLine, line: .worldTradeCenter)?.symbol == nil)
-        // Two lines in view: the one sign stands for both.
+        // Two lines in view: one sign on the circle; on Inline, each line's own in front of it (2026-12-10).
         #expect(round(withTheLine, twoRound, line: .worldTradeCenter)?.sign == .major)
-        #expect(inline(withTheLine, twoInline, line: .worldTradeCenter)?.symbol == WarningSign.big)
+        #expect(inline(withTheLine, twoInline, line: .worldTradeCenter)?.symbol == nil)
+        #expect(inline(withTheLine, twoInline, line: .worldTradeCenter)?.middleSymbol == WarningSign.big)
         // A line issue that closes nothing is the outline sign, left of that line only.
         let small = board([lineDelay])
         #expect(signs(small, showsStation: true) == [.minor, .none] && round(small)?.sign == .minor && inline(small)?.symbol == WarningSign.small)
@@ -939,7 +944,7 @@ struct StationAndLineIssueTests {
         #expect(inline(board, InlineLook(showsFrom: false))?.candidates == ["33rd Suspended"])
         #expect(inline(board, line: .worldTradeCenter)?.symbol == nil)
         let both = inline(board, twoInline, line: .worldTradeCenter)
-        #expect(both?.candidates.first?.hasSuffix("· 33rd Susp.") == true && both?.symbol == WarningSign.big)
+        #expect(both?.candidates.first?.hasSuffix("· 33rd Susp.") == true && both?.middleSymbol == WarningSign.big && both?.symbol == nil)
     }
 
     // 5. The station closed and a line suspended.

@@ -316,7 +316,7 @@ struct WidgetView: View {
             .infoPopover("Lock screen preview",
                          "These are the widget at the size it has on your lock screen, two side by side as there. Tap one to choose it, or swipe for more presets.",
                          "Live, at the top left, chooses between sample trains and your trains right now.",
-                         "On the chosen one, tap the top row to refresh it and a line to see those trains.",
+                         "On the chosen one, tap the top row to refresh it. On the lock screen, a line opens its trains.",
                          "Changes you save stay with the preset. Restore preset, at the bottom, undoes them.",
                          WidgetWords.unsavedTip())
         case .round:
@@ -486,7 +486,7 @@ struct WidgetView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                .infoPopover(density.name, density.detail + ".", "The text is never shrunk to fit: larger text simply shows fewer trains.")
+                .infoPopover(density.name, density.detail + ".", "Larger text shows fewer trains. A line is made a little smaller before a train is dropped.")
                 .accessibilityIdentifier("size-\(density.rawValue)")
             }
         }
@@ -509,7 +509,7 @@ struct WidgetView: View {
             } label: {
                 rowLabel("Show AM and PM after every time", example: "11:50 PM, 12:10 AM", note: SettingNotes.periodOnEvery(model.widgetStyle))
             }
-            .dependent()
+            .dependent(on: model.widgetStyle.showsPeriod)
             .infoPopover("Show AM and PM after every time", tips: ["AM or PM follows every time, not only the last on the line.", "Nothing is left to work out late at night, but each time is longer, so a line holds fewer trains.",
                                                                  "It is used while Show AM and PM is on."],
                          effect: effect { style, isOn in style.periodOnEvery = isOn })
@@ -539,7 +539,7 @@ struct WidgetView: View {
         FoldCard(id: "widget-trains", title: "Train Format", value: model.widgetStyle.trainSummary) {
             trainsRow(id: "maxTimesStepper", count: $model.widgetStyle.maxTimes, saved: savedRectangle.style.maxTimes, most: Board.mostPerLine,
                       tips: ["The most trains each line names, from 1 to 8.",
-                             "Fewer show when fewer fit: the text is never shrunk.",
+                             "Fewer show when fewer fit: the text is made a little smaller before a train is dropped.",
                              "With one line that fills the room, it is the most trains over all its rows.",
                              "Where your station has fewer lines than you asked for, the first fills the free rows with as many trains as there is room for, whatever this is set to."])
             CheckRow(isOn: model.widgetStyle.skipNext) {
@@ -961,8 +961,8 @@ struct WidgetView: View {
         .infoPopover("Choose your own", "This widget keeps its own \(what), whatever the Rectangle widget is set to.")
         .accessibilityIdentifier("\(id)-own")
         // Always listed. While it follows the Rectangle none is marked, and choosing
-        // one is choosing its own.
-        own().dependent()
+        // one is choosing its own: the rows stay usable and turn "Choose your own" on.
+        own().dependent(on: !usesRectangle, turningOn: { set(false) })
     }
 
     // MARK: Font style
@@ -997,7 +997,10 @@ struct WidgetView: View {
     ///
     /// Every option is on every preset (the owner, 2026-12-03): the ones under the radio
     /// that is not chosen stay where they are, keep what they are set to, and say in a
-    /// note that they wait for the other choice. Until then they slid away.
+    /// note that they wait for the other choice. Until then they slid away. Since
+    /// 2026-12-10 they are also greyed and a tap leaves them alone (`DependentRule`); a
+    /// press and hold still explains them, and what they hold is ignored until their
+    /// radio is chosen.
     private func timesCard<Clock: View, Minutes: View>(prefix: String, fold: String, countsMinutes: Bool, clockTips: [String], minutesTips: [String],
                                                        effect: @escaping () -> [AttributedString], set: @escaping (Bool) -> Void,
                                                        @ViewBuilder clock: () -> Clock, @ViewBuilder minutes: () -> Minutes) -> some View {
@@ -1010,7 +1013,7 @@ struct WidgetView: View {
             // Read backwards: what choosing clock times takes away and puts in its place.
             .infoPopover("Show clock times", tips: clockTips, effect: { effect().map(TextDiff.reversed) })
             .accessibilityIdentifier(prefix.isEmpty ? "timesClock" : "\(prefix)TimesClock")
-            clock().dependent()
+            clock().dependent(on: !countsMinutes)
             RadioRow(isSelected: countsMinutes) {
                 set(true)
             } label: {
@@ -1018,7 +1021,7 @@ struct WidgetView: View {
             }
             .infoPopover("Show minutes left", tips: minutesTips, effect: effect)
             .accessibilityIdentifier(prefix.isEmpty ? "timesMinutes" : "\(prefix)TimesMinutes")
-            minutes().dependent()
+            minutes().dependent(on: countsMinutes)
         }
     }
 
@@ -1084,7 +1087,8 @@ struct WidgetView: View {
             } label: {
                 rowLabel(units.name, example: units.example, note: styleNote)
             }
-            .dependent()
+            // Unavailable while min and hr are off (the owner, 2026-12-10).
+            .dependent(on: shows)
             .infoPopover(units.name, units == .long ? "Units written out: 20 min, 50, 1 hr 20 min." : "Units as one letter: 20m, 50, 1h 20m. It fits more trains.")
             .accessibilityIdentifier("\(id)-\(units.rawValue)")
         }
@@ -1108,13 +1112,5 @@ private struct PresetOutlineView<Outline: InsettableShape>: View {
         case .dashed: shape.strokeBorder(Theme.Colors.brand, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 5])).allowsHitTesting(false)
         case .coloured: shape.strokeBorder(Self.unsavedColor, lineWidth: 2).allowsHitTesting(false)
         }
-    }
-}
-
-private extension View {
-    /// A row that belongs to the row above it: set in under it. It is always there,
-    /// whatever the row above is set to (until 2026-12-03 it slid in and out).
-    func dependent() -> some View {
-        padding(.leading, 34)
     }
 }

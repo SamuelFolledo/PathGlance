@@ -1086,8 +1086,8 @@ final class PathGlanceUITests: XCTestCase {
         }
         XCTAssertTrue(preset("default").waitForExistence(timeout: 10))
 
-        // Rectangle: Three lines is the last card.
-        turn(through: ["packed", "large", "arrivals", "board", "timetable", "soft", "commuter", "nexttwo", "terminal", "headline", "threelines"])
+        // Default first, then A to Z (2026-12-10): Three lines is still the last card.
+        turn(through: ["boldtimes", "commuter", "countdown", "board", "headline", "large", "myline", "arrivals", "nexttwo", "nightowl", "packed", "ridetime", "timetable", "soft", "terminal", "threelines"])
         shot("41-rectangle-three-lines")
         let lineCount = app.descendants(matching: .any)["linesStepper"].firstMatch
         revealBelowPreview(lineCount)
@@ -1507,36 +1507,37 @@ final class PathGlanceUITests: XCTestCase {
 
         // Rectangle: the last dot brings the last preset on screen and chooses it.
         XCTAssertTrue(presetCard("default").waitForSelected(timeout: 10))
-        let lastRectangle = dot(15, strip: "lockScreenPreview")
+        let lastRectangle = dot(16, strip: "lockScreenPreview")
         XCTAssertTrue(lastRectangle.waitForExistence(timeout: 5), "Every preset has a dot")
-        XCTAssertTrue(lastRectangle.label.hasPrefix("Preset 16 of 16"), lastRectangle.label)
+        XCTAssertTrue(lastRectangle.label.hasPrefix("Preset 17 of 17"), lastRectangle.label)
         XCTAssertGreaterThanOrEqual(lastRectangle.frame.height, 44, "A dot's touch is tall enough to hit")
         lastRectangle.tap()
-        XCTAssertTrue(presetCard("nightowl").waitForSelected(timeout: 5), "The dot chose the last preset")
+        // Default first, then A to Z (2026-12-10): Three lines is last.
+        XCTAssertTrue(presetCard("threelines").waitForSelected(timeout: 5), "The dot chose the last preset")
         pause()
         let width = app.frame.width
         shot("C1-rectangle-dot-chose-last")
-        let landed = presetCard("nightowl").frame
+        let landed = presetCard("threelines").frame
         XCTAssertTrue(landed.minX >= 0 && landed.maxX <= width, "and brought it whole on screen: \(landed)")
         // A tap a little under a dot still lands on it: its touch stands out past the dot.
         let third = dot(2, strip: "lockScreenPreview")
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: third.frame.midX, dy: third.frame.midY + 10)).tap()
-        XCTAssertTrue(presetCard("large").waitForSelected(timeout: 5), "A tap just under the third dot chose the third preset")
+        XCTAssertTrue(presetCard("commuter").waitForSelected(timeout: 5), "A tap just under the third dot chose the third preset")
         dot(0, strip: "lockScreenPreview").tap()
         XCTAssertTrue(presetCard("default").waitForSelected(timeout: 5))
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 5), "Back on the saved preset there is nothing to save")
 
-        // Round: Default first and chosen, Clock time right after it.
+        // Round: Default first and chosen, Arrival right after it (A to Z since 2026-12-10).
         shapes.buttons["Round widget"].tap()
         XCTAssertTrue(presetCard("round-default").waitForSelected(timeout: 10), "A fresh Round widget is on Default")
-        XCTAssertLessThan(presetCard("round-default").frame.minX, presetCard("round-clock").frame.minX)
+        XCTAssertLessThan(presetCard("round-default").frame.minX, presetCard("round-arrival").frame.minX)
         XCTAssertEqual(presetCard("round-default").label, "Default")
-        XCTAssertEqual(presetCard("round-clock").label, "Clock time")
+        XCTAssertEqual(presetCard("round-arrival").label, "Arrival")
         XCTAssertFalse(presetCard("round-minutes").exists, "Minutes is gone: Default draws the same")
         pause()
         shot("C2-round-strip-default-first")
-        dot(6, strip: "roundPreview").tap()
-        XCTAssertTrue(presetCard("round-bare").waitForSelected(timeout: 5))
+        dot(8, strip: "roundPreview").tap()
+        XCTAssertTrue(presetCard("round-twolines").waitForSelected(timeout: 5))
         pause()
         shot("C2a-round-dot-chose-last")
         cancel.tap()

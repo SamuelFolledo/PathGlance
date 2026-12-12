@@ -16,14 +16,15 @@ struct DefaultPresetTests {
     }
 
     @Test func thePresetsThatDrewTheSameAsDefaultAreGone() {
-        #expect(RoundPreset.builtIn.map(\.id) == ["default", "clock", "nexttwo", "twolines", "arrival", "bignumber", "bare"])
-        #expect(InlinePreset.builtIn.map(\.id) == ["default", "arrival", "minutes", "packed", "three", "bothlines"])
+        // Default first, then A to Z by name (2026-12-10).
+        #expect(RoundPreset.builtIn.map(\.id) == ["default", "arrival", "bare", "bignumber", "clock", "nexttwo", "nightowl", "ridetime", "twolines"])
+        #expect(InlinePreset.builtIn.map(\.id) == ["default", "arrival", "minutes", "nightowl", "packed", "ridetime", "three", "bothlines"])
         #expect(RoundPreset.retired == ["minutes": "default"] && InlinePreset.retired == ["clock": "default"])
         // No two presets of a shape draw the same any more.
         #expect(Set(RoundPreset.builtIn.map(\.look)).count == RoundPreset.builtIn.count)
         #expect(Set(InlinePreset.builtIn.map(\.look)).count == InlinePreset.builtIn.count)
         // What stays under the same id is another preset: Round's Clock time, Inline's Minutes.
-        #expect(RoundPreset.builtIn[1].name == "Clock time" && InlinePreset.builtIn[2].name == "Minutes")
+        #expect(RoundPreset.builtIn.first { $0.id == "clock" }?.name == "Clock time" && InlinePreset.builtIn.first { $0.id == "minutes" }?.name == "Minutes")
     }
 
     @Test func aLookThatMatchesBothIsTakenAsDefault() {

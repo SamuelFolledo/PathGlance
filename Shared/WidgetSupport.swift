@@ -60,6 +60,15 @@ enum WidgetFontStyle: String, CaseIterable, Identifiable, Codable, Sendable {
     func headerNameFont(_ style: WidgetStyle) -> Font { font(size: sizes(style.density).header, weight: style.boldStations ? Self.nameWeight : .medium) }
     func nameFont(_ style: WidgetStyle) -> Font { font(size: sizes(style.density).body, weight: style.boldStations ? Self.nameWeight : .medium) }
     func timesFont(_ style: WidgetStyle) -> Font { font(size: sizes(style.density).body, weight: style.boldTimes ? Self.nameWeight : .medium) }
+
+    /// The same fonts a little smaller (`scale` under 1): the Rectangle tries a line's
+    /// trains this way before it drops one (the owner, 2026-12-10).
+    func nameFont(_ style: WidgetStyle, scale: CGFloat) -> Font {
+        font(size: sizes(style.density).body * scale, weight: style.boldStations ? Self.nameWeight : .medium)
+    }
+    func timesFont(_ style: WidgetStyle, scale: CGFloat) -> Font {
+        font(size: sizes(style.density).body * scale, weight: style.boldTimes ? Self.nameWeight : .medium)
+    }
 }
 
 extension BoardLine {
@@ -79,6 +88,17 @@ struct WidgetLook: Hashable, Codable, Sendable {
     var style = WidgetStyle()
 }
 
+/// The order every shape's presets are offered in (the owner, 2026-12-10): Default
+/// first, as a fresh install shows it, then the rest by name, A to Z.
+enum PresetOrder {
+    static func ordered<Preset>(_ presets: [Preset], id: KeyPath<Preset, String>, name: KeyPath<Preset, String>) -> [Preset] {
+        let first = presets.filter { $0[keyPath: id] == "default" }
+        let rest = presets.filter { $0[keyPath: id] != "default" }
+            .sorted { $0[keyPath: name].localizedStandardCompare($1[keyPath: name]) == .orderedAscending }
+        return first + rest
+    }
+}
+
 /// A named look the user can start from.
 struct WidgetPreset: Identifiable, Hashable, Sendable {
     let id: String
@@ -86,7 +106,10 @@ struct WidgetPreset: Identifiable, Hashable, Sendable {
     let detail: String
     let look: WidgetLook
 
-    static let builtIn: [WidgetPreset] = [
+    static let builtIn: [WidgetPreset] = PresetOrder.ordered(all, id: \.id, name: \.name)
+
+    /// Every preset, in any order: `builtIn` puts Default first and the rest by name.
+    private static let all: [WidgetPreset] = [
         WidgetPreset(id: "default", name: "Default", detail: "Full times, compact",
                      look: WidgetLook()),
         WidgetPreset(id: "packed", name: "Packed", detail: "Shortened times, as many trains as fit",
@@ -119,6 +142,9 @@ struct WidgetPreset: Identifiable, Hashable, Sendable {
                      look: WidgetLook(font: .rounded, style: WidgetStyle(density: .large, timeFormat: .short, maxTimes: 3, lines: 1, fillsRoom: false))),
         WidgetPreset(id: "nightowl", name: "Night owl", detail: "AM or PM after every time",
                      look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, timeFormat: .full, showsPeriod: true, periodOnEvery: true))),
+        // Added 2026-12-10: a combination no other preset draws.
+        WidgetPreset(id: "boldtimes", name: "Bold times", detail: "The times as heavy as the stations",
+                     look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, timeFormat: .full, boldTimes: true))),
     ]
 
     static func matching(_ look: WidgetLook) -> WidgetPreset? {

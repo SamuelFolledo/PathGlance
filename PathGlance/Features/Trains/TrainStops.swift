@@ -127,4 +127,11 @@ enum TrainStops {
     static func periodAction(showsPeriod: Bool) -> String {
         showsPeriod ? "Hide AM and PM" : "Show AM and PM"
     }
+
+    /// Whether a stop's time is drawn as the first and last stops' are, in the primary
+    /// color, rather than dimmed: the ends of the trip and the favorite stops on the way
+    /// (the owner, 2026-12-10: a favorite stop's time reads as the ends' do).
+    static func timeStandsOut(isEnd: Bool, isFavorite: Bool) -> Bool {
+        isEnd || isFavorite
+    }
 }

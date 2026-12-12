@@ -777,7 +777,7 @@ private struct StopsPage: View {
                         .foregroundStyle(.secondary)
                 }
                 Text(model.clock(stop.time))
-                    .foregroundStyle(stop.isEnd ? .primary : .secondary)
+                    .foregroundStyle(TrainStops.timeStandsOut(isEnd: stop.isEnd, isFavorite: isFavorite) ? .primary : .secondary)
             }
         }
         .monospacedDigit()

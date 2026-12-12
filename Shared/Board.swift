@@ -571,11 +571,13 @@ enum CompactTimes {
     static func string(_ times: [Date], arrivalOfFirst: Date? = nil, format: WidgetTimeFormat = .short,
                        showsPeriod: Bool = false, compress: Bool = false, arrow: String = "→", periodOnEvery: Bool = false) -> String {
         guard !times.isEmpty else { return "" }
-        var lastHour: Int?
+        // The hour is dropped only for the very same hour of the same day: 1:05 AM is
+        // never written ":05" after 1:50 PM, nor 12:39 after 12:10 the day before.
+        var lastHour: DateComponents?
         func written(_ time: Date) -> String {
             guard format == .short else { return clock(time) }
-            let components = PathTime.calendar.dateComponents([.hour, .minute], from: time)
-            let hour = hour12(components.hour ?? 0)
+            let components = PathTime.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: time)
+            let hour = DateComponents(year: components.year, month: components.month, day: components.day, hour: components.hour)
             defer { lastHour = hour }
             return hour == lastHour ? ":\(twoDigits(components.minute ?? 0))" : clock(time)
         }

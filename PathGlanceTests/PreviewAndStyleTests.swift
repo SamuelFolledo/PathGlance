@@ -304,36 +304,42 @@ struct RectangleFitTests {
         window.layoutIfNeeded()
         for _ in 0..<40 where box.value == nil { try? await Task.sleep(for: .milliseconds(25)) }
         window.isHidden = true
-        return box.value
+        // The view reports its try (`BoardFit.key`): so many trains, full size or smaller.
+        return box.value.map { BoardFit(key: $0).count }
     }
 
     /// Trains on each line: in the whole slot, as the preview drew it until 2026-12-04,
     /// then in the room, on the widest phones (172, 156) and on the others (160, 145;
     /// the room was taken to be 144 until 2026-12-11, and no preset's count changed with it).
+    /// Since 2026-12-12 a line is tried a little smaller before a train is dropped
+    /// (`BoardFit`), so most presets name as many trains as before or one more.
     static let trains: [(id: String, wideSlot: Int, wideRoom: Int, slot: Int, room: Int)] = [
-        ("default", 3, 3, 3, 2), ("packed", 5, 4, 4, 4), ("large", 3, 3, 3, 2), ("arrivals", 1, 1, 1, 1),
-        ("board", 4, 4, 4, 3), ("timetable", 3, 3, 3, 3), ("soft", 3, 3, 3, 2), ("commuter", 3, 2, 2, 2),
-        ("nexttwo", 2, 2, 2, 2), ("terminal", 3, 2, 3, 2), ("headline", 3, 3, 3, 3), ("threelines", 3, 3, 3, 3),
-        ("countdown", 5, 4, 4, 4), ("ridetime", 3, 2, 2, 2), ("myline", 3, 2, 2, 2), ("nightowl", 2, 1, 1, 1),
+        ("default", 3, 3, 3, 3), ("packed", 6, 5, 5, 4), ("large", 3, 3, 3, 3), ("arrivals", 2, 1, 1, 1),
+        ("board", 4, 4, 4, 4), ("timetable", 4, 4, 4, 3), ("soft", 3, 3, 3, 3), ("commuter", 3, 3, 3, 2),
+        ("nexttwo", 2, 2, 2, 2), ("terminal", 4, 3, 3, 3), ("headline", 3, 3, 3, 3), ("threelines", 4, 4, 4, 3),
+        ("countdown", 5, 5, 5, 4), ("ridetime", 4, 3, 3, 3), ("myline", 3, 3, 3, 2), ("nightowl", 2, 2, 2, 1),
+        ("boldtimes", 3, 3, 3, 3),
     ]
 
-    @Test func everyPresetNamesThisManyTrainsInTheRoom() async {
-        #expect(RectangleFitTests.trains.map(\.id) == WidgetPreset.builtIn.map(\.id))
-        for (preset, row) in zip(WidgetPreset.builtIn, RectangleFitTests.trains) {
+    @Test func everyPresetNamesThisManyTrainsInTheRoom() async throws {
+        #expect(Set(RectangleFitTests.trains.map(\.id)) == Set(WidgetPreset.builtIn.map(\.id)))
+        for preset in WidgetPreset.builtIn {
+            let row = try #require(RectangleFitTests.trains.first { $0.id == preset.id })
             #expect(await fitted(preset.look, width: 156) == row.wideRoom, "\(preset.name) in 156 points")
             #expect(await fitted(preset.look, width: 145) == row.room, "\(preset.name) in 145 points")
         }
     }
 
-    @Test func theSmallerRoomOnlyEverTakesTrainsAwayAndNeverTheFirst() async {
-        for (preset, row) in zip(WidgetPreset.builtIn, RectangleFitTests.trains) {
+    @Test func theSmallerRoomOnlyEverTakesTrainsAwayAndNeverTheFirst() async throws {
+        for preset in WidgetPreset.builtIn {
+            let row = try #require(RectangleFitTests.trains.first { $0.id == preset.id })
             #expect(await fitted(preset.look, width: 172) == row.wideSlot, "\(preset.name) in the whole 172-point slot")
             #expect(row.wideRoom <= row.wideSlot && row.room <= row.slot && row.wideRoom >= 1 && row.room >= 1)
         }
         // The presets whose look changed on the widest phones, and on the others.
-        #expect(RectangleFitTests.trains.filter { $0.wideRoom != $0.wideSlot }.map(\.id)
-            == ["packed", "commuter", "terminal", "countdown", "ridetime", "myline", "nightowl"])
-        #expect(RectangleFitTests.trains.filter { $0.room != $0.slot }.map(\.id) == ["default", "large", "board", "soft", "terminal"])
+        #expect(RectangleFitTests.trains.filter { $0.wideRoom != $0.wideSlot }.map(\.id) == ["packed", "arrivals", "terminal", "ridetime"])
+        #expect(RectangleFitTests.trains.filter { $0.room != $0.slot }.map(\.id)
+            == ["packed", "timetable", "commuter", "threelines", "countdown", "ridetime", "myline", "nightowl"])
     }
 }
 

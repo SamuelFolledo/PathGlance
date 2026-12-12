@@ -58,6 +58,15 @@ Set `TEST_RUNNER_SHOT_DIR=/some/folder` to keep a screenshot of each UI test ste
 
 The unit tests run inside the app in the simulator and change its stored preferences; `StoredState.fresh` puts back what it found when a test ends. If the test process crashes in the middle, nothing is put back: `skipWelcome` stays on and the UI tests that follow see an app with no welcome note. This happened on 2026-11-30, from two threads adding to `FakeNet`'s list of requests at once (it is behind a lock now). If UI tests fail in ways that look like leftover state right after a crashed unit run, delete the app from the simulator or remove `skipWelcome` from its preferences.
 
+## State after the Widget tab rules of 2026-12-10 (built 2026-12-12)
+
+No unit test and no UI test was run (the owner's instruction); the app, the widget and both test targets build with no warnings of ours. The previews of every preset on every shape were looked at in the simulator, with sample trains and with Live on.
+
+- **New:** `WidgetRulesDec10UITests`: `testAPreviewLineDoesNotOpenTheTrainsTab`, `testRowsUnderAnOffParentAreDisabledButStillExplain`, `testInlinePackedNamesBothLines`, `testPresetsAreInOrderOnEveryShape`.
+- **Changed for the A to Z order:** `testInlineTabAndPresetsWithoutTheStation`, `testDefaultLeadsEveryStripAndDotsChooseAPreset`.
+- **For the owner to run**, the six above and `testWidgetLookIsEditedThenSaved`, `testLegendAndShowOptions` (they walk the Widget tab's rows and strips).
+- **Unit tests most likely to need a number changed:** `RectangleFitTests.everyPresetNamesThisManyTrainsInTheRoom` (the trains each preset names now that a line is tried 88% size first; its 145-point column was checked against the simulator's previews on a 402-point phone, where Ride time names 3 and Night owl still 1; the 156-point column was not seen) and the new `WidgetRulesDec10Tests`.
+
 ## State after the train list was carried by distance (2026-12-05)
 
 Unit tests: 885 of 885 (842 before; 879 after the list, 885 after the two faults below). **No UI test was run** (the owner's instruction; the owner runs them). The UI test code compiles and was not changed: no identifier, label or behaviour it asserts moved. App and widget targets: no warnings in a clean build (Debug, the simulator).
