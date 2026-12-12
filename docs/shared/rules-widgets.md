@@ -8,8 +8,8 @@ Companion pages: every preset and setting is in [Presets and settings](presets-a
 
 - **One plan, many frames.** Each widget builds one plan (station, lines, trains, signs) and draws it at a list of moments: exact for two hours, clock times only for two more, then "open the app".
 - **A line of text is a pure function** of the trains, the moment and the look. Every format has exact outputs in the tables below, each taken from a unit test.
-- **Rectangle: a train is dropped before text is cut, and text is never shrunk.** The widget tries the most trains per line first and draws the first block of lines whose width fits the room. The room is the slot less 8 points at each side: 156 by 60 points, or 144 by 56.
-- **Round: one circle, 60 (or 56) points across, three small rows at most.** Settings compete for the rows in a fixed order of priority; text shrinks to the circle.
+- **Rectangle: a train is dropped before text is cut, and text is never shrunk.** The widget tries the most trains per line first and draws the first block of lines whose width fits the room. The room is what the widget measured on the phone, else the slot's share from the owner's phone (`LockScreenRoom`, 2026-12-11): 156 by 60 points in a 172 by 76 slot (measured: 8 points at each side), 145 by 57 in a 160 by 72 slot (assumed; 144 by 56 until then).
+- **Round: one circle, 60 (or 57; 56 until 2026-12-11) points across, three small rows at most.** Settings compete for the rows in a fixed order of priority; text shrinks to the circle.
 - **Inline: one line of text that iOS draws.** The widget offers the line with fewer and fewer trains and the first that fits is drawn.
 - **One warning sign in two weights**, placed differently on each shape.
 - A port needs its own text measurer. Each fitting rule below says exactly which string is measured in which font.
@@ -240,7 +240,7 @@ What every Rectangle preset reads on the sample trains is the `reads` column of 
 | Room the widget's view is laid out in | 156 × 60 | 145 × 57 (assumed: the slot's share, `LockScreenRoom`; 144 × 56 until 2026-12-11; the widget's own measurement on the phone wins when there is one) |
 
 - The 156 × 60 is measured on the owner's lock screen. The widget does not ask iOS for the whole slot.
-- **Width decides what fits. Height decides nothing:** nothing is dropped or shrunk for height. Text taller than the room runs into the margin and is cut only at the slot's edge. Every preset is at most 60 points tall in 156 points of width; Large, Next train and Next two are 57 points tall in 144, one point over the assumed 56 (`RectangleFitTests.everyPresetFitsTheRoomOnEveryPhone`). No font at any size with any option is taller than the slot (`noFontAtAnySizeIsCutWithEveryOptionThatAddsHeight`).
+- **Width decides what fits. Height decides nothing:** nothing is dropped or shrunk for height. Text taller than the room runs into the margin and is cut only at the slot's edge. Every preset is at most 60 points tall in 156 points of width; Large, Next train and Next two are 57 points tall in 145 and in 142, exactly the 57 assumed for other phones since 2026-12-11 (one over the 56 assumed before) (`RectangleFitTests.everyPresetFitsTheRoomOnEveryPhone`). No font at any size with any option is taller than the slot (`noFontAtAnySizeIsCutWithEveryOptionThatAddsHeight`).
 
 ### The rows
 
@@ -336,14 +336,14 @@ Sizes in points (`WidgetFontStyle.sizes`). "Top row" is the top row's text; "bod
 1. Take the counts worth trying, most first.
 2. For each count, build the lines and compose the **block**: one text with a line break between lines. Each line is: the sign's symbol and one space, when the line has a sign (see [The warning sign](#the-warning-sign)); the label in the name weight; a space; the times text in the times weight. All at the body size, with letter spacing −0.5 when `compress` is on.
 3. **Measure the block's natural width**: the width of its widest line laid out on one row with no wrapping.
-4. Draw the first block whose width is at most the room's width (156 or 144). Every line of the block has the same count (less where a line has fewer trains, or `lineCap` or `fillCap` holds it).
+4. Draw the first block whose width is at most the room's width (156, or 145 assumed on other phones). Every line of the block has the same count (less where a line has fewer trains, or `lineCap` or `fillCap` holds it).
 5. When not even the block with 1 train a line fits (a long label at the larger sizes), draw the 1-train block and let it shrink, to no less than 0.5 of its size. This is the only place a line's text is ever smaller than the size chosen.
 
 What a port must measure: for each candidate count, each line's string `"<label> <times text>"` (prefixed by the sign and a space when it has one), label part in the name weight and the rest in the times weight, at the body size from the table, with the −0.5 letter spacing when compact, with tabular digits (except Condensed). The candidate fits when the widest line is no wider than the room.
 
 Trains named on each line on the sample trains (9:16 AM at Journal Square, see [the sample](presets-and-settings.md#the-sample-board)), pinned by `RectangleFitTests.trains` and `everyPresetNamesThisManyTrainsInTheRoom` (`PreviewAndStyleTests.swift`). The two slot columns are what the whole slot would hold, pinned by `theSmallerRoomOnlyEverTakesTrainsAwayAndNeverTheFirst` (172) and by the table (160):
 
-| Preset (`id`) | Room 156 | Room 144 | Slot 172 | Slot 160 |
+| Preset (`id`) | Room 156 | Room 145 (144 until 2026-12-11, the same counts) | Slot 172 | Slot 160 |
 |---|---|---|---|---|
 | `default` | 3 | 2 | 3 | 3 |
 | `packed` | 4 | 4 | 5 | 4 |
@@ -364,7 +364,7 @@ Trains named on each line on the sample trains (9:16 AM at Journal Square, see [
 
 These numbers hold for Apple's system fonts. They are the conformance suite for an iOS rebuild and a sanity check for a port: a port's own fonts will give other numbers, and that is expected.
 
-Not verified: the 160-slot column is recorded in the test's table but no test measures it. Not verified: the 144-point room on a real phone.
+Not verified: the 160-slot column is recorded in the test's table but no test measures it. Not verified: the 145-point room on a real phone.
 
 ### Text is never shrunk
 
@@ -395,7 +395,7 @@ One row, one line of text, in the top-row size:
 
 ### The room
 
-The slot is Apple's published size for the screen (76 points square on 414 to 440-point phones, 72 on 360 to 402, 68 on the 375 × 667 phone: `LockScreenRoom.table`); the circle the widget draws in is the widget's own measurement on that phone or else 60/76 of the slot, **60 points across in a 76-point slot (57 in 72, assumed)**. The 60 is measured; the 56 is the same 8 points assumed. The dim circle is iOS's own lock screen background (`AccessoryWidgetBackground`), drawn only while "Show a background" is on; off, the text stands on the wallpaper at the same size.
+The slot is Apple's published size for the screen (76 points square on 414 to 440-point phones, 72 on 360 to 402, 68 on the 375 × 667 phone: `LockScreenRoom.table`); the circle the widget draws in is the widget's own measurement on that phone or else 60/76 of the slot, **60 points across in a 76-point slot (57 in 72, assumed)**. The 60 is measured; the 57 is the same share of a 72-point slot, assumed (56, the same 8 points, until 2026-12-11). The dim circle is iOS's own lock screen background (`AccessoryWidgetBackground`), drawn only while "Show a background" is on; off, the text stands on the wallpaper at the same size.
 
 ### What is drawn, against what is set
 
@@ -478,11 +478,12 @@ The value's size, from `n` = the value's character count, plus 2 for a suffix lo
 |---|---|---|---|---|---|
 | Nothing on top | 38 | 32 | 24 | 20 | 16 |
 | Something on top | 26 | 26 | 18 | 18 | 14 |
+| Nothing on top and a sign standing above (2026-12-11) | 32 | 26 | 20 | 18 | 14 |
 
 - Every row is one line. The value row may shrink to 0.4 of its size and every other text to 0.5, to the width it has; nothing is cut before that.
 - The value has 3 more points of padding at each side when the top or the bottom is empty; the bottom has 4.
 - **Two lines:** two rows, no spacing, 7 points of padding at each side, each `label value` at size 13: the label in the name weight, the value bold while "Bold the times" is on, else medium. The station is never drawn with them.
-- **The sign:** the symbol at 7 points, bold, centered at the top of the circle, 4 points down. It overlays the text and takes no row.
+- **The sign** (`RoundFace.signPlace`, 2026-12-11): the symbol at 7 points, bold. **With a top row** it leads that row's text, with a thin space after it ("⚠ JSQ"): one line, so the sign never lies on the letters. **With no top row** (two lines, a suspended line, a number with the line under it) it stands alone, centered at the top of the circle, 4 points down; the stacked text is then moved 6 points down (`signClearance`; not the two-line form) and the value is one step smaller (the table's last row). Until then it was always laid over the top of the circle and took no row, so it was drawn on "JSQ". `RoundSignPlaceTests` walks every preset.
 - **No face:** the message at size 11, medium, centered: "No trains", or "Open app".
 - VoiceOver (`RoundFace.spokenText`): `33rd, 4 min`; `From JSQ, 33rd, 4 min`; with a ride `33rd, 9 min, 23m to the last stop`; suspended `33rd, suspended`; two lines `33rd 4m, WTC 6m`; a sign's words are added after the value.
 
@@ -584,7 +585,7 @@ What sets a line's or the station's sign (minutes late, PATH's words, muting) is
 3. With the station row hidden and a station sign: it goes on the first line that has a label and is not suspended, as the heavier of the two. With no such line it is shown nowhere (the known gap: every line suspended and the station row hidden).
 4. A sign is drawn inline at the text's own size, before the label, followed by a space. It takes width, so it can cost a train.
 
-**Round:** one sign, at the top of the circle (see drawing above): the heavier of the followed line's and the station's; with two lines the heaviest of the station's and both lines'.
+**Round:** one sign, in front of the top row's text, or alone at the top of the circle when there is no top row (see drawing above): the heavier of the followed line's and the station's; with two lines the heaviest of the station's and both lines'.
 
 **Inline:** one sign, leading the line as the widget's symbol, and only while "Show a warning sign" is on. With two lines in the row, one sign stands for both.
 

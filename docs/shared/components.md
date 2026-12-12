@@ -21,7 +21,7 @@ The whole app is one screen (`ContentView`):
 
 Changing tab while a count is being typed keeps the typed number, like a touch anywhere else.
 
-The app opens on Trains. A widget line tapped on the lock screen opens `pathglance://line?from=<station>&to=<station>` (the station's raw names, such as `journalSquare`), which brings Trains forward on that line (`AppLink`, `AppModel.open`). The launch arguments `-startTab issues` and `-startTab widget` (or `settings`) open on another tab, for tests and screenshots.
+The app opens on the tab it was left on, Trains at a fresh install and after Restore defaults (`RememberedChoices.startTab`, 2026-12-11; it always opened on Trains until then). A widget line tapped on the lock screen opens `pathglance://line?from=<station>&to=<station>` (the station's raw names, such as `journalSquare`), which brings Trains forward on that line (`AppLink`, `AppModel.open`). The launch arguments `-startTab issues` and `-startTab widget` (or `settings`) open on another tab, for tests and screenshots.
 
 **Rules tested** (`AppModelTests.swift`): `tappingTheTabAlreadyShowingResetsIt`, `theStartTabArgumentOpensThatTab`.
 
@@ -316,7 +316,9 @@ With the system's Reduce Transparency on there is no fade: the page's colour sta
 
 **Interactions.**
 
-- **Tap a station, or the nearest row:** the menu closes and the `change-station` [guide](../app/welcome-and-guides.md#guides-before-an-action) asks first (unless silenced), since the widgets change with it. On Change the station is remembered; the nearest row makes it follow the phone again.
+- **Tap a station, or the nearest row:** the menu closes.
+	- **Without location access** the `change-station` [guide](../app/welcome-and-guides.md#guides-before-an-action) asks first (unless silenced), since the widgets change with it. On Change the station is remembered.
+	- **With location access** (2026-12-11) nothing asks: the app shows the picked station at once and it is stored only on Save, in the Trains tab's [pinned footer](#pinned-footer) (`AppModel.chooseStation(_:hasLocation:)`, `StationPick`; [Trains](../app/trains.md#title-from-journal-square)). The nearest row is such a pick too; saved, it makes the station follow the phone again.
 - **Tap a star:** that station becomes a favorite stop (it gets its own column of arrival times on Trains) or stops being one. The menu stays open and the station in use does not change. `star` when off, `star.fill` in yellow when on. Its label says what a tap will do: "Add Newport to favorite stops", "Remove Newport from favorite stops". Unstarring also un-hides that stop's column.
 - **Clear favorite stops:** the menu closes and the `clear-favorites` guide asks.
 

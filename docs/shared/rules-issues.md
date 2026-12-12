@@ -10,8 +10,8 @@ The rules behind the [Issues tab](../app/issues.md) and the banners on the [Trai
 - PATH's alerts are free text. Everything the app knows about an issue (its kind, how big it is, which lines and stations it is about, whether it is over) is read from the wording. **None of the word lists has been checked with PATH.**
 - Kinds: delay, suspension, planned work, elevator or escalator, notice. Read by whole words.
 - Big or small: big when the latest update says trains are suspended, not running, bypassing, single-tracking, or a station is closed.
-- An issue becomes a banner on Trains only when its text names your station or a line from it to the destination on screen.
-- Muting a kind keeps it listed and takes it off the badge, the tab counts, the banners and the widgets. Elevator notices start muted.
+- An issue becomes a banner on Trains only when its text names your station, a line from it to the destination on screen, or a station those trains call at on the way ([What an issue does, and to whom](#what-an-issue-does-and-to-whom)).
+- Muting a kind keeps it listed and takes it off the badge, the tab counts, the banners and the widgets. Elevator notices start muted. A big Notice is never silenced by muting Notices.
 
 Fetching the alert feed, the shape of its entries and how the log is stored are in [Data](data.md#issues). This page starts from the alerts already read.
 
@@ -225,7 +225,7 @@ The last entry is **a closed station**: it needs the word "station" directly bef
 
 Only the latest update counts, so an issue that began as a suspension and is down to residual delays is small again.
 
-Where it is used: the weight of the warning sign on the widgets ([Widget](../app/widget.md#the-warning-sign)). In the app an issue's size changes nothing that is drawn: the Issues tab and the banners show kind, not size.
+Where it is used: the weight of the warning sign on the widgets ([Widget](../app/widget.md#the-warning-sign)). In the app, since 2026-12-11, a big issue is drawn red with the filled warning sign whatever its kind (a suspension keeps its octagon) in its banner, its entry on the Issues tab and the marker at its stop (`Issue.color`, `Issue.symbolName`); a small one keeps its kind's symbol and colour. Until then the app showed kind, not size. A big Notice is also never silenced by muting ([Muting](#muting)).
 
 Examples (`SeverityTests.theseWordsMakeABigIssue`, `theseDoNot`, `onlyTheLatestUpdateDecidesTheWeight`, `theWordListIsInOnePlace`):
 
@@ -287,7 +287,7 @@ A line's own lateness, measured from live trains ([Rules: trains](rules-trains.m
 | 23rd Street | 23rd street, 23rd st, 23 st |
 | 33rd Street | 33rd street, 33rd st, 33 st |
 
-The matcher does not read direction, and wording it does not know (a new abbreviation, a place that is not a station) matches nothing.
+A station named as a direction is not a place (above); the direction itself is recorded and not used (`IssueEffect.toward`). Wording the matcher does not know (a new abbreviation, a place that is not a station) matches nothing.
 
 Examples (`IssueMatchTests`):
 
@@ -307,8 +307,8 @@ Examples (`IssueMatchTests`):
 
 `IssueMatcher.relevance(of: issue, station:, target:)`:
 
-1. The place's stations contain the rider's station, and the issue is not `detected`: **station**.
-2. Otherwise, a target is given and the place's lines share a code with the lines from the station to the target: **line**.
+1. The issue's stops (`IssueEffect.stops`) contain the rider's station, and the issue is not `detected`: **station**.
+2. Otherwise, a target is given and [the answer](#the-question-a-rider-at-s-going-to-d) for station to target is anything but `nothing`: **line**. (Until 2026-12-11: the place's lines share a code with the lines from the station to the target.)
 3. Otherwise none.
 
 `relevance(of:station:targets:)`, for someone not looking at one line: **station** by rule 1; otherwise **line** when rule 2 holds for any of the targets; otherwise none.
@@ -329,7 +329,7 @@ Examples (`IssueMatchTests.anIssueAtYourStationIsYours`, `anIssueOnTheLineToYour
 
 An issue's sheet shows the tag of the relevance it was opened with:
 
-- **From a Trains banner** (`TrainBanners.opened`): look for the issue among those relevant to the station with no target, then among those relevant to the station and the destination on screen, and use the relevance found. An issue found in neither (it is open but the text does not place it) is tagged `line`. An id that is no issue opens the strip's own note.
+- **From a Trains banner** (`TrainBanners.opened`): look for the issue among those relevant to the station with no target, then among those relevant to the station and the destination on screen, and use the relevance found. An issue found in neither (it is open but the text does not place it) is tagged `line`. An id that is no issue opens the banner's own note.
 - **From the Issues tab:** `relevance(of:station:targets:)` with the targets being the five terminals in the user's "Lines preferred" order without the hidden ones (`IssueBoard.shownTargets`). So "Your line" there means any line from your station to a line end you have not hidden. No tag when neither applies.
 
 Tests: `TrainBannersTests.aTapOpensTheIssueWithWhyItIsShown`, `IssueBoardWordsTests.yourLinesAreTheOnesNotHiddenInYourOrder`, `IssueWordsTests.whyAnIssueIsShownIsATag`.
@@ -483,11 +483,11 @@ PATH has no field that says a line is suspended. The app has two signals; both a
 
 On the Trains tab (`TrainsBoard.status`), the line to the destination on screen is suspended when all hold:
 
-1. An open issue of kind suspension, whose kind is not muted, and that is relevant to this station and destination (it would be a banner);
-2. its `affectedLines` include a line with both the station and the destination on it (a sentence of the latest update reports the suspension and names the line);
+1. An open issue that muting does not silence, and that is relevant to this station and destination (it would be a banner);
+2. [its answer](#the-question-a-rider-at-s-going-to-d) for this station and destination is `lineSuspended`: a sentence of the latest update reports the suspension of a whole line with both stations on it, or of a stretch the trip runs along (2026-12-11; until then: its `affectedLines` include a line with both the station and the destination on it);
 3. the live feed lists no train for that destination at this station due later than 30 seconds ago (`TrainsBoard.liveGrace`). One live train outweighs the alert: PATH's alerts often stay open after service is back.
 
-Then a red "Suspended" strip leads the banners and the scheduled rows are dimmed. The widgets apply the same test with their own data (`BoardPlan.Group.status`) and write "Suspended" in place of the times.
+Then a red "Suspended" banner leads the banners (it is the issue's own banner, retitled: [below](#which-there-are-and-in-what-order)) and the scheduled rows are dimmed. The widgets apply the same test with their own data (`BoardPlan.Group.status`) and write "Suspended" in place of the times.
 
 Tests: `TrainsBoardTests.aLineIsSuspendedOnlyWhileNoLiveTrainSaysOtherwise` (the table is in [Rules: trains](rules-trains.md#a-lines-status-on-the-trains-tab)), `LineStatusTests.aSuspensionTakesTheTimesOffItsLineOnly`, `aLiveTrainOutweighsTheAlert`, `theTrainsTabHasAStripForEach`.
 
@@ -517,7 +517,7 @@ Tests: `TrainsBoardTests.aLineIsSuspendedOnlyWhileNoLiveTrainSaysOtherwise` (the
 
 Examples (`LiveGapTests`): missing at every look, one look a minute for 90 minutes: shows at minutes 4 to 90 without a break, and the first sighting is kept throughout. One look every 20 minutes for two hours: no, then yes six times. Last seen at minute 30 and looked at again at minute 70: still the same gap; one second later: a new gap, not shown. A look in which the feed lists nothing at the station at all infers nothing and changes nothing that is remembered.
 
-On the Trains tab the line then gets an orange "No live trains" strip and its scheduled rows are dimmed; "Suspended" wins when both apply.
+On the Trains tab the line then gets an orange "No live trains" banner and its scheduled rows are dimmed; "Suspended" wins when both apply.
 
 Tests: `LiveGapTests.itTakesALiveFeedTwoScheduledTrainsAndNoneListed`, `itIsShownOnlyOnceItHasLasted`:
 
@@ -567,6 +567,8 @@ Examples (`IssueTests.delaysTheAppNoticesOpenAndCloseTheirOwnIssue`, `StoredLogT
 
 `mutedKinds`: a set of kinds, stored and shared with the widgets. **On a fresh install it is {elevator}.** Unmuting everything is stored as an empty set, not as "never chosen".
 
+**Silenced** (`Issue.isSilenced(by: muted)`, 2026-12-11): an issue is silenced when its kind is muted, with one exception: **a big issue of kind Notice is never silenced**. Notice is every alert whose words name no other kind, so it also holds a station PATH says is closed; with Notices muted such an issue still counts on the badge, shows its banner and puts its sign on the widgets. A muted Suspension or Delay is silenced big or small. "Muted" below means silenced.
+
 A muted kind's issues:
 
 | Where | Effect |
@@ -575,7 +577,7 @@ A muted kind's issues:
 | A tab's count ("2 issues") | Not counted |
 | A stop's marker colour | Passed over for the first issue at the stop that is not muted; if all are muted, the first |
 | The tab bar's badge | Not counted |
-| Trains banners, and the "Suspended" strip | Not shown |
+| Trains banners, and the "Suspended" banner | Not shown |
 | Widgets | No warning sign; muting delays also clears the signs worked out from live lateness (`BoardPlan.apply(issues:muted:)`) |
 
 **The button** at the foot of an issue's sheet (`IssueKind.muteButton`): not muted: `"Mute issues like this"`, symbol `bell.slash.fill`. Muted: `"Unmute <pluralTitle in lowercase>"` (for example `"Unmute delays"`, `"Unmute elevator and escalator notices"`), symbol `bell.fill`.
@@ -593,7 +595,8 @@ Guide `mute-issues`: title `"Mute <pluralTitle in lowercase>?"`; confirm `"Mute"
 1. `"Issues of this kind will still be listed in the Issues tab."`
 2. `"They will no longer count on the Issues badge or show as banners on Trains."`
 3. `"They will no longer show on the lock screen widgets."` and, for delays only, the same line continues `" That includes the warning signs for late trains."`
-4. `"Unmute here or in Settings, under Muted issues."`
+4. For Notices only (`IssueKind.muteLimit`, 2026-12-11): `"Notices are everything PATH posts that is not a delay, a suspension, planned work or an elevator. A big one, such as a station closed or trains bypassing a stop, is never muted."`
+5. `"Unmute here or in Settings, under Muted issues."` (the fourth point for every other kind)
 
 Guide `unmute-elevator`: title `"Unmute elevator and escalator notices?"`; confirm `"Unmute"`; points:
 
@@ -608,7 +611,7 @@ Tests: `IssueWordsTests.theMuteButtonNamesWhatItWillDo`, `mutingIsExplainedFirst
 
 `AppModel.badgeIssues`, `TabBadge`.
 
-- The count is the number of open issues in the log whose kind is not muted. It includes delays the app measured and issues that name no line and no station. (The made-up sample issues used by UI tests are not counted.)
+- The count is the number of open issues in the log that muting does not silence. It includes delays the app measured and issues that name no line and no station. (The made-up sample issues used by UI tests are not counted.)
 - Only the Issues tab shows it, as a red capsule with the number, and only when it is over 0.
 - The tab's spoken label: `"Issues, <n> open"`, or just `"Issues"` at 0.
 
@@ -689,7 +692,7 @@ Tests: `IssueBoardWordsTests.theArchiveIsByDayMostRecentDayAndEndFirst` (an issu
 |---|---|
 | Title | The issue's title |
 | Relevance tag | `"Your station"` or `"Your line"`, when it was opened with a relevance |
-| Kind tag | The kind's `title`, symbol and colour |
+| Kind tag | The kind's `title`, symbol and colour; an open suspension reads `"Suspended"` in place of "Suspension" (`Issue.kindTag`, 2026-12-11) |
 | Line tags (`shownLines`) | The `affectedLines` when there are any, otherwise the lines its place names; alphabetical; each with its map colour |
 | State tag | `"Still open"` while open; otherwise `"Ended <Mon D> at <h:mm AM>"`, for example `"Ended Nov 24 at 6:13 PM"` |
 | Measured delay only | `"Noticed by the app from live arrival times, not announced by PATH."` |
@@ -704,17 +707,18 @@ Tests: `IssueWordsTests.theSheetTagsTheLinesPathReportsOrFailingThoseTheOnesItNa
 
 `TrainBanners.items`, `AppModel.relevantIssues`. For the station and the destination on screen, in this order:
 
-| Order | Strip | When | Id | Symbol, colour | Title | Subtitle |
+| Order | Banner | When | Id | Symbol, colour | Title | Subtitle |
 |---|---|---|---|---|---|---|
-| 1 | Line status | The line is [suspended](#suspended-path-said-so) | `suspended-<target raw value>-<today ymd>` | `xmark.octagon.fill`, red | `Suspended` | `PATH says trains to <target name> are not running. The times below are the schedule.` |
+| 1 | Line status | The line is [suspended](#suspended-path-said-so) | the id of the issue behind it; `suspended-<target raw value>-<today ymd>` only when no issue is known behind it | `xmark.octagon.fill`, red | `Suspended` | the issue's latest `body` and its time; `PATH says trains to <target name> are not running. The times below are the schedule.` when there is no issue or its body is empty |
 | 1 | Line status | The line has [no live trains](#no-live-trains-inferred) | `nolive-<target raw value>-<today ymd>` | `antenna.radiowaves.left.and.right.slash`, orange | `No live trains` | `PATH's live feed shows no trains to <target name> right now. The times below are the schedule.` |
-| 2 | Issues | Each open issue whose kind is not muted and that has a [relevance](#why-an-issue-is-shown-to-a-rider) for this station and destination; those with relevance `station` before those with `line` | the issue's id | the kind's symbol and colour | the issue's title | the latest update's `body`; time = `latestTime` |
+| 2 | Issues | Each open issue that muting does not silence and that has a [relevance](#why-an-issue-is-shown-to-a-rider) for this station and destination; those with relevance `station` before those with `line` | the issue's id | red and the filled warning sign for a big issue (a suspension keeps its octagon), else the kind's symbol and colour (`Issue.symbolName`, `Issue.color`) | the issue's title | the latest update's `body`; time = `latestTime` |
 | 3 | Day note | The day at the top of the list has a note | `daynote-<that day's ymd>` | `calendar.badge.exclamationmark`, orange | the note up to its first `": "` | the rest, with its first letter capitalised; a note with no colon is all title |
 | 4 | Old schedule | `AppModel.scheduleWarning` gives text | `schedule-old-<today ymd>` | `clock.badge.exclamationmark`, orange | `Schedule may be out of date` | the warning |
 
-- An issue's `latestTime(now)`: the time of its latest update (its start, with none): `"4:20 PM"` when that is today, otherwise `"Nov 23 at 10:05 PM"`. The other strips have no time.
+- An issue's `latestTime(now)`: the time of its latest update (its start, with none): `"4:20 PM"` when that is today, otherwise `"Nov 23 at 10:05 PM"`. The other banners have no time.
+- **One banner for one thing** (2026-12-11; `TrainBanners.status(_:target:day:shown:suspension:)`, `items`): a line PATH has suspended is the issue's own banner under the status's title, symbol and red, first in the order and not listed again among the issues. It keeps the issue's id, so a tap opens that issue's sheet and the X puts that issue's banner away by the issue's rule; put away, there is no status banner either. No id shows twice. A train's stops sheet shows the same retitled banner (`TrainBanners.issues`).
 - An issue the text does not place (no relevance) is not a banner: it stays on the Issues tab.
-- Strips 1, 3 and 4 are left out while they are dismissed for the day. Issues are sifted by their own rule ([below](#dismissal)) before the list is put together.
+- Banners 1 (when it is the app's own), 3 and 4 are left out while they are dismissed for the day. Issues are sifted by their own rule ([below](#dismissal)) before the list is put together.
 - **The schedule warning** (`AppModel.scheduleWarning(now)`): with no schedule, none. When the schedule was imported more than 3 days ago (or dated more than 3 days in the future; `oldSchedule`): `"Last checked <Mon D>. PATH may have changed it since."` Otherwise, when the last check failed: `"The latest check failed. Showing the schedule from <Mon D>."` Otherwise none.
 - **The day notes** (`DayResolution.note`), where `<label>` is the holiday's name or `"Today"` and `<type>` is the schedule's name: `"<label>: live trains match the <type> schedule"` · `"<label>: using <year>'s schedule (<type>) until live trains are seen"` · `"<label>: holiday schedule not known yet, showing <type>"` · `"<label>: showing the <type> schedule, as on most major holidays"`. How a day gets one is in [Data](data.md#day-types-and-holidays).
 - **A train's stops sheet** shows the issue banners only (row 2), for that train's destination.
@@ -732,19 +736,19 @@ The dots say `"Notice <n> of <count>"` to a screen reader.
 
 ### What a tap opens
 
-`TrainBanners.opened`: an issue's banner opens the [issue's sheet](#an-issues-sheet) with its relevance tag. Any other strip opens a small sheet of its own, told by the strip's id (`TrainBanners.note`): a title, the strip's words in bold, and a paragraph in grey. (2026-12-05; until then every one of them opened the holiday note's sheet.)
+`TrainBanners.opened`: an issue's banner opens the [issue's sheet](#an-issues-sheet) with its relevance tag. Any other banner opens a small sheet of its own, told by the banner's id (`TrainBanners.note`): a title, the banner's words in bold, and a paragraph in grey. (2026-12-05; until then every one of them opened the holiday note's sheet.)
 
-| Strip (id begins) | Title | In bold | Paragraph |
+| Banner (id begins) | Title | In bold | Paragraph |
 |---|---|---|---|
-| `suspended-` | `Suspended` | the strip's subtitle | `PATH has posted an issue that says this line is suspended, and its live feed lists no train for it from your station. The schedule's times stay in the list, greyed, so you can see what would be running. This goes when PATH's issue ends or a live train for the line appears. PATH's own words are on the Issues tab.` |
-| `nolive-` | `No live trains` | the strip's subtitle | `This is the app's reading, not something PATH has said. The schedule has trains due soon, and for four minutes or more PATH's live feed has listed none for this line while it lists other trains at your station. The line may have stopped, or the feed may only be missing them. The schedule's times stay in the list, greyed. This goes as soon as the feed lists a train for the line.` |
-| `schedule-old-` | `Schedule may be out of date` | the strip's subtitle (the warning) | `PATH changes its schedule without notice, so the app checks for a new one by itself when it is opened. To check now, open Settings from the Widget tab and choose Update schedule now.` |
+| `suspended-` | `Suspended` | the banner's subtitle | `PATH has posted an issue that says this line is suspended, and its live feed lists no train for it from your station. The schedule's times stay in the list, greyed, so you can see what would be running. This goes when PATH's issue ends or a live train for the line appears. PATH's own words are on the Issues tab.` |
+| `nolive-` | `No live trains` | the banner's subtitle | `This is the app's reading, not something PATH has said. The schedule has trains due soon, and for four minutes or more PATH's live feed has listed none for this line while it lists other trains at your station. The line may have stopped, or the feed may only be missing them. The schedule's times stay in the list, greyed. This goes as soon as the feed lists a train for the line.` |
+| `schedule-old-` | `Schedule may be out of date` | the banner's subtitle (the warning) | `PATH changes its schedule without notice, so the app checks for a new one by itself when it is opened. To check now, open Settings from the Widget tab and choose Update schedule now.` |
 | `daynote-` | `Holiday schedule` | the title, or `"<title>: <subtitle>"` (`noteText`) | `PATH runs a different schedule on some holidays and does not always publish which. The app works it out from the live trains on the day and remembers it for next year.` |
-| anything else | the strip's title | its subtitle, or its title when there is none | none |
+| anything else | the banner's title | its subtitle, or its title when there is none | none |
 
 ### Dismissal
 
-`AppModel.dismissBanner`, `isBannerDismissed`, `BannerRules.isHidden`. The X on a banner (spoken `"Hide until tomorrow"`) records, under the banner's id, a `BannerDismissal`: today's `ymd` and, for an issue's banner, the id of the issue's latest update at that moment (none for the other strips). Records of earlier days are dropped whenever one is written and at launch. They are stored on the device and survive a relaunch the same day; Restore defaults clears them.
+`AppModel.dismissBanner`, `isBannerDismissed`, `BannerRules.isHidden`. The X on a banner (spoken `"Hide until tomorrow"`) records, under the banner's id, a `BannerDismissal`: today's `ymd` and, for an issue's banner, the id of the issue's latest update at that moment (none for the other banners). Records of earlier days are dropped whenever one is written and at launch. They are stored on the device and survive a relaunch the same day; Restore defaults clears them.
 
 A banner with a record is hidden (`isHidden(dismissal, issue, today)`) when:
 
@@ -752,7 +756,7 @@ A banner with a record is hidden (`isHidden(dismissal, issue, today)`) when:
 2. either there is no issue behind it, or the issue is `detected`, or the issue has no updates, or its latest update's id **equals** the one recorded: hidden; or
 3. the latest update is a different one: hidden only when that update, read as `"<subject> <message>"`, [says it is over](#it-is-over). Otherwise it is news, and the banner is back.
 
-So: closed means closed until tomorrow; **PATH posting something new brings an issue's banner back the same day**, unless the new update only says the issue is over; a measured delay is re-measured every few minutes, which is not news; the line-status, day-note and schedule strips have the day in their id, so they are one a day by construction.
+So: closed means closed until tomorrow; **PATH posting something new brings an issue's banner back the same day**, unless the new update only says the issue is over; a measured delay is re-measured every few minutes, which is not news; the app's own line-status banner, the day note and the schedule warning have the day in their id, so they are one a day by construction.
 
 Examples (`BannerRulesTests`, `AppModelTests.aClosedBannerComesBackTomorrowOrOnNews`, `closedBannersFromEarlierDaysAreForgotten`):
 

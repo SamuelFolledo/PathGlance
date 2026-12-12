@@ -9,7 +9,7 @@ What a look draws is in [Widget rules](rules-widgets.md). The Widget tab as a sc
 - **A look is a flat set of values**, one shape per widget: `WidgetLook` (Rectangle), `RoundLook`, `InlineLook`. A preset is a name and a look, nothing more.
 - **Sixteen Rectangle presets, seven Round, six Inline.** The first of each is Default, the look a fresh install has.
 - **Every preset of a shape shows the same settings with the same ranges.** A setting keeps its value while the widget has no room for it; a grey note under the row says why less shows.
-- **Edits belong to the preset in hand** and are kept per preset once saved. Save sends all three shapes to the widgets; Cancel goes back to what the widgets show.
+- **Edits belong to the preset in hand**: unsaved, they are that preset's draft, shown in its preview at once; saved, they are kept with the preset. Save sends only the preset being viewed, on the shape showing; Cancel drops its draft and goes back to the preset the widget is on (2026-12-11; until then one Save sent all three shapes).
 - **Every field is optional when a look is read**, so a look saved by an older build still reads, with what it lacks at its default.
 
 ## The three shapes

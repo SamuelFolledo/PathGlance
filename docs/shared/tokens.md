@@ -19,7 +19,7 @@
 
 | Name in code | Light | Dark | Where |
 |---|---|---|---|
-| `AccentColor` (asset), `Theme.Colors.brand` | `#0080B8` | `#0095D3` | The app's tint: the chosen tab and the station button while its list is open (text, and a 15% wash behind), the underline of `UnderlineTabs` (3 points), filled check and radio marks, the prominent glass button (Save, a guide's confirming button), "Update schedule now", the slider and switches, `StationBadge`'s fill, the outline of the chosen preset card (2 points), the "Your station", "Your line" and "You" tags, the newest update's dot on an issue's rail, the elevator kind, the HOB-33 line, the marked train row (20% fill, 70% outline 1.5 points) and its ring on the stops rail, the "Email the developer" and "Welcome note" symbols |
+| `AccentColor` (asset), `Theme.Colors.brand` | `#0080B8` | `#0095D3` | The app's tint: the chosen tab and the station button while its list is open (text, and a 15% wash behind), the underline of `UnderlineTabs` (3 points), filled check and radio marks, the prominent glass button (Save, a guide's confirming button), "Update schedule now", the slider and switches, `StationBadge`'s fill, the outline of the chosen preset card (2 points), the "Your station", "Your line" and "You" tags, the newest update's dot on an issue's rail, the elevator kind, the marked train row (20% fill, 70% outline 1.5 points) and its ring on the stops rail, the "Email the developer" and "Welcome note" symbols |
 
 The [loading screen](../app/loading.md) is drawn in `Theme.Colors.brand` with white on it (the owner, 2026-12-08).
 
@@ -47,7 +47,6 @@ Dark is the blue of PATH's logo; light is a little deeper so small blue text sta
 |---|---|---|---|
 | `systemGroupedBackground` | `#F2F2F7` | `#000000` | The page behind all three tabs; the colour the [header fade](components.md#header-fade) is tinted with, and the solid header with Reduce Transparency on |
 | `secondarySystemGroupedBackground` | `#FFFFFF` | `#1C1C1E` | `.card()`: every `FoldCard`, the Restore defaults button, the Trains list's card, issue cards; the middle of an empty marker on a rail |
-| `tertiarySystemGroupedBackground` | `#F2F2F7` | `#2C2C2E` | The Trains list's pinned column-names bar in a look that has a card |
 | `secondarySystemBackground` | `#F2F2F7` | `#1C1C1E` | The card of a sheet and of a popup (`appSheet`) |
 | `tertiarySystemFill` | `#767680` at 12% | `#767680` at 24% | A quiet `Tag`'s chip; the row being dragged in Lines preferred; the "Hidden" chips of the train list |
 | `separator` | `#3C3C43` at 29% | `#545458` at 60% | The outline of a count's field (1 point); every hairline (`Divider`) under a row and under the tabs |
@@ -76,10 +75,10 @@ All of these are the system's named colours. Light / dark as published.
 
 | Colour | Light | Dark | What it means, and where |
 |---|---|---|---|
-| green | `#34C759` | `#30D158` | Live and on time: a train's live dot, the wait under a line's tab (`WaitTone.onTime`), the on-time chip of the train looks (text, on a 16% wash). "Good service" and a clear line on Issues. The HOB-WTC line. Added text in an explanation's preview and in a widget preview while a change is shown (`TextDiff.addedColor`). The Cash App row. |
-| yellow | `#FFCC00` | `#FFD60A` | Live and late: the live dot, the tab's wait (`WaitTone.late`), a late time and its chip. The warning signs for late trains in the app and the strip that explains them (text, on a 14% wash; the quieter one at 70%). The delay kind. A starred favorite stop's star. The Buy Me a Coffee row. |
-| orange | `#FF9500` | `#FF9F0A` | Needs a look, not broken: an Issues tab's count of open issues, the "Still open" tag, the planned-work kind, the JSQ-33 line, the Trains banners for "No live trains", the day note and an old schedule, a holiday's name and a day that ran another schedule under Learned day types, the Help row. |
-| red | `#FF3B30` | `#FF453A` | Wrong or destructive: the tab bar's badge, the suspension kind and its banner, the NWK-WTC line, the "!" dot of an issue counted on the badge, a destructive confirm button and menu row, "Restore defaults", a failed schedule check's message, removed text in a preview (struck through, `TextDiff.removedColor`), the Report a problem row. |
+| green | `#34C759` | `#30D158` | Live and on time: a train's live dot, the wait under a line's tab (`WaitTone.onTime`), the on-time chip of the train looks (text, on a 16% wash). "Good service" and a clear line on Issues. Added text in an explanation's preview and in a widget preview while a change is shown (`TextDiff.addedColor`). The Cash App row. |
+| yellow | `#FFCC00` | `#FFD60A` | Live and late: the live dot, the tab's wait (`WaitTone.late`), a late time and its chip. The warning signs for late trains in the app and the panel that explains them (text, on a 14% wash; the quieter one at 70%). The delay kind. A starred favorite stop's star. The Buy Me a Coffee row. |
+| orange | `#FF9500` | `#FF9F0A` | Needs a look, not broken: an Issues tab's count of open issues, the "Still open" tag, the planned-work kind, the Trains banners for "No live trains", the day note and an old schedule, a holiday's name and a day that ran another schedule under Learned day types, the Help row. |
+| red | `#FF3B30` | `#FF453A` | Wrong or destructive: the tab bar's badge, the suspension kind and its banner, any big issue's banner and marker whatever its kind (`Issue.color`, 2026-12-11), the "!" dot of an issue counted on the badge, a destructive confirm button and menu row, "Restore defaults", a failed schedule check's message, removed text in a preview (struck through, `TextDiff.removedColor`), the Report a problem row. |
 | gray | `#8E8E93` | `#8E8E93` | Neutral: the "notice" kind, an unknown line, the Widget legend (14% fill, 45% outline) and its row, the Privacy policy row, the dim circle behind a Round preview (see [Opacities](#opacities-that-carry-meaning)). |
 | teal | `#30B0C7` | `#40C8E0` | The Share the app row's symbol only. |
 | indigo | `#5856D6` | `#5E5CE6` | The Venmo row's symbol only. |
@@ -89,7 +88,7 @@ All of these are the system's named colours. Light / dark as published.
 
 **Issue kinds** (`IssueKind.color`): delay yellow, suspension red, planned work orange, elevator the brand colour, notice gray.
 
-**Lines** (`PathLines.color`, the colours PATH's map gives them): NWK-WTC red, JSQ-33 orange, HOB-33 the brand colour, HOB-WTC green, anything else gray.
+**Lines** (`PathLines.color`, which is `PathLine.color`): [PATH's own four colours](#paths-lines), above; a code the app does not know is gray. Until 2026-12-11 they were the system's red, orange and green and the brand colour.
 
 **A banner** takes one colour from its item: its symbol at full strength, its background at 14%, its outline (1 point) at 45%.
 
@@ -183,7 +182,7 @@ Numbers written where they are used (not in `Theme`): 2 between a title and the 
 | `Theme.Radius.card` | 22 | `.card()`: fold cards, the Restore defaults button |
 | `Theme.Radius.sheet` | 28 | A sheet's two top corners; all four of a popup |
 | `Theme.Radius.banner` | 14 | A banner and the Widget legend |
-| (in place) | 12 | An explanation's preview strip; the late-trains strip |
+| (in place) | 12 | An explanation's preview strip; the late-train panel in a train's stops |
 | (in place) | 10 | The row being dragged in Lines preferred |
 | (in place) | 8 | The count field's outline (`CountRow.corner`) |
 | capsule | half the height | The tab bar's pill, a chosen tab's wash, the tab badge, a `Tag`, the sheet's grabber |
@@ -224,7 +223,7 @@ Every animation is one of these (`Theme.Motion`). How long depends on how much c
 | `rows(n)` | ease in and out | 0.25 + 0.05 × (n − 1), at most 0.5 | A known number of rows. One use: `rows(2)` = 0.30 for the screen reader's Move up and Move down in Lines preferred |
 | `several` | ease in and out | 0.35 (`rows(3)`) | Several rows, number not known: hiding or showing a column of the train list, the legend closing, a stored schedule or a learned day opening in place, the station title giving way to the date |
 | `section` | ease in and out | 0.5 | A `FoldCard` folding or unfolding; Muted issues opening in place; a whole look changing (a preset chosen, Cancel, Restore preset) |
-| `sheet` | spring "snappy" | 0.3 | A sheet or popup arriving, leaving, and settling after a drag; the Widget tab's Save and Cancel sliding in |
+| `sheet` | spring "snappy" | 0.3 | A sheet or popup arriving, leaving, and settling after a drag; a pinned footer's Cancel and Save sliding in (Widget and Trains) |
 | `content` | spring "smooth" | 0.35 | Content swapped in place: the next train's stops, a banner leaving its stack, the Issues tab's two views, the Live switch |
 | `page` | spring "snappy" | 0.35 | A sideways turn to another page after a tap on its tab; a preset strip scrolling to a tapped card or dot |
 | `scroll` | spring "smooth" | 0.45 | A list carried to another place: back to now, back to the top after a second tap on the tab |

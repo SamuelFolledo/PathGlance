@@ -45,7 +45,7 @@ PATH has no field anywhere that says "this line is suspended". The app has two i
 | Source | PATH's alert feed (`/bin/portauthority/alerts`) | PATH's live feed (`/bin/portauthority/ridepath.json`) against the saved schedule |
 | Certainty | PATH said so | Inferred from an absence |
 | Code | `IssueWording.saysSuspended` → `IssueKind.suspension`; `PathLines.affected`; `BoardPlan.apply(issues:)`; `BoardPlan.Group.status` | `LiveGap.isMissing`, `LiveGap.confirm`, `LiveGapLog.targets` (`Shared/LiveGap.swift`); called from `WidgetPlanner.plan` and `TrainsView.reload` |
-| Shown as | "33rd Suspended" in place of the times, with no sign on the Rectangle's row and the filled sign on Round and Inline; a red "Suspended" strip on the Trains tab | The schedule's times with the outline warning sign on the line; an orange "No live trains" strip. (The times were marked "~" until 2026-12-02; that mark is gone everywhere.) |
+| Shown as | "33rd Suspended" in place of the times, with no sign on the Rectangle's row and the filled sign on Round and Inline; a red "Suspended" banner on the Trains tab | The schedule's times with the outline warning sign on the line; an orange "No live trains" banner. (The times were marked "~" until 2026-12-02; that mark is gone everywhere.) |
 | Tests | `LineStatusTests` | `LiveGapTests` |
 
 ### Signal 1: PATH's alert says the line is suspended
@@ -54,7 +54,7 @@ PATH has no field anywhere that says "this line is suspended". The app has two i
 - **What triggers it, exactly.** All of:
 	1. An alert thread in the feed that is still open (`Issue.isActive`).
 	2. Its kind is `suspension`: its messages say so (`IssueWording.saysSuspended`: the whole words "suspend", "suspended", "suspending", "suspension"; a heading that says planned work or elevator wins first, `IssueLog.kind(of:)` in `Shared/Issues.swift`).
-	3. A sentence that reports the suspension names a line code (`JSQ-33`, `NWK-WTC`, `HOB-33`, `HOB-WTC`), and that line serves both the rider's station and the destination (`PathLines.affected`, `Issue.affects`). A sentence saying the line is fine again ("JSQ-33 service has resumed") does not count (`IssueWording.saysOver`).
+	3. A sentence that reports the suspension names a line code (`JSQ-33`, `NWK-WTC`, `HOB-33`, `HOB-WTC`), and that line serves both the rider's station and the destination (`PathLines.affected`, `Issue.affects`). A sentence saying the line is fine again ("JSQ-33 service has resumed") does not count (`IssueWording.saysOver`). Since 2026-12-11 the reading is `IssueEffect`'s, asked by every surface (`IssueEffect.answer(from:to:)`): a suspension PATH gives as a stretch ("NWK-HAR suspended", "between X and Y") suspends only the trips that run along part of it, not the whole line ([Rules: issues](rules-issues.md#what-an-issue-does-and-to-whom)).
 	4. The user has not muted suspensions.
 	5. The live feed has **no** train for that destination at that station. A live train is better evidence than an alert that may be stale, so one live train puts the times back (`Group.status`).
 - **What was observed.** No suspension was open in PATH's feed while this was written, so the trigger was exercised with made-up issues in unit tests only. The line codes and the "suspended" wording are those seen in PATH's real alerts in the archive on 2026-11-29.
@@ -76,7 +76,7 @@ PATH has no field anywhere that says "this line is suspended". The app has two i
 	and then (`LiveGap.confirm`): the same has held for **4 minutes** or more (`confirmAfter`), counted from the first look that saw it, kept in `livegaps.json` in the App Group ([Storage](storage.md#livegapsjson)). The first sighting and the last look that saw the gap are both kept. A gap that every look keeps seeing shows for as long as it lasts; one that no look has seen for more than 40 minutes (`forgetAfter`) is forgotten, and seen again it is a new gap that has to last its 4 minutes. (Until 2026-12-05 the 40 minutes were counted from the first sighting, so a gap that really lasted longer lost its mark at 40 minutes and got it back at 44.) The moment a train for the line is listed, the mark goes.
 - **What was observed.** On the normal weekday above the rule fired for no station. It has never been seen firing on a real outage: there was none to watch. Treat its thresholds as untested guesses.
 - **If PATH changes something:**
-	- *False alarms on a line that is running* (most likely at mid-line stations, where few trains are listed): raise `tolerance` or `confirmAfter`, or require three scheduled trains. Symptom: the outline sign and the orange strip while trains arrive normally.
+	- *False alarms on a line that is running* (most likely at mid-line stations, where few trains are listed): raise `tolerance` or `confirmAfter`, or require three scheduled trains. Symptom: the outline sign and the orange banner while trains arrive normally.
 	- *It never fires during a real outage*: PATH may keep listing phantom trains for a dead line. Then this signal cannot work and signal 1 is all there is; look at the feed for that station during the outage before changing anything.
 	- *PATH starts listing every destination* (with an empty list or a status): replace rule 2 with that field and drop rules 3 and 4.
 	- *PATH adds a per-line status to the live feed*: use it, and delete `LiveGap`.
@@ -106,14 +106,15 @@ Nearest of the 13 stations (`Station`). The widget reads its own location when a
 
 PATH's alert feed is fetched with each shared look, and by itself when the app comes to the foreground, on pull to refresh and in the background check (`IssueLog`, `Shared/Issues.swift`). A widget that made the look merges its issues into the log; the app merges only what it fetched by itself (`AppModel.refreshIssues`) and uses a look for its live times alone. Changes to the log go through `IssueLog.update`, which holds the file while it reads, changes and writes. Open issues show in the app; ended ones move to Archived with their start and end times and are kept for 90 days. Elevator notices start muted. The feed's fields and the merge are in [Data sources](data-sources.md#the-issue-feed); the log's shape is in [Storage](storage.md#issuesjson-and-issues-activejson).
 
-**On the widgets** an open issue whose kind is not muted puts a [warning sign](../app/widget.md#the-warning-sign) where it applies (`BoardPlan.apply(issues:)`, 2026-12-02):
+**On the widgets** an open issue whose kind is not muted (a big Notice counts even with Notices muted, `Issue.isSilenced(by:)`, 2026-12-11) puts a [warning sign](../app/widget.md#the-warning-sign) where it applies (`BoardPlan.apply(issues:)`, 2026-12-02):
 
 - **How big it is** comes from the words of its latest update (`Issue.severity`, `IssueWording.saysBig`). Big, the filled sign: "suspend", "suspended", "suspending", "suspension", "no service", "not running", "bypass", "bypassing", "bypassed", "single-track", "single tracking", and a station said to be closed ("station closed", "station is closed", "station remains closed", "station has been closed", "station will be closed"; a closed elevator or entrance does not count). Anything else is small, the outline sign. The list is `IssueWording.bigWords`, the one place to add wording; `SeverityTests` has a case for each.
 - **Where it applies** is read from the wording too, since PATH's alerts have no field for it (`IssueMatcher.place`, which the Issues tab already used and which moved to `Shared/` for this):
-	- it names a **line code** ("JSQ-33") that runs from the rider's station to a line shown: that line's sign. When PATH reports lines as delayed or suspended (`Issue.affectedLines`), those are the lines;
-	- it names the rider's **station**: the station's sign. One issue can be both;
+	- it names a **line code** ("JSQ-33") that runs from the rider's station to a line shown: that line's sign. When PATH reports lines as delayed or suspended (`Issue.affectedLines`), those are the lines. A line named with stops, none of which is on the rider's way, is not that line's (2026-12-11);
+	- it names **a station that a line's trains call at after the rider's** (single-tracking at Newport, seen from Journal Square): that line's sign, and not the station's (2026-12-11; `IssueEffect.answer(from:to:)`);
+	- it names the rider's **station**: the station's sign. One issue can be both. A station named only as a direction ("JSQ-bound track") is not named;
 	- it names **no line and no station**: taken to be about all of PATH, so the station's sign;
-	- it only names **other lines or stations**: nothing on the widget. Until 2026-12-02 any issue that named no line put a triangle in the top row.
+	- it only names **other lines, or stations none of the rider's trains shown call at**: nothing on the widget. Until 2026-12-02 any issue that named no line put a triangle in the top row.
 - A delay the app measured itself is not an issue here: it already marks its line through the minutes.
 
 ## Privacy
