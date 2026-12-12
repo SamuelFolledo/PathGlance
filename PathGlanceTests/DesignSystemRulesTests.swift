@@ -180,6 +180,61 @@ struct TagFlowTests {
     }
 }
 
+@Suite("Tabs that follow a swipe")
+@MainActor
+struct TabSlideTests {
+    @Test func theUnderlineIsAsFarAlongAsThePagerInProportion() {
+        // Three tabs in a 370-point row (402 less two 16-point margins), pages 402 wide.
+        #expect(TabSlide.position(offset: 0, pageWidth: 402, count: 3) == 0 && TabSlide.position(offset: 201, pageWidth: 402, count: 3) == 0.5)
+        #expect(TabSlide.position(offset: 804, pageWidth: 402, count: 3) == 2)
+        let half = TabSlide.indicator(position: 0.5, count: 3, width: 369)
+        #expect(half.x == 61.5 && half.width == 123, "Half a page swiped is half a tab along")
+        #expect(TabSlide.indicator(position: 2, count: 3, width: 369).x == 246)
+    }
+
+    @Test func pastEitherEndThePagerCountsAsAtTheEnd() {
+        #expect(TabSlide.position(offset: -60, pageWidth: 402, count: 3) == 0, "Pulled past the first page")
+        #expect(TabSlide.position(offset: 900, pageWidth: 402, count: 3) == 2, "And past the last")
+        #expect(TabSlide.indicator(position: 7, count: 3, width: 369).x == 246 && TabSlide.indicator(position: -1, count: 3, width: 369).x == 0)
+    }
+
+    @Test func noPagesOrNoWidthIsNoPlace() {
+        #expect(TabSlide.position(offset: 10, pageWidth: 0, count: 3) == nil && TabSlide.position(offset: 10, pageWidth: 402, count: 0) == nil)
+        #expect(TabSlide.position(offset: .nan, pageWidth: 402, count: 3) == nil)
+        #expect(TabSlide.indicator(position: 1, count: 0, width: 369).width == 0 && TabSlide.indicator(position: 1, count: 3, width: 0).width == 0)
+        #expect(TabSlide.leading(position: 1, count: 0) == nil)
+    }
+
+    @Test(arguments: [(0.0, 0), (0.49, 0), (0.5, 1), (0.51, 1), (1.49, 1), (1.5, 2), (2.0, 2), (-0.3, 0), (5.0, 2)] as [(Double, Int)])
+    func theNameEmphasisedChangesAsTheSwipePassesHalfWay(position: Double, tab: Int) {
+        #expect(TabSlide.leading(position: CGFloat(position), count: 3) == tab)
+    }
+
+    @Test func aPagerSpeaksOnlyWhileAFingerMovesItOrItCoastsAfter() {
+        let progress = PagerProgress()
+        progress.moved(offset: 100, pageWidth: 402, count: 3)
+        #expect(progress.position == nil && progress.leading == nil, "At rest, or turned by a tap: the tabs stand at the selection")
+        progress.swiping(true, count: 3)
+        #expect(progress.position == 100.0 / 402 && progress.leading == 0, "A finger took it: from where it is")
+        progress.moved(offset: 250, pageWidth: 402, count: 3)
+        #expect(progress.position == 250.0 / 402 && progress.leading == 1, "Past half-way: the next tab's name")
+        progress.swiping(false, count: 3)
+        #expect(progress.position == nil && progress.leading == nil, "Come to rest")
+        progress.swiping(true, count: 3)
+        progress.reset()
+        progress.moved(offset: 300, pageWidth: 402, count: 3)
+        #expect(progress.position == nil, "The pager went away mid-swipe: nothing is left in flight")
+    }
+
+    @Test func aPagerThatHasNotMovedYetSaysNothingWhenTaken() {
+        let progress = PagerProgress()
+        progress.swiping(true, count: 3)
+        #expect(progress.position == nil && progress.leading == nil)
+        progress.moved(offset: 402, pageWidth: 402, count: 3)
+        #expect(progress.position == 1 && progress.leading == 1)
+    }
+}
+
 @Suite("A slider's value while it is dragged")
 struct SliderDraftTests {
     @Test func theKnobFollowsTheFingerAndTheValueIsHandedOnWhenItLifts() {

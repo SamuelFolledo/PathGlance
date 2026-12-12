@@ -262,10 +262,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-86 decisions, in [`shared.md`](shared.md).
+87 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-12 | [The underline of a row of tabs follows the swipe, and the name changes at half-way](shared.md#d-20261212-13) | built; unit-tested and seen held part-way, not verified by touch |
 | 2026-12-12 | [A fade at the bottom of the screen takes the header's blur by default](shared.md#d-20261212-12) | built; nothing draws that fade today |
 | 2026-12-12 | [A tall pinned part is released in compact height (an iPhone on its side) and stays pinned in regular height](shared.md#d-20261212-10) | built for the Widget tab's strip; the Trains header asked of the owner |
 | 2026-12-12 | [A page is as wide as the screen on its side too; words and controls keep inside the side insets](shared.md#d-20261212-09) | built; seen in pictures, not on a phone |

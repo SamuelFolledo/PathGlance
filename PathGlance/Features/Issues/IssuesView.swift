@@ -11,6 +11,8 @@ struct IssuesView: View {
     /// The tab that is underlined, and the page showing. They part only mid-swipe.
     @State private var chosen: IssueTab?
     @State private var page: IssueTab?
+    /// Where a swipe between the pages has the pager, for the tabs' underline.
+    @State private var swipe = PagerProgress()
     /// The archive is this tab's own sheet. An issue's details are the app's shared one
     /// (`AppPopup.issue`), which lies over the archive when opened from there; closing
     /// it goes back to the list it came from.
@@ -57,6 +59,8 @@ struct IssuesView: View {
         .scrollIndicators(.hidden)
         // One page at a time, with the phone on its side too (see `TrainsView.pages`).
         .clippedSideways()
+        // The tabs' underline follows a swipe as it happens (`TabSlide`).
+        .pagerProgress(swipe, pages: tabs.count)
         .onScrollPhaseChange { _, phase in
             if phase == .idle, let page, page != current { chosen = page }
         }
@@ -83,7 +87,7 @@ struct IssuesView: View {
                     }
                     .infoPopover("List or stops", "Switches between each line drawn as its stops and a plain list of its issues, newest first.", "The app remembers which you chose.")
                 }
-                UnderlineTabs(tabs: tabs.map { tab($0, issues: issues) }, selection: current) { picked in
+                UnderlineTabs(tabs: tabs.map { tab($0, issues: issues) }, selection: current, progress: swipe) { picked in
                     chosen = picked
                     withMotion(Theme.Motion.page) { page = picked }
                 }

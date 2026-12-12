@@ -42,6 +42,8 @@ struct WidgetView: View {
     @State private var shape = WidgetShape.rectangle
     @State private var page: WidgetShape? = .rectangle
     @State private var restoredShape = false
+    /// Where a swipe between the shapes has the pager, for the tabs' underline.
+    @State private var swipe = PagerProgress()
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -91,6 +93,8 @@ struct WidgetView: View {
         .scrollIndicators(.hidden)
         // One page at a time, with the phone on its side too (see `TrainsView.pages`).
         .clippedSideways()
+        // The tabs' underline follows a swipe as it happens (`TabSlide`).
+        .pagerProgress(swipe, pages: WidgetShape.allCases.count)
         .onScrollPhaseChange { _, phase in
             if phase == .idle, let page, page != shape { shape = page }
         }
@@ -108,7 +112,7 @@ struct WidgetView: View {
             VStack(spacing: 0) {
                 titleRow
                 UnderlineTabs(tabs: WidgetShape.allCases.map { UnderlineTab(id: $0, title: $0.name, spokenTitle: "\($0.name) widget") },
-                              selection: shape) { chosen in
+                              selection: shape, progress: swipe) { chosen in
                     shape = chosen
                     withMotion(Theme.Motion.page) { page = chosen }
                 }

@@ -83,9 +83,21 @@ The symbol at a tab's top right comes from `HeaderSymbol`: `rectangle.grid.1x2` 
 
 **States.** Chosen: name in `primary`, underline, second line at full strength. Not chosen: name in `secondary`, no underline, second line in its own colour at 60% saturation and 60% opacity (it keeps its hue: a green wait stays green, only quieter).
 
-**Interactions.** A tap anywhere in a tab's rectangle chooses it; the screen turns its pager to that page (`Theme.Motion.page`). The pages can also be swiped, and the tabs follow.
+**Interactions.** A tap anywhere in a tab's rectangle chooses it; the screen turns its pager to that page (`Theme.Motion.page`). The pages can also be swiped, and the tabs follow **as the swipe happens** (below).
 
-**Motion.** The underline slides from the old tab to the new one in 0.25 s (`mark`); a changing second line rolls its digits (a numeric text transition). Neither with Reduce Motion.
+**Motion.** After a tap the underline slides from the old tab to the new one in 0.25 s (`mark`); a changing second line rolls its digits (a numeric text transition). Neither with Reduce Motion.
+
+**Following a swipe** (decided 2026-12-12, the owner: the indicator should "be more responsive when doing our swipe to switch gesture, right now there is a pretty long delay before it switches to our actual tab"; until then the tabs changed only once the page had come to rest). `TabSlide`, `PagerProgress` (`Tabs/TabSlide.swift`), `pagerProgress(_:pages:)`:
+
+- **The pager reports.** While a finger moves the pages, or they coast to rest after it, the pager says where it is in pages: its sideways offset over one page's width, held between 0 and the last page (`TabSlide.position`; 201 points of a 402-point page is 0.5). At rest, and while a page turns after a tap on a tab, it says nothing.
+- **The underline** stands at `position × (row width ÷ tab count)`, one tab wide (`TabSlide.indicator`): half a page swiped is half a tab along. It is put there with no animation, so it is under the finger.
+- **The name emphasised** (primary colour, second line at full strength) is the tab the pager is nearest, `floor(position + 0.5)` (`TabSlide.leading`): it changes the moment the swipe passes half-way, and back if the swipe is pulled back. The change of colour takes 0.25 s (`mark`).
+- **The selection itself** (which list is "the one on screen", what is remembered, VoiceOver's "selected") still changes when the swipe comes to rest: changing it mid-swipe stops the page and it springs back. When it does, the underline is already there and nothing moves.
+- **Only the tabs are drawn again** during a swipe: the progress is an observable object the underline and the names read, not state of the screen, so the lists are not laid out for it.
+- The Trains pager is built anew at another station (`TrainsBoard.pagerID`); a pager that goes away mid-swipe leaves nothing in flight (`PagerProgress.reset`).
+- UsualSpots' pager moves its pages with the finger and changes its tabs when the swipe lands; a following indicator does not exist there (looked 2026-12-12).
+
+Tests: `TabSlideTests` (six: proportion, the ends, no pages or width, half-way at 0.49 / 0.5 / 1.5, a pager speaks only while swiped, a pager not yet moved). Seen in pictures with the pager held part-way from inside the app (`/tmp/pathglance-shots/v20/D-*`: at 45% the underline is 45% of a tab along and the first name still leads; at 60% the second name leads). **Not verified by touch**: how it feels under a finger, and whether a fast flick ever shows the underline behind the page.
 
 **Accessibility.** Each tab is a button whose label is its spoken name (the station's full name, "Rectangle widget"), whose value is the second line, and which is selected when chosen.
 

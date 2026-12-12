@@ -18,6 +18,8 @@ struct TrainsView: View {
     @State private var datePicker: DatePick?
     /// The page the sideways scroll is on.
     @State private var page: Station?
+    /// Where a swipe between the pages has the pager, for the tabs' underline.
+    @State private var swipe = PagerProgress()
     @State private var showsStations = false
     /// The day at the top of the list on screen, and whether it has been scrolled on.
     @State private var header: TrainListHeader?
@@ -441,7 +443,7 @@ struct TrainsView: View {
         let current = selected(in: destinations)
 
         return VStack(spacing: 0) {
-            UnderlineTabs(tabs: destinations.map(tab), selection: current) { target in
+            UnderlineTabs(tabs: destinations.map(tab), selection: current, progress: swipe) { target in
                 model.browse(target, from: origin)
                 withMotion(Theme.Motion.page) { page = target }
             }
@@ -504,6 +506,8 @@ struct TrainsView: View {
         // between the screen's side insets, and the next page showed in the inset
         // beside it until 2026-12-12.
         .clippedSideways()
+        // The tabs' underline follows a swipe as it happens (`TabSlide`).
+        .pagerProgress(swipe, pages: destinations.count)
         // Each page is the full width of the screen and keeps its own side margins, so
         // the header's fade over it runs from edge to edge.
         .onScrollPhaseChange { _, phase in

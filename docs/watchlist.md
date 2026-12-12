@@ -260,6 +260,13 @@
 
 ### Things only a finger or an old phone can show
 
+- [ ] **The tabs' underline follows a sideways swipe** (built 2026-12-12).
+	- **Assumes:** the pager reports its place on every frame of a finger's swipe and of the coast after it, and says "idle" in the same moment the selection changes, so the underline never jumps back.
+	- **Shows:** the destination tabs on Trains, the line tabs on Issues, the shape tabs on Widget.
+	- **Could be wrong:** the underline lags a fast flick, flickers back for a frame when the swipe lands, or does not move at all with a real finger (the simulator was driven from inside the app, not touched).
+	- **Check:** on each tab drag slowly between two pages and hold half-way: the underline is half-way and the name changes as you cross the middle; let go both ways; flick fast; tap a tab (it should slide as before). With the phone on its side too.
+	- **Screenshot:**
+	- **Confirmed:**
 - [ ] **The header fade on a phone**, on older phones and after a long time in the background.
 	- **Assumes:** eight stacked part-blurs are cheap enough to scroll under at full frame rate; the blurs are set up again on returning from the background and on a change between light and dark; nothing coloured glows through.
 	- **Could be wrong:** dropped frames on an older phone; the header fully blurred or not at all after hours in the background.
