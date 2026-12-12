@@ -341,16 +341,10 @@ The curves are in [UI: Motion](../shared/ui.md#motion). A list that moves becaus
 
 ## Open questions
 
-Raised 2026-12-11, with the builder's pick; none is decided.
+Raised 2026-12-11, with the builder's pick. The first two are decided; the third is open.
 
-1. **The yellow on a light background.** `#FDB827` stands 1.7 : 1 against a white card, under the 3 : 1 a thin line wants ([Tokens](../shared/tokens.md#paths-lines)).
-	- Keep PATH's yellow as it is in both modes: it is the map's colour and reads as PATH's; thin yellow lines are faint in light mode. **The pick**, since nothing depends on the line alone.
-	- A deeper yellow in light mode only (about `#B97F00`, 3.4 : 1): passes for lines; it is no longer PATH's figure, and reads as ochre.
-	- Keep the yellow and give yellow lines a thin darker edge in light mode: the colour stays; more drawing, and a 2-point line has little room for an edge.
-2. **Trains the schedule cannot give a line** ([Rules: trains](../shared/rules-trains.md#the-colours-of-a-service)): Exchange Place to World Trade Center (red or green), Christopher Street to 33rd Street (yellow or blue), and Hoboken to 33rd Street at night (the combined service, drawn blue).
-	- Leave it: one fixed colour for each; wrong for some trains at those stops.
-	- Keep each train's line when the schedule is imported: right everywhere; a new field in the stored schedule, which the widgets read too, and a re-import on every phone. **The pick**, as its own piece of work.
-	- Draw the stretch two lines share in both colours: honest about not knowing; it would read as the combined service, which it is not.
+1. **The yellow on a light background.** Decided 2026-12-11: PATH's yellow `#FDB827` stays as it is in both modes, though it stands 1.7 : 1 against a white card ([Tokens](../shared/tokens.md#paths-lines)); nothing depends on the line alone.
+2. **Trains the schedule could not give a line.** Decided 2026-12-11, built 2026-12-12: each train's line is recorded when the schedule is imported, and a train is drawn in its own line's colours ([Rules: trains](../shared/rules-trains.md#the-colours-of-a-service), decision `d-20261212-07`). A schedule stored before that keeps one fixed colour for Exchange Place to World Trade Center, Christopher Street to 33rd Street, and Hoboken to 33rd Street at night, until it is downloaded again. Not verified: PATH's real table headers against the five shapes the importer knows.
 3. **The combined service on the Issues tab.** Today JSQ–33rd is drawn half and half only when an issue puts Hoboken on it.
 	- Leave it so: nothing changes with the hour; the combined service's colours are rarely seen there. **The pick** for now.
 	- Draw JSQ–33rd with Hoboken, half and half, whenever the schedule says its trains run by way of Hoboken now: true to what is running; the diagram changes with the time of day.
