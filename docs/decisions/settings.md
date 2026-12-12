@@ -4,6 +4,9 @@ Decisions about the Settings sheet: Preferences, Lines preferred, Text size, Sch
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-12
+
+- <a id="d-20261212-11"></a>**The header blur slider follows the finger and applies when it lifts.** The owner, 2026-12-12: "theres a delay when dragging the slider's value, can we make this more responsive and have the update wait until the slider has been set before making any changes". The knob and the percentage beside the title move with the finger; the stored value and the headers change when the drag ends, and at once for a tap on the track or a VoiceOver step (`SliderRow`, `SliderDraft`). The lag was every stop redrawing all three tabs and the sheet, writing the preference and setting up every header's blur layers again. A candidate default for FolledoUI's slider. → [Settings](../app/settings.md#adjust-header-blur)
 ## 2026-12-03
 
 *Fifth round, after the owner saw the fourth on their phone. Built and seen in the simulator, dark and light.*

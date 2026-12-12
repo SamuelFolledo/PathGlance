@@ -85,10 +85,16 @@ extension View {
     /// (`fades: true`), it draws the header's fade upside down behind the bar, from the
     /// bottom edge of the screen to one padding above the bar, so what scrolls passes
     /// softly behind it.
+    ///
+    /// The fade blurs as strongly as the headers do (the Settings slider), so top and
+    /// bottom match; `followsHeaderBlur: false` keeps `style`'s own blur. A solid bar
+    /// (`fades` false, or Reduce Transparency) has no fade and is not touched by it.
     // TODO: iOS-65 The bottom container (tab bar, pinned footer) is clear by default in FolledoUI too; the fade behind it is
-    // an opt-in of the same HeaderFadeStyle, upside down, for a bar or footer that wants it.
-    func underBarFade(fades: Bool = false, color: Color = Color(uiColor: .systemGroupedBackground), style: HeaderFadeStyle = .standard) -> some View {
-        modifier(UnderBarFadeModifier(color: color, style: style, isShown: fades))
+    // an opt-in of the same HeaderFadeStyle, upside down, for a bar or footer that wants it. Any fade the bottom container
+    // draws takes the header's blur value by default (decided 2026-12-12), with an opt-out per caller; a solid bar takes none.
+    func underBarFade(fades: Bool = false, color: Color = Color(uiColor: .systemGroupedBackground), style: HeaderFadeStyle = .standard,
+                      followsHeaderBlur: Bool = true) -> some View {
+        modifier(UnderBarFadeModifier(color: color, style: style, isShown: fades, followsHeaderBlur: followsHeaderBlur))
     }
 }
 
@@ -196,7 +202,9 @@ private struct UnderBarFadeModifier: ViewModifier {
     let color: Color
     let style: HeaderFadeStyle
     let isShown: Bool
+    let followsHeaderBlur: Bool
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.headerBlur) private var blur
     /// The bar's own height, and the room under it to the very bottom of the screen.
     @State private var room = BarRoom()
 
@@ -213,7 +221,7 @@ private struct UnderBarFadeModifier: ViewModifier {
                             // Nothing shows through: a plain color behind the bar itself.
                             color.frame(height: room.bar + room.below)
                         } else {
-                            HeaderFade(style: style, extent: extent, color: color)
+                            HeaderFade(style: style.bottom(headerBlur: blur, followsHeader: followsHeaderBlur), extent: extent, color: color)
                                 // The header's fade, upside down: fully on at the bottom edge.
                                 .scaleEffect(x: 1, y: -1)
                                 .frame(height: extent.height)

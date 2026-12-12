@@ -238,10 +238,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Settings
 
-16 decisions, in [`settings.md`](settings.md).
+17 decisions, in [`settings.md`](settings.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-12 | [The header blur slider follows the finger and applies when it lifts](settings.md#d-20261212-11) | built; unit-tested, never dragged by a finger |
 | 2026-12-03 | [Where a copy came from is asked of StoreKit, not the receipt's name](settings.md#d-20261203-05) | built |
 | 2026-11-30 | ["Support the app" shows in debug and TestFlight copies, not the App Store copy](settings.md#d-20261130-11) | replaced in part by [Where a copy came from is asked of StoreKit, not the receipt's name](settings.md#d-20261203-05) (2026-12-03) |
 | 2026-11-30 | ["Support the app" only outside the App Store copy is confirmed](settings.md#d-20261130-18) | built |
@@ -261,10 +262,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-85 decisions, in [`shared.md`](shared.md).
+86 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-12 | [A fade at the bottom of the screen takes the header's blur by default](shared.md#d-20261212-12) | built; nothing draws that fade today |
 | 2026-12-12 | [A tall pinned part is released in compact height (an iPhone on its side) and stays pinned in regular height](shared.md#d-20261212-10) | built for the Widget tab's strip; the Trains header asked of the owner |
 | 2026-12-12 | [A page is as wide as the screen on its side too; words and controls keep inside the side insets](shared.md#d-20261212-09) | built; seen in pictures, not on a phone |
 | 2026-12-12 | [A banner's fill is solid](shared.md#d-20261212-08) | built; seen in pictures, not on a phone |

@@ -226,6 +226,8 @@ Over the blurs, a vertical gradient of the page's own colour (`systemGroupedBack
 
 **Clear** (the owner, 2026-12-11: "by default, especially for TabViews, the background should be clear. I prefer the previous clear look"). The tab bar and a tab's pinned footer float over the content with nothing behind them, as before the eleventh round. The container keeps the fade as an opt-in: `underBarFade(fades: true)` draws the header's fade upside down behind a bar, from the bottom of the screen to one padding above it, its ramp the top third (`HeaderFadeStyle.bottomExtent`). Nothing asks for it today. It was on for part of 2026-12-11.
 
+**Any fade at the bottom blurs as the headers do** (decided 2026-12-12, the owner: "if I change the header blur in the settings, does it also update the footer's if needed? I want the default to be yes so they match (unless the tabbar, footer or the header was set to be solid)"). `underBarFade` draws with the header blur setting (`HeaderFadeStyle.bottom(headerBlur:followsHeader:)`, from `EnvironmentValues.headerBlur`); a caller keeps its own with `followsHeaderBlur: false`. A bar that is solid (no fade asked for, which is the default, or Reduce Transparency) draws no blur and is not changed by the setting. Test: `HeaderFadeStyleTests.aFadeAtTheBottomTakesTheHeadersBlurUnlessItKeepsItsOwn`. Not seen: nothing asks for the fade today.
+
 ### The Widget tab's strip
 
 The preset strip passes its own style, `StripMetrics.fade`: the standard with `tail` 24 (the strip's frame ends 24 under its dots, room for a touch on a dot, so everything is measured from the dots) and nothing else changed. **It is the long ramp** (the owner's choice, 2026-12-11): fully on over the top two thirds of everything pinned, the ramp over the bottom third, which runs up across the dots, the preset names and the lower part of the cards, and gone 10.5 points under the dots. What scrolls under the strip shows through there, blurred. Until then the ramp was a 14-point band wholly under the dots (`solidBelowEdge` 0, `reachShare` 1), so that nothing could be read across the names; `solidBelowEdge` stays in the style for a bar that wants that.
@@ -505,6 +507,8 @@ A row that belongs to the row above it (an option that only matters while the on
 ### Slider row
 
 `SliderRow` (`Rows.swift`; 2026-12-11): the system slider in the tint with a word at each end (`caption`, secondary), a title and a value text for VoiceOver only, 8 of padding above and below. UsualSpots has the same piece as `UI.Form.slider(_:value:in:step:valueText:)` with a symbol at each end; the package's needs both. Used by Settings' "Adjust header blur".
+
+**It writes when the finger lifts** (decided 2026-12-12, the owner: "theres a delay when dragging the slider's value, can we make this more responsive and have the update wait until the slider has been set before making any changes"). `SliderDraft` (`RowRules.swift`): while a finger has the knob, the knob and the value's words follow it (`shown`) and nothing is handed on; when the drag ends the last value is written to `value`, once. A change with no drag under way (a tap on the track, VoiceOver's increment and decrement) is written at once. A value changed from outside moves the knob unless a finger has it. `onShown` reports every value the knob passes, so a label beside the row can follow; `valueText` is a function of the value. Tests: `SliderDraftTests` (three). Never dragged by a finger.
 
 ### Pinned footer
 

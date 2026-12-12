@@ -607,27 +607,56 @@ struct Shake: GeometryEffect {
 // TODO: iOS-69 SliderRow becomes FolledoUI's `UI.Form.slider(_:value:in:step:valueText:)`, which UsualSpots has (looked 2026-12-11): the system slider in the theme's colour, `valueText` read by VoiceOver. UsualSpots' has a symbol at each end (its one use is brightness); this one takes a word at each end. The package's slider needs both ways in: symbols, and any labels.
 /// A value along a range, with a word at each end: the system slider in the tint.
 /// `title` and `valueText` are what VoiceOver reads; nothing else is shown of them.
+///
+/// The knob follows the finger at once, and `value` is written only when the drag
+/// ends (`SliderDraft`); a tap on the track or an accessibility step writes at once.
+/// `onShown` hears every value the knob passes, for a label beside the row to follow.
 struct SliderRow: View {
     let title: String
     @Binding var value: Double
     let range: ClosedRange<Double>
     let step: Double
-    let valueText: String
+    /// The words for a value: "35%".
+    let valueText: (Double) -> String
     let lower: String
     let upper: String
     var identifier = "slider"
+    var onShown: (Double) -> Void = { _ in }
+
+    @State private var draft: SliderDraft?
+
+    private var shown: Double { draft?.shown ?? value }
 
     var body: some View {
-        Slider(value: $value, in: range, step: step) {
+        Slider(value: Binding(get: { shown }, set: { moved(to: $0) }), in: range, step: step) {
             Text(title)
         } minimumValueLabel: {
             Text(lower).font(.caption).foregroundStyle(.secondary)
         } maximumValueLabel: {
             Text(upper).font(.caption).foregroundStyle(.secondary)
+        } onEditingChanged: { editing in
+            var next = draft ?? SliderDraft(value)
+            let commit = next.dragging(editing)
+            draft = next
+            if let commit { value = commit }
         }
         .accessibilityLabel(title)
-        .accessibilityValue(valueText)
+        .accessibilityValue(valueText(shown))
         .accessibilityIdentifier(identifier)
         .padding(.vertical, Theme.Spacing.sm)
+        .onChange(of: value) { _, stored in
+            var next = draft ?? SliderDraft(stored)
+            next.follow(stored)
+            if next != draft { draft = next }
+            onShown(next.shown)
+        }
+    }
+
+    private func moved(to new: Double) {
+        var next = draft ?? SliderDraft(value)
+        let commit = next.moved(to: new)
+        draft = next
+        onShown(new)
+        if let commit { value = commit }
     }
 }

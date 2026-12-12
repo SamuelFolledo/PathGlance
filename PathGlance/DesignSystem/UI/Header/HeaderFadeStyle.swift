@@ -58,6 +58,15 @@ struct HeaderFadeStyle: Equatable {
         return style
     }
 
+    /// The style a fade at the bottom of the screen draws with: the header's blur
+    /// (`blur`, the setting), so the two match, unless the caller keeps its own
+    /// (`followsHeader` false). (The owner, 2026-12-12: "I want the default to be yes
+    /// so they match (unless the tabbar, footer or the header was set to be solid)".
+    /// A solid bar draws no fade at all, so nothing follows there.)
+    func bottom(headerBlur blur: Double, followsHeader: Bool) -> HeaderFadeStyle {
+        followsHeader ? with(blur: blur) : self
+    }
+
     /// How far below the pinned edge the fade ends, in points.
     var reach: CGFloat { max(0, padding * reachShare) }
 

@@ -139,6 +139,16 @@ struct HeaderFadeStyleTests {
         #expect(Set(layers.map(\.blur)).count == 1, "Every step blurs alike")
     }
 
+    @Test func aFadeAtTheBottomTakesTheHeadersBlurUnlessItKeepsItsOwn() {
+        // The owner, 2026-12-12: "I want the default to be yes so they match".
+        var own = HeaderFadeStyle.standard
+        own.maxBlur = 0.2
+        #expect(own.bottom(headerBlur: 0.6, followsHeader: true).maxBlur == 0.6, "The setting, as the header draws with")
+        #expect(own.bottom(headerBlur: 0.6, followsHeader: true) == own.with(blur: 0.6), "And nothing else of the style changes")
+        #expect(own.bottom(headerBlur: 0.6, followsHeader: false) == own, "A caller that opts out keeps its own blur")
+        #expect(HeaderFadeStyle.standard.bottom(headerBlur: 9, followsHeader: true).maxBlur == 0.7, "Held to the setting's range")
+    }
+
     @Test func aStrongerSettingBlursMoreAndNoneBlursNothing() {
         let extent = Extent(height: 300, ramp: 100)
         var strong = style

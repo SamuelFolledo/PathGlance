@@ -119,14 +119,7 @@ struct SettingsSheet: View {
                 .accessibilityIdentifier("restoreTextSize")
             }
 
-            FoldCard(id: "settings-header-blur", title: "Adjust header blur", value: HeaderBlur.text(model.headerBlur), showsValueWhenOpen: true) {
-                SliderRow(title: "Header blur", value: Binding(get: { model.headerBlur }, set: { model.headerBlur = HeaderBlur.clamped($0) }),
-                          range: HeaderBlur.range, step: HeaderBlur.step, valueText: HeaderBlur.text(model.headerBlur),
-                          lower: HeaderBlur.lowerWord, upper: HeaderBlur.upperWord, identifier: "headerBlurSlider")
-                    .infoPopover("Adjust header blur",
-                                 "How strongly the top of each tab blurs the rows that scroll under it.",
-                                 "Sharper lets more of them show through; softer hides them more. Restore defaults brings it back to \(HeaderBlur.text(HeaderBlur.standard)).")
-            }
+            HeaderBlurCard()
 
             if hasDayTypes {
                 FoldCard(id: "settings-daytypes", title: "Learned day types", value: "") {
@@ -284,5 +277,26 @@ struct SettingsSheet: View {
             details: SettingsText.reportDetails(station: model.station(nearest: location.station).name, isNearest: model.shownManualStation == nil,
                                                 status: location.authorization, feedVersion: model.schedule?.feedVersion)
         )
+    }
+}
+
+/// "Adjust header blur": the slider, with the value beside the card's title following
+/// the finger. A view of its own, so a drag draws this card again and nothing else:
+/// the headers and the stored value change when the finger lifts (`SliderRow`).
+private struct HeaderBlurCard: View {
+    @EnvironmentObject private var model: AppModel
+    /// What the knob shows while it differs from the stored value.
+    @State private var shown: Double?
+
+    var body: some View {
+        FoldCard(id: "settings-header-blur", title: "Adjust header blur", value: HeaderBlur.text(shown ?? model.headerBlur), showsValueWhenOpen: true) {
+            SliderRow(title: "Header blur", value: Binding(get: { model.headerBlur }, set: { model.headerBlur = HeaderBlur.clamped($0) }),
+                      range: HeaderBlur.range, step: HeaderBlur.step, valueText: HeaderBlur.text,
+                      lower: HeaderBlur.lowerWord, upper: HeaderBlur.upperWord, identifier: "headerBlurSlider",
+                      onShown: { shown = $0 })
+                .infoPopover("Adjust header blur",
+                             "How strongly the top of each tab blurs the rows that scroll under it. The headers change when you let go of the slider.",
+                             "Sharper lets more of them show through; softer hides them more. Restore defaults brings it back to \(HeaderBlur.text(HeaderBlur.standard)).")
+        }
     }
 }

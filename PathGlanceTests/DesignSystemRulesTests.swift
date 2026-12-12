@@ -180,6 +180,35 @@ struct TagFlowTests {
     }
 }
 
+@Suite("A slider's value while it is dragged")
+struct SliderDraftTests {
+    @Test func theKnobFollowsTheFingerAndTheValueIsHandedOnWhenItLifts() {
+        // The owner, 2026-12-12: "have the update wait until the slider has been set
+        // before making any changes".
+        var draft = SliderDraft(0.35)
+        #expect(draft.dragging(true) == nil && draft.isDragging)
+        #expect(draft.moved(to: 0.40) == nil && draft.moved(to: 0.55) == nil, "Nothing is handed on while the finger has the knob")
+        #expect(draft.shown == 0.55, "The knob and the value's words are where the finger is")
+        #expect(draft.dragging(false) == 0.55 && !draft.isDragging, "Lifted: the last value, once")
+        #expect(draft.dragging(false) == nil, "No drag ended: nothing to hand on")
+    }
+
+    @Test func aTapOnTheTrackOrAnAccessibilityStepIsHandedOnAtOnce() {
+        var draft = SliderDraft(0.35)
+        #expect(draft.moved(to: 0.40) == 0.40 && draft.shown == 0.40, "No finger on the knob: the change is the whole of it")
+    }
+
+    @Test func aValueChangedFromOutsideMovesTheKnobUnlessAFingerHasIt() {
+        var draft = SliderDraft(0.6)
+        draft.follow(0.35)
+        #expect(draft.shown == 0.35, "Restore defaults")
+        _ = draft.dragging(true)
+        _ = draft.moved(to: 0.5)
+        draft.follow(0.35)
+        #expect(draft.shown == 0.5, "The finger keeps the knob")
+    }
+}
+
 @Suite("Which banner of a stack shows")
 struct BannerPagingTests {
     @Test func aBannersFillIsSolidAndTintedInItsOwnColour() {
