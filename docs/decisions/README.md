@@ -9,7 +9,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-50 decisions, in [`trains.md`](trains.md).
+51 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
