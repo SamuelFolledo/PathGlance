@@ -497,6 +497,10 @@ struct TrainsView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $page)
         .scrollIndicators(.hidden)
+        // One list at a time: with the phone on its side a page is as wide as the room
+        // between the screen's side insets, and the next page showed in the inset
+        // beside it until 2026-12-12.
+        .clippedSideways()
         // Each page is the full width of the screen and keeps its own side margins, so
         // the header's fade over it runs from edge to edge.
         .onScrollPhaseChange { _, phase in

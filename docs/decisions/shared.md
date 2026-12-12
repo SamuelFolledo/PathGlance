@@ -4,6 +4,11 @@ Decisions that reach more than one screen: headers, motion, popovers, sheets, ro
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-12
+
+- <a id="d-20261212-01"></a>**The tab bar and the station button are the system's glass with nothing behind it, as UsualSpots' tab bar is.** The owner: "tabbar and its leading button not being glassy background like UsualSpots's tabbar. Fix this". What differed: UsualSpots uses the system's `TabView` (the system's own glass bar) with its round button on `Glass.regular`, not interactive; PathGlance's own bar had `.regularMaterial` behind its `glassEffect(.regular)`, put there so rows would not show through the labels, and that material is what read as a flat grey fill. The material now stands behind the glass only with Reduce Transparency on. Cancel, Save and Back to now were already the system's glass buttons. → [Components](../shared/components.md#tab-bar-and-station-button)
+- <a id="d-20261212-02"></a>**Recorded, nothing to build:** the footer keeps its two glass capsules (the owner looked at eleven drawn alternatives: "It is not an issue anymore in the current build, so keep what we have"); the blur slider stays its own card under Text size; the wider lock screen crops stay in git history.
+
 ## 2026-12-11
 
 - <a id="d-20261211-40"></a>**Back to top rises by its real overlap with the footer, and only its height animates.** The owner: "the button's slide up animation glitches and goes to the right real quick as it is going up. Also, theres no need to slide the button up when footer shows up when on landscape mode". The footer publishes its frame; the lift is the overlap of the two frames, zero when they do not meet sideways. The sideways jump was the button leaving and re-entering because a list just rebuilt said "not away" for a moment. Replaces the height-only rule of [d-20261211-33](#d-20261211-33). → [Components](../shared/components.md#back-to-top)

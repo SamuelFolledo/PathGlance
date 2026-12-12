@@ -84,6 +84,8 @@ struct WidgetView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $page)
         .scrollIndicators(.hidden)
+        // One page at a time, with the phone on its side too (see `TrainsView.pages`).
+        .clippedSideways()
         .onScrollPhaseChange { _, phase in
             if phase == .idle, let page, page != shape { shape = page }
         }

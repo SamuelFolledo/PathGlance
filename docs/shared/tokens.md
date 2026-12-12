@@ -54,7 +54,7 @@ Dark is the blue of PATH's logo; light is a little deeper so small blue text sta
 | `systemGray3` | `#C7C7CC` | `#48484A` | The stops rail's line and the dot of a stop already left ([Trains](../app/trains.md)) |
 | black at 35% | same | same | The dim behind a sheet or popup |
 | black at 25% | same | same | A sheet's shadow (blur radius 24, offset 4 points up) and a popup's (radius 24, 8 points down) |
-| `regularMaterial` under Liquid Glass | system | system | The tab bar's pill and the station button: see [Components](components.md#tab-bar-and-station-button) |
+| Liquid Glass, regular, nothing under it (`regularMaterial` under it only with Reduce Transparency) | system | system | The tab bar's pill and the station button: see [Components](components.md#tab-bar-and-station-button) |
 
 ### Text
 

@@ -183,7 +183,7 @@ The app follows the phone's text size; this moves the app's text up to three ste
 
 `HeaderBlur` (`DesignSystem/UI/Header/HeaderFadeStyle.swift`), `AppModel.headerBlur`, `SliderRow` (the owner, 2026-12-11: "0.35 definitely looks good and my prefered look. In Settings, use a slider instead but 0.35 is default value").
 
-- A fold card under Text size, `settings-header-blur`, titled "Adjust header blur" with the value beside it while folded ("35%").
+- A fold card under Text size, `settings-header-blur`, titled "Adjust header blur" with the value beside it, **folded and open alike** ("35%"; `FoldCard.showsValueWhenOpen`, since the slider itself shows no number; other cards show their value only while folded).
 - One row: a slider (`headerBlurSlider`) with "Sharper" at its left end and "Softer" at its right. **Range 0.15 to 0.70 in steps of 0.05, default 0.35** (twelve stops). The value is how far into the system's blur the top of each tab's header goes ([Components](../shared/components.md#the-numbers)); the tint does not change.
 - It applies at once to every header of the three tabs, the Widget tab's strip included (`EnvironmentValues.headerBlur`, set once at the root).
 - **Stored** in the app's own preferences under `headerBlur` (a decimal number). A stored value outside the range or off a step is brought to the nearest stop when read; anything that is not a number is 0.35 (`HeaderBlur.clamped`).

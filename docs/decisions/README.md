@@ -249,10 +249,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-73 decisions, in [`shared.md`](shared.md).
+75 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-12 | [The tab bar and the station button are the system's glass with nothing behind it](shared.md#d-20261212-01) | built; seen in pictures |
+| 2026-12-12 | [Recorded: the footer's two capsules stay, the blur slider keeps its card, the wider crops stay in history](shared.md#d-20261212-02) | decided |
 | 2026-12-11 | [Back to top rises by its real overlap with the footer, and only its height animates](shared.md#d-20261211-40) | built; seen in pictures, upright and on its side |
 | 2026-12-11 | [The header's blur is 0.35 by default and a slider in Settings, stored and restored](shared.md#d-20261211-41) | built; the slider never dragged |
 | 2026-12-11 | [What the owner settled on 2026-12-11, with nothing to build](shared.md#d-20261211-39) | decided |

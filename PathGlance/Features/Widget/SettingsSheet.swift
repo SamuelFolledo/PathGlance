@@ -119,7 +119,7 @@ struct SettingsSheet: View {
                 .accessibilityIdentifier("restoreTextSize")
             }
 
-            FoldCard(id: "settings-header-blur", title: "Adjust header blur", value: HeaderBlur.text(model.headerBlur)) {
+            FoldCard(id: "settings-header-blur", title: "Adjust header blur", value: HeaderBlur.text(model.headerBlur), showsValueWhenOpen: true) {
                 SliderRow(title: "Header blur", value: Binding(get: { model.headerBlur }, set: { model.headerBlur = HeaderBlur.clamped($0) }),
                           range: HeaderBlur.range, step: HeaderBlur.step, valueText: HeaderBlur.text(model.headerBlur),
                           lower: HeaderBlur.lowerWord, upper: HeaderBlur.upperWord, identifier: "headerBlurSlider")

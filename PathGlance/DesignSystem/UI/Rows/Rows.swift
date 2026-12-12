@@ -335,6 +335,9 @@ struct FoldCard<Content: View>: View {
     let id: String
     let title: String
     var value: String = ""
+    /// The value stays beside the title while the card is open too: for a card whose
+    /// content changes it without saying it (a slider).
+    var showsValueWhenOpen = false
     @ViewBuilder let content: Content
 
     @EnvironmentObject private var model: AppModel
@@ -352,7 +355,7 @@ struct FoldCard<Content: View>: View {
                     Text(title)
                         .font(.title3.weight(.bold))
                     Spacer()
-                    if !isOpen {
+                    if !isOpen || showsValueWhenOpen {
                         Text(value)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)

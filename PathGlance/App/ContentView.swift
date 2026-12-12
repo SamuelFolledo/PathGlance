@@ -137,9 +137,9 @@ struct AppTabBar: View {
         }
         .padding(Theme.Spacing.xs)
         .frame(width: 250, height: Theme.Size.tabBar)
-        // A solid enough backing that rows scrolling underneath do not show through the labels.
-        .background(.regularMaterial, in: .capsule)
-        .glassEffect(.regular, in: .capsule)
+        // The system's own glass and nothing under it, as UsualSpots' tab bar has: rows
+        // passing beneath show through, bent and blurred (`barGlass`).
+        .barGlass(in: .capsule)
     }
 
     private var stationButton: some View {
@@ -155,8 +155,7 @@ struct AppTabBar: View {
                 .foregroundStyle(showsStations ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 .frame(width: Theme.Size.tabBar, height: Theme.Size.tabBar)
                 .background(showsStations ? AnyShapeStyle(.tint.opacity(0.15)) : AnyShapeStyle(.clear), in: .circle)
-                .background(.regularMaterial, in: .circle)
-                .glassEffect(.regular, in: .circle)
+                .barGlass(in: .circle)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
