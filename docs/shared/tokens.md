@@ -254,6 +254,7 @@ One exception found in the code: Cancel and Save fading in over the keypad (`Cou
 | 0.14, 0.45 | A banner's fill and outline, in its own colour | A notice |
 | 0.16 | A strong `Tag`'s fill, in its own colour; the on-time and late chips | A coloured label |
 | 0.35 | The black dim behind a sheet | Everything behind waits |
+| 0.35 (0.15 to 0.70, step 0.05) | The header fade's blur where it is fully on, as a share of the system's blur: the default and the range of "Adjust header blur" in Settings (`HeaderBlur`) | See [Settings](../app/settings.md#adjust-header-blur) |
 | 0 to 0.2 to 0.5 | The page's colour over the header fade: lower edge, where the ramp ends, top of the screen (`HeaderFadeStyle`) | See [Header fade](components.md#header-fade) |
 | 0 | A tab that is not showing; the tab bar while a count is typed | Kept alive and in place, unseen and untouchable |
 

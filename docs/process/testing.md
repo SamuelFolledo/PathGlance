@@ -5,7 +5,7 @@
 ## Summary
 
 - **A file either draws or decides, never both.** A view file holds views and nothing that could be wrong on its own. Anything that counts, picks, orders, words or measures is a plain type in a file of its own, and that file has unit tests. (decided 2026-12-04)
-- **The floor is 85% line coverage** for every logic file and for the logic files together. View files have no floor: a unit test cannot see a drawing, and the UI tests cover them.
+- **The floor is 85% line coverage** for every logic file and for the logic files together. **Two files are held to 100%** (`HIGHER_FLOORS` in `scripts/coverage.py`; the owner, 2026-12-11): `Shared/IssueEffect.swift` and `Shared/IssueMatch.swift`, which read PATH's free text for every screen and widget. Add a file there by name to hold it higher. View files have no floor: a unit test cannot see a drawing, and the UI tests cover them.
 - **`scripts/coverage.py` checks both**: it sorts every source file into logic or view by what the file declares, prints the tables, and exits 1 under the floor.
 
 ## The pattern

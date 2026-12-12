@@ -262,7 +262,24 @@ extension StoredState {
 
     // MARK: Text size, sections, train list
 
-    @Test func aStoredTextSizeOutOfRangeIsBroughtBackIn() {
+    @Test func theHeaderBlurIsStoredBroughtIntoRangeAndRestored() {
+        StoredState.fresh {
+            #expect(AppModel().headerBlur == 0.35, "Nothing stored: the owner's default")
+            let model = AppModel()
+            model.headerBlur = 0.6
+            #expect(AppModel().headerBlur == 0.6, "Stored")
+            UserDefaults.standard.set(4.0, forKey: "headerBlur")
+            #expect(AppModel().headerBlur == 0.7, "A stored value out of range is brought back in")
+            UserDefaults.standard.set("soft", forKey: "headerBlur")
+            #expect(AppModel().headerBlur == 0.35)
+            model.headerBlur = 0.2
+            model.restoreDefaults()
+            #expect(model.headerBlur == 0.35 && AppModel().headerBlur == 0.35, "Restore defaults returns it to 0.35")
+            #expect(UserDefaults.standard.object(forKey: "headerBlur") == nil)
+        }
+    }
+
+        @Test func aStoredTextSizeOutOfRangeIsBroughtBackIn() {
         StoredState.fresh {
             UserDefaults.standard.set(9, forKey: "textSizeOffset")
             #expect(AppModel().textSizeOffset == 3)

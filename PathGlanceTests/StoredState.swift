@@ -9,7 +9,7 @@ import Testing
     /// The app's own keys a test may write.
     static let standardKeys = [
         "customWidgetPreset", "customRoundPreset", "widgetPresetID", "widgetPresetEdits", "roundPresetID", "roundPresetEdits",
-        "inlinePresetID", "inlinePresetEdits", "textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections",
+        "inlinePresetID", "inlinePresetEdits", "textSizeStep", "textSizeOffset", "headerBlur", "showsPeriod", "foldedSections",
         "foldedNewSectionsOnce", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden",
         "hiddenColumns", "silencedGuides", "sampleBanners", "startTab", "skipWelcome", "locationOfferDeclined",
         "widgetPreviewLive", "sampleWidgetData", "trainsLook", "rememberedChoices", "forgetChoices", "stagedScene",

@@ -81,10 +81,12 @@ enum TrainsBoard {
         return issues.map(IssueEffect.init).answer(from: origin, to: target)
     }
 
-    /// Whether the trains listed to `target` are greyed: the line is suspended or quiet
-    /// (`status`), or the station they leave from is closed.
-    static func dimsTrains(status: LineStatus?, answer: IssueEffect.Answer) -> Bool {
-        status != nil || answer == .originClosed
+    /// Which of the trains listed to `target` are greyed: every one, live trains
+    /// included, when the station they leave from is closed; the scheduled ones when
+    /// the line is suspended or quiet (`status`); none otherwise.
+    static func dimsTrains(status: LineStatus?, answer: IssueEffect.Answer) -> TrainDim {
+        if answer == .originClosed { return .all }
+        return status != nil || answer.dimsTrains ? .scheduled : .none
     }
 
     /// The issue behind a line's "Suspended": the open suspension that names the line

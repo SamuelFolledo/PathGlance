@@ -34,9 +34,10 @@ struct HeaderFadeStyle: Equatable {
     /// for a touch): the pinned edge is that much above the bar's own lower edge.
     var tail: CGFloat = 0
     /// The blur where the fade is fully on, from 0 (none) to 1 (the system's full blur).
-    /// 0.5, as approved on 2026-12-03. It was 0.7 for a day (2026-12-11), which with the
-    /// stronger tint read as a solid grey block: the owner asked for the glass back.
-    var maxBlur: CGFloat = 0.5
+    /// 0.35, the owner's choice on the phone (2026-12-11: "0.35 definitely looks good
+    /// and my prefered look"), and the default of the Settings slider (`HeaderBlur`).
+    /// It was 0.5 from 2026-12-03, and 0.7 for part of 2026-12-11.
+    var maxBlur: CGFloat = CGFloat(HeaderBlur.standard)
     /// How many blurs are stacked along the ramp. More is smoother and costs more to draw.
     var steps: Int = 8
     /// Where along the ramp the blurs begin. At 1 they begin at even distances, so the
@@ -50,34 +51,10 @@ struct HeaderFadeStyle: Equatable {
     /// How much of it lies over the blur where the ramp ends and the fade is fully on.
     var tintAtFull: Double = 0.2
 
-    /// How strong the blur of every header is: the approved one, and a sharper one the
-    /// owner asked to look at beside it (2026-12-11). The tint is the same in both.
-    enum Glass: String, CaseIterable, Identifiable, Sendable {
-        /// Blur 0.5.
-        case current
-        /// Blur 0.35: what passes under the header keeps more of its shape.
-        case sharper
-
-        var id: String { rawValue }
-
-        var maxBlur: CGFloat {
-            switch self {
-            case .current: return 0.5
-            case .sharper: return 0.35
-            }
-        }
-
-        /// "Current (blur 0.5)", "Sharper (blur 0.35)".
-        var name: String {
-            let word = self == .current ? "Current" : "Sharper"
-            return "\(word) (blur \(Double(maxBlur).formatted(.number.precision(.fractionLength(1...2)))))"
-        }
-    }
-
-    /// This style with the blur of `glass`, and nothing else changed.
-    func with(_ glass: Glass) -> HeaderFadeStyle {
+    /// This style with another blur where the fade is fully on, and nothing else changed.
+    func with(blur: Double) -> HeaderFadeStyle {
         var style = self
-        style.maxBlur = glass.maxBlur
+        style.maxBlur = CGFloat(HeaderBlur.clamped(blur))
         return style
     }
 
@@ -183,4 +160,34 @@ struct HeaderFadeStyle: Equatable {
 extension HeaderFadeStyle {
     /// What every tab uses: the app's vertical padding, and the numbers above.
     static let standard = HeaderFadeStyle(padding: Theme.Spacing.underHeader)
+}
+
+/// How strongly a header blurs what scrolls under it, as a setting: a value the rider
+/// moves along a slider. The range, the step, the default and how a stored value is
+/// brought back into range, in one place.
+enum HeaderBlur {
+    /// From barely blurred to nearly the system's own material.
+    static let range: ClosedRange<Double> = 0.15...0.70
+    static let step = 0.05
+    /// The owner's choice (2026-12-11), and where Restore defaults returns to.
+    static let standard = 0.35
+    /// The words at the slider's two ends.
+    static let lowerWord = "Sharper"
+    static let upperWord = "Softer"
+
+    /// `value` brought into the range and onto a step; anything that is not a number
+    /// (nothing stored, a stored word) is the standard.
+    static func clamped(_ value: Double?) -> Double {
+        guard let value, value.isFinite else { return standard }
+        let stepped = (value / step).rounded() * step
+        return (min(max(stepped, range.lowerBound), range.upperBound) * 100).rounded() / 100
+    }
+
+    /// "35%", for the row's value and VoiceOver.
+    static func text(_ value: Double) -> String {
+        "\(Int((clamped(value) * 100).rounded()))%"
+    }
+
+    /// Whether `value` is the standard: Restore has nothing to do.
+    static func isStandard(_ value: Double) -> Bool { clamped(value) == standard }
 }

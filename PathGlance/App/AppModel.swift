@@ -138,9 +138,12 @@ final class AppModel: ObservableObject {
     /// A station picked by hand with location on, and not saved yet (`StationPick`): the
     /// app shows it, the stored station and the widgets wait for Save. Never stored.
     @Published private(set) var stationDraft: StationDraft?
-    /// The header blur being tried (a debug build's Settings offers the choice). Not
-    /// stored: every launch starts with the approved one.
-    @Published var headerGlass: HeaderFadeStyle.Glass = .current
+    /// How strongly every header blurs what scrolls under it ("Adjust header blur" in
+    /// Settings; `HeaderBlur` has the range and the default). Stored.
+    @Published var headerBlur: Double {
+        didSet { UserDefaults.standard.set(headerBlur, forKey: AppModel.headerBlurKey) }
+    }
+    nonisolated static let headerBlurKey = "headerBlur"
 
     /// The station picked by hand as the app shows it; `nil` follows the nearest.
     var shownManualStation: Station? { StationPick.shown(saved: manualStation, draft: stationDraft) }
@@ -555,6 +558,7 @@ final class AppModel: ObservableObject {
         manualStation = SharedStore.manualStation
         mutedKinds = SharedStore.mutedKinds
         // The older absolute step ("textSizeStep") is dropped: the app now follows the phone.
+        headerBlur = HeaderBlur.clamped(UserDefaults.standard.object(forKey: AppModel.headerBlurKey) as? Double)
         let offset = UserDefaults.standard.object(forKey: "textSizeOffset") as? Int ?? 0
         textSizeOffset = min(max(offset, AppModel.textSizeOffsets.lowerBound), AppModel.textSizeOffsets.upperBound)
         let desks = AppModel.loadDesks()
@@ -762,7 +766,7 @@ final class AppModel: ObservableObject {
     func restoreDefaults(keeping kept: Set<SharedStore.Kept> = []) {
         SharedStore.restoreDefaults(keeping: kept)
         Guide.showAllAgain()
-        var keys = ["textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden", "locationOfferDeclined", TrainsLook.key, RememberedChoices.key]
+        var keys = [AppModel.headerBlurKey, "textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden", "locationOfferDeclined", TrainsLook.key, RememberedChoices.key]
         if !kept.contains(.presets) { keys += AppModel.presetKeys }
         if !kept.contains(.favoriteStops) { keys.append("hiddenColumns") }
         for key in keys {
@@ -789,6 +793,9 @@ final class AppModel: ObservableObject {
         hiddenTargets = SharedStore.hiddenTargets
         lineOrder = SharedStore.lineOrder
         textSizeOffset = 0
+        headerBlur = HeaderBlur.standard
+        // Setting it stored it again: the key goes, so the default is not a stored value.
+        UserDefaults.standard.removeObject(forKey: AppModel.headerBlurKey)
         visitingStation = nil
         // Where to look is forgotten too, but the tab showing stays: the next launch opens on Trains.
         remembered = RememberedChoices()

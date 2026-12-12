@@ -121,7 +121,7 @@ struct IssueEffectTests {
         #expect(IssueEffect(Self.twoLines).kind == .delayed && IssueEffect(Self.measured) == IssueEffect(kind: .delayed, lines: ["JSQ-33"], stops: [.journalSquare]))
         #expect(IssueEffect(Self.nothingNamed) == IssueEffect(kind: .information), "A closed phone line closes no station")
         #expect(IssueEffect(Self.directionOnly).toward == .thirtyThirdStreet && IssueEffect(Self.directionOnly).stops.isEmpty)
-        #expect(IssueEffect.stretch(in: "Delays between Grove St and Grove St") == [] && IssueEffect.stretch(in: "between you and me") == [])
+        #expect(IssueEffect.stretches(in: "Delays between Grove St and Grove St") == [] && IssueEffect.stretches(in: "between you and me") == [])
         #expect(IssueEffect.between(.newark, .hoboken, lines: []) == [.newark, .hoboken], "On no one line: just the two")
         #expect(IssueEffect.toward(in: "WTC-bound and 33 St-bound trains") == nil, "Two directions are no direction")
     }
@@ -143,6 +143,10 @@ struct IssueEffectTests {
         #expect([suspended, closed].status(at: .christopherStreet, on: ["JSQ-33"]) == .suspended, "Suspended outweighs closed")
         #expect([IssueEffect]().status(at: .newport, on: ["JSQ-33"]) == nil && [IssueEffect]().answer(from: .newark, to: .worldTradeCenter) == .nothing)
         #expect(IssueEffect.StopStatus.suspended.word == "Suspended" && IssueEffect.StopStatus.closed.word == "Closed")
+        #expect(IssueEffect(kind: .suspended, lines: ["NO-SUCH"]).status(at: .newark, on: ["NO-SUCH"]) == nil, "A code that is no line has no stops")
+        // A delay the app measured carries its trip in its id; an id that is not one says nothing.
+        let odd = PathGlance.Issue(id: "live-nowhere", kind: .delay, title: "Delays", updates: [], startedAt: Self.now, detected: true)
+        #expect(IssueMatcher.place(of: odd) == IssuePlace() && IssueEffect(odd) == IssueEffect(kind: .delayed))
     }
 
     @Test func theHeaviestAnswerWinsAndSaysWhatStandsOnTheTab() {
@@ -168,8 +172,10 @@ struct IssueEffectTests {
         #expect(TrainsBoard.tabWait(next: nil, now: Self.now, closure: .destinationClosed) == ("Closed", .suspended), "The destination closed says so on its tab")
         #expect(TrainsBoard.tabWait(next: nil, now: Self.now, closure: .stopClosed) == ("No trains", .none), "A stop on the way leaves the wait")
         #expect(TrainsBoard.tabWait(next: nil, now: Self.now, status: .suspended, closure: .originClosed).text == "Suspended")
-        #expect(TrainsBoard.dimsTrains(status: nil, answer: .originClosed) && TrainsBoard.dimsTrains(status: .noLive, answer: .nothing))
-        #expect(!TrainsBoard.dimsTrains(status: nil, answer: .destinationClosed) && !TrainsBoard.dimsTrains(status: nil, answer: .stopClosed))
+        #expect(TrainsBoard.dimsTrains(status: nil, answer: .originClosed) == .all, "The owner, 2026-12-11: live trains at your own closed station are greyed like the rest")
+        #expect(TrainsBoard.dimsTrains(status: .suspended, answer: .originClosed) == .all)
+        #expect(TrainsBoard.dimsTrains(status: .noLive, answer: .nothing) == .scheduled && TrainsBoard.dimsTrains(status: nil, answer: .lineSuspended) == .scheduled)
+        #expect(TrainsBoard.dimsTrains(status: nil, answer: .destinationClosed) == .none && TrainsBoard.dimsTrains(status: nil, answer: .stopClosed) == .none)
     }
 
     @Test func aTrainsStopsCarryTheStatusAndWhatComesAfterAClosedStopIsOnlyTheSchedules() {
@@ -213,5 +219,148 @@ struct IssueEffectTests {
         #expect(IssueWording.saysClosed("Trains are bypassing Journal Square.") && IssueWording.saysClosed("Journal Square station remains closed."))
         #expect(!IssueWording.saysClosed("The elevator at Grove Street is closed.") && !IssueWording.saysClosed("JSQ-33 is single-tracking."))
         #expect(!IssueWording.saysClosed("JSQ-33 service is suspended."))
+    }
+
+    // MARK: Stretches
+
+    /// PATH's own words of 2026-11 (the Dock Bridge incident and a signal problem), then one sentence for each other way a stretch can be written.
+    static let dockBridge = issue("PATHAlert Update: NWK-HAR suspended. HAR-WTC, JSQ-33 via HOB operating. Amtrak investigating signal issue on Dock Bridge between NWK, HAR. NJT rail is cross honoring PATH at HOB, NWK, NYPS.",
+                                  title: "PATHAlert Update - Amtrak Dock Bridge", kind: .suspension)
+    static let signalBetween = issue("09:19 AM: NWK-WTC delayed. Dispatch has reported signal problem between HAR, JSQ.\n\nAlternate Travel: https://www.panynj.gov/path_alt",
+                                     title: "PATHAlert: Signal Problem", kind: .delay, lines: ["NWK-WTC"])
+
+    struct Wording: CustomTestStringConvertible, Sendable {
+        let text: String
+        let stretches: [[Station]]
+        var testDescription: String { text }
+    }
+
+    static let wordings: [Wording] = [
+        Wording(text: "Dispatch has reported signal problem between HAR, JSQ.", stretches: [[.harrison, .journalSquare]]),
+        Wording(text: "NWK-HAR suspended. HAR-WTC, JSQ-33 via HOB operating.", stretches: [[.newark, .harrison], [.harrison, .worldTradeCenter]]),
+        Wording(text: "JSQ-33 is single-tracking between Newport and Christopher Street.", stretches: [[.newport, .christopherStreet]]),
+        Wording(text: "Delays at all stations between Grove St & Exchange Place.", stretches: [[.groveStreet, .exchangePlace]]),
+        Wording(text: "No service between Journal Square station and Newark.", stretches: [[.journalSquare, .newark]]),
+        Wording(text: "Trains are running with delays from Hoboken to 33rd Street.", stretches: [[.hoboken, .thirtyThirdStreet]]),
+        Wording(text: "Service is suspended Christopher St through 14 St.", stretches: [[.christopherStreet, .fourteenthStreet]]),
+        Wording(text: "9 St thru 23 St stations affected.", stretches: [[.ninthStreet, .twentyThirdStreet]]),
+        Wording(text: "Suspended: Newport – Hoboken.", stretches: [[.newport, .hoboken]]),
+        Wording(text: "Delays EXPL-WTC and between WTC and Exchange Pl.", stretches: [[.worldTradeCenter, .exchangePlace]]),
+        Wording(text: "33 St-bound trains from Newport are delayed.", stretches: [[.newport, .thirtyThirdStreet]]),
+        Wording(text: "WTC bound service from Harrison is delayed; also Grove St to Newport.", stretches: [[.harrison, .worldTradeCenter], [.groveStreet, .newport]]),
+        // Not stretches.
+        Wording(text: "JSQ-33 delayed. NWK-WTC running.", stretches: []),
+        Wording(text: "All service at Newport temporarily runs from JSQ-bound track.", stretches: []),
+        Wording(text: "PATH Journal Square elevator between mezzanine and tracks 1 and 2 (trains to 33 St and World Trade Center) is temporarily out of service.", stretches: []),
+        Wording(text: "NJT rail is cross honoring PATH at HOB, NWK, NYPS.", stretches: []),
+        Wording(text: "9 St and 23 St stations usually closed, will remain open.", stretches: []),
+        Wording(text: "Elevators at HOB & EXPL will be closed due to severe weather.", stretches: []),
+        Wording(text: "Service to/from Newark runs from Platform B.", stretches: []),
+    ]
+
+    @Test(arguments: wordings)
+    func aStretchIsReadHoweverPathWritesIt(_ wording: Wording) {
+        #expect(IssueEffect.stretches(in: wording.text) == wording.stretches)
+    }
+
+    static let stretchCases: [Case] = [
+        // "NWK-HAR suspended": only trips that run along it are suspended.
+        Case(name: "a stretch suspended", issue: dockBridge, from: .journalSquare, to: .newark, answer: .lineSuspended),
+        Case(name: "a stretch suspended", issue: dockBridge, from: .newark, to: .worldTradeCenter, answer: .lineSuspended),
+        Case(name: "a stretch suspended", issue: dockBridge, from: .harrison, to: .newark, answer: .lineSuspended),
+        Case(name: "a stretch suspended, touched at one end only", issue: dockBridge, from: .harrison, to: .worldTradeCenter, answer: .delays),
+        Case(name: "a stretch suspended, the rest of the line", issue: dockBridge, from: .journalSquare, to: .worldTradeCenter, answer: .nothing),
+        Case(name: "a stretch suspended, another line", issue: dockBridge, from: .journalSquare, to: .thirtyThirdStreet, answer: .nothing),
+        Case(name: "a stretch suspended, Hoboken is only the way round", issue: dockBridge, from: .hoboken, to: .worldTradeCenter, answer: .nothing),
+        // "between HAR, JSQ" on a delayed line: riders whose way shares a stop with it.
+        Case(name: "a stretch delayed", issue: signalBetween, from: .journalSquare, to: .newark, answer: .delays),
+        Case(name: "a stretch delayed", issue: signalBetween, from: .newark, to: .worldTradeCenter, answer: .delays),
+        Case(name: "a stretch delayed, sharing its end", issue: signalBetween, from: .journalSquare, to: .worldTradeCenter, answer: .delays),
+        Case(name: "a stretch delayed", issue: signalBetween, from: .groveStreet, to: .worldTradeCenter, answer: .nothing),
+        Case(name: "a stretch delayed, another line at the same station", issue: signalBetween, from: .journalSquare, to: .thirtyThirdStreet, answer: .nothing),
+    ]
+
+    @Test(arguments: stretchCases)
+    func aStretchAffectsTheRidersWhoseWaySharesIt(_ c: Case) {
+        #expect(IssueEffect(c.issue).answer(from: c.from, to: c.to) == c.answer)
+    }
+
+    @Test func aStretchIsEveryStopBetweenItsEndsOnEachLineThatHasBoth() {
+        let dock = IssueEffect(Self.dockBridge)
+        #expect(dock == IssueEffect(kind: .suspended, lines: ["NWK-WTC"], stops: [.newark, .harrison], stretches: [[.newark, .harrison]], isPartial: true),
+                "Only the sentence that says suspended gives the stretch: HAR-WTC is operating, and the fare notes name no place")
+        #expect(dock.stretch == [.newark, .harrison] && !dock.suspends("NWK-WTC"), "Not the whole line: no whole-line card")
+        #expect(dock.status(at: .harrison, on: ["NWK-WTC"]) == .suspended && dock.status(at: .journalSquare, on: ["NWK-WTC"]) == nil)
+        #expect(IssueEffect(Self.signalBetween).stops == [.harrison, .journalSquare] && IssueEffect(kind: .information).stretch.isEmpty)
+        // Journal Square to Grove Street is on two lines; a named line keeps it to that one, and both give the same stops here.
+        #expect(IssueEffect.between(.journalSquare, .exchangePlace, lines: ["NWK-WTC"]) == [.journalSquare, .groveStreet, .exchangePlace])
+        #expect(IssueEffect.between(.hoboken, .thirtyThirdStreet, lines: []).count == 6, "On HOB-33 and JSQ-33 alike")
+        #expect(IssueEffect.between(.newport, .christopherStreet, lines: ["NWK-WTC"]) == [.newport, .hoboken, .christopherStreet], "The line named has neither: any line that has both")
+        // Ends no line joins fall back to the two stations as places.
+        #expect(IssueEffect.between(.newark, .hoboken, lines: []) == [.newark, .hoboken])
+        let apart = IssueEffect(Self.issue("Delays between Newark and Hoboken.", kind: .delay))
+        #expect(apart.stretches == [[.newark, .hoboken]] && apart.stops == [.newark, .hoboken])
+        // An ended incident is not a suspension of anything, and an older stretch is kept when the latest word has none.
+        var ended = Self.dockBridge
+        ended.endedAt = Self.now
+        #expect(IssueEffect(ended).kind != .suspended)
+        var later = Self.signalBetween
+        later.updates.append(IssueUpdate(id: 2, date: Self.now, subject: "PATHAlert Update: Signal Problem", message: "NWK-WTC delays continue."))
+        #expect(IssueEffect(later).stretches == [[.harrison, .journalSquare]])
+        #expect(IssueEffect.sentences(of: "One. Two\nThree.  ") == ["One", "Two", "Three"])
+        #expect(IssueEffect.regex("(").numberOfCaptureGroups == 0 && IssueEffect.regex("(a)(b)").numberOfCaptureGroups == 2, "A pattern that cannot be compiled finds nothing")
+    }
+
+    @Test func whatIsNotWhereTheIssueIsIsLeftOut() {
+        func stations(_ text: String) -> Set<Station> { IssueMatcher.place(in: text).stations }
+        #expect(stations("JSQ-33 via HOB delayed. Train experiencing network communication problems at JSQ.") == [.journalSquare], "Via Hoboken is how it runs")
+        #expect(stations("PATH Newport elevator between mezzanine and Platform A (trains to 33 St and Hoboken) is temporarily out of service.") == [.newport])
+        #expect(stations("NWK-WTC delays continue. NJT rail is cross honoring PATH at HOB, NYPS, NWK.").isEmpty)
+        #expect(stations("HOB-33 resuming with delays. Crews have corrected the discovered track condition at HOB. NWK-WTC, JSQ-33 via HOB NJT Rail: HOB, NY Penn HBLR: HOB, NWPT, EXPL") == [.hoboken])
+        #expect(stations("9 St and 23 St stations close every night. Please use Christopher St, 14 St, or 33 St stations.") == [.ninthStreet, .twentyThirdStreet])
+        #expect(stations("Signal problem between HAR, JSQ. Alternate Travel: NWPT") == [.harrison, .journalSquare])
+        #expect(stations("Elevators at HOB & EXPL, and at Ex Pl") == [.hoboken, .exchangePlace] && stations("Delays at NWPT") == [.newport], "PATH's short forms")
+    }
+
+    @Test func aClosureWithADateIsPlannedAndClosesNothingNow() {
+        let drill = Self.issue("9 St Station closed Sun, Dec 6, 3-9 AM, for an emergency response drill conducted by the Port Authority and FDNY.", title: "Emergency Response Drill -  9 St & 14 St stations, Sunday, Dec 6, 3-9am")
+        #expect(IssueEffect(drill).kind == .information && IssueEffect(drill).answer(from: .ninthStreet, to: .thirtyThirdStreet) != .originClosed)
+        #expect(IssueWording.namesDate("Closures resume 11:59pm Monday, November 30, 2026.") && IssueWording.namesDate("Sept. 4") && !IssueWording.namesDate("Journal Square station is closed.") && !IssueWording.namesDate("March on"))
+    }
+
+    @Test func aSuspensionThatHasMovedOnToDelaysIsDelays() {
+        var issue = Self.suspended
+        issue.updates.append(IssueUpdate(id: 903, date: Self.now, subject: "PATHAlert Update", message: "JSQ-33 resuming with delays."))
+        issue.affectedLines = ["JSQ-33"]
+        #expect(IssueEffect(issue).kind == .delayed && IssueEffect(issue).answer(from: .journalSquare, to: .thirtyThirdStreet) == .delays)
+        let bare = PathGlance.Issue(id: "bare", kind: .suspension, title: "Suspended", updates: [], startedAt: Self.now, affectedLines: ["JSQ-33"])
+        #expect(IssueEffect(bare).kind == .suspended, "With no update to read, the kind is all there is")
+    }
+
+    // MARK: Every real alert
+
+    /// One line for one reading: the incident, which update it stood at, and what the model made of it.
+    static func reading(_ alert: RealAlerts.Alert, through count: Int) -> String {
+        let updates = alert.updates.prefix(count).enumerated().map { IssueUpdate(id: $0.offset, date: now.addingTimeInterval(Double($0.offset) * 60), subject: $0.element.subject, message: $0.element.message) }
+        let issue = PathGlance.Issue(id: alert.id, kind: alert.kind, title: alert.title, updates: updates, startedAt: now,
+                                     affectedLines: PathLines.affected(in: updates.last?.message ?? ""))
+        let effect = IssueEffect(issue)
+        func names(_ stations: [Station]) -> String { stations.map(\.rawValue).joined(separator: ",") }
+        let stops = names(Station.allCases.filter(effect.stops.contains))
+        let stretches = effect.stretches.map { names($0) }.joined(separator: ";")
+        return "\(alert.id)#\(count) \(effect.kind)\(effect.isPartial ? " partial" : "") lines=[\(effect.lines.sorted().joined(separator: ","))] stops=[\(stops)] stretches=[\(stretches)] toward=\(effect.toward?.rawValue ?? "-")"
+    }
+
+    static var readings: [String] {
+        RealAlerts.all.flatMap { alert in (1...alert.updates.count).map { reading(alert, through: $0) } }
+    }
+
+    @Test func everyStoredAlertOfPathsReadsAsItDidWhenItWasLookedOver() {
+        let now = Self.readings
+        try? now.joined(separator: "\n").write(toFile: "/tmp/pathglance-shots/real-readings.txt", atomically: true, encoding: .utf8)
+        #expect(RealAlerts.all.count == 100 && now.count == 134 && RealAlertReadings.all.count == 134)
+        for (read, kept) in zip(now, RealAlertReadings.all) where read != kept {
+            Testing.Issue.record("An alert of PATH's now reads differently.\n  was: \(kept)\n  now: \(read)")
+        }
     }
 }

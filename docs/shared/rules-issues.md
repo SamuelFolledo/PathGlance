@@ -344,30 +344,49 @@ Tests: `TrainBannersTests.aTapOpensTheIssueWithWhyItIsShown`, `IssueBoardWordsTe
 |---|---|---|
 | `kind` | `information` < `delayed` < `closed` < `suspended` | below |
 | `lines` | set of line codes | the lines PATH reports as delayed or suspended, else the codes it names ([above](#which-lines-and-stations-an-issue-is-about)) |
-| `stops` | set of stations | the stations it names as places (a station named only as a direction, "JSQ-bound", is not one); for "between X and Y", X, Y and every stop between them on the lines named (on every line that has both when none is named) |
-| `stretch` | two stations or none | the ends of the first "between X and Y" in the text: `between`, a station name, optionally the word `station`, `and`, a station name |
+| `stops` | set of stations | the stations it names as places (not directions, not asides: below); for each stretch, its two ends and every stop between them |
+| `stretches` | list of pairs of stations | every stretch the text gives ([below](#stretches)), each as its two ends in the order written; those of the latest update when it has any, else of everything said |
+| `isPartial` | boolean | a **stretch** is suspended, not whole lines |
 | `toward` | a station or none | the one station followed by "bound"; none when there are two or more. **Recorded and not used**: nobody is left out for travelling the other way |
+
+A delay the app measured is `delayed` on its lines at its station, with no stretch.
+
+### Stretches
+
+`IssueEffect.stretches(in:)` (the owner, 2026-12-11: "Make sure it handles ranges of stops/stations"). With X and Y any name or short form PATH uses for a station (the word "station(s)" may follow X):
+
+| Wording | Example (PATH's own where marked) |
+|---|---|
+| `between X and Y`, `between X, Y`, `between X & Y` | "signal problem between HAR, JSQ" (PATH, 2026-11) · "all stations between Grove St & Exchange Place" |
+| `from X to Y`, `X to Y`, `X through Y`, `X thru Y` | "from Hoboken to 33rd Street" |
+| `X-Y`, `X – Y` (hyphen or dash) when it is not one of the four line codes | "NWK-HAR suspended" (PATH, 2026-11) |
+| `X-bound [trains/service] from Y` | "33 St-bound trains from Newport": from Newport towards 33rd Street |
+
+Before matching, the four line codes, directions ("33 St-bound") and asides are taken out, so "JSQ-33", "JSQ-bound track" and "cross honoring at HOB, NWK" give nothing. Each pair counts once, whichever way round. **A stretch is every stop between its ends, ends included, on each line that calls at both** (on the lines the issue names when one of them has both, otherwise on every line that has both). **Two ends no line joins** (Newark and Hoboken) are just the two stations as places. Not built, because no stored alert has it: a stretch given by a line and one end ("JSQ-33 service east of Grove St").
+
+**Asides** (`IssueMatcher.withoutAsides`, read from PATH's real alerts): `via X` (how a service runs: "JSQ-33 via HOB delayed"); `(trains to … )` (which trains an elevator serves); and everything from `cross honoring`, `NJT`, `NJ Transit`, `HBLR`, `alternate travel` or `please use` to the end of the sentence (where another carrier takes PATH's fares; the stations PATH sends riders to instead). Station names there are not where the issue is. Short forms added from the alerts: `HAR`, `NWPT`, `EXPL`, `Ex Pl`.
 
 `kind`, first match:
 
-1. **suspended**: the issue's kind is suspension and `affectedLines` is not empty (a sentence of the latest update reports a line as suspended or delayed).
-2. **closed**: the latest update (subject and message) says a station is closed or passed (`IssueWording.saysClosed`: `bypass`, `bypasses`, `bypassed`, `bypassing`, or `station` + optional `is`/`are`/`remains`/`remain`/`has been`/`will be` + `closed`) and the issue names a stop. The closed stops are the ones the latest update names, when it names any.
-3. **delayed**: the app measured it, or its kind is delay or suspension, or the latest update has a delay word.
-4. **information**: everything else (an elevator, planned work, a notice).
+1. **suspended, a stretch** (`isPartial`): the issue is open and a sentence of its latest update that says suspended (and does not say it is over) gives a stretch. `stops` are that stretch's, `lines` the lines that run along it. "NWK-HAR suspended. HAR-WTC, JSQ-33 via HOB operating." suspends Newark to Harrison and nothing else.
+2. **suspended, whole lines**: the issue's kind is suspension, `affectedLines` is not empty, and a sentence of the latest update says suspended and not over. ("Resuming with delays" after a suspension is delays. An issue with no update at all goes by its kind.)
+3. **closed**: the latest update (subject and message) says a station is closed or passed (`IssueWording.saysClosed`: `bypass`, `bypasses`, `bypassed`, `bypassing`, or `station` + optional `is`/`are`/`remains`/`remain`/`has been`/`will be` + `closed`), **names no calendar day** (`IssueWording.namesDate`: a month's name or its first three letters, then a day number; "9 St Station closed Sun, Dec 6, 3-9 AM" is a closure PATH has planned, told days ahead), and the issue names a stop. The closed stops are the ones the latest update names, when it names any.
+4. **delayed**: its kind is delay or suspension, or the latest update has a delay word.
+5. **information**: everything else (an elevator, planned work, a notice).
 
 ### The question: a rider at S going to D
 
 `answer(from: S, to: D)`, the heaviest last: `nothing`, `information`, `delays`, `stopClosed`, `destinationClosed`, `originClosed`, `lineSuspended`. Of several issues the heaviest answer counts.
 
 1. *Between* = the line codes whose station list has both S and D. If there is none: `originClosed` / `delays` / `information` by kind when the issue names S, else `nothing`.
-2. A **suspended** issue whose lines meet *between*: `lineSuspended`, wherever along the line PATH puts the cause. A suspended issue about other lines goes on as a delayed one.
+2. A **suspended** issue. Whole lines: `lineSuspended` when one of its lines is in *between*, wherever along the line PATH puts the cause. A stretch (`isPartial`): `lineSuspended` when, on one of its lines in *between*, the trip from S to D runs over **two stops of the stretch in a row** (it cannot be made); a trip that only touches the stretch, or a suspension of other lines, goes on as a delayed issue.
 3. *Codes* = the issue's lines that are in *between*, or all of *between* when the issue names no line. None: `nothing`.
 4. *Stretch* = on each of *codes*, the stops from S to D, **both ends included**.
 5. The issue names **no stop**: `delays` when it is delayed and names a line (the whole line); `information` when it names a line otherwise; `nothing` when it names neither (it is about all of PATH: the widgets put it on the station, the Issues tab under "Other").
 6. *Hit* = its stops on the stretch. For an issue that names stops and no line and is not a closure, S itself is taken out: an elevator at your own station is the station's business (its tag, its sign), not a line's. No hit: `nothing`. **This is the rule for a line named with stops off your stretch** (the owner, 2026-12-11): PATH's Newark and Harrison alert names NWK–WTC; from Journal Square it is nothing towards World Trade Center and information towards Newark.
 7. A hit: for a closure, `originClosed` when S is hit, else `destinationClosed` when D is, else `stopClosed`; `delays` for a delayed issue; `information` otherwise.
 
-`status(at: stop, on: codes)`, for a line's drawing and a train's stops: **Suspended** for every stop of a suspended line among *codes*; **Closed** for a closed stop, on every line that calls there; none otherwise. Suspended outweighs Closed. The two words are constants (`IssueEffect.suspendedWord`, `closedWord`).
+`status(at: stop, on: codes)`, for a line's drawing and a train's stops: **Suspended** for every stop of a suspended line among *codes* (of a suspended stretch, only its own stops); **Closed** for a closed stop, on every line that calls there; none otherwise. Suspended outweighs Closed. The two words are constants (`IssueEffect.suspendedWord`, `closedWord`).
 
 ### What each surface does with it
 
@@ -375,9 +394,9 @@ Tests: `TrainBannersTests.aTapOpensTheIssueWithWhyItIsShown`, `IssueBoardWordsTe
 |---|---|
 | Banner on a Trains tab, the "Your line" tag | shown when the issue names S (`Your station`) or the answer is not `nothing` (`IssueMatcher.relevance`) |
 | A destination's tab on Trains | "Suspended" for `lineSuspended` with no live train; "Closed" for `originClosed` and `destinationClosed`; the wait otherwise (`TrainsBoard.tabWait`) |
-| The rows of a Trains list | greyed for a suspended or quiet line and for `originClosed` (`TrainsBoard.dimsTrains`); a live train's row is never greyed |
+| The rows of a Trains list | the scheduled rows greyed for a suspended or quiet line (a live train is running, whatever the line says); **every row, live trains too,** for `originClosed` (`TrainsBoard.dimsTrains`, `TrainDim`) |
 | A train's stops | each stop with a status carries a red tag with the word and its time struck through; the stops after the first **closed** one show the schedule's time with the word "Scheduled" unless the train is a live one (`TrainStops.rows`). No time is made up: PATH's live feed lists arrivals by station and head sign with no train number, so the app cannot say when *this* train reaches a later stop |
-| The Issues tab, by stop | a suspension of the line is one card under "Whole line", not on the stop its text names, and every stop is marked and tagged "Suspended"; a closed station's issue stays on its stop, tagged "Closed" (`IssueBoard.strip`, `IssueStop.status`) |
+| The Issues tab, by stop | a suspension of whole lines is one card under "Whole line", not on the stop its text names, and every stop is marked and tagged "Suspended"; a closed station's issue stays on its stop, tagged "Closed" (`IssueBoard.strip`, `IssueStop.status`) |
 | Widgets | a line's sign when the answer is not `nothing` (and not `originClosed` from an issue that names no line: that is the station's sign); "Suspended" in place of times for `lineSuspended`; the station's sign when the issue names S or names nothing at all. Size of the sign as before (`Issue.severity`); nothing new is drawn for a closed stop or destination |
 
 ### Edge cases, and what the model answers
@@ -411,7 +430,23 @@ Tests: `TrainBannersTests.aTapOpensTheIssueWithWhyItIsShown`, `IssueBoardWordsTe
 | a stop-only issue at Hoboken | Journal Square to 33rd | information. **Guess:** JSQ-33 calls at Hoboken only at nights and weekends; the model does not know the day |
 | a delay the app measured, Journal Square to 33rd | that trip | delays |
 
-Both directions: an issue is never limited to one direction. Tests: `IssueEffectTests` (the table, the reading, stop statuses, the tab's word, a train's rows, the Issues strip), `DirectionWordsTests`, `StagedSceneTests`.
+| "NWK-HAR suspended. HAR-WTC, JSQ-33 via HOB operating." (PATH) | Journal Square to Newark, Newark to WTC, Harrison to Newark | line suspended |
+| the same | Harrison to WTC (touches the stretch at one end) | delays |
+| the same | Journal Square to WTC or 33rd; Hoboken to WTC | nothing |
+| "NWK-WTC delayed … signal problem between HAR, JSQ" (PATH) | Journal Square to Newark, Newark to WTC, Journal Square to WTC (shares its end) | delays |
+| the same | Grove Street to WTC; Journal Square to 33rd | nothing |
+| "9 St Station closed Sun, Dec 6, 3-9 AM" (PATH, days ahead) | from 9th Street | not closed: information. **Guess:** a date means planned |
+
+### Every stored alert, read
+
+`RealAlerts` (`PathGlanceTests/RealAlerts.swift`) is every incident the app had stored on 2026-12-11, word for word: 100 incidents, 134 updates, public text from PATH's feed. `IssueEffectTests.everyStoredAlertOfPathsReadsAsItDidWhenItWasLookedOver` reads each incident as it stood after each of its updates and compares the reading (kind, lines, stops, stretches, direction) with the line kept in `RealAlertReadings.swift`; a change in how PATH's words are read fails with the old and the new line. Looked over on 2026-12-11, four kinds of reading still look wrong or doubtful ([watchlist](../watchlist.md#reading-paths-words)):
+
+1. An ended incident keeps places and lines from its earlier updates: the Dock Bridge's final update reads Newark, Harrison **and World Trade Center** on NWK-WTC **and JSQ-33** ("HAR-WTC, JSQ-33 via HOB operating" was said once). Harmless: an ended issue marks nothing.
+2. Final updates of several incidents list lines that were only ever "running" (same cause). Harmless for the same reason.
+3. The Thanksgiving schedule's note "9 St & 23 St open 24/7" puts a notice on those two stops on all four lines: information on trips through them, for stations that are simply open.
+4. "Overnight trains subject to delays of up to 10 minutes" is a delay with no line and no stop: it marks nobody. Right as built, but the kind "delay" is generous.
+
+Both directions: an issue is never limited to one direction. Tests: `IssueEffectTests` (the table, the stretch wordings and cases, the reading, stop statuses, the tab's word, a train's rows, the Issues strip, every stored alert); both files are held to 100% line coverage, `DirectionWordsTests`, `StagedSceneTests`.
 
 ## A suspended line
 

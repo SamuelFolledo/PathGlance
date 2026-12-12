@@ -42,7 +42,7 @@ struct TrainRows: View, Equatable {
     let showsPeriod: Bool
     let hasHiddenColumns: Bool
     /// The line is suspended or has no live trains: scheduled rows are greyed.
-    var dimsScheduled = false
+    var dimsScheduled = TrainDim.none
     /// The train whose stops were opened last, by its `TrainChoice.key`: its row is marked.
     var chosenID: Double?
     /// The child that leads the list: read when the list is first drawn, written as it
@@ -50,7 +50,8 @@ struct TrainRows: View, Equatable {
     @Binding var topID: Double?
     /// Whether the way back to the next train is offered where the list stands
     /// (`BackToTop`): written as it is scrolled.
-    @Binding var isAway: Bool
+    /// `nil` until the rows have stood somewhere and can say.
+    @Binding var isAway: Bool?
     /// This is the list on screen: where it comes to rest is where the others follow.
     /// Compared, so `onSettle` is never an old one.
     var settles = true

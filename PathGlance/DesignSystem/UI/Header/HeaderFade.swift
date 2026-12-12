@@ -86,9 +86,8 @@ extension EnvironmentValues {
     @Entry var glassHeaderInset: CGFloat = 0
     /// The room a `glassHeader` keeps under its last thing, which is part of the inset.
     @Entry var glassHeaderPadding: CGFloat = 0
-    /// Which blur every header's fade has (`HeaderFadeStyle.Glass`), set once at the
-    /// app's root.
-    @Entry var headerGlass: HeaderFadeStyle.Glass = .current
+    /// How strongly every header's fade blurs (`HeaderBlur`), set once at the app's root.
+    @Entry var headerBlur: Double = HeaderBlur.standard
 }
 
 private struct GlassHeaderModifier<Header: View>: ViewModifier {
@@ -119,7 +118,7 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
     @Environment(\.glassHeaderInset) private var inset
     @Environment(\.glassHeaderPadding) private var headerPadding
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.headerGlass) private var glass
+    @Environment(\.headerBlur) private var blur
     @State private var barHeight: CGFloat = 0
 
     func body(content: Content) -> some View {
@@ -140,7 +139,7 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
                         color
                     } else {
                         let extent = style.extent(header: inset, headerPadding: headerPadding, bar: barHeight)
-                        HeaderFade(style: style.with(glass), extent: extent, color: color)
+                        HeaderFade(style: style.with(blur: blur), extent: extent, color: color)
                             // From the top of the screen to a little past the last pinned thing.
                             .frame(height: extent.height)
                     }

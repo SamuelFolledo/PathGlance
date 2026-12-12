@@ -22,12 +22,24 @@ enum PinnedFooterRules {
         return isKeyboardUp ? .overKeyboard : .aboveBar
     }
 
-    /// How much of the page's bottom the footer stands over, for whatever else floats
-    /// there (a "Back to top" button) to stand clear above it: the footer's own height
-    /// and the room kept under it, while it stands above the bar; nothing while it is
-    /// hidden or over a keyboard (where the page's bottom is the keyboard's, not ours).
-    static func clearance(place: Place, footerHeight: CGFloat, below: CGFloat) -> CGFloat {
-        place == .aboveBar ? max(0, footerHeight) + max(0, below) : 0
+    /// How far something that floats over the page (a "Back to top" button) has to rise
+    /// to stand clear above the footer: by exactly as much as its own frame, with `gap`
+    /// under it, reaches down past the footer's top, and **only when the two meet
+    /// sideways**. Beside each other (a phone on its side, a wide screen) nothing moves.
+    /// Both frames are in one coordinate space, the floating one where it rests with
+    /// no footer. `footer` is `nil` while there is none, or while it stands over a
+    /// keyboard, where the page's bottom is the keyboard's.
+    static func lift(of floating: CGRect, over footer: CGRect?, gap: CGFloat) -> CGFloat {
+        guard let footer, !floating.isEmpty, !footer.isEmpty else { return 0 }
+        let sideways = min(floating.maxX, footer.maxX) - max(floating.minX, footer.minX)
+        guard sideways > 0, floating.minY < footer.maxY else { return 0 }
+        return max(0, floating.maxY + max(0, gap) - footer.minY)
+    }
+
+    /// The frame the footer's container tells its pages: the footer's own while it
+    /// stands above the bar, none otherwise.
+    static func frame(place: Place, footer: CGRect?) -> CGRect? {
+        place == .aboveBar ? footer : nil
     }
 
     /// The identifier a built-in button answers to for tests: its own, or the one it

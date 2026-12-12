@@ -80,8 +80,12 @@ enum TrainRowAction: Equatable {
 enum TrainRowWords {
     /// A train that has gone is still there to look at, a little greyed; so is a
     /// scheduled one while the line is suspended or has no live trains.
-    static func isDimmed(isPast: Bool, dimsScheduled: Bool, isLive: Bool) -> Bool {
-        isPast || (dimsScheduled && !isLive)
+    static func isDimmed(isPast: Bool, dims: TrainDim, isLive: Bool) -> Bool {
+        switch dims {
+        case .none: return isPast
+        case .scheduled: return isPast || !isLive
+        case .all: return true
+        }
     }
 
     /// A train's dot on the Timeline look's rail.
@@ -123,4 +127,15 @@ enum TrainRowWords {
                 ["Train: \(when) from \(origin.name) to \(target.name)\(train.isLive ? " (live time)" : "")",
                  "Schedule: \(feedVersion ?? "unknown")"])
     }
+}
+
+/// Which of a list's trains are greyed beyond the ones that have left.
+enum TrainDim: Equatable, Sendable {
+    case none
+    /// The line is suspended or quiet: the scheduled trains are not to be counted on.
+    /// A live train is running, whatever the line says.
+    case scheduled
+    /// The station they leave from is closed: no train stops here for the rider, the
+    /// live ones included (the owner, 2026-12-11).
+    case all
 }

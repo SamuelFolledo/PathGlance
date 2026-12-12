@@ -50,8 +50,9 @@
 
 ### Shared UI
 
-- 2026-12-11 · The header fade is a long gradient with one vertical padding under it, its glass at blur 0.5 and tint 0.2 to 0.5; clear behind the tab bar. → [decision](decisions/shared.md#d-20261211-30)
-- 2026-12-11 · **Open, the owner's to choose on a phone:** header blur 0.5 or 0.35 (Settings, debug card). → [decision](decisions/shared.md#d-20261211-34)
+- 2026-12-11 · The header fade is a long gradient with one vertical padding under it, its glass at tint 0.2 to 0.5; clear behind the tab bar. → [decision](decisions/shared.md#d-20261211-30)
+- 2026-12-11 · The header's blur is 0.35 and a slider in Settings (0.15 to 0.70). → [decision](decisions/shared.md#d-20261211-41)
+- 2026-12-11 · The Widget tab's strip keeps the long ramp; rows show through its dots. → [decision](decisions/shared.md#d-20261211-38)
 - 2026-12-06 · The UI moves into FolledoUI, a private package shared with UsualSpots. → [decision](decisions/shared.md#d-20261206-01)
 - A file either draws or decides; logic files hold 85% coverage. → [Testing](process/testing.md)
 
@@ -104,7 +105,8 @@
 - [ ] **What an issue does and to whom** (`IssueEffect`, 2026-12-11).
 	- **Assumes:** (1) a line PATH suspends is suspended along all of it, for Hoboken to 33rd too when the line is JSQ-33; (2) a named line with named stops is about those stops only, so "JSQ-33 delayed, signal problem at Grove St" is nothing from Hoboken towards 33rd; (3) "between X and Y" on a named line is not about another line through the same stops; (4) a direction ("33 St-bound") leaves nobody out, and a text that names only a direction marks nothing; (5) an issue at Hoboken is on the way from Journal Square to 33rd every day, though those trains call there only at nights and weekends; (6) "station closed" and "bypassing" both mean no train stops there, at the stops the latest update names.
 	- **Shows:** banners, the tabs' "Closed" and "Suspended", greyed rows, the tags on a train's stops and on the Issues tab, the widgets' signs.
-	- **Could be wrong:** each of the six; and only PATH's three alerts of 2026-12-10 and the staged scenes were run through it, not the stored archive.
+	- **Also assumes (2026-12-11, later):** (7) a closure whose text names a calendar day is planned and closes nothing now; (8) "via X", "(trains to …)", and whatever follows "cross honoring", "NJT", "HBLR", "alternate travel" or "please use" in a sentence names no place; (9) a suspended stretch stops only trips that run over two of its stops in a row; (10) a suspension is one only while PATH's latest update says so.
+	- **Could be wrong:** each of the ten. All 100 stored incidents are read in a test and their readings kept (`RealAlertReadings`); four kinds of reading there look doubtful and are listed in [Rules: issues](shared/rules-issues.md#every-stored-alert-read). The archive holds one suspension and no closure: those wordings rest on one real alert and the staged scenes.
 	- **Check:** on the next real closure or suspension, compare each surface with PATH's words; read the archive's alerts for wordings the table does not have.
 - [ ] **Times after a closed stop are the schedule's** and say "Scheduled"; a live train's are shown as before. PATH's feed has no train number, so no earlier arrival is shown.
 	- **Check:** during a real bypass, compare a live train's later stops with what the sheet shows.
@@ -280,7 +282,7 @@
 	- **Check:** on Trains, tap WTC or NWK, then pick another From station in the menu, several times, also Cancel.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **Back to now level with Cancel and Save** (owner's report, 2026-12-11). Now 12 points above the footer; seen in a picture, the slide itself never seen.
+- [ ] **Back to now level with Cancel and Save, then jumping sideways as it rose** (owner's reports, 2026-12-11). Now it rises by its overlap with the footer, 12 points clear, only where the two meet; on its side the phone shows them side by side. Seen in pictures, one of them caught mid-rise; the motion itself never seen.
 	- **Check:** pick another From station with location on, scroll the list three hours on.
 	- **Screenshot:**
 	- **Confirmed:**

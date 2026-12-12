@@ -4,7 +4,8 @@
 WHY: the app's rule is that a view file only draws and everything that decides, counts
 or words something is a plain type in a file of its own (docs/process/testing.md). This
 script is how that rule is checked: it sorts every source file into "logic" or "view" by
-what the file declares, prints both tables, and fails when the logic falls under the floor.
+what the file declares, prints both tables, and fails when the logic falls under the floor
+(85% for every logic file; a file named in HIGHER_FLOORS has its own, higher one).
 
 Usage:
     xcodebuild test -scheme PathGlance -destination '<simulator>' \
@@ -30,6 +31,12 @@ FLOOR = 85.0
 SOURCE_FOLDERS = ("PathGlance/", "Shared/", "PathGlanceWidget/")
 # Never run by a unit test, whatever is in them; listed, not counted against the floor.
 NOT_LOADED = ("PathGlanceWidget/",)
+# Files held to a higher floor than the rest, by name: what reads PATH's free text for
+# every screen and widget (the owner, 2026-12-11: "Add 100% coverage in these").
+HIGHER_FLOORS = {
+    "Shared/IssueEffect.swift": 100.0,
+    "Shared/IssueMatch.swift": 100.0,
+}
 # Logic files allowed under the floor, each with the reason (docs/todos.md has the same list).
 ALLOWED_UNDER = {}
 
@@ -104,8 +111,9 @@ def main() -> int:
             f = files[path]
             now = percent(f["covered"], f["lines"])
             mark = ""
-            if wanted == "logic" and now < FLOOR:
-                mark = "  (allowed: %s)" % ALLOWED_UNDER[path] if path in ALLOWED_UNDER else "  UNDER %d%%" % FLOOR
+            floor = HIGHER_FLOORS.get(path, FLOOR)
+            if wanted == "logic" and now < floor:
+                mark = "  (allowed: %s)" % ALLOWED_UNDER[path] if path in ALLOWED_UNDER else "  UNDER %d%%" % floor
                 if path not in ALLOWED_UNDER:
                     under.append(path)
             line = "  %-58s %5d/%5d %5.1f%%" % (path, f["covered"], f["lines"], now)
@@ -126,7 +134,7 @@ def main() -> int:
 
     logic_covered, logic_lines = total(files, ("logic",))
     if under or percent(logic_covered, logic_lines) < FLOOR:
-        print("\nUnder the %d%% floor: %s" % (FLOOR, ", ".join(under) or "the logic files together"))
+        print("\nUnder its floor (%d%%, or the file's own in HIGHER_FLOORS): %s" % (FLOOR, ", ".join(under) or "the logic files together"))
         return 1
     return 0
 

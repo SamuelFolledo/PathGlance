@@ -101,19 +101,20 @@ extension View {
 }
 
 extension EnvironmentValues {
-    /// How much of a page's bottom its pinned footer stands over just now
-    /// (`PinnedFooterRules.clearance`): what floats at the bottom of the page, as
-    /// `BackToTopButton` does, stands that much higher, so it is always above the
-    /// footer and never beside or under it. Zero without a footer.
-    @Entry var pinnedFooterClearance: CGFloat = 0
+    /// Where the page's pinned footer stands on screen just now (global coordinates),
+    /// or `nil` without one (`PinnedFooterRules.frame`). What floats at the bottom of
+    /// the page, as `BackToTopButton` does, rises by its own overlap with this frame
+    /// (`PinnedFooterRules.lift`), so it is above the footer wherever the two would
+    /// meet and stays put where they stand side by side.
+    @Entry var pinnedFooterFrame: CGRect?
 }
 
 private struct PinnedFooterArea: ViewModifier {
     let footer: PinnedFooterItem?
     let isKeyboardUp: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The footer's own height, as last measured.
-    @State private var height: CGFloat = 0
+    /// Where the footer rests on screen, as last measured.
+    @State private var frame: CGRect?
 
     private var place: PinnedFooterRules.Place {
         PinnedFooterRules.place(hasFooter: footer != nil, isKeyboardUp: isKeyboardUp)
@@ -123,12 +124,12 @@ private struct PinnedFooterArea: ViewModifier {
         content
             // The pages are told how high the footer stands, for what floats over
             // their bottom to stand above it.
-            .environment(\.pinnedFooterClearance, PinnedFooterRules.clearance(place: place, footerHeight: height, below: Theme.Spacing.md))
+            .environment(\.pinnedFooterFrame, PinnedFooterRules.frame(place: place, footer: frame))
             .overlay(alignment: .bottom) {
                 ZStack {
                     if place == .aboveBar, let footer {
                         PinnedFooterRow(footer: footer, place: .aboveBar)
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { height = $0 }
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global).integral } action: { frame = $0 }
                             .padding(.bottom, Theme.Spacing.md)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }

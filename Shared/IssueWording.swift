@@ -54,6 +54,12 @@ enum IssueWording {
             || hasWord("station (is |are |remains |remain |has been |will be )?closed", in: text)
     }
 
+    /// Whether `text` names a calendar day ("Dec 6", "November 30"): a closure with a
+    /// date is one PATH has planned, told days ahead, and not a station closed now.
+    static func namesDate(_ text: String) -> Bool {
+        text.range(of: "\\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?\\s+\\d{1,2}\\b", options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
     static func saysBig(_ text: String) -> Bool {
         text.components(separatedBy: ". ").contains { sentence in
             !saysOver(sentence) && bigWords.contains { hasWord($0.word, endings: $0.endings, in: sentence) }

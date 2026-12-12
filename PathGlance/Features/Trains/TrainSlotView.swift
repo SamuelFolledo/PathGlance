@@ -18,7 +18,7 @@ struct TrainBlock: View, Equatable {
     let hidesTarget: Bool
     let showsPeriod: Bool
     let hasHiddenColumns: Bool
-    let dimsScheduled: Bool
+    let dimsScheduled: TrainDim
     let chosenID: Double?
     /// The ids of the list's first and last children, which carry the card's corners.
     let first: Double?
@@ -71,7 +71,7 @@ struct TrainSlotView: View, Equatable {
     let showsPeriod: Bool
     let hasHiddenColumns: Bool
     /// The line is suspended or has no live trains: scheduled rows are greyed.
-    let dimsScheduled: Bool
+    let dimsScheduled: TrainDim
     /// The train whose stops were opened last, by its `TrainChoice.key`: its row is marked.
     let chosenID: Double?
     /// The list's first and last children carry the card's rounded corners.
@@ -242,7 +242,7 @@ struct TrainSlotView: View, Equatable {
                 .background(alignment: .leading) { rail(dot: TrainRowWords.railMark(train: train, isPast: slot.isPast), lines: slot.lines, label: train.liveLabel) }
                 .contentShape(.rect)
                 // A train that has gone is still there to look at, a little greyed.
-                .opacity(TrainRowWords.isDimmed(isPast: slot.isPast, dimsScheduled: dimsScheduled, isLive: train.isLive) ? 0.45 : 1)
+                .opacity(TrainRowWords.isDimmed(isPast: slot.isPast, dims: dimsScheduled, isLive: train.isLive) ? 0.45 : 1)
                 .background { rowBackground(isChosen: isChosen) }
                 .frame(height: rowHeight)
         }

@@ -179,6 +179,20 @@ The app follows the phone's text size; this moves the app's text up to three ste
 - **Stored:** `textSizeOffset` in the app's own settings, a whole number. A stored number outside −3 to 3 is brought back in when the app opens (9 becomes 3). The tab bar and the lock screen widgets do not follow it.
 - **Tested:** `AppModelTests.swift`, `aStoredTextSizeOutOfRangeIsBroughtBackIn`; `PreferenceTests.swift`, `theAppFollowsThePhonesTextSize`, `textSizeStaysWithinWhatTheLayoutsTake`.
 
+## Adjust header blur
+
+`HeaderBlur` (`DesignSystem/UI/Header/HeaderFadeStyle.swift`), `AppModel.headerBlur`, `SliderRow` (the owner, 2026-12-11: "0.35 definitely looks good and my prefered look. In Settings, use a slider instead but 0.35 is default value").
+
+- A fold card under Text size, `settings-header-blur`, titled "Adjust header blur" with the value beside it while folded ("35%").
+- One row: a slider (`headerBlurSlider`) with "Sharper" at its left end and "Softer" at its right. **Range 0.15 to 0.70 in steps of 0.05, default 0.35** (twelve stops). The value is how far into the system's blur the top of each tab's header goes ([Components](../shared/components.md#the-numbers)); the tint does not change.
+- It applies at once to every header of the three tabs, the Widget tab's strip included (`EnvironmentValues.headerBlur`, set once at the root).
+- **Stored** in the app's own preferences under `headerBlur` (a decimal number). A stored value outside the range or off a step is brought to the nearest stop when read; anything that is not a number is 0.35 (`HeaderBlur.clamped`).
+- **Restore defaults returns it to 0.35** and removes the stored key.
+- No note under the row. A press and hold explains it: "How strongly the top of each tab blurs the rows that scroll under it." / "Sharper lets more of them show through; softer hides them more. Restore defaults brings it back to 35%."
+- VoiceOver: "Header blur", value "35%".
+- Tests: `HeaderFadeTests.theBlurIsASettingWithARangeAStepAndADefault`, `anotherBlurChangesNothingElseOfAStyle`, `AppModelTests.theHeaderBlurIsStoredBroughtIntoRangeAndRestored`. Seen in a picture of the sheet hosted alone (`/tmp/pathglance-shots/v16/B-*`); the slider was never dragged.
+- Until 2026-12-11 a debug-only card offered two blurs, 0.5 and 0.35, to compare; it is gone.
+
 ## Learned day types
 
 Fold id `settings-daytypes`. **Hidden until at least one day has been recorded.** It has no folded value.
@@ -242,10 +256,6 @@ Whether the group shows depends on where this copy of the app was installed from
 ## Widget room (debug builds only)
 
 `SettingsText.roomRow`, `LockScreenRoom.report` (2026-12-11). A card above About, in debug builds only (`settings-debug-room`, rows `debugRoom-rectangle`, `debugRoom-round`): for the Rectangle and the Round, what the widget last measured for its room, the screen width that measurement is tagged with, and whether it was believed or the slot's share is used. "Measured 156 × 60 on a 440-point screen. Believed: the previews use it (slot 172 × 76)." / "… Not believed for this screen's slot 160 × 72: the previews use the share, 145 × 57." / "Nothing measured yet: the widget has not been drawn on this phone. …" Inline has no slot of its own and no row. Not seen on screen: the probe cannot open the Settings sheet.
-
-## Header glass (debug builds only)
-
-A card under the widget room, in debug builds only (`settings-debug-glass`, radio rows `debugGlass-current`, `debugGlass-sharper`): "Current (blur 0.5)" and "Sharper (blur 0.35)" (`HeaderFadeStyle.Glass.name`). The choice applies at once to every header (`AppModel.headerGlass`, not stored: Current again at the next launch). There for the owner to compare the two on a phone (2026-12-11). → [Components](../shared/components.md#two-glasses-to-compare-debug-builds)
 
 ## About
 

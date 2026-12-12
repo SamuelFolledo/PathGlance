@@ -14,8 +14,15 @@ struct BackToTopButton: View {
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The page's pinned footer, when one is showing: the button stands above it.
-    @Environment(\.pinnedFooterClearance) private var footerClearance
+    /// Where the page's pinned footer stands, when one is showing.
+    @Environment(\.pinnedFooterFrame) private var footerFrame
+    /// Where the button rests with no footer, on screen.
+    @State private var rest = CGRect.zero
+
+    /// How far the button stands above its resting place: its overlap with the footer.
+    private var lift: CGFloat {
+        PinnedFooterRules.lift(of: rest, over: footerFrame, gap: Theme.Spacing.md)
+    }
 
     var body: some View {
         // The room the button comes into and leaves: it stays, so the button has
@@ -23,13 +30,22 @@ struct BackToTopButton: View {
         ZStack(alignment: .bottomTrailing) {
             Color.clear
                 .allowsHitTesting(false)
+            // Never seen: the button where it rests, measured for the footer's rule
+            // whether or not the button is showing.
+            Button(action: {}) { label }
+                .buttonStyle(.glass)
+                .padding(.trailing, Theme.Spacing.lg)
+                .padding(.bottom, Theme.Spacing.md)
+                .hidden()
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+                .onGeometryChange(for: CGRect.self) { proxy in
+                    let frame = proxy.frame(in: .global)
+                    // Without the margins that travel with it.
+                    return CGRect(x: frame.minX, y: frame.minY, width: frame.width - Theme.Spacing.lg, height: frame.height - Theme.Spacing.md).integral
+                } action: { rest = $0 }
             if isShown {
-                Button(action: action) {
-                    Label(title, systemImage: symbol)
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 6)
-                        .frame(height: 36)
-                }
+                Button(action: action) { label }
                 .buttonStyle(.glass)
                 .accessibilityLabel(title)
                 .accessibilityIdentifier(identifier)
@@ -37,14 +53,23 @@ struct BackToTopButton: View {
                 // before it is gone.
                 .padding(.trailing, Theme.Spacing.lg)
                 .padding(.bottom, Theme.Spacing.md)
+                // Above the page's pinned footer wherever the two would meet. Only this
+                // moves when the footer comes and goes, and only up and down: it is the
+                // button's own, so a button on its way out to the right keeps the
+                // height it left from.
+                .offset(y: -lift)
+                .animation(reduceMotion ? nil : Theme.Motion.sheet, value: lift)
                 .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
             }
         }
-        // Always above the page's pinned footer, never level with it: it rises by the
-        // footer's height as the footer slides up, and comes back down with it.
-        .padding(.bottom, footerClearance)
-        .animation(reduceMotion ? nil : Theme.Motion.sheet, value: footerClearance)
         .animation(reduceMotion ? Theme.Motion.mark : Theme.Motion.row, value: isShown)
+    }
+
+    private var label: some View {
+        Label(title, systemImage: symbol)
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 6)
+            .frame(height: 36)
     }
 }
 

@@ -248,7 +248,7 @@ struct TrainBannersTests {
 
     @Test func theIssueBehindSuspendedIsTheSuspensionOfThatLinePathSpokeAboutLast() {
         func suspension(_ id: String, _ line: String, minutes: Double) -> PathGlance.Issue {
-            PathGlance.Issue(id: id, kind: .suspension, title: id, updates: [IssueUpdate(id: 1, date: tuesday.addingTimeInterval(minutes * 60), subject: "", message: "")],
+            PathGlance.Issue(id: id, kind: .suspension, title: id, updates: [IssueUpdate(id: 1, date: tuesday.addingTimeInterval(minutes * 60), subject: "", message: "\(line) service is suspended.")],
                              startedAt: tuesday, affectedLines: [line])
         }
         let issues = [suspension("old", "JSQ-33", minutes: 0), suspension("new", "JSQ-33", minutes: 20), suspension("other", "NWK-WTC", minutes: 30),
@@ -623,10 +623,11 @@ struct TrainRowWordsTests {
     }
 
     @Test func aRowIsGreyedWhenGoneOrScheduledOnALineThatIsNotRunning() {
-        #expect(TrainRowWords.isDimmed(isPast: true, dimsScheduled: false, isLive: false))
-        #expect(TrainRowWords.isDimmed(isPast: false, dimsScheduled: true, isLive: false))
-        #expect(!TrainRowWords.isDimmed(isPast: false, dimsScheduled: true, isLive: true), "A live train is running, whatever the line says")
-        #expect(!TrainRowWords.isDimmed(isPast: false, dimsScheduled: false, isLive: false))
+        #expect(TrainRowWords.isDimmed(isPast: true, dims: .none, isLive: false))
+        #expect(TrainRowWords.isDimmed(isPast: false, dims: .scheduled, isLive: false))
+        #expect(!TrainRowWords.isDimmed(isPast: false, dims: .scheduled, isLive: true), "A live train is running, whatever the line says")
+        #expect(TrainRowWords.isDimmed(isPast: false, dims: .all, isLive: true) && TrainRowWords.isDimmed(isPast: false, dims: .all, isLive: false), "From a closed station the live trains are greyed too")
+        #expect(!TrainRowWords.isDimmed(isPast: false, dims: .none, isLive: false) && !TrainRowWords.isDimmed(isPast: false, dims: .none, isLive: true))
     }
 
     @Test func theRailsDotSaysLiveGoneOrToCome() {

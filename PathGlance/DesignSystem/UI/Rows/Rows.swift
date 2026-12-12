@@ -484,3 +484,31 @@ struct Shake: GeometryEffect {
         ProjectionTransform(CGAffineTransform(translationX: ShakeMath.offset(shakes: shakes, distance: distance), y: 0))
     }
 }
+
+// TODO: iOS-69 SliderRow becomes FolledoUI's `UI.Form.slider(_:value:in:step:valueText:)`, which UsualSpots has (looked 2026-12-11): the system slider in the theme's colour, `valueText` read by VoiceOver. UsualSpots' has a symbol at each end (its one use is brightness); this one takes a word at each end. The package's slider needs both ways in: symbols, and any labels.
+/// A value along a range, with a word at each end: the system slider in the tint.
+/// `title` and `valueText` are what VoiceOver reads; nothing else is shown of them.
+struct SliderRow: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    let valueText: String
+    let lower: String
+    let upper: String
+    var identifier = "slider"
+
+    var body: some View {
+        Slider(value: $value, in: range, step: step) {
+            Text(title)
+        } minimumValueLabel: {
+            Text(lower).font(.caption).foregroundStyle(.secondary)
+        } maximumValueLabel: {
+            Text(upper).font(.caption).foregroundStyle(.secondary)
+        }
+        .accessibilityLabel(title)
+        .accessibilityValue(valueText)
+        .accessibilityIdentifier(identifier)
+        .padding(.vertical, Theme.Spacing.sm)
+    }
+}

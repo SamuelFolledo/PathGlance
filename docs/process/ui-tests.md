@@ -292,6 +292,17 @@ No UI test was run. The same probe (not in the repo); pictures in `/tmp/pathglan
 
 **UI tests to run:** `testHeadersLetContentShowThrough`, `testHeaderGivesWayToTheDateWhenScrolled`, `testEveryLookOfTheTrainList`, `testIssuesAreLaidOutByLineAndStop`, `testSwipingThePresetStripDoesNotMoveTheSettings`.
 
+## The sixteenth round (2026-12-11): what was seen, and how
+
+No UI test was run. The same probe; pictures in `/tmp/pathglance-shots/v16`, not kept.
+
+- `A-1…5`: Back to now and the footer upright (both, no footer, four frames on the way, after the pick) and with the phone on its side (`requestGeometryUpdate`): side by side, no lift.
+- `B-1`, `B-2`: the Settings sheet hosted alone, the header blur's card at 35% and 60%; `B-3-trains-moving-blur-15|35|70`.
+- `C-1`: `-stagedScene stationClosed`, every row greyed.
+- **Not seen:** the slider dragged; the Settings sheet opened by its button; Restore defaults tapped (unit-tested).
+
+**UI tests to run:** `testStationButtonChangesTheStation`, `testEveryLookOfTheTrainList` (Back to now), every test that opens Settings (a new card, `settings-header-blur`, `headerBlurSlider`; the debug card `settings-debug-glass` is gone): `testSettingsSheetDragsUpAndDownAndRestoresDefaults`, `testSettingsShowAboutAndSupport`, `testSettingsOpensAgainAfterAGuide`; `testASuspendedLineSaysSoOnItsTabAndInBothBanners`, `testIssuesAreLaidOutByLineAndStop`.
+
 ## The fifteenth round (2026-12-11): what was seen, and how
 
 No UI test was run (the owner: not until the look is final). The same probe (not in the repo); pictures in `/tmp/pathglance-shots/v15`, not kept.

@@ -86,7 +86,7 @@ struct TrainLookCostTests {
             AnyView(TrainRows(list: list, origin: .journalSquare, target: .thirtyThirdStreet, look: look, skipped: 0, hidesTarget: false, move: move,
                               showsPeriod: true, hasHiddenColumns: false,
                               topID: Binding(get: { self.top }, set: { self.top = $0 }),
-                              isAway: Binding(get: { self.away }, set: { self.away = $0 }), window: box,
+                              isAway: Binding(get: { self.away }, set: { self.away = $0 ?? false }), window: box,
                               onSelectTrain: { _ in }, onMenu: { _ in }, onSettle: { _ in }, onRefresh: {})
                 .environment(\.dynamicTypeSize, size))
         }

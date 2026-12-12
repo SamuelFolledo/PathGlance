@@ -65,10 +65,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Issues
 
-18 decisions, in [`issues.md`](issues.md).
+20 decisions, in [`issues.md`](issues.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [The model reads stretches, and a suspended stretch suspends only the trips along it](issues.md#d-20261211-42) | built; unit-tested on PATH's stored alerts |
+| 2026-12-11 | [The owner's picks: "Closed" and "Suspended", live rows greyed at a closed station, "Scheduled" after a closed stop](issues.md#d-20261211-43) | built; seen in a staged picture |
 | 2026-12-11 | [One model says what an issue does and to whom; every surface asks it](issues.md#d-20261211-36) | built; seen in staged pictures, never on a real closure |
 | 2026-12-11 | [A named line marks a rider only when one of its stops is on their way, or it names no stop](issues.md#d-20261211-37) | built; six edge cases are guesses |
 | 2026-12-11 | [An open suspension's kind tag reads "Suspended" in the issue's sheet; the title stays PATH's](issues.md#d-20261211-26) | built |
@@ -247,15 +249,17 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-71 decisions, in [`shared.md`](shared.md).
+73 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [Back to top rises by its real overlap with the footer, and only its height animates](shared.md#d-20261211-40) | built; seen in pictures, upright and on its side |
+| 2026-12-11 | [The header's blur is 0.35 by default and a slider in Settings, stored and restored](shared.md#d-20261211-41) | built; the slider never dragged |
 | 2026-12-11 | [What the owner settled on 2026-12-11, with nothing to build](shared.md#d-20261211-39) | decided |
-| 2026-12-11 | [The Widget tab's preset strip has the standard long ramp](shared.md#d-20261211-38) | built; seen in a picture |
-| 2026-12-11 | [Back to top always stands above a pinned footer](shared.md#d-20261211-33) | built; seen in a picture |
-| 2026-12-11 | [A debug choice between two header blurs, 0.5 and 0.35](shared.md#d-20261211-34) | built; waits for the owner's choice |
-| 2026-12-11 | [The header's glass is as light as it was approved: blur 0.5, tint 0.2 to 0.5](shared.md#d-20261211-30) | built |
+| 2026-12-11 | [The Widget tab's preset strip has the standard long ramp](shared.md#d-20261211-38) | decided: the owner keeps it, knowing rows show through the dots |
+| 2026-12-11 | [Back to top always stands above a pinned footer](shared.md#d-20261211-33) | its rule replaced by [2026-12-11](shared.md#d-20261211-40) |
+| 2026-12-11 | [A debug choice between two header blurs, 0.5 and 0.35](shared.md#d-20261211-34) | closed by [2026-12-11](shared.md#d-20261211-41): 0.35, and a slider |
+| 2026-12-11 | [The header's glass is as light as it was approved: blur 0.5, tint 0.2 to 0.5](shared.md#d-20261211-30) | built; the blur replaced by [2026-12-11](shared.md#d-20261211-41) |
 | 2026-12-11 | [Clear behind the tab bar and the pinned footer; the fade there is an opt-in](shared.md#d-20261211-31) | built |
 | 2026-12-11 | [One pinned footer for every tab, in the design system](shared.md#d-20261211-29) | built; FolledoUI design open (iOS-65) |
 | 2026-12-11 | [The header is glass at rest and while moving, on every tab; no solid cover](shared.md#d-20261211-25) | built |

@@ -21,12 +21,12 @@ enum IssueMatcher {
     /// What PATH calls each station in its alerts, lowercased. Whole words only.
     static let names: [Station: [String]] = [
         .newark: ["newark", "nwk"],
-        .harrison: ["harrison"],
+        .harrison: ["harrison", "har"],
         .journalSquare: ["journal square", "journal sq", "jsq"],
         .groveStreet: ["grove street", "grove st", "grove"],
-        .exchangePlace: ["exchange place", "exchange pl"],
+        .exchangePlace: ["exchange place", "exchange pl", "ex pl", "expl"],
         .worldTradeCenter: ["world trade center", "wtc"],
-        .newport: ["newport"],
+        .newport: ["newport", "nwpt"],
         .hoboken: ["hoboken", "hob"],
         .christopherStreet: ["christopher street", "christopher st", "christopher"],
         .ninthStreet: ["9th street", "9th st", "9 st", "ninth street"],
@@ -60,7 +60,7 @@ enum IssueMatcher {
             rest = rest.replacingOccurrences(of: code, with: " ")
         }
         if !affectedLines.isEmpty { place.lines = Set(affectedLines) }
-        let lowered = withoutDirections(rest.lowercased())
+        let lowered = withoutDirections(withoutAsides(rest.lowercased()))
         for (station, names) in names {
             for name in names where containsWord(name, in: lowered) {
                 place.stations.insert(station)
@@ -81,6 +81,20 @@ enum IssueMatcher {
         let all = names.values.flatMap { $0 }.sorted { $0.count > $1.count }.map(NSRegularExpression.escapedPattern(for:))
         let pattern = "(?<![a-z0-9])(" + all.joined(separator: "|") + ")\\s*[-\u{2010}-\u{2015}]?\\s*bound\\b"
         return lowered.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
+    }
+
+    /// `text`, lowercased, without the parts of PATH's alerts that name stations which
+    /// are not where the issue is (read from PATH's real alerts, 2026-12-11):
+    /// - "via HOB": the way a service runs ("JSQ-33 via HOB delayed");
+    /// - "(trains to 33 St and World Trade Center)": which trains an elevator serves;
+    /// - from "cross honoring", "NJT", "NJ Transit", "HBLR", "alternate travel" or
+    ///   "please use" to the end of the sentence: where another carrier takes PATH's
+    ///   fares, and the stations PATH sends riders to instead.
+    static func withoutAsides(_ lowered: String) -> String {
+        let any = names.values.flatMap { $0 }.sorted { $0.count > $1.count }.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
+        var text = lowered.replacingOccurrences(of: "\\bvia\\s+(" + any + ")(?![a-z0-9])", with: " ", options: .regularExpression)
+        text = text.replacingOccurrences(of: "\\(trains to [^)]*\\)", with: " ", options: .regularExpression)
+        return text.replacingOccurrences(of: "\\b(cross[- ]?honou?r|njt\\b|nj transit|hblr|alternate travel|please use)[^\n]*?(\\. |\n|$)", with: ". ", options: .regularExpression)
     }
 
     /// The stops a train from `origin` to `target` calls at after `origin`, `target`

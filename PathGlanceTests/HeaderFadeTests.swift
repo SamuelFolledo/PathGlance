@@ -149,26 +149,37 @@ struct HeaderFadeStyleTests {
         #expect(style.tintStops(Extent(height: 60, ramp: 60)).last == 60 && style.tintStops(Extent(height: 0, ramp: 0)).isEmpty)
     }
 
-    @Test func theGlassIsAsLightAsItWasApproved() {
-        // 2026-12-03's numbers. A day at 0.7, 0.62 and 0.45 read as a solid block on the phone.
-        #expect(style.maxBlur == 0.5 && style.tint == 0.5 && style.tintAtFull == 0.2)
+    @Test func theGlassIsTheOwnersChoice() {
+        // 2026-12-11, on the phone: blur 0.35, with the tint of 2026-12-03.
+        #expect(style.maxBlur == 0.35 && style.tint == 0.5 && style.tintAtFull == 0.2)
         #expect(style.tintOpacity(up: 300, Extent(height: 300, ramp: 100)) <= 0.5, "At its strongest, half of what is under the header still shows")
     }
 
-    @Test func theSharperGlassOnlyChangesTheBlur() {
-        typealias Glass = HeaderFadeStyle.Glass
-        #expect(Glass.allCases == [.current, .sharper])
-        #expect(style.with(.current) == style, "Current is the approved style itself")
-        let sharper = style.with(.sharper)
-        #expect(sharper.maxBlur == 0.35)
-        var back = sharper
+    @Test func theBlurIsASettingWithARangeAStepAndADefault() {
+        #expect(HeaderBlur.range == 0.15...0.70 && HeaderBlur.step == 0.05 && HeaderBlur.standard == 0.35)
+        #expect(HeaderBlur.clamped(nil) == 0.35 && HeaderBlur.clamped(.nan) == 0.35 && HeaderBlur.clamped(.infinity) == 0.35, "Nothing stored, or nonsense: the default")
+        #expect(HeaderBlur.clamped(0) == 0.15 && HeaderBlur.clamped(-3) == 0.15 && HeaderBlur.clamped(0.9) == 0.7 && HeaderBlur.clamped(7) == 0.7)
+        #expect(HeaderBlur.clamped(0.37) == 0.35 && HeaderBlur.clamped(0.38) == 0.4 && HeaderBlur.clamped(0.15) == 0.15 && HeaderBlur.clamped(0.7) == 0.7, "Onto a step")
+        // Every stop of the slider is a clean number.
+        let stops = stride(from: 0.15, through: 0.7001, by: 0.05).map(HeaderBlur.clamped)
+        #expect(stops == [0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7])
+        #expect(HeaderBlur.text(0.35) == "35%" && HeaderBlur.text(0.15) == "15%" && HeaderBlur.text(2) == "70%")
+        #expect(HeaderBlur.isStandard(0.35) && HeaderBlur.isStandard(0.36) && !HeaderBlur.isStandard(0.4))
+        #expect(HeaderBlur.lowerWord == "Sharper" && HeaderBlur.upperWord == "Softer")
+    }
+
+    @Test func anotherBlurChangesNothingElseOfAStyle() {
+        #expect(style.with(blur: 0.35) == style)
+        let soft = style.with(blur: 0.6)
+        #expect(soft.maxBlur == 0.6)
+        var back = soft
         back.maxBlur = style.maxBlur
-        #expect(back == style, "Nothing but the blur differs: tint, ramp and reach are the same")
-        #expect(Glass.current.name == "Current (blur 0.5)" && Glass.sharper.name == "Sharper (blur 0.35)")
+        #expect(back == style, "Tint, ramp and reach are the same")
+        #expect(style.with(blur: 9).maxBlur == 0.7 && style.with(blur: -1).maxBlur == 0.15, "Never outside the range")
         let extent = Extent(height: 219, ramp: 73)
-        let total = sharper.layers(extent).reduce(0.0) { $0 + Double($1.blur * $1.blur) }.squareRoot()
-        #expect(abs(total - 0.35) < 0.001, "The stacked blurs add up to the sharper total")
-        #expect(StripMetrics.fade.with(.sharper).tail == StripMetrics.fade.tail, "The strip's own fade keeps its shape")
+        let total = soft.layers(extent).reduce(0.0) { $0 + Double($1.blur * $1.blur) }.squareRoot()
+        #expect(abs(total - 0.6) < 0.001, "The stacked blurs add up to it")
+        #expect(StripMetrics.fade.with(blur: 0.6).tail == StripMetrics.fade.tail, "The strip's own fade keeps its shape")
     }
 
     @Test func theRampHasNoEdgeAtEitherEnd() {

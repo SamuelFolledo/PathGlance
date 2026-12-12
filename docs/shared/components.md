@@ -200,7 +200,7 @@ Exactly 500 is not a flick. With the numbers above: half way to half is 188.28; 
 | `padding` | 14 (`Theme.Spacing.underHeader`) | The room between the last pinned thing and the first content |
 | `reachShare` | 0.75 | How far under the pinned edge the fade ends, as a share of the padding |
 | `rampShare` | 1/3 | How much of the pinned height the ramp takes |
-| `maxBlur` | 0.5 | The blur where the fade is fully on, as a share of the system's blur (0.7 for part of 2026-12-11: too solid) |
+| `maxBlur` | 0.35 | The blur where the fade is fully on, as a share of the system's blur. The owner's choice on the phone (2026-12-11), and a setting since: 0.15 to 0.70 (`HeaderBlur`). It was 0.5 from 2026-12-03 and 0.7 for part of 2026-12-11 |
 | `steps` | 8 | How many blurs are stacked along the ramp (4 until then) |
 | `spread` | 1 | Where along the ramp the blurs begin: 1 is at even distances |
 | `tint` | 0.5 | The page's colour over the blur at the top of the screen (0.62 for part of 2026-12-11) |
@@ -213,7 +213,7 @@ Exactly 500 is not a flick. With the numbers above: half way to half is 188.28; 
 Eight backdrop blurs, each covering the whole fade and each showing only through a mask that is solid above and clear below. Measured upward from the fade's lower edge, with R the ramp: layer i (the lowest is 0) is clear at and below R × i/8 and solid at and above R × (i+2)/8, never past R. Each is still coming in when the next begins, so no step stands out, and all are solid where the ramp ends.
 
 - **The mask's ramp** between "clear" and "solid" is eased: 1 − ease(x), with ease(t) = t²(3 − 2t), drawn as a gradient with eleven stops.
-- **Every layer blurs by the same amount**: `maxBlur` / √`steps` ≈ 0.18 of the system's blur. Blurs laid over each other add like the sides of a right triangle, so eight make 0.5, and a quarter of the way up the ramp the blur is already about half its most.
+- **Every layer blurs by the same amount**: `maxBlur` / √`steps` ≈ 0.12 of the system's blur at the default. Blurs laid over each other add like the sides of a right triangle, so eight make 0.35, and a quarter of the way up the ramp the blur is already about half its most.
 - **Why the blurs begin at even distances and the blur itself does not grow evenly** (`spread` 1, tried at 0.5 first): with even growth the lowest third of the ramp was nearly sharp, and on the Trains tab, whose list rests with earlier trains under the header, a row's time could be read straight through the column names (seen in the first pictures of 2026-12-11). At 1 a label pinned low in the header is not read through, and the ramp is still the whole third.
 - **Colour shows through, and that is accepted** (the owner, 2026-12-11): with the glass as light as it was approved, the Timeline look's yellow rail shows as a soft column up the header again. For a day a stronger blur and tint hid it, and the header read as a solid grey block.
 - **iOS:** each layer is a system backdrop blur (the "ultra-thin material" effect) taken part-way from no effect to its full strength and held there. A part-way material lifts a black page a little. **Not verified:** the blur radius of the full material, so a port has no exact pixel radius.
@@ -234,9 +234,9 @@ The preset strip passes its own style, `StripMetrics.fade`: the standard with `t
 
 The header is glass whether its page stands still or moves, on every tab (the owner, 2026-12-11: "I like the previous implementation"). For a few hours that day a solid cover stood behind the header while its page was at rest (`HeaderFadeStyle.covers`, `ListWindow.coversHeader`, `underGlassHeader(isCovered:)`); the owner turned it down and it is gone. What that leaves, knowingly: on the Trains tab, whose list rests with earlier trains above it, the row above shows as grey smudges beside the column names at rest; and on the Issues tab a line's colour can glow under the tabs when the page is stopped mid-scroll. No backing is to be added for either.
 
-### Two glasses to compare (debug builds)
+### The blur is a setting
 
-`HeaderFadeStyle.Glass`: `current` (blur 0.5) and `sharper` (blur 0.35), the tint the same in both; `HeaderFadeStyle.with(_:)` changes `maxBlur` and nothing else. The root sets `EnvironmentValues.headerGlass` from `AppModel.headerGlass` and every `underGlassHeader` draws with it, the Widget tab's strip included. A debug build's Settings has the choice ("Header glass (debug)"); it is not stored, so every launch starts with Current. For the owner to choose on a phone (2026-12-11); the loser is to be deleted.
+`HeaderBlur` (beside the style): `range` 0.15...0.70, `step` 0.05, `standard` 0.35, `clamped(_:)` (into the range, onto a step; not a number is the standard), `text(_:)` ("35%"), the words "Sharper" and "Softer". `HeaderFadeStyle.with(blur:)` changes `maxBlur` and nothing else. The root sets `EnvironmentValues.headerBlur` and every `underGlassHeader` draws with it. → [Settings](../app/settings.md#adjust-header-blur)
 
 ### Reduce Transparency
 
@@ -378,7 +378,7 @@ This is UsualSpots' shape at PathGlance's size: there `AppPopup` holds only the 
 
 - **The rule** is one plain type, [written out with its numbers under Rules: trains](rules-trains.md#back-to-now): the button is offered when the list's home is out of the visible room and the list stands six items, or three fifths of the room where that is less, from it.
 - **The button** is a glass capsule, 36 points high, semibold subheadline, a symbol and words, 16 points from the right edge and 12 from the bottom of what it lies over. It slides in from the right edge with its margins, so it is wholly off the edge before it is gone (`Theme.Motion.row`); with Reduce Motion it fades (`Theme.Motion.mark`).
-- **Always above a pinned footer** (the owner, 2026-12-11: "Make sure the back to top button is always on top of footer container view"): the footer's container tells its pages how much of their bottom the footer stands over (`EnvironmentValues.pinnedFooterClearance`, from `PinnedFooterRules.clearance(place:footerHeight:below:)`: the footer's measured height plus the 12 under it while it stands above the bar, 0 while hidden or over a keyboard), and the button stands that much higher, moving with the footer's slide (`Theme.Motion.sheet`). With Cancel and Save showing (40 high) it is 52 points higher, so its lower edge is 12 above the footer's top. The page's content still scrolls on under both. No screen has a number for this.
+- **Above a pinned footer wherever the two would meet, and only there** (the owner, 2026-12-11): the footer's container tells its pages the footer's frame on screen (`EnvironmentValues.pinnedFooterFrame`, from `PinnedFooterRules.frame(place:footer:)`: the frame while it stands above the bar, none while hidden or over a keyboard). The button measures where it rests and rises by `PinnedFooterRules.lift(of:over:gap:)`: its lower edge plus 12, less the footer's top, **when their horizontal extents overlap** and zero when they do not. On a phone held upright the pair is centered and the button is at the right, so they meet and it rises 50 points (its lower edge 12 above the footer's top); on its side, or on a wide screen, they stand side by side and nothing moves. No orientation is asked and no screen has a number for it. **Only the height animates** (`Theme.Motion.sheet`, on the button itself): until 2026-12-11 the lift was on the button's whole room, and a list rebuilt for another station said "not away" for a moment, so the button left and came back in from the right while it rose. A list that has not stood yet now says nothing (`TrainListPage.isAway` is `nil` until its rows report). The page's content scrolls on under both.
 - **Two ways to adopt it:**
 	- A list that keeps its own place (the Trains tab) works the rule out itself and uses `.backToTop("Back to now", symbol:identifier:isShown:) { … }`.
 	- A plain `ScrollView` whose home is its top uses `.backToTopWhenScrolled("Back to top", itemHeight:)`: it watches the scroll view, asks the rule and scrolls to the top on a tap. What covers the scroll view has to reach it as a safe area inset (as `glassHeader` and the tab bar do), and the scroll view must not have a `scrollPosition` of its own.
@@ -479,6 +479,10 @@ Radios and checks never share a section.
 
 A row that belongs to the row above it (an option that only matters while the one above is on, or the choices under a radio) sits directly under it, **set in by 34 points at its leading edge** (`dependent()` in `WidgetView`). It is never greyed out and it keeps what it is set to. Since 2026-12-03 it is always listed, whatever the row above is set to, and says in a note under its name when it waits for the other choice; before that it slid in and out. Which rows these are is in [Widget](../app/widget.md#look-settings). The rows that open under Muted issues in Settings are set in by 12 instead, and do slide in and out with the row that opens them.
 
+### Slider row
+
+`SliderRow` (`Rows.swift`; 2026-12-11): the system slider in the tint with a word at each end (`caption`, secondary), a title and a value text for VoiceOver only, 8 of padding above and below. UsualSpots has the same piece as `UI.Form.slider(_:value:in:step:valueText:)` with a symbol at each end; the package's needs both. Used by Settings' "Adjust header blur".
+
 ### Pinned footer
 
 `PinnedFooter.swift`, `PinnedFooterRules.swift` (`DesignSystem/UI/Footer/`; 2026-12-11). One piece for whatever a tab pins over its bottom edge: today the Widget tab's Cancel and Save and the Trains tab's (the station picked by hand). It replaced the Widget tab's own bar (`LookSaveBar`, `SaveCancelButtons`, `CountEditBar`), so both tabs use the same piece.
@@ -489,7 +493,7 @@ A row that belongs to the row above it (an option that only matters while the on
 	- **keyboard up** (a count being typed): in the tab bar's own place, riding on the keypad; the tab bar stays where it is, unseen, so the bottom edge keeps one height. With nothing to show the place is empty and a touch there is the page's. It fades in and out (`Theme.Motion.mark`). Where it stands is reported (`onFrame`), so the field that watches touches elsewhere knows a touch on it is not elsewhere. `PinnedFooterRules.place`.
 - **The buttons:** side by side, 8 apart, each 40 high, `headline`: glass capsules, the confirming one filled with the tint (12 of padding at its sides, 8 on the others). No strip and no background behind them: the page shows between and around them, as UsualSpots' pinned footers do (`uiPinnedBarBottom`, `UI.Stack.buttonPair`, `UI.Sheet.footerTransition`). UsualSpots has no footer that belongs to a tab or moves over the keyboard; that part is new here and marked `TODO: iOS-65` with three ways the package could own it.
 - **Identifiers:** a button's `id` (`cancelLook`, `saveLook`, `cancelStation`, `saveStation`); over the keypad a button may answer to another (`countCancel`, `countSave`), as the Widget tab's did before.
-- **What floats over the page stands above it:** the container publishes `pinnedFooterClearance` to its pages ([Back to top](#back-to-top) reads it).
+- **What floats over the page stands above it where they meet:** the container publishes `pinnedFooterFrame` to its pages ([Back to top](#back-to-top) reads it).
 - **Rules tested:** `PinnedFooterRulesTests` (where it stands, how much it lifts what floats over the page, the built-in pair, what makes two footers the same), `StationPickTests`, `StationDraftModelTests`, `CountEditSessionTests`.
 
 ### Count row and its edit bar

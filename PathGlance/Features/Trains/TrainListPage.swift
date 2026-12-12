@@ -10,8 +10,9 @@ struct TrainListPage: View {
     let now: Date
     let arrivals: [RealtimeArrival]
     let dayTypes: DayTypeLog
-    /// The line is suspended or has no live trains: scheduled rows are greyed.
-    var dimsScheduled = false
+    /// The line is suspended or has no live trains: scheduled rows are greyed. The
+    /// station itself is closed: the live ones too (`TrainDim`).
+    var dimsScheduled = TrainDim.none
     /// The train whose stops were opened last, when it is in this list: its row is marked.
     var chosenID: Double?
     /// Goes up each time the stops sheet opens on a train or turns to another: the
@@ -34,7 +35,10 @@ struct TrainListPage: View {
     @State private var topID: Double?
     /// Whether the list stands far enough from the next train for the way back to be
     /// offered, as its rows last said.
-    @State private var isAway = false
+    /// `nil` until its rows have said: a list just built has no word on it yet, and
+    /// saying "no" meanwhile took the button away and brought it back from the side at
+    /// every change of station (the owner, 2026-12-11).
+    @State private var isAway: Bool?
     /// The last move of the list asked for from here, for the rows to carry out.
     @State private var place = ListMove()
     /// How many times a tap to hide each column has been turned down. Each one is a shake.
@@ -65,7 +69,7 @@ struct TrainListPage: View {
 
     /// What the tab is told about the way back, while this is the list on screen.
     private var away: Bool? {
-        isSelected ? isAway && list != nil : nil
+        isSelected && list != nil ? isAway : nil
     }
 
     /// What the rows are built from; a change rebuilds them.
