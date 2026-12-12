@@ -296,6 +296,10 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **On its side, the Trains list "keeps showing the same schedule" when scrolled on** (owner's report, 2026-12-12). **Not reproduced and not fixed.** Tried in the simulator on a 402-point-high screen on both sides, driven from inside the app: four moves of 400 points forward, three of 900 back, five drags of 300 points told to the scroll view as a finger's are (begin dragging, moves, end dragging), and a turn from upright to its side in the middle of the list. Each time the list advanced by what it was moved, stayed there (read again 2.5 s later), drew the later trains (pictures `/tmp/pathglance-shots/v20/L-*`, `M-*`: 6:00 PM at rest, 2:40 AM after 1,600 points) and the header went to "Tomorrow". The arithmetic that decides what is drawn holds in short rooms (`ListFrameTests.aListInAShortRoomStillAdvancesAsItIsScrolled`). What the simulator could not do: a real touch. On its side the header covers 228 of the 402 points and the tab bar lies over two of the four rows left, so a drag that starts on the banner, the tabs or the tab bar scrolls nothing; that may be what was met, and part B's rule (a tall pinned part is released in compact height) leaves more of the list to touch.
+	- **Check:** on its side, on Trains, drag upward starting on a train row (not on the banner or the tab bar) several times; say whether the rows change, and where the finger started when they did not.
+	- **Screenshot:**
+	- **Confirmed:**
 - [ ] **Banners have a solid fill** (the owner's request, built 2026-12-12). Seen in simulator pictures only, dark and light.
 	- **Check:** on Trains with a banner showing, scroll the list: rows blur above and below the banner and never show through it; open a train's stops: the banner in the sheet is solid too; the Widget tab's legend the same. In light and dark the banner's colour should look as it did.
 	- **Screenshot:**

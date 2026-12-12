@@ -20,6 +20,35 @@ struct ListFrameTests {
         ListWindow(offset: top - topInset, height: height, topInset: topInset, bottomInset: bottomInset)
     }
 
+    /// The rooms a phone on its side leaves a list: 402 high with a 228-point header
+    /// over it (measured in the simulator, 2026-12-12), a header as high as the list,
+    /// one higher than it, and room for less than one row.
+    static let compactRooms: [(height: CGFloat, topInset: CGFloat)] = [(402, 228), (402, 402), (402, 460), (402, 380), (0, 0)]
+
+    @Test(arguments: compactRooms.indices)
+    func aListInAShortRoomStillAdvancesAsItIsScrolled(room: Int) {
+        // The owner, 2026-12-12: "on landscape mode in Trains, when scrolling down to up,
+        // it keeps showing the same schedule". Not reproduced; these hold what the
+        // arithmetic must do there, whatever the room.
+        let (height, topInset) = ListFrameTests.compactRooms[room]
+        let frame = ListFrame(count: 2260, rowHeight: 44)
+        var leads: [Int] = [], drawn: [Range<Int>] = []
+        for step in 0..<6 {
+            let here = window(top: 45_000 + CGFloat(step) * 400, height: height, topInset: topInset, bottomInset: 0)
+            leads.append(frame.topIndex(here))
+            drawn.append(frame.rows(around: here))
+            #expect(drawn[step].contains(leads[step]), "The row that leads the list is among those drawn")
+            #expect(frame.place(top: leads[step], part: frame.part(here), in: here) == here.top, "Put back where it stands, it does not move")
+        }
+        #expect(leads == [1022, 1031, 1040, 1050, 1059, 1068], "Each 400 points scrolled is nine rows on, in any room")
+        #expect(zip(drawn, drawn.dropFirst()).allSatisfy { $0.lowerBound <= $1.lowerBound && $0.upperBound <= $1.upperBound } && drawn[0] != drawn[5])
+        // Scrolled back before the next train, and the way back to it, as upright.
+        let before = window(top: 45_000 - 900, height: height, topInset: topInset, bottomInset: 0)
+        #expect(frame.topIndex(before) == 1002)
+        let away = frame.backToTop(home: 1022, in: window(top: 45_000 + 1600, height: height, topInset: topInset, bottomInset: 0))
+        #expect(away.isShown == (height - topInset > 0), "Offered wherever there is any room to see the list in")
+    }
+
     @Test(arguments: TrainsLook.allCases)
     func everyChildOfEveryLookIsOneHeightAtEveryTextSize(look: TrainsLook) {
         let slots = list.slots(byHour: look.groupsByHour)
