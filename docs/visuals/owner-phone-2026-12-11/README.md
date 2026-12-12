@@ -1,6 +1,6 @@
 # The owner's phone, night of 2026-12-10 to 11
 
-Nine screenshots the owner took about 1 AM on 2026-12-11 on a 440-point phone, on a build from before the eleventh round. They are kept as the record of what was wrong and what real PATH alerts look like in the app. The two lock screen pictures are cropped to the top of the screen, down to just under the widgets; the rest of those screens is not kept. Resized to 1,400 pixels on the long side.
+Nine screenshots the owner took about 1 AM on 2026-12-11 on a 440-point phone, on a build from before the eleventh round. They are kept as the record of what was wrong and what real PATH alerts look like in the app. The two lock screen pictures are cropped to this app's Rectangle widget alone, 540 by 190 pixels (cropped tighter on 2026-12-11 at the owner's word, "crop tighter, if possible blur it"): no carrier name, clock, date line or neighbouring widget is left, and what shows behind the text is the wallpaper already out of focus, so nothing was blurred further.
 
 PATH's alerts open that night, word for word in `DirectionWordsTests`:
 
