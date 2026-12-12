@@ -13,6 +13,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-12 | [A destination's page, and an Issues line's, comes to rest with its edge at the room's edge on its side too](trains.md#d-20261212-22) | built; seen in the simulator by tab taps, not swiped by a finger |
 | 2026-12-11 | [A From station that is not saved is let go when the Trains view truly goes away](trains.md#d-20261211-35) | built; unit-tested, not tried by touch |
 | 2026-12-11 | [One pager of lists for one station: a station change swaps it whole, at once](trains.md#d-20261211-32) | built; seen in a probe, not on a phone |
 | 2026-12-11 | [With location on, a station picked by hand is stored on Save](trains.md#d-20261211-28) | built; not tried by touch |
@@ -258,10 +259,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-80 decisions, in [`shared.md`](shared.md).
+82 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-12 | [A popup is as tall as what it holds, and scrolls on a screen too short for that](shared.md#d-20261212-20) | built; seen in the simulator on its side, not on a phone |
+| 2026-12-12 | [The loading screen's words are their text styles' own size on a phone on its side](shared.md#d-20261212-21) | built; unit-tested, seen in the simulator, the launch screen not seen sideways |
 | 2026-12-12 | [Each train's line is recorded when the schedule is imported, as an optional fourth number; no forced download](shared.md#d-20261212-07) | built; unit-tested, not seen on a phone, PATH's real headers not seen |
 | 2026-12-12 | [A header blur is set up once, not at every swipe; the one full-width fade is not built](shared.md#d-20261212-06) | the fix built, not seen on a phone; the rework asked of the owner |
 | 2026-12-12 | ["Edited" and "Unsaved" stay two states; "Unsaved" shows when a card has both](shared.md#d-20261212-04) | decided; as built |

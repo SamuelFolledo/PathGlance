@@ -35,6 +35,19 @@ enum LoadingLayout {
     static let creditLeadSize: CGFloat = 12 * textScale
     static let creditNameSize: CGFloat = 15 * textScale
 
+    /// A screen less high than this (a phone on its side) cannot hold the words at 75%
+    /// larger: the credit ran off the bottom (2026-12-12). Every iPhone held upright is
+    /// taller (the smallest, 568).
+    static let shortScreen: CGFloat = 568
+
+    /// What every size above is multiplied by on a screen `height` high, safe areas
+    /// included: 1 on a tall screen; on a short one the words go back to their text
+    /// styles' own sizes, so the name, the words, the sections, the train and the credit
+    /// all fit.
+    static func sizeFactor(height: CGFloat) -> CGFloat {
+        height < shortScreen ? 1 / textScale : 1
+    }
+
     /// The train on a track `width` long: as long as the share of it the design page's
     /// screen gives it (96 of 176), at the figure's own proportions, and no longer than
     /// the track.

@@ -73,6 +73,13 @@ struct LoadingLayoutTests {
         #expect(LoadingLayout.tabSymbolSize == 38.5 && LoadingLayout.tabSymbolHeight == 49, "Tab symbol, 22 in 28")
     }
 
+    @Test func onAPhoneOnItsSideTheWordsAreTheirTextStylesOwnSize() {
+        #expect(LoadingLayout.sizeFactor(height: 874) == 1, "iPhone 17 Pro upright: 75% larger")
+        #expect(LoadingLayout.sizeFactor(height: 568) == 1, "The smallest iPhone upright")
+        #expect(LoadingLayout.sizeFactor(height: 402) == 1 / 1.75, "On its side: the large title back to 34")
+        #expect(abs(LoadingLayout.titleSize * LoadingLayout.sizeFactor(height: 402) - 34) < 0.001)
+    }
+
     @Test func aFifthOfTheWayDownButClearOfTheStatusBar() {
         #expect(LoadingLayout.titleTop(height: 874, topInset: 62) == 874 * 0.2, "iPhone 17 Pro: 174.8, well below the status bar")
         #expect(LoadingLayout.titleTop(height: 300, topInset: 62) == 86, "A short screen (on its side): never under the status bar")

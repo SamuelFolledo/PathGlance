@@ -300,6 +300,14 @@
 	- **Check:** on Trains swipe between 33rd, WTC and NWK twenty times with rows under the header; do the same between the Issues lines and the Widget shapes. The header should look as it did at the start.
 	- **Screenshot:**
 	- **Confirmed:**
+- [ ] **On its side, a second or third destination's list standing to the left, with the next page showing at the right** (seen in pictures, 2026-12-12; also the Issues tab's lines). The Trains and Issues pagers now align each page to the room instead of paging by a fixed step; seen fixed in the simulator after tab taps, never by a finger's swipe. The Widget tab's shapes are not changed yet and still drift.
+	- **Check:** turn the phone on its side; on Trains tap WTC, then JSQ, then swipe back and forth; the list's left edge should stay under the header's, and nothing of the next list at the right. The same on the Issues tab's lines. Also upright: a swipe should still turn exactly one page and feel as before.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **On its side, the welcome note's points cut to one line each, and the loading screen's credit cut off at the bottom** (seen in pictures, 2026-12-12). A popup now scrolls when the screen is too short for it; the loading screen's words are their text styles' own size under 568 points of height, and the launch screen's too. Seen fixed in the simulator; the launch screen sideways never seen.
+	- **Check:** with the phone on its side, open the app after deleting it (the launch screen, then the loading screen: the credit whole at the bottom), then the welcome note (every point whole; scroll to Got it).
+	- **Screenshot:**
+	- **Confirmed:**
 - [ ] **With the phone on its side each end of the header is a darker strip** (seen in pictures, 2026-12-12). Not the fade: a fade drawn there by the tab changed nothing, because only the page's plain background lies under it; the pages (and their card) end at the side insets. Reading edge to edge needs the pages to run under the insets, a layout choice for the owner.
 	- **Check:** turn the phone on its side on each tab and look at the header's two ends.
 	- **Screenshot:**

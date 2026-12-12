@@ -99,6 +99,8 @@ private struct AppSheetCard<Content: View>: View {
     @State private var isExpanded = false
     /// How far the finger has moved the card from where it rests (down is positive).
     @State private var drag: CGFloat = 0
+    /// How tall a popup's content is, so the popup is no taller than it.
+    @State private var popupContentHeight: CGFloat = 0
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
@@ -119,8 +121,18 @@ private struct AppSheetCard<Content: View>: View {
     private var popup: some View {
         VStack(spacing: 0) {
             header
-            content
-                .padding([.horizontal, .bottom], Theme.Spacing.contentSide)
+            // As tall as what it holds while that fits; on a short screen (a phone on its
+            // side) it stops above the tab bar and what it holds scrolls, instead of every
+            // line being cut to one (2026-12-12).
+            ScrollView {
+                content
+                    .padding([.horizontal, .bottom], Theme.Spacing.contentSide)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { popupContentHeight = $0 }
+            }
+            .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+            .frame(maxHeight: popupContentHeight)
+            // What has scrolled past the card's bottom is not drawn over the dim.
+            .clipShape(.rect)
         }
         .frame(maxWidth: 420)
         .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: Theme.Radius.sheet))

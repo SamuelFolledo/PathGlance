@@ -6,7 +6,9 @@
   the name a fifth of the way down and at least 24 under the status bar; every word 75% larger than its text style (LoadingLayout); the two lines
   halfway between it and the tabs, 24 in from each side; the tabs 16 over the train's
   24-high frame; the track 2 high along that frame's bottom, 16 over the credit ("Developed by" over
-  the name), which sits 8 over the safe area.
+  the name), which sits 8 over the safe area. With the phone on its side (compact
+  height) every word and symbol is its text style's own size, as in LoadingScreen
+  (LoadingLayout.sizeFactor, 2026-12-12).
   Change one, change the other. iOS keeps a copy of this screen: after a change, delete
   the app to see the new one.
 -->
@@ -33,6 +35,9 @@
                                 <fontDescription key="fontDescription" type="boldSystem" pointSize="59.5"/>
                                 <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <nil key="highlightedColor"/>
+                                <variation key="heightClass=compact">
+                                    <fontDescription key="fontDescription" type="boldSystem" pointSize="34"/>
+                                </variation>
                             </label>
                             <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-words">
                                 <rect key="frame" x="24" y="400" width="345" height="60"/>
@@ -42,12 +47,18 @@
                                         <fontDescription key="fontDescription" type="boldSystem" pointSize="29.75"/>
                                         <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                         <nil key="highlightedColor"/>
+                                        <variation key="heightClass=compact">
+                                            <fontDescription key="fontDescription" type="boldSystem" pointSize="17"/>
+                                        </variation>
                                     </label>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" verticalHuggingPriority="251" text="Independent app, not affiliated with PATH or the Port Authority of NY &amp; NJ." textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-detail">
                                         <rect key="frame" x="0.0" y="24.5" width="345" height="36"/>
                                         <fontDescription key="fontDescription" type="system" pointSize="26.25"/>
                                         <color key="textColor" white="1" alpha="0.88" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                         <nil key="highlightedColor"/>
+                                        <variation key="heightClass=compact">
+                                            <fontDescription key="fontDescription" type="system" pointSize="15"/>
+                                        </variation>
                                     </label>
                                 </subviews>
                             </stackView>
@@ -62,14 +73,30 @@
                                                 <color key="tintColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <constraints>
                                                     <constraint firstAttribute="height" constant="49" id="lsc-c-t1h"/>
+                                                    <constraint firstAttribute="height" constant="28" id="lsc-c-t1hc"/>
                                                 </constraints>
                                                 <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="38.5"/>
+                                                <variation key="default">
+                                                    <mask key="constraints">
+                                                        <exclude reference="lsc-c-t1hc"/>
+                                                    </mask>
+                                                </variation>
+                                                <variation key="heightClass=compact">
+                                                    <mask key="constraints">
+                                                        <include reference="lsc-c-t1hc"/>
+                                                        <exclude reference="lsc-c-t1h"/>
+                                                    </mask>
+                                                    <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="22"/>
+                                                </variation>
                                             </imageView>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Trains" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tab1-txt">
                                                 <rect key="frame" x="0.0" y="32" width="35" height="15"/>
                                                 <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="21"/>
                                                 <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <nil key="highlightedColor"/>
+                                                <variation key="heightClass=compact">
+                                                    <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="12"/>
+                                                </variation>
                                             </label>
                                         </subviews>
                                     </stackView>
@@ -81,14 +108,30 @@
                                                 <color key="tintColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <constraints>
                                                     <constraint firstAttribute="height" constant="49" id="lsc-c-t2h"/>
+                                                    <constraint firstAttribute="height" constant="28" id="lsc-c-t2hc"/>
                                                 </constraints>
                                                 <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="38.5"/>
+                                                <variation key="default">
+                                                    <mask key="constraints">
+                                                        <exclude reference="lsc-c-t2hc"/>
+                                                    </mask>
+                                                </variation>
+                                                <variation key="heightClass=compact">
+                                                    <mask key="constraints">
+                                                        <include reference="lsc-c-t2hc"/>
+                                                        <exclude reference="lsc-c-t2h"/>
+                                                    </mask>
+                                                    <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="22"/>
+                                                </variation>
                                             </imageView>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Issues" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tab2-txt">
                                                 <rect key="frame" x="0.0" y="32" width="35" height="15"/>
                                                 <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="21"/>
                                                 <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <nil key="highlightedColor"/>
+                                                <variation key="heightClass=compact">
+                                                    <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="12"/>
+                                                </variation>
                                             </label>
                                         </subviews>
                                     </stackView>
@@ -100,14 +143,30 @@
                                                 <color key="tintColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <constraints>
                                                     <constraint firstAttribute="height" constant="49" id="lsc-c-t3h"/>
+                                                    <constraint firstAttribute="height" constant="28" id="lsc-c-t3hc"/>
                                                 </constraints>
                                                 <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="38.5"/>
+                                                <variation key="default">
+                                                    <mask key="constraints">
+                                                        <exclude reference="lsc-c-t3hc"/>
+                                                    </mask>
+                                                </variation>
+                                                <variation key="heightClass=compact">
+                                                    <mask key="constraints">
+                                                        <include reference="lsc-c-t3hc"/>
+                                                        <exclude reference="lsc-c-t3h"/>
+                                                    </mask>
+                                                    <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="22"/>
+                                                </variation>
                                             </imageView>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Widget" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-tab3-txt">
                                                 <rect key="frame" x="0.0" y="32" width="39" height="15"/>
                                                 <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="21"/>
                                                 <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <nil key="highlightedColor"/>
+                                                <variation key="heightClass=compact">
+                                                    <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="12"/>
+                                                </variation>
                                             </label>
                                         </subviews>
                                     </stackView>
@@ -118,12 +177,18 @@
                                 <fontDescription key="fontDescription" type="system" pointSize="21"/>
                                 <color key="textColor" white="1" alpha="0.75" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <nil key="highlightedColor"/>
+                                <variation key="heightClass=compact">
+                                    <fontDescription key="fontDescription" type="system" pointSize="12"/>
+                                </variation>
                             </label>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Samuel Folledo" textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="1" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lsc-credit-name">
                                 <rect key="frame" x="105" y="785" width="183" height="31"/>
                                 <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="26.25"/>
                                 <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <nil key="highlightedColor"/>
+                                <variation key="heightClass=compact">
+                                    <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="15"/>
+                                </variation>
                             </label>
                             <view hidden="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" userLabel="Between the name and the tabs" id="lsc-gap">
                                 <rect key="frame" x="0.0" y="211" width="393" height="509"/>

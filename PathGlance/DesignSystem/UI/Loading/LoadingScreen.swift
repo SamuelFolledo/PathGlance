@@ -43,9 +43,11 @@ struct LoadingScreen: View {
     var body: some View {
         GeometryReader { proxy in
             let full = proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom
+            // On a phone on its side the words are their text styles' own size (2026-12-12).
+            let k = LoadingLayout.sizeFactor(height: full)
             VStack(spacing: 0) {
                 Text(title)
-                    .font(.system(size: titleSize, weight: .bold))
+                    .font(.system(size: titleSize * k, weight: .bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .padding(.horizontal, Theme.Spacing.lg)
@@ -53,11 +55,11 @@ struct LoadingScreen: View {
                 Spacer(minLength: Theme.Spacing.xl)
                 VStack(spacing: Theme.Spacing.xs) {
                     Text(headline)
-                        .font(.system(size: headlineSize, weight: .bold))
+                        .font(.system(size: headlineSize * k, weight: .bold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                     Text(detail)
-                        .font(.system(size: detailSize))
+                        .font(.system(size: detailSize * k))
                         .opacity(0.88)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -70,10 +72,10 @@ struct LoadingScreen: View {
                             VStack(spacing: Theme.Spacing.xs) {
                                 // One height for every symbol, so the names sit on one line.
                                 Image(systemName: tab.symbol)
-                                    .font(.system(size: LoadingLayout.tabSymbolSize))
-                                    .frame(height: LoadingLayout.tabSymbolHeight)
+                                    .font(.system(size: LoadingLayout.tabSymbolSize * k))
+                                    .frame(height: LoadingLayout.tabSymbolHeight * k)
                                 Text(tab.title)
-                                    .font(.system(size: LoadingLayout.tabTitleSize, weight: .semibold))
+                                    .font(.system(size: LoadingLayout.tabTitleSize * k, weight: .semibold))
                             }
                             .opacity(0.9)
                         }
@@ -88,10 +90,10 @@ struct LoadingScreen: View {
                 if let credit {
                     VStack(spacing: 0) {
                         Text(credit.lead)
-                            .font(.system(size: creditLeadSize))
+                            .font(.system(size: creditLeadSize * k))
                             .opacity(0.75)
                         Text(credit.name)
-                            .font(.system(size: creditNameSize, weight: .semibold))
+                            .font(.system(size: creditNameSize * k, weight: .semibold))
                     }
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)

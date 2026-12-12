@@ -494,7 +494,10 @@ struct TrainsView: View {
             }
             .scrollTargetLayout()
         }
-        .scrollTargetBehavior(.paging)
+        // Each page comes to rest with its own edge at the room's edge. `.paging` pages by
+        // a step that, with the phone on its side, is not a page's width: the second page
+        // stood 14 points to the left and the third page showed at the right (2026-12-12).
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
         .scrollPosition(id: $page)
         .scrollIndicators(.hidden)
         // One list at a time: with the phone on its side a page is as wide as the room

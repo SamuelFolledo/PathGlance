@@ -4,6 +4,10 @@ Decisions about the Trains tab: its header, banners, train list and rows, the st
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-12
+
+- <a id="d-20261212-22"></a>**A destination's page comes to rest with its edge at the room's edge, on its side too; the Issues tab's lines the same.** The owner: "make sure app still looks good on landscape mode and iPads". With the phone on its side, a tap on WTC left its list 14 points to the left of where the 33rd list stood, and the JSQ list's live dots showed at the right edge (the Issues tab's second line likewise). The pagers paged by a fixed step (`.paging`) that is not a page's width there; they now align each page to the room (`.viewAligned(limitBehavior: .always)`), one page a swipe as before. Upright nothing moves. The Widget tab's shapes have the same fault and the same fix waiting (not changed here). Seen in the simulator by tapping the tabs; a finger's swipe not tried. → [Components](../shared/components.md)
+
 ## 2026-12-11
 
 - <a id="d-20261211-35"></a>**A From station that is not saved is let go when the Trains view truly goes away.** The owner's answers on Save: the pair shows only on Trains, and an unsaved pick is reverted when another main tab or a full-screen view has taken Trains' place; a sheet, an alert, a menu, another destination tab and the background keep it. Let go at the moment of leaving, so no other tab shows an unsaved station. Adds to [the pick waits for Save](#d-20261211-28), whose "on the other tabs the picked station still shows" it replaces. → [Trains](../app/trains.md#title-from-journal-square)
