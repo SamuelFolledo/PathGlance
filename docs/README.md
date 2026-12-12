@@ -59,11 +59,12 @@ Start with the doc that owns the thing you are about to touch, then read why it 
 - **Every doc starts with a summary** of its key decisions, then the sections.
 - **Each decision is dated** `(decided 2026-11-23)` so you can tell what is recent. A date is the day the decision was written down here, not necessarily the day it was first built.
 - **Names are the real ones in code** (`TrainsView`, `Guide`, `WidgetPreset`), so docs and code can be searched together.
+- **Names are checked by a script.** `scripts/check_docs.py` lists every backticked name and path in these docs that the code no longer has; run it after a rename ([Testing](process/testing.md)).
 - **Only what the code confirms.** Anything still being chosen is under "Open questions", not written as if it were built. A statement that could not be checked is marked "Not verified:".
 
 ## Contents
 
-- **[The app](app/README.md)**: [Trains](app/trains.md) · [Issues](app/issues.md) · [Widget and Settings](app/widget.md) · [Settings, row by row](app/settings.md) · [Welcome note and guides](app/welcome-and-guides.md)
+- **[The app](app/README.md)**: [Trains](app/trains.md) · [Issues](app/issues.md) · [Widget and Settings](app/widget.md) · [Settings, row by row](app/settings.md) · [Welcome note and guides](app/welcome-and-guides.md) · [Loading screen](app/loading.md)
 - **[Shared](shared/README.md)**: [UI](shared/ui.md) · [Tokens](shared/tokens.md) · [Components](shared/components.md) · [Data](shared/data.md) · [Data sources](shared/data-sources.md) · [Storage](shared/storage.md) · [Time and days](shared/time-and-days.md) · [Train rules](shared/rules-trains.md) · [Issue rules](shared/rules-issues.md) · [Widget rules](shared/rules-widgets.md) · [Presets and settings](shared/presets-and-settings.md)
 - **[Porting](port/README.md)**: [Platforms](port/platforms.md) · [Modules](port/modules.md) · [Conformance](port/conformance.md)
 - [Glossary](glossary.md)
