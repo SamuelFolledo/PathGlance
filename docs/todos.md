@@ -221,6 +221,11 @@ Built: the importer writes each departure's line from its table's header, the Tr
 ## Later, not now
 
 - [ ] Landscape: the app looks bad on its side, and on the Widget tab the neighbouring tab's page peeks in at the edge, which must never show. Decide between fixing the layout and locking the app to portrait (2026-12-04)
+	- 2026-12-12, a pass on its side and on an iPad (iPhone 17 Pro sideways, iPad Pro 13-inch upright, simulator): fixed the Trains and Issues pages standing left with the next page showing, the welcome note cut to one line a point, and the loading screen's credit cut off ([decisions](decisions/trains.md#d-20261212-22)). Still open:
+	- [ ] The Widget tab's shapes page by a fixed step and drift on their side (the Round page 16 points left, the Inline card showing at its right): the same change as Trains, `.scrollTargetBehavior(.viewAligned(limitBehavior: .always))` in `WidgetView.body` (2026-12-12)
+	- [ ] On an iPad (iPadOS 26 runs the app in a window of its own), the window's three controls sit over the Widget tab's Live switch at the top left; the Trains and Issues headers have nothing there. `WidgetView.titleRow` places the switch in the title row's leading overlay (2026-12-12)
+	- [ ] On its side the Trains header and a banner take about half the height, leaving three or four rows above the tab bar. Not changed: a question for the owner (2026-12-12)
+	- [ ] An iPad on its side was not seen: the simulator's interface stayed upright when turned from a UI test (2026-12-12)
 - [ ] A tool or plugin that reviews UI screenshots for inconsistencies by itself (misaligned, clipped, off-colour). The owner hoped one exists; nice to have (2026-12-04)
 - [x] A "Learned schedules" list: the owner chose not to add one (2026-12-04)
 	- [ ] PATH to be asked by email how holiday schedules work (2026-12-04)
