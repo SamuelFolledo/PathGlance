@@ -291,3 +291,16 @@ No UI test was run. The same probe (not in the repo); pictures in `/tmp/pathglan
 - Why `xcodebuild test` did not exit after a passing run (rounds 11 to 13): it was collecting simulator diagnostics (`simctl diagnose`, up to ten minutes). `-collect-test-diagnostics never` ends the run at once.
 
 **UI tests to run:** `testHeadersLetContentShowThrough`, `testHeaderGivesWayToTheDateWhenScrolled`, `testEveryLookOfTheTrainList`, `testIssuesAreLaidOutByLineAndStop`, `testSwipingThePresetStripDoesNotMoveTheSettings`.
+
+## The fifteenth round (2026-12-11): what was seen, and how
+
+No UI test was run (the owner: not until the look is final). The same probe (not in the repo); pictures in `/tmp/pathglance-shots/v15`, not kept.
+
+- `K-*` and `K-census.txt`: the station changed six ways while standing on a destination that is not the first tab, on purpose inside an animation; the probe counts the header fades and lists on screen on the way and at rest (two before the fix, one after) and compares the pager's page with the tab underlined.
+- `B-<dark|light>-1…3`: Back to now without a footer, above Cancel and Save, and back down after Cancel.
+- `C-<dark|light>-<current|sharper>-trains-moving|issues-scrolled`: the two header blurs.
+- `G-<suspended|closed-stop|closed-own-station>-1…7`: `-stagedScene` on the Trains tab, a train's stops, the issue's sheet, the Issues tab by stop, the Rectangle preview, and Trains from 33rd Street with Journal Square closed.
+- `F-<dark|light>-strip-*`: the Widget strip with the long ramp, at rest and scrolled 260 and 305.
+- **Not seen:** any touch; the station menu itself; the footer or the button sliding; a real closure or suspension; a real lock screen.
+
+**UI tests to run:** `testStationButtonChangesTheStation`, `testStationButtonBringsTheTrainsTabForward` (a station change, and a draft that is now let go on another tab), `testHeadersLetContentShowThrough`, `testSwipingThePresetStripDoesNotMoveTheSettings` (the strip's fade), `testTrainOpensItsStopsAndStepsToTheNext` (the stops rows were rebuilt), `testIssuesAreLaidOutByLineAndStop`, and every test launched with `-stagedScene` (the tab's word is now "Closed" for a closed station; a suspension's card is under "Whole line").

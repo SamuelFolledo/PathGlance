@@ -74,7 +74,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-11 | [An open suspension's kind tag reads "Suspended" in the issue's sheet; the title stays PATH's](issues.md#d-20261211-26) | built |
 | 2026-12-11 | [Muting Notices never silences a big one](issues.md#d-20261211-27) | built |
 | 2026-12-11 | [A station followed by "bound" is a direction, never where an issue is](issues.md#d-20261211-23) | built |
-| 2026-12-11 | [An issue at a station down a line marks that line, not the station you leave from](issues.md#d-20261211-24) | built; a line code with stations off your stretch is asked of the owner |
+| 2026-12-11 | [An issue at a station down a line marks that line, not the station you leave from](issues.md#d-20261211-24) | built; the off-stretch part settled by [2026-12-11](issues.md#d-20261211-37) |
 | 2026-12-03 | [An issue update's date stands above its time](issues.md#d-20261203-14) | built |
 | 2026-11-29 (evening) | [A delay the app measured itself ends after 40 minutes unmeasured](issues.md#d-20261129-22) | built |
 | 2026-11-29 (evening) | [The issue and day-type logs change under a file lock; the archive keeps 90 days](issues.md#d-20261129-23) | built |
@@ -98,8 +98,8 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-11 | [A debug-only card in Settings shows the room each widget last measured](widget.md#d-20261211-22) | built; not seen on screen |
 | 2026-12-11 | [A lock screen widget's room is Apple's slot less a margin measured on the phone, or the slot's share](widget.md#d-20261211-15) | built; the widget's measurement not seen on a phone |
 | 2026-12-11 | [Every edit shows in its preset's preview at once; the widget changes only on Save](widget.md#d-20261211-07) | built |
-| 2026-12-11 | [Each preset keeps its own unsaved changes, and Cancel and Save act only on the preset being viewed](widget.md#d-20261211-08) | built; Cancel going back to the preset in use is asked of the owner |
-| 2026-12-11 | [A preset with unsaved changes that is not being viewed has a dashed accent outline and reads "· Unsaved"](widget.md#d-20261211-09) | built; the mark's form waits for the owner |
+| 2026-12-11 | [Each preset keeps its own unsaved changes, and Cancel and Save act only on the preset being viewed](widget.md#d-20261211-08) | built; Cancel going back to the preset in use confirmed by the owner 2026-12-11 |
+| 2026-12-11 | [A preset with unsaved changes that is not being viewed has a dashed accent outline and reads "· Unsaved"](widget.md#d-20261211-09) | built; the mark's form confirmed by the owner 2026-12-11 |
 | 2026-12-04 | [A count has a saved number and a pending one, and the preview waits for Save](widget.md#d-20261204-30) | replaced by [2026-12-11](widget.md#d-20261211-07) |
 | 2026-12-04 | [The Widget tab has one Cancel and one Save](widget.md#d-20261204-31) | replaced by [2026-12-11](widget.md#d-20261211-08) |
 | 2026-12-04 | [Nothing that scrolls is readable across a strip's dots or names](widget.md#d-20261204-27) | replaced by [2026-12-11](shared.md#d-20261211-38) |
@@ -247,10 +247,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-70 decisions, in [`shared.md`](shared.md).
+71 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [What the owner settled on 2026-12-11, with nothing to build](shared.md#d-20261211-39) | decided |
 | 2026-12-11 | [The Widget tab's preset strip has the standard long ramp](shared.md#d-20261211-38) | built; seen in a picture |
 | 2026-12-11 | [Back to top always stands above a pinned footer](shared.md#d-20261211-33) | built; seen in a picture |
 | 2026-12-11 | [A debug choice between two header blurs, 0.5 and 0.35](shared.md#d-20261211-34) | built; waits for the owner's choice |

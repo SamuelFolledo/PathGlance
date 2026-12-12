@@ -203,6 +203,18 @@ What has to be cut loose in this app before each piece can go up. Every place in
 	- [ ] The owner runs the UI tests that changed: `testTheChosenTrainLeadsTheListWhileItsStopsShow`, `testBackToNowComesSixRowsOnAndGoesInsideThat` (both new, never run), `testEveryLookWhereADayBegins`, `testDateJumpAndBackToNow`, `testEveryLookOfTheTrainList`, `testIssueBannersPageOpenAndDismiss`, `testTrainOpensItsStopsAndStepsToTheNext`, `testHeaderGivesWayToTheDateWhenScrolled`, and the Issues tab's tests that open an issue's sheet (`testClosingAnArchivedIssueGoesBackToTheArchive` among them) (2026-12-11)
 	- [ ] Three open questions on the line colours: [Trains](app/trains.md#open-questions) (2026-12-11)
 
+## Each train's line, recorded when the schedule is imported (planned 2026-12-11, not built)
+
+The owner accepted recording a train's line at import so the three trips drawn in one fixed colour today get their true one everywhere (Exchange Place to World Trade Center: red or green; Christopher Street to 33rd Street: yellow or blue; Hoboken to 33rd Street at night: blue or the yellow-and-blue combined service). It was sized on 2026-12-11 and is more than a part of a round: it changes the stored schedule, the importer, both targets' colour rules and the port's storage contract. Nothing is built. The plan:
+
+- [ ] **Find where the line is known.** `Departure` is stored as three numbers (`minute`, `service`, `downstream`: `Shared/ScheduleData.swift`); the line is thrown away at import. Read what the importer has in hand for each trip (the web schedule's table per line, or the GTFS `route_id`) and confirm all four lines and the combined night service can be told apart there. If they cannot, stop: the colour stays a rule.
+- [ ] **Store it.** A fourth, optional number on `Departure` (an index into a fixed list of line codes, `PathLines`), decoded with a default so a schedule saved by an older build still reads (`Shared/CLAUDE.md` rule 3: add a default, never rename). Size on disk: one small number for each of about 16,000 departures.
+- [ ] **Migrate.** A stored schedule without the field keeps today's colour rule until the next import; the app asks for a fresh download once after updating (the same path as "Check for a new schedule"), and the archive's older schedules stay as they are.
+- [ ] **One colour rule for both targets.** `PathLine.lines(origin:target:terminal:viaHoboken:)` (app) and the widgets' line marks read the stored line first and fall back to the rule; `TrainTime` carries the line from `ScheduleData.departures` through `BoardPlan` to the rows.
+- [ ] **Live trains.** PATH's live feed gives a head sign and a colour for each arrival: check that a live train matched to a scheduled one keeps the scheduled line, and what an unmatched live train is drawn as.
+- [ ] **Tests:** the importer on a fixture with all four lines, old-file decoding, the three trips at each of the stations named above, a widget row.
+- [ ] **Docs:** `docs/shared/storage.md` (the field and its default), `docs/shared/data-sources.md` (where the line is read from), `docs/shared/rules-trains.md` ("The colours of a service": the three "it may be" rows), the watchlist entry under "Line colours", a dated decision.
+
 ## Later, not now
 
 - [ ] Landscape: the app looks bad on its side, and on the Widget tab the neighbouring tab's page peeks in at the edge, which must never show. Decide between fixing the layout and locking the app to portrait (2026-12-04)
