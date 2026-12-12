@@ -60,8 +60,14 @@ struct IssueEffect: Equatable, Sendable {
         self.toward = toward
     }
 
-    /// What `issue` does and where.
+    /// What `issue` does and where, now.
     init(_ issue: Issue) {
+        self.init(issue, now: Date())
+    }
+
+    /// What `issue` does and where at `now`: a closure PATH has announced with a date
+    /// closes its station only while that date's window is open (`ClosureDates`).
+    init(_ issue: Issue, now: Date) {
         let place = IssueMatcher.place(of: issue)
         guard !issue.detected else {
             self.init(kind: .delayed, lines: place.lines, stops: place.stations)
@@ -95,7 +101,8 @@ struct IssueEffect: Equatable, Sendable {
             // Only a sentence of PATH's latest word that reports the suspension of a
             // line makes it one: "resuming with delays" after a suspension is delays.
             kind = .suspended
-        } else if IssueWording.saysClosed(latest), !IssueWording.namesDate(latest), !stops.isEmpty {
+        } else if IssueWording.saysClosed(latest), !stops.isEmpty,
+                  !IssueWording.namesDate(latest) || ClosureDates.isOn(latest, posted: issue.updates.last?.date ?? issue.startedAt, now: now) {
             kind = .closed
             // The stations the latest word names are the closed ones, when it names any.
             let now = IssueMatcher.place(in: latest).stations

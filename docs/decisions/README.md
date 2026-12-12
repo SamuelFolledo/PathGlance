@@ -65,10 +65,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Issues
 
-20 decisions, in [`issues.md`](issues.md).
+21 decisions, in [`issues.md`](issues.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-12 | [A closure with a date is planned before its day and Closed during it](issues.md#d-20261212-03) | built; unit-tested, one real wording |
 | 2026-12-11 | [The model reads stretches, and a suspended stretch suspends only the trips along it](issues.md#d-20261211-42) | built; unit-tested on PATH's stored alerts |
 | 2026-12-11 | [The owner's picks: "Closed" and "Suspended", live rows greyed at a closed station, "Scheduled" after a closed stop](issues.md#d-20261211-43) | built; seen in a staged picture |
 | 2026-12-11 | [One model says what an issue does and to whom; every surface asks it](issues.md#d-20261211-36) | built; seen in staged pictures, never on a real closure |

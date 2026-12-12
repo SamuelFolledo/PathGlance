@@ -36,6 +36,7 @@ NOT_LOADED = ("PathGlanceWidget/",)
 HIGHER_FLOORS = {
     "Shared/IssueEffect.swift": 100.0,
     "Shared/IssueMatch.swift": 100.0,
+    "Shared/ClosureDates.swift": 100.0,
 }
 # Logic files allowed under the floor, each with the reason (docs/todos.md has the same list).
 ALLOWED_UNDER = {}

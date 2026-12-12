@@ -344,7 +344,8 @@ struct IssueEffectTests {
         let updates = alert.updates.prefix(count).enumerated().map { IssueUpdate(id: $0.offset, date: now.addingTimeInterval(Double($0.offset) * 60), subject: $0.element.subject, message: $0.element.message) }
         let issue = PathGlance.Issue(id: alert.id, kind: alert.kind, title: alert.title, updates: updates, startedAt: now,
                                      affectedLines: PathLines.affected(in: updates.last?.message ?? ""))
-        let effect = IssueEffect(issue)
+        // At a fixed moment, so a dated closure reads the same whenever the test runs.
+        let effect = IssueEffect(issue, now: now)
         func names(_ stations: [Station]) -> String { stations.map(\.rawValue).joined(separator: ",") }
         let stops = names(Station.allCases.filter(effect.stops.contains))
         let stretches = effect.stretches.map { names($0) }.joined(separator: ";")

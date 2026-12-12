@@ -4,6 +4,10 @@ Decisions about the Issues tab: the line tabs, the list view, an issue's sheet, 
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-12
+
+- <a id="d-20261212-03"></a>**A closure with a date is planned before its day and Closed during it.** The owner chose reading the date over "a date means planned". `ClosureDates` reads four forms (a day, a day with hours, a range of days, a range with times), takes the year from the posting, checks a written weekday, and gives no window when anything does not add up: never Closed by a guess. Replaces the date part of [d-20261211-42](#d-20261211-42). → [Rules: issues](../shared/rules-issues.md#closures-with-a-date)
+
 ## 2026-12-11
 
 - <a id="d-20261211-42"></a>**The model reads stretches, however PATH writes them, and a suspended stretch suspends only the trips along it.** The owner: "Make sure it handles ranges of stops/stations in the issues as well when we receive something from path. Add 100% coverage in these". Wordings from PATH's stored alerts ("between HAR, JSQ", "NWK-HAR suspended") and four more forms; asides ("via HOB", cross-honoring, "please use") no longer name places; a closure with a date is planned, not closed now; a suspension whose latest word is "resuming with delays" is delays. All 100 stored incidents are a fixture with their readings kept; `IssueEffect.swift` and `IssueMatch.swift` are held to 100% coverage. → [Rules: issues](../shared/rules-issues.md#stretches)
