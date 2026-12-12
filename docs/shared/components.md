@@ -228,7 +228,7 @@ Over the blurs, a vertical gradient of the page's own colour (`systemGroupedBack
 
 ### The Widget tab's strip
 
-The preset strip passes its own style, `StripMetrics.fade`: the standard with `tail` 24 (the strip's frame ends 24 under its dots, room for a touch on a dot, so everything is measured from the dots), `solidBelowEdge` 0 and `reachShare` 1. The fade is fully on from the dots' lower edge upward, so nothing that scrolls can be read across the dots or the names, and its whole ramp is the 14 points under the dots, ending where the first row begins at rest. The standard ramp would run 90 points up across the names and the cards. It is the one place the change from blurred to clear is still a short band. See [Widget](../app/widget.md#preview-and-presets).
+The preset strip passes its own style, `StripMetrics.fade`: the standard with `tail` 24 (the strip's frame ends 24 under its dots, room for a touch on a dot, so everything is measured from the dots) and nothing else changed. **It is the long ramp** (the owner's choice, 2026-12-11): fully on over the top two thirds of everything pinned, the ramp over the bottom third, which runs up across the dots, the preset names and the lower part of the cards, and gone 10.5 points under the dots. What scrolls under the strip shows through there, blurred. Until then the ramp was a 14-point band wholly under the dots (`solidBelowEdge` 0, `reachShare` 1), so that nothing could be read across the names; `solidBelowEdge` stays in the style for a bar that wants that.
 
 ### At rest and moving alike
 

@@ -102,7 +102,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-11 | [A preset with unsaved changes that is not being viewed has a dashed accent outline and reads "· Unsaved"](widget.md#d-20261211-09) | built; the mark's form waits for the owner |
 | 2026-12-04 | [A count has a saved number and a pending one, and the preview waits for Save](widget.md#d-20261204-30) | replaced by [2026-12-11](widget.md#d-20261211-07) |
 | 2026-12-04 | [The Widget tab has one Cancel and one Save](widget.md#d-20261204-31) | replaced by [2026-12-11](widget.md#d-20261211-08) |
-| 2026-12-04 | [Nothing that scrolls is readable across a strip's dots or names](widget.md#d-20261204-27) | built; its numbers replaced by [2026-12-11](shared.md#d-20261211-14) |
+| 2026-12-04 | [Nothing that scrolls is readable across a strip's dots or names](widget.md#d-20261204-27) | replaced by [2026-12-11](shared.md#d-20261211-38) |
 | 2026-12-04 | [A count row's name keeps one line](widget.md#d-20261204-28) | built |
 | 2026-12-04 | [The Rectangle is drawn and fitted in the room the lock screen gives it, 156 × 60 points](widget.md#d-20261204-25) | built |
 | 2026-12-04 | [Round's "Minutes" and Inline's "Clock times" are removed; whoever was on one moves to Default with their edits](widget.md#d-20261204-24) | built |
@@ -247,10 +247,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-69 decisions, in [`shared.md`](shared.md).
+70 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-11 | [The Widget tab's preset strip has the standard long ramp](shared.md#d-20261211-38) | built; seen in a picture |
 | 2026-12-11 | [Back to top always stands above a pinned footer](shared.md#d-20261211-33) | built; seen in a picture |
 | 2026-12-11 | [A debug choice between two header blurs, 0.5 and 0.35](shared.md#d-20261211-34) | built; waits for the owner's choice |
 | 2026-12-11 | [The header's glass is as light as it was approved: blur 0.5, tint 0.2 to 0.5](shared.md#d-20261211-30) | built |
@@ -261,7 +262,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-11 | [The header fade is a long gradient: top two thirds fully on, a ramp over the bottom third](shared.md#d-20261211-11) | built; its blur and tint replaced by [2026-12-11](shared.md#d-20261211-30) |
 | 2026-12-11 | [One vertical padding, 14, between a header and the first content on every tab](shared.md#d-20261211-12) | built |
 | 2026-12-11 | [The same fade stands behind the tab bar, upside down](shared.md#d-20261211-13) | replaced by [2026-12-11](shared.md#d-20261211-31) |
-| 2026-12-11 | [The Widget tab's strip keeps its whole ramp in the 14 points under the dots](shared.md#d-20261211-14) | built; asked of the owner |
+| 2026-12-11 | [The Widget tab's strip keeps its whole ramp in the 14 points under the dots](shared.md#d-20261211-14) | replaced by [2026-12-11](shared.md#d-20261211-38) |
 | 2026-12-11 | [The app opens the way it was left](shared.md#d-20261211-10) | built |
 | 2026-12-11 | [An issue's detail sheet is one sheet, shared by the Trains and Issues tabs](shared.md#d-20261211-04) | built |
 | 2026-12-09 | [The loading train runs off the right edge, and only its last car waits there](shared.md#d-20261209-01) | built |

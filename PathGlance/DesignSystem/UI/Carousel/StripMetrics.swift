@@ -39,29 +39,23 @@ struct StripMetrics: Equatable {
     /// room round it, without counting the name under it.
     static var inlineSwipeHeight: CGFloat { inlineLineHeight + 2 * inlinePadding + 2 * inlineOverflow }
 
-    /// The header's fade behind a pinned strip: fully on from the dots' lower edge
-    /// upward, so that nothing that scrolls up under the strip can be read across the
-    /// dots or the names, and gone one vertical padding under the dots, where the first
-    /// row begins at rest. What scrolls fades out under the dots and nowhere higher.
+    /// The header's fade behind a pinned strip: **the standard long ramp** (the owner's
+    /// choice, 2026-12-11), measured from the dots. The strip's lower edge is
+    /// `PageDotMetrics.reachBelow` under the dots (room for a touch on a dot), so that
+    /// room is the bar's `tail`; everything else is the standard: fully on over the top
+    /// two thirds of what is pinned, the ramp over the bottom third, which here runs up
+    /// across the dots and the preset names, and gone three quarters of a padding under
+    /// the dots. What scrolls under the strip shows, blurred, through the names and
+    /// the lower part of the cards.
     ///
-    /// Three things differ from the standard, all because of what the strip is. Its
-    /// lower edge is `PageDotMetrics.reachBelow` under the dots (room for a touch on a
-    /// dot), so that room is the bar's `tail` and everything is measured from the dots.
-    /// The standard ramp takes the bottom third of all that is pinned, which here would
-    /// run up across the names and the cards with the rows behind them part sharp; the
-    /// strip's ramp lies wholly under the dots instead (`solidBelowEdge`). And since
-    /// that leaves the ramp only the room under the dots, it takes all of the padding
-    /// and not three quarters of it: 14 points, the longest it can be without touching
-    /// a row at rest (a row's own text begins 16 points further down).
+    /// Until then the ramp lay wholly under the dots (a 14-point band, fully on from
+    /// the dots upward), so that nothing could be read across the names.
     static let fade: HeaderFadeStyle = {
         var style = HeaderFadeStyle.standard
         style.tail = PageDotMetrics.reachBelow
-        style.solidBelowEdge = fadeClear
-        style.reachShare = 1
         return style
     }()
-    /// How far under the dots the fade is still fully on, and where it ends.
-    static let fadeClear: CGFloat = 0
+    /// How far under the dots the fade ends.
     static var fadeEnd: CGFloat { fade.reach }
 
     /// The rectangular lock screen widget's slot: the size Apple publishes for the phone
