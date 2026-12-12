@@ -53,7 +53,7 @@ The page has 16 points at each side (`Theme.Spacing.contentSide`), 16 between se
 | Live on, no schedule downloaded | The Rectangle cards read "Download the schedule to see the widgets"; the circles "No trains"; the lines "No PATH trains" |
 | Live on, no trains left today | The Rectangle shows its top row and "No upcoming trains"; the circle "No trains"; the line "No PATH trains" |
 | Live on, refreshing after a tap on the top row | The chosen card's top row is at 0.4 strength until the answer comes |
-| Phone on its side | The strip is not pinned: it scrolls away with the settings |
+| Phone on its side (compact height) | The strip is not pinned: it scrolls away with the settings, while the title and the shape tabs stay. On an iPad or a wide foldable, on its side too, it stays pinned (`PinnedPart.tall`, [Components](../shared/components.md#one-fade-a-page-held-once-2026-12-12)). The page's card runs to the screen's edges and its rows keep inside the side insets |
 | Reduce Motion | Nothing slides or fades: new looks are simply drawn, rows appear in place |
 
 ### Interactions

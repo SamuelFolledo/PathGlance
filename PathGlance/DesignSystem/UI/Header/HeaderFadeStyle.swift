@@ -191,3 +191,47 @@ enum HeaderBlur {
     /// Whether `value` is the standard: Restore has nothing to do.
     static func isStandard(_ value: Double) -> Bool { clamped(value) == standard }
 }
+
+/// The room at a page's two sides that the screen keeps clear: the rounded corners and
+/// the island's side, with the phone on its side. A page's background, its cards and
+/// its header fade run across it, to the screen's edges; its words and controls stay
+/// inside it (the owner, 2026-12-12: the header "should look and behave the same on
+/// portrait and landscape").
+// TODO: iOS-65 FolledoUI's page container owns this: full-width backgrounds, content inside the safe area, in every orientation.
+struct PageSides: Equatable, Sendable {
+    var leading: CGFloat = 0
+    var trailing: CGFloat = 0
+
+    static let none = PageSides()
+
+    init(leading: CGFloat = 0, trailing: CGFloat = 0) {
+        self.leading = max(0, leading.rounded())
+        self.trailing = max(0, trailing.rounded())
+    }
+
+    var total: CGFloat { leading + trailing }
+
+    /// The width left for words and controls in a page `width` wide, never under zero.
+    func inner(_ width: CGFloat) -> CGFloat { max(0, width - total) }
+
+    /// How far a background reaches out past content that stands inside the sides, at
+    /// each side, to end where it would with no sides at all: the same distance from
+    /// the screen's edge upright and on its side.
+    var bleed: (leading: CGFloat, trailing: CGFloat) { (-leading, -trailing) }
+}
+
+/// Whether a part pinned under a header stays pinned (the owner, 2026-12-12: "very
+/// tall headers on compact landscape on iPhone only … I want it to still be pinned on
+/// iPhone duo"). A part marked `tall` (a strip of previews) is released when the
+/// height is compact, which is an iPhone on its side: it then scrolls away with the
+/// page's content. In regular height (upright, an iPad, a wide foldable) it stays
+/// pinned. Everything else stays pinned in every height.
+// TODO: iOS-65 A FolledoUI rule of the header container: a pinned part marked tall is released in compact height.
+enum PinnedPart: Equatable, Sendable {
+    case regular
+    case tall
+
+    func isPinned(compactHeight: Bool) -> Bool {
+        self == .regular || !compactHeight
+    }
+}

@@ -31,6 +31,8 @@ struct TrainListPage: View {
     @Environment(\.openURL) private var openURL
 
     @EnvironmentObject private var model: AppModel
+    /// The page is as wide as the screen; the columns are fitted inside its sides.
+    @Environment(\.pageSides) private var sides
     @State private var list: TrainList?
     @State private var topID: Double?
     /// Whether the list stands far enough from the next train for the way back to be
@@ -100,7 +102,7 @@ struct TrainListPage: View {
                 // the destination (the last one).
                 // A hidden destination column is simply not drawn; hidden favorites are
                 // already left out of the list's columns.
-                let fit = ColumnFit(columns: list.columns, hidesTarget: model.hiddenColumns.contains(target), width: proxy.size.width,
+                let fit = ColumnFit(columns: list.columns, hidesTarget: model.hiddenColumns.contains(target), width: sides.inner(proxy.size.width),
                                     look: look, columnWidth: columnWidth)
 
                 VStack(spacing: 0) {

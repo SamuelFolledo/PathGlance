@@ -304,7 +304,7 @@
 	- **Check:** on Trains with a banner showing, scroll the list: rows blur above and below the banner and never show through it; open a train's stops: the banner in the sheet is solid too; the Widget tab's legend the same. In light and dark the banner's colour should look as it did.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **The header getting more solid the more one swipes between lines** (owner's report, 2026-12-12). Each blur is now set up once instead of at every swipe. A guess at the cause: never reproduced in the simulator.
+- [ ] **The header getting more solid the more one swipes between lines** (owner's report, 2026-12-12). Each blur is now set up once instead of at every swipe. A guess at the cause: never reproduced in the simulator. The owner met it again "a couple of times" afterwards, perhaps after turning the phone and changing stations; a second probe of those combinations (turns, station changes, a pick waiting, Cancel, Save, coming to the front mid-turn, the blur setting) found one fade and every blur layer at the same strength each time ([Components](shared/components.md#one-fade-a-page-held-once-2026-12-12)). **Still open: cause not known.**
 	- **Check:** on Trains swipe between 33rd, WTC and NWK twenty times with rows under the header; do the same between the Issues lines and the Widget shapes. The header should look as it did at the start.
 	- **Screenshot:**
 	- **Confirmed:**
@@ -316,8 +316,8 @@
 	- **Check:** with the phone on its side, open the app after deleting it (the launch screen, then the loading screen: the credit whole at the bottom), then the welcome note (every point whole; scroll to Got it).
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **With the phone on its side each end of the header is a darker strip** (seen in pictures, 2026-12-12). Not the fade: a fade drawn there by the tab changed nothing, because only the page's plain background lies under it; the pages (and their card) end at the side insets. Reading edge to edge needs the pages to run under the insets, a layout choice for the owner.
-	- **Check:** turn the phone on its side on each tab and look at the header's two ends.
+- [ ] **With the phone on its side each end of the header was a darker strip** (seen in pictures, 2026-12-12). Fixed the same day: a page, its cards and its fade now run to the screen's edges and only words and controls keep inside the side insets. Seen in pictures on both sides, each tab, dark and light; not on a phone.
+	- **Check:** turn the phone on its side, both ways, on each tab: the header reads the same from end to end, a card ends as close to the screen's edge as it does upright, no word or button lies under the island or a corner, and nothing of the next page shows after a swipe. Upright nothing should have changed.
 	- **Screenshot:**
 	- **Confirmed:**
 - [x] **A second Trains list sliding in after a station change, with a heavier header** (owner's report, 2026-12-11). Fixed by one pager per station and no animation around the change; seen fixed in a probe that counts the fades on screen, never by a finger on the menu.

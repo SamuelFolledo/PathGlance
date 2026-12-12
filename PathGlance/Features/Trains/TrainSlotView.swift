@@ -99,6 +99,9 @@ struct TrainSlotView: View, Equatable {
 
     var body: some View {
         slotView(slot)
+            // Words, marks and the rail stay inside the screen's sides; the card behind
+            // them runs on to the page's margin at both edges, on its side as upright.
+            .insidePageSides()
             // The card is part of what scrolls: its grey and its rounded top go up under
             // the header with the rows. (Until 2026-12-03 it stood still behind them, and
             // rows that passed its top edge were left on the page's own color.) Each

@@ -49,8 +49,9 @@ struct WidgetView: View {
         let id = "settings"
     }
 
-    /// A phone on its side has too little height to give some of it up for good.
-    private var pinsPreview: Bool { verticalSizeClass != .compact }
+    /// A phone on its side has too little height to give some of it up for good: the
+    /// preset strip is a tall pinned part, released in compact height (`PinnedPart`).
+    private var pinsPreview: Bool { PinnedPart.tall.isPinned(compactHeight: verticalSizeClass == .compact) }
 
     private var titleRow: some View {
         TabTitle(title: "Widget") {

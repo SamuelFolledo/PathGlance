@@ -38,6 +38,28 @@ struct MotionDurationTests {
 
 /// The header's fade: where it ends, where it is fully on, how its blurs are stacked,
 /// how its tint runs, and the same fade behind the tab bar.
+@Suite("A page's sides and what stays pinned")
+struct PageSidesTests {
+    @Test func aPagesWordsKeepInsideItsSidesAndItsBackgroundsReachOutAcrossThem() {
+        // A phone on its side keeps 62 points clear at each end (measured 2026-12-12).
+        let sides = PageSides(leading: 62, trailing: 62)
+        #expect(sides.total == 124 && sides.inner(874) == 750, "The columns are fitted in the 750 points between the sides")
+        #expect(sides.bleed.leading == -62 && sides.bleed.trailing == -62, "A card reaches back out by as much, to end where it does upright")
+        #expect(PageSides.none.inner(402) == 402 && PageSides.none.bleed.leading == 0 && PageSides.none.bleed.trailing == 0, "Upright nothing changes")
+        #expect(PageSides(leading: 59.6, trailing: 0).leading == 60 && PageSides(leading: -4, trailing: -1) == .none, "Whole points, never under zero")
+        #expect(PageSides(leading: 62, trailing: 62).inner(100) == 0, "A page narrower than its sides has no room, not a negative one")
+        #expect(PageSides(leading: 62, trailing: 0) != PageSides(leading: 0, trailing: 62))
+    }
+
+    @Test(arguments: [(PinnedPart.regular, false, true), (.regular, true, true), (.tall, false, true), (.tall, true, false)] as [(PinnedPart, Bool, Bool)])
+    func aTallPinnedPartIsReleasedInCompactHeightAndNothingElseIs(part: PinnedPart, compactHeight: Bool, pinned: Bool) {
+        // The owner, 2026-12-12: not pinned "on landscape mode on compact iPhones only since
+        // I want it to still be pinned on iPhone duo". Compact height is an iPhone on its
+        // side; an iPad and a wide foldable have regular height either way up.
+        #expect(part.isPinned(compactHeight: compactHeight) == pinned)
+    }
+}
+
 @Suite("The header fade")
 struct HeaderFadeStyleTests {
     let style = HeaderFadeStyle.standard
