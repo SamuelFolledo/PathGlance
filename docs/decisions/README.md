@@ -250,10 +250,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-75 decisions, in [`shared.md`](shared.md).
+77 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-12 | ["Edited" and "Unsaved" stay two states; "Unsaved" shows when a card has both](shared.md#d-20261212-04) | decided; as built |
+| 2026-12-12 | [The docs are checked against the code by a script](shared.md#d-20261212-05) | built |
 | 2026-12-12 | [The tab bar and the station button are the system's glass with nothing behind it](shared.md#d-20261212-01) | built; seen in pictures |
 | 2026-12-12 | [Recorded: the footer's two capsules stay, the blur slider keeps its card, the wider crops stay in history](shared.md#d-20261212-02) | decided |
 | 2026-12-11 | [Back to top rises by its real overlap with the footer, and only its height animates](shared.md#d-20261211-40) | built; seen in pictures, upright and on its side |

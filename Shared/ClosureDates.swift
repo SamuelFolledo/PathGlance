@@ -13,8 +13,11 @@ enum ClosureDates {
     private static let months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
     private static let weekdays = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
 
-    /// A calendar day as written: "Sun, Dec 6", "December 6, 2026", "Thu 11/26", "12/6".
-    private static let day = "(?<![a-z0-9/])(?:(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?\\.?,?\\s+)?(?:(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?\\s+(\\d{1,2})(?!\\d|:)(?:,?\\s+(\\d{4}))?|(1[0-2]|0?[1-9])/(3[01]|[12]\\d|0?[1-9])(?![\\d/]))"
+    /// A calendar day as written: "Sun, Dec 6", "December 6, 2026", "Thu 11/26", "12/6",
+    /// and with hyphens when both parts have two digits, "12-05-2026", "12-01" (PATH
+    /// writes both; "3-9 AM" and "10-12 PM" are hours, not days).
+    /// Groups: weekday, month name, day, year, m/d month, m/d day, mm-dd month, mm-dd day, year.
+    private static let day = "(?<![a-z0-9/])(?:(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?\\.?,?\\s+)?(?:(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?\\s+(\\d{1,2})(?!\\d|:)(?:,?\\s+(\\d{4}))?|(?:(1[0-2]|0?[1-9])/(3[01]|[12]\\d|0?[1-9])|(1[0-2]|0[1-9])-(3[01]|[12]\\d|0[1-9])(?!\\s*[ap]\\.?m|:))(?:[/-](\\d{4}))?(?![\\d/]))"
     /// A time of day: "3 AM", "11:59pm", "9a".
     private static let time = "(\\d{1,2})(?::(\\d{2}))?\\s*([ap])\\.?m?\\.?(?![a-z])"
     private static let joins = "\\s*(?:-|\u{2013}|\u{2014}|to|until|through|thru)\\s*"
@@ -43,6 +46,8 @@ enum ClosureDates {
     /// 3. a day and hours ("Sun, Dec 6, 3-9 AM"); the first hour takes the second's AM
     ///    or PM when it has none of its own;
     /// 4. a day alone: the whole day.
+    /// (Form 1 is also read with each day before its time: "from 12-01, 11:00pm to
+    /// 12-02, 1:00am".)
     /// The text must write no other day than the ones that reading uses (the same day
     /// twice is one day); a written weekday must be that date's; the window must end
     /// after it begins. Anything else is `nil`.
@@ -56,20 +61,26 @@ enum ClosureDates {
             return [DateInterval(start: from, end: to)]
         }
         if let m = matches("(?:from\\s+)?" + time + "\\s+" + day + joins + time + "\\s+" + day, in: lowered).first {
-            let first = day(from: m, at: 4), second = day(from: m, at: 13)
-            return window(date(first, posted: posted, minutes: minutes(m, at: 1)), date(second, posted: posted, minutes: minutes(m, at: 10)),
+            let first = day(from: m, at: 4), second = day(from: m, at: 16)
+            return window(date(first, posted: posted, minutes: minutes(m, at: 1)), date(second, posted: posted, minutes: minutes(m, at: 13)),
+                          uses: [first.month, first.day] == [second.month, second.day] ? 1 : 2)
+        }
+        // The same with each day before its time: "from 12-01, 11:00pm to 12-02, 1:00am".
+        if let m = matches(day + ",?\\s+" + time + joins + day + ",?\\s+" + time, in: lowered).first {
+            let first = day(from: m, at: 1), second = day(from: m, at: 13)
+            return window(date(first, posted: posted, minutes: minutes(m, at: 10)), date(second, posted: posted, minutes: minutes(m, at: 22)),
                           uses: [first.month, first.day] == [second.month, second.day] ? 1 : 2)
         }
         if let m = matches(day + joins + day, in: lowered).first {
-            let first = day(from: m, at: 1), second = day(from: m, at: 7)
+            let first = day(from: m, at: 1), second = day(from: m, at: 10)
             guard [first.month, first.day] != [second.month, second.day] else { return nil }
             return window(date(first, posted: posted, minutes: 0), date(second, posted: posted, minutes: 24 * 60), uses: 2)
         }
         let hours = "(\\d{1,2})(?::(\\d{2}))?\\s*(?:([ap])\\.?m?\\.?)?" + joins + time
         if let m = matches(day + ",?\\s+(?:from\\s+)?" + hours, in: lowered).first {
             let first = day(from: m, at: 1)
-            let end = minutes(m, at: 10)
-            let begin = minutes(hour: m[7], minute: m[8], meridiem: m[9].isEmpty ? m[12] : m[9])
+            let end = minutes(m, at: 13)
+            let begin = minutes(hour: m[10], minute: m[11], meridiem: m[12].isEmpty ? m[15] : m[12])
             return window(date(first, posted: posted, minutes: begin), date(first, posted: posted, minutes: end), uses: 1)
         }
         return window(date(only, posted: posted, minutes: 0), date(only, posted: posted, minutes: 24 * 60), uses: 1)
@@ -93,14 +104,15 @@ enum ClosureDates {
     /// A group as a number; an empty group is 0.
     private static func number(_ group: String) -> Int { Int(group) ?? 0 }
 
-    /// The day whose groups begin at `index`: weekday, month name, day, year, numeric month, numeric day.
+    /// The day whose nine groups begin at `index` (see `day`).
     private static func day(from groups: [String], at index: Int) -> Day {
         let weekday = weekdays.firstIndex(of: groups[index]).map { $0 + 1 }
-        let year = number(groups[index + 3])
+        let year = number(groups[index + 3]) + number(groups[index + 8])
         if let month = months.firstIndex(of: String(groups[index + 1].prefix(3))) {
             return Day(month: month + 1, day: number(groups[index + 2]), year: year == 0 ? nil : year, weekday: weekday)
         }
-        return Day(month: number(groups[index + 4]), day: number(groups[index + 5]), year: nil, weekday: weekday)
+        return Day(month: number(groups[index + 4]) + number(groups[index + 6]), day: number(groups[index + 5]) + number(groups[index + 7]),
+                   year: year == 0 ? nil : year, weekday: weekday)
     }
 
     /// Minutes after midnight of the time whose groups begin at `index`; `nil` for an hour no clock has.

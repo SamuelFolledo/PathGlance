@@ -5,6 +5,7 @@
 ## Summary
 
 - **A file either draws or decides, never both.** A view file holds views and nothing that could be wrong on its own. Anything that counts, picks, orders, words or measures is a plain type in a file of its own, and that file has unit tests. (decided 2026-12-04)
+- **`scripts/check_docs.py` checks the docs against the code** (2026-12-12): it takes every backticked name and path in `docs/`, the README and each `CLAUDE.md` and reports the ones no source has (a renamed type, a removed test, a moved file). Run it after a rename and before a docs change is called done; it exits 1 when a name is gone. It cannot tell whether a sentence is still true. A line that says a thing is gone ("no longer", "replaced", "removed", "until 2026…") is history and is skipped; `--all` includes `docs/decisions/`.
 - **The floor is 85% line coverage** for every logic file and for the logic files together. **Two files are held to 100%** (`HIGHER_FLOORS` in `scripts/coverage.py`; the owner, 2026-12-11): `Shared/IssueEffect.swift`, `Shared/IssueMatch.swift` and `Shared/ClosureDates.swift`, which read PATH's free text for every screen and widget. Add a file there by name to hold it higher. View files have no floor: a unit test cannot see a drawing, and the UI tests cover them.
 - **`scripts/coverage.py` checks both**: it sorts every source file into logic or view by what the file declares, prints the tables, and exits 1 under the floor.
 
@@ -101,7 +102,7 @@ The logic files grew by about 2,200 lines: that is what moved out of the views. 
 
 **After the one-line count row and the strip's fade (2026-12-04, night):** 837 unit tests (three new, `StripFadeTests`). Logic files 97.5% of 6,618 lines; view files 57.5% of 12,371; app and Shared together 71.5%; with the widget extension's file 70.3%. No logic file is under 85%. No UI test was run. The tests a port should take first are listed by rule in [Conformance](../port/conformance.md).
 
-**After the saved and pending counts (2026-12-04, late):** 842 unit tests. Logic files 97.5% of 6,678 lines; view files 58.2% of 12,378; app and Shared together 72.0%; with the widget extension's file 70.8%. No logic file is under 85% (`CountDrafts.swift` and `CountEntry.swift` are at 100%). No UI test was run.
+**After the saved and pending counts (2026-12-04, late):** 842 unit tests. Logic files 97.5% of 6,678 lines; view files 58.2% of 12,378; app and Shared together 72.0%; with the widget extension's file 70.8%. No logic file is under 85% (`CountDrafts.swift`, since removed, and `CountEntry.swift` are at 100%). No UI test was run.
 
 **After the train list was carried by distance (2026-12-05):** 879 unit tests, 885 with the two faults fixed after it. The list's arithmetic is a plain type (`ListFrame` and its neighbours in `Data/TrainListFrame.swift`, 99%), tested against every look, three text sizes and every day boundary of a real list; that the list on screen obeys it is tested by hosting the rows (`TrainLookCostTests`).
 

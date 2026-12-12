@@ -378,13 +378,14 @@ Before matching, the four line codes, directions ("33 St-bound") and asides are 
 
 `ClosureDates` (`Shared/ClosureDates.swift`; the owner, 2026-12-12: read the date and show Closed on that day). A closure PATH announces with a calendar day ("9 St Station closed Sun, Dec 6, 3-9 AM", posted three days before) is **planned** (information) until its window opens, **closed** while it is open, and information again after it. Inputs: the latest update's subject and message, the time that update was posted (the issue's start when it has no update), and now. Output: one window (start, end), or none.
 
-A **day** as written: an optional weekday (three letters or the full name), then either a month (three letters or the full name, optional full stop), a day number and an optional four-digit year, or `m/d`. A **time**: an hour 1 to 12, optional `:mm`, then `a` or `p` with optional `m` and full stops.
+A **day** as written: an optional weekday (three letters or the full name), then either a month (three letters or the full name, optional full stop), a day number and an optional four-digit year, or `m/d`, or `mm-dd` with two digits in both parts ("12-01"; so "3-9 AM" and "10-12 PM" stay hours), each optionally followed by `-yyyy` or `/yyyy` ("12-05-2026"). A **time**: an hour 1 to 12, optional `:mm`, then `a` or `p` with optional `m` and full stops.
 
 The first of these that the text fits (case does not matter; "to" is any of `-`, an en or em dash, `to`, `until`, `through`, `thru`):
 
 | # | Form | Example | Window |
 |---|---|---|---|
 | 1 | time day "to" time day | "from 11:59 PM Fri, Dec 11 until 5 AM Mon, Dec 14" · "9am Thu 11/26-7am Fri 11/27" (PATH) | from the first moment to the second |
+| 1b | day, time "to" day, time | "from 12-01, 11:00pm to 12-02, 1:00am" (PATH) | from the first moment to the second |
 | 2 | day "to" day | "Saturday, Dec 12 through Sunday, Dec 13" | the start of the first day to the end of the last |
 | 3 | day, hour "to" time | "Sun, Dec 6, 3-9 AM" (PATH) · "Dec 8 from 1-4 p.m." | those hours of that day; the first hour takes the second's AM or PM when it has none |
 | 4 | day | "closed Sun, Dec 6" | the whole day, midnight to midnight |
@@ -398,7 +399,7 @@ Then, or there is **no window** and the station is never shown closed:
 
 **The year** is the written one; otherwise the posting's year, or the next when that would put the day more than 60 days before the posting (an alert of December about "Jan 2" means next January; one about "Dec 1" posted on Dec 3 means the 1st just gone). **Time is New York's**, and a day is a calendar day there ([Time and days](time-and-days.md)).
 
-Not read, by choice or for want of an example: "this weekend", "Saturday and Sunday" with no date (no stored alert has them); "every night from about 11:59 PM to 5:00 AM" (PATH's standing notice for 9 St and 23 St: it has no date, so it is no dated closure, and "stations close every night" is not read as closed either, since PATH posts "will remain open" as a separate alert beside it); `12-05-2026` with hyphens (in the archive only for a bridge lift and an elevator's return, neither a closure). Tests: `ClosureDatesTests` (a table of 24 wordings with their windows, the drill's alert word for word among them; before, during and after; the model on the day). 100% line coverage is required of the file.
+Not read, by choice or for want of an example: "this weekend", "Saturday and Sunday" with no date (no stored alert has them); "every night from about 11:59 PM to 5:00 AM" (PATH's standing notice for 9 St and 23 St: it has no date, so it is no dated closure, and "stations close every night" is not read as closed either, since PATH posts "will remain open" as a separate alert beside it). Tests: `ClosureDatesTests` (a table of 30 wordings with their windows, the drill's alert word for word among them; before, during and after; the model on the day). 100% line coverage is required of the file.
 
 ### The question: a rider at S going to D
 

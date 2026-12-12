@@ -6,6 +6,9 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 ## 2026-12-12
 
+- <a id="d-20261212-04"></a>**"Edited" and "Unsaved" stay two states; "Unsaved" shows when a card has both.** The owner, 2026-12-12, on whether "Unsaved replaces Edited" meant dropping "Edited": no. "Edited" says a preset differs from the way it is built (Restore preset undoes it); "Unsaved" says it holds changes the widget does not have (Save or Cancel settles it). As built; settles the third item of [d-20261211-39](#d-20261211-39). → [Widget](../app/widget.md#drafts-save-and-cancel)
+- <a id="d-20261212-05"></a>**The docs are checked against the code by a script.** `scripts/check_docs.py` lists every name and path the docs quote that the code no longer has. → [Testing](../process/testing.md)
+
 - <a id="d-20261212-01"></a>**The tab bar and the station button are the system's glass with nothing behind it, as UsualSpots' tab bar is.** The owner: "tabbar and its leading button not being glassy background like UsualSpots's tabbar. Fix this". What differed: UsualSpots uses the system's `TabView` (the system's own glass bar) with its round button on `Glass.regular`, not interactive; PathGlance's own bar had `.regularMaterial` behind its `glassEffect(.regular)`, put there so rows would not show through the labels, and that material is what read as a flat grey fill. The material now stands behind the glass only with Reduce Transparency on. Cancel, Save and Back to now were already the system's glass buttons. → [Components](../shared/components.md#tab-bar-and-station-button)
 - <a id="d-20261212-02"></a>**Recorded, nothing to build:** the footer keeps its two glass capsules (the owner looked at eleven drawn alternatives: "It is not an issue anymore in the current build, so keep what we have"); the blur slider stays its own card under Text size; the wider lock screen crops stay in git history.
 

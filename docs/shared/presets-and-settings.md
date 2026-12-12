@@ -369,7 +369,7 @@ Inline's notes about room depend on what the preview can fit on this phone (`Inl
 
 ## Typing a count
 
-`CountEntry`, `CountRow`, `CountEditSession`, `OutsideTouch`. Pinned by `CountEntryTests`, `TypedCountTests`, `OutsideTouchTests`, `CountEditSessionTests`, `LookSaveBarTests` (`CountEntryTests.swift`) and `CountProposalTests` (`DesignSystemRulesTests.swift`). How the row is laid out is in [Widget and Settings](../app/widget.md#train-format) and [UI](ui.md#rows).
+`CountEntry`, `CountRow`, `CountEditSession`, `OutsideTouch`. Pinned by `CountEntryTests`, `TypedCountTests`, `OutsideTouchTests`, `CountEditSessionTests` (`CountEntryTests.swift`), `PinnedFooterRulesTests` (`PinnedFooterTests.swift`) and `CountProposalTests` (`DesignSystemRulesTests.swift`). How the row is laid out is in [Widget and Settings](../app/widget.md#train-format) and [UI](ui.md#rows).
 
 A count has a smallest value of 1 and a largest, `most` (8, 3, 2, 4, 2, 2 for the six rows). The stepper moves by 1 within the range. The field beside it:
 

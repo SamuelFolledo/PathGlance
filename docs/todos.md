@@ -195,7 +195,7 @@ What has to be cut loose in this app before each piece can go up. Every place in
 	- Names nothing of the app. Depends on `Theme.Spacing` and `Theme.Motion` and the glass button style. The Trains tab's use (`ListFrame.backToTop`, `ListWindow.bottomCover`) stays in the app (2026-12-11)
 - [ ] The header fade: `HeaderFade`, `HeaderFadeStyle`, `glassHeader`, `underGlassHeader` (2026-12-11)
 	- Names nothing of the app; goes up first, numbers unchanged (the owner approved them on the phone). `ListWindow` no longer reads its reach (2026-12-11)
-- [ ] The rest of the design system: `UnderlineTabs`, `Carousel` / `PageDots`, `CountRow` with its editing bar (`CountEditSession`, `CountEditBar`, which need `ContentView`'s bottom bar to give way), the banner stack (`IssueBanner`, `IssueBannerStack`: default strings "Hide until tomorrow" and "Notice" are app words), `Theme` (becomes PathGlance's theme over the package's defaults) (2026-12-11)
+- [ ] The rest of the design system: `UnderlineTabs`, `Carousel` / `PageDots`, `CountRow` with its editing session (`CountEditSession`; its Cancel and Save are the pinned footer's), the banner stack (`IssueBanner`, `IssueBannerStack`: default strings "Hide until tomorrow" and "Notice" are app words), `Theme` (becomes PathGlance's theme over the package's defaults) (2026-12-11)
 
 ## Feedback of 2026-12-05, built 2026-12-06 to 2026-12-11
 
@@ -248,7 +248,7 @@ Found on 2026-12-04 while the rule pages were written against the code; document
 	- Fixed: the 40 minutes are counted from the last look that saw the gap, so a gap that continues shows for as long as it does (`LiveGap.Sighting`, `LiveGap.confirm`). Unit-tested minute by minute through the 40 and 44 minute marks; never seen on a real outage, like the rest of the rule (2026-12-05)
 - [ ] An archived issue's row shows PATH's message with its leading time, which every other place strips (`IssueRow` reads `latestMessage`) ([Issue rules](shared/rules-issues.md)) (2026-12-04)
 - [ ] A delay the app measured between Hoboken and 33rd Street can show as a banner on the Journal Square to 33rd Street list: it is placed on both lines ([Issue rules](shared/rules-issues.md)) (2026-12-04)
-- [ ] Cancel and Save over the keypad fade in for 0.25 s with Reduce Motion on: `CountEditBar` does not check it ([UI](shared/ui.md#motion)) (2026-12-04)
+- [x] Cancel and Save over the keypad faded in for 0.25 s with Reduce Motion on; fixed with the pinned footer, which checks it (2026-12-11). It was ([UI](shared/ui.md#motion)) (2026-12-04)
 - [ ] Comments in the code that the docs have overtaken: `LiveGap.swift` and `Board.swift` (`LineStatus`) say "awaiting the owner" (confirmed 2026-12-02); `InlineLook.showsMinutes` and `WidgetStyle.showsMinutes` give examples the code no longer writes; `PageDotMetrics.label` says "of 17" (2026-12-04)
 
 - [x] **A change of look takes about 270 ms for each line's list that has been opened, at the present, and 600 ms two weeks ahead** (simulator; a phone is slower): the lazy stack lays out every child above the one the list stands at. Found and measured, not fixed; see [Trains](app/trains.md#what-a-change-of-look-costs) (2026-12-04)

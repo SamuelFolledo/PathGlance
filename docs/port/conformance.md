@@ -128,7 +128,7 @@ Not ported as numbers: `TrainLookCostTests` (time limits measured on one Mac).
 | The warning sign on every shape; a closed station | `SignsAndFormatTests` / `SignPlacementTests`; `SameSettingsTests` / `StationAndLineIssueTests` / all; `NewPresetTests` / `AlertMarkTests` |
 | The timeline: moments, old data writes clock times, how often a rebuild is asked | `CorrectnessTests` / `TimelineTests` / `aMinuteTimelineCoversTheWholeHorizonAndEndsWithoutACount`, `aStaleBoardWritesClockTimesNotCounts`, `widgetsAskForAReloadNoMoreOftenThanTheirAllowance`, `aWaitFromTheScheduleAloneCarriesNoMark`; `WidgetAndSettingsWordsTests` / `WidgetFrameTests` / all |
 
-Not ported as numbers: `PreviewAndStyleTests` / `RectangleFitTests` / `everyPresetNamesThisManyTrainsInTheRoom` and `theSmallerRoomOnlyEverTakesTrainsAwayAndNeverTheFirst`. Keep the tests, measure with the port's own fonts, and write down the port's own counts. `theRoomIsTheSlotLessEightPointsAtEverySide` ports as it is where the port keeps the lock screen's sizes.
+Not ported as numbers: `PreviewAndStyleTests` / `RectangleFitTests` / `everyPresetNamesThisManyTrainsInTheRoom` and `theSmallerRoomOnlyEverTakesTrainsAwayAndNeverTheFirst`. Keep the tests, measure with the port's own fonts, and write down the port's own counts. `theRoomIsTheSlotsShareAsMeasuredOnTheOwnersPhone` ports as it is where the port keeps the lock screen's sizes.
 
 ## Step 9: presets, settings, guides, components
 

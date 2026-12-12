@@ -34,6 +34,14 @@ struct ClosureDatesTests {
         Wording(text: "23 St station closed from 11:59 PM Fri, Dec 11 until 5 AM Mon, Dec 14.", window: ["2026-12-11 23:59", "2026-12-14 05:00"]),
         Wording(text: "HOB elevator closed 9am Thu 11/26-7am Fri 11/27.", window: ["2026-11-26 09:00", "2026-11-27 07:00"], posted: at("2026-11-25 15:30")),
         Wording(text: "Station closed 10p Sat, Dec 5 to 5a Sat, Dec 5.", window: nil),
+        // With hyphens, as PATH also writes them (its payment outage and its bridge lift, word for word).
+        Wording(text: "PATH's debit/credit/cash payment for station TAPP vending machines will be out of service from 12-01, 11:00pm to 12-02, 1:00am due to network maintenance.",
+                window: ["2026-12-01 23:00", "2026-12-02 01:00"], posted: at("2026-11-30 09:00")),
+        Wording(text: "Mandatory Hack River Bridge lifts scheduled Sat 12-05-2026.", window: ["2026-12-05 00:00", "2026-12-06 00:00"]),
+        Wording(text: "9 St Station closed 12-06, 3-9 AM.", window: ["2026-12-06 03:00", "2026-12-06 09:00"]),
+        Wording(text: "9 St Station closed 12-06-2027.", window: ["2027-12-06 00:00", "2027-12-07 00:00"]),
+        Wording(text: "9 St Station closed Dec 6, 10-12 AM.", window: nil),                    // 10 to 12 AM ends before it begins; "10-12" is hours, never October 12
+        Wording(text: "Estimated return to service date: 11-30-2026", window: ["2026-11-30 00:00", "2026-12-01 00:00"], posted: at("2026-11-25 09:00")),
         // Hours on one day; the first takes the second's half of the day.
         Wording(text: "Newport station closed Tue, Dec 8, 10 AM - 2:30 PM.", window: ["2026-12-08 10:00", "2026-12-08 14:30"]),
         Wording(text: "Newport station closed Dec 8 from 1-4 p.m.", window: ["2026-12-08 13:00", "2026-12-08 16:00"]),

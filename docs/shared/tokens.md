@@ -240,7 +240,7 @@ Every animation is one of these (`Theme.Motion`). How long depends on how much c
 
 With the system's Reduce Motion on, **none of these run: the change is made at once.** Changes made in code go through `withMotion` (the animation is dropped when Reduce Motion is on); animations attached to a view check the same setting. A port should do the same from its platform's reduced-motion setting (`prefers-reduced-motion` on the web, the animator duration scale or "Remove animations" on Android).
 
-One exception found in the code: Cancel and Save fading in over the keypad (`CountEditBar`) is not switched off by Reduce Motion. It is a 0.25 s fade with no movement.
+No exception is left: Cancel and Save over the keypad, once the one fade Reduce Motion did not switch off, are the pinned footer's and check it (2026-12-11).
 
 ## Opacities that carry meaning
 
