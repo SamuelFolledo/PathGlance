@@ -240,7 +240,7 @@ The header is glass whether its page stands still or moves, on every tab (the ow
 
 ### Reduce Transparency
 
-With the system's Reduce Transparency on there is no fade: the page's colour stands behind the header and the pinned bar, solid, to the bar's lower edge, and behind the tab bar to its top edge. Nothing shows through.
+With the system's Reduce Transparency on there is no fade: the page's colour stands behind the header and the pinned bar, solid, to the bar's lower edge. Nothing shows through. The tab bar and the station button get the system's regular material behind their glass (`barGlass`) and stay readable.
 
 **Rules tested** (`HeaderFadeTests.swift`, suite "The header fade"): `oneVerticalPaddingSetsItAndTheFadeEndsThreeQuartersOfItUnderTheHeader`, `contentAtRestStartsOnePaddingUnderThePinnedEdgeAndIsNotBlurred`, `theTopTwoThirdsAreFullyOnAndTheRampTakesTheBottomThirdAndTheReach` (at 90, 142, 186, 270 and 420), `theBlursBeginOneAfterAnotherAlongTheRamp`, `theBlurComesInAlongTheWholeRampAndIsHalfWayAQuarterUp`, `theBlursAddUpToTheMostWhereTheFadeIsFullyOn`, `aStrongerSettingBlursMoreAndNoneBlursNothing`, `theTintFollowsTheSameCurveAndIsNeverSolid`, `theRampHasNoEdgeAtEitherEnd`, `behindTheTabBarItIsTheSameFadeUpsideDown`, `settingsThatMakeNoSenseAreHeldToOnesThatDo`; `StripTests.swift`, suite "The fade under a strip".
 

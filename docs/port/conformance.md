@@ -86,6 +86,11 @@ Not ported as numbers: `TrainLookCostTests` (time limits measured on one Mac).
 | Kinds by whole words; a line said to be fine again | `CorrectnessTests` / `StoredLogTests` / `issuesAreSortedByWholeWordsAndTrainsStoppedComeFirst`, `aLineSaidToBeFineAgainIsNotMarked` |
 | Big or small | `SignsAndFormatTests` / `SeverityTests` / `theseWordsMakeABigIssue`, `theseDoNot`, `theWordListIsInOnePlace`, `onlyTheLatestUpdateDecidesTheWeight` |
 | Which lines and stations an issue is about; relevance | `IssueMatchTests` / `IssueMatchTests` / all |
+| What an issue does and to whom: the answer for a rider from S to D, stretches, a suspended stretch, stop statuses, every stored alert of PATH's read and kept | `IssueEffectTests` / `IssueEffectTests` / all; `RealAlerts.swift` and `RealAlertReadings.swift` are the fixtures to carry over |
+| A closure with a date: its window, the year, when nothing is read | `ClosureDatesTests` / `ClosureDatesTests` / all |
+| A From station picked by hand: stored at once or a draft; what lets a draft go | `PinnedFooterTests` / `StationPickTests`, `StationDraftModelTests` / all |
+| What floats over a page rises by its overlap with the pinned footer | `PinnedFooterTests` / `PinnedFooterRulesTests` / `whatFloatsOverThePageRisesByItsOverlapWithTheFooter` |
+| The header blur's range, step, default and clamping | `HeaderFadeTests` / "The header fade" / `theBlurIsASettingWithARangeAStepAndADefault` |
 | A delay the app measured itself | `CorrectnessTests` / `StoredLogTests` / `aMeasuredDelayIsOneIssueWithItsLatestReading`, `aMeasuredDelayIsOnlyClosedByALookAtItsLine`, `aMeasuredDelayNobodyConfirmsEndsByItself` |
 | A suspended line; a line with no live trains | `TrainsTabTests` / `TrainsBoardTests` / `aLineIsSuspendedOnlyWhileNoLiveTrainSaysOtherwise`; `TimeFormatTests` / `LineStatusTests` / all; `TimeFormatTests` / `LiveGapTests` / all |
 | The Issues tab by line and stop | `IssueBoardTests` / `IssueBoardTests` / all |

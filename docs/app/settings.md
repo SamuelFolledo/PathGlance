@@ -5,7 +5,7 @@
 ## Summary
 
 - Settings is a [sheet](../shared/components.md#sheet) opened by the gear button at the top right of the Widget tab. It holds everything that is not about how the widgets look.
-- It is a column of [fold cards](../shared/components.md#fold-card), 12 apart, then one red button. Top to bottom: **Preferences**, **Lines preferred**, **Schedule**, **Text size**, **Learned day types** (only when there are any), **Support the app** (not in the App Store copy), **About**, **Restore defaults**.
+- It is a column of [fold cards](../shared/components.md#fold-card), 12 apart, then one red button. Top to bottom: **Preferences**, **Lines preferred**, **Schedule**, **Text size**, **Adjust header blur**, **Learned day types** (only when there are any), **Support the app** (not in the App Store copy), **About**, **Restore defaults**.
 - The sheet's title is "Settings"; it has no subtitle. No row is only text: what a row is set to sits on a second line under its title.
 - Almost every row explains itself on a [press and hold](../shared/components.md#explanations-on-a-press-and-hold). The words are given below as **Hold:** title, then the tips.
 - Every label and line of text is given here exactly. Text that depends on state comes from `SettingsText`, which is plain and unit-tested (`WidgetAndSettingsWordsTests.swift`, suite "What the Settings sheet says").

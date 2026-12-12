@@ -11,6 +11,10 @@ One meaning per word, in the app, in code and in these docs.
 | dayDivider | The row in the train list where the date changes: the day's words between two lines. | `TrainList.Slot.Kind.dayDivider` |
 | trainDivider | The row in the train list where the route changes ("From here: to 33rd via Hob"), its two lines in PATH's line colours. | `TrainList.Slot.Kind.trainDivider`, `TrainList.Row.Kind.trainDivider` |
 | Banner | A coloured notice above the train list (an issue, a suspended or quiet line, the holiday note, the old-schedule warning). Never "strip". | `IssueBanner`, `TrainBanners` |
+| Footer (pinned footer) | What a tab pins over the bottom of its page, above the tab bar: today Cancel and Save, two glass capsules. Never "bar" or "toolbar". | `PinnedFooter`, `pinnedFooter(id:isShown:buttons:)` |
+| Draft | A change the app shows at once and has not stored: a preset's unsaved edits (each preset keeps its own), or a From station picked by hand with location on. Save stores it; Cancel, or leaving the Trains tab for a station, lets it go. | `PresetDesk`, `StationDraft`, `StationPick` |
+| Stretch | A run of stops PATH names by its two ends ("between HAR, JSQ", "NWK-HAR"): the two ends and every stop between them on each line that calls at both. | `IssueEffect.stretches` |
+| Closed / Suspended | The two status words: "Closed" for a station PATH has closed or trains pass, "Suspended" for a line or a stretch that is not running. | `IssueEffect.closedWord`, `suspendedWord` |
 | Service | What a train runs as: one of PATH's four lines, or Journal Square – 33rd Street by way of Hoboken, which is drawn in two lines' colours. | `PathService`, `PathLine` |
 | Live | A time from PATH's feed rather than the schedule. Only the next train or two per line. | `isLive`, `RealtimeFeed` |
 | Schedule | PATH's published weekday, Saturday and Sunday train times. The one word for it: the app, the site and these docs never say "timetable" (decided 2026-11-29; the word survives in code names). | `ScheduleData`, `TimetableArchive`, `WebTimetableImporter` |

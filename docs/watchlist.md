@@ -51,7 +51,8 @@
 ### Shared UI
 
 - 2026-12-11 · The header fade is a long gradient with one vertical padding under it, its glass at tint 0.2 to 0.5; clear behind the tab bar. → [decision](decisions/shared.md#d-20261211-30)
-- 2026-12-11 · The header's blur is 0.35 and a slider in Settings (0.15 to 0.70). → [decision](decisions/shared.md#d-20261211-41)
+- 2026-12-11 · The header's blur is 0.35 and a slider in Settings (0.15 to 0.70). **Confirmed by the owner on the phone, 2026-12-12:** 0.35 is the preferred glass; the slider works, persists and restores to 0.35. → [decision](decisions/shared.md#d-20261211-41)
+- 2026-12-12 · The tab bar and the station button are the system's glass with nothing behind it. → [decision](decisions/shared.md#d-20261212-01)
 - 2026-12-11 · The Widget tab's strip keeps the long ramp; rows show through its dots. → [decision](decisions/shared.md#d-20261211-38)
 - 2026-12-06 · The UI moves into FolledoUI, a private package shared with UsualSpots. → [decision](decisions/shared.md#d-20261206-01)
 - A file either draws or decides; logic files hold 85% coverage. → [Testing](process/testing.md)
@@ -253,13 +254,13 @@
 	- **Check:** type a count, then tap a tick, scroll, swipe the strip, each as the first touch.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **The from station waits for Save with location on** (2026-12-11).
+- [x] **The from station waits for Save with location on** (2026-12-11).
 	- **Assumes (my reading of the owner's words):** the pick is a draft the whole app shows while the widgets keep the stored station; no guide is shown with location on; the pair is on the Trains tab only; after Save the station stays put when you move, as a manual pick always did.
 	- **Shows:** Cancel and Save above the tab bar on Trains after picking a station by hand.
 	- **Could be wrong:** the owner wanted location to take over again later; the buttons are not tappable where they stand (no touch was made in testing); with a draft showing, the widgets and the app disagree until Save.
 	- **Check:** with location on, pick Hoboken: the pair slides up, the lock screen still shows the old station; Save, and the widget follows; Cancel on another pick goes back. With location off: no pair, stored at once.
 	- **Screenshot:**
-	- **Confirmed:**
+	- **Confirmed:** 2026-12-11 and 12, by the owner on the phone: Save, Cancel and the leaving rule behave as expected. (Location never taking over after Save is the owner's choice. Not confirmed here: the widgets following only on Save, on a real lock screen.)
 - [ ] **Preset drafts by touch.** Edit one preset, view another, come back, Save; Cancel on a preset only looked at.
 	- **Assumes:** what the pictures driven from inside the app show (`/tmp/pathglance-shots/v11/A-*`) is what a finger gets.
 	- **Check:** the owner's own scenario on the phone, on Round and Rectangle; run `testPresetDraftsStayWithTheirPresetUntilSaved`.
@@ -278,14 +279,14 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
-- [ ] **A second Trains list sliding in after a station change, with a heavier header** (owner's report, 2026-12-11). Fixed by one pager per station and no animation around the change; seen fixed in a probe that counts the fades on screen, never by a finger on the menu.
+- [x] **A second Trains list sliding in after a station change, with a heavier header** (owner's report, 2026-12-11). Fixed by one pager per station and no animation around the change; seen fixed in a probe that counts the fades on screen, never by a finger on the menu.
 	- **Check:** on Trains, tap WTC or NWK, then pick another From station in the menu, several times, also Cancel.
 	- **Screenshot:**
-	- **Confirmed:**
-- [ ] **Back to now level with Cancel and Save, then jumping sideways as it rose** (owner's reports, 2026-12-11). Now it rises by its overlap with the footer, 12 points clear, only where the two meet; on its side the phone shows them side by side. Seen in pictures, one of them caught mid-rise; the motion itself never seen.
+	- **Confirmed:** 2026-12-11, by the owner on the phone: the duplicated Trains view is gone.
+- [x] **Back to now level with Cancel and Save, then jumping sideways as it rose** (owner's reports, 2026-12-11). Now it rises by its overlap with the footer, 12 points clear, only where the two meet; on its side the phone shows them side by side. Seen in pictures, one of them caught mid-rise; the motion itself never seen.
 	- **Check:** pick another From station with location on, scroll the list three hours on.
 	- **Screenshot:**
-	- **Confirmed:**
+	- **Confirmed:** 2026-12-12, by the owner on the phone: it moves straight up and stays level with the pair in landscape.
 - [ ] **Taps and swipes ignored for about a second after the keypad goes** (owner's report, 2026-12-04). Fixed by not redrawing what has not changed; measured in the simulator only (about 200 ms as the keypad closes). Since 2026-12-11 a typed count redraws the preview as it is typed, which is new work on that path.
 	- **Check:** type a count, tap elsewhere, tap again at once.
 	- **Screenshot:**

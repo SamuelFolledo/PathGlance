@@ -127,7 +127,7 @@ Open work, in one list. No tickets, no board.
 - [ ] See the new strip and headers on the owner's phone, in light mode, and with Reduce Transparency on (2026-12-03)
 	- Seen on the phone by the owner: the system's effect did not blur the Issues tabs and blurred too little behind the Widget tab's dots. Replaced by our own fade; light mode seen in the simulator (2026-12-03)
 - [x] Our own header fade on all three tabs in place of the system's scroll edge effect; the Trains card scrolls with its rows; every time in a train row semibold; animation durations by how much changes (2026-12-03)
-- [ ] Owner to judge the header fade's numbers on the phone (`HeaderFadeStyle`: reach 14, rise 24, blur 0.5, tint 0.5): two rounds of tuning were done from simulator screenshots only (2026-12-03)
+- [x] Owner to judge the header fade's numbers on the phone: judged 2026-12-11 and 12. Blur 0.35 by default and a slider in Settings (0.15 to 0.70), tint 0.2 to 0.5, the long ramp, clear behind the tab bar (`HeaderFadeStyle`, `HeaderBlur`)
 - [ ] The fade lifts a black page's header a little (about #0b0b0b at the top) even at rest. Decide whether that is wanted; less blur or more tint both reduce it (2026-12-03)
 - [ ] See the header fade after the app has been in the background for a while, and on an older phone while scrolling fast: four backdrop blurs are drawn per page (2026-12-03)
 - [ ] The Large preset's text past its preview card: not reproduced; every look measures inside its widget. Ask the owner for a screenshot if it shows again (2026-12-02)
