@@ -94,12 +94,13 @@ enum TrainStops {
     /// A train's stops as rows, with what the open issues do at each
     /// (`effects`, already those that matter to the trip from `origin` to `target`).
     /// - A stop an issue closes, or every stop when the line is suspended, carries the
-    ///   status.
+    ///   status. The line is the train's own (`line`) when the schedule recorded it,
+    ///   else any line that runs from `origin` to `target`.
     /// - The stops after the first **closed** one are schedule-only unless the train is
     ///   live. A suspended line marks every stop, so nothing is "after".
     static func rows(origin: Station, departs: Date, stops: [(station: Station, time: Date)], target: Station,
-                     effects: [IssueEffect], isLive: Bool) -> [Row] {
-        let codes = Set(IssueMatcher.lines(from: origin, to: target))
+                     effects: [IssueEffect], isLive: Bool, line: ScheduleLine? = nil) -> [Row] {
+        let codes = Set(IssueMatcher.lines(from: origin, to: target, of: line))
         var rows = [Row(station: origin, time: departs, isEnd: true, status: effects.status(at: origin, on: codes))]
         var passedClosed = rows[0].status == .closed
         for stop in stops {

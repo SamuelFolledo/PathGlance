@@ -250,10 +250,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-79 decisions, in [`shared.md`](shared.md).
+80 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-12 | [Each train's line is recorded when the schedule is imported, as an optional fourth number; no forced download](shared.md#d-20261212-07) | built; unit-tested, not seen on a phone, PATH's real headers not seen |
 | 2026-12-12 | [A header blur is set up once, not at every swipe; the one full-width fade is not built](shared.md#d-20261212-06) | the fix built, not seen on a phone; the rework asked of the owner |
 | 2026-12-12 | ["Edited" and "Unsaved" stay two states; "Unsaved" shows when a card has both](shared.md#d-20261212-04) | decided; as built |
 | 2026-12-12 | [The docs are checked against the code by a script](shared.md#d-20261212-05) | built |

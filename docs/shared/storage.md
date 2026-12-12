@@ -44,7 +44,7 @@ Every JSON file and every JSON value kept in a preference is written by the plat
 | A station | its id, a string | `"journalSquare"` |
 | An optional value that is absent | the key is left out | |
 | A day | an integer `yyyymmdd`, New York time | `20261126` |
-| A departure | an array of three integers | `[360, 0, 8008]` |
+| A departure | an array of three integers, or four with the train's line | `[360, 0, 8008]`, `[360, 0, 8008, 1]` |
 | A set | an array | |
 
 In preferences, values are stored in the platform's own types (string, boolean, integer, list of strings, date, bytes), not as JSON, except where "JSON" is said below.
@@ -191,7 +191,7 @@ All in the shared container folder. All JSON.
 | `feedVersion` | string, optional | PATH's own label from the page | `"Effective November 16, 2026"` |
 | `feedEnd` | integer `yyyymmdd`, optional | last day the schedule covers. The page states none, so the importer never writes it | absent |
 | `services` | array of `ServiceCalendar` | the day types, by position: 0 weekday, 1 Saturday, 2 Sunday | see below |
-| `departures` | object: station id → array of `Departure` | every scheduled departure from each station, sorted by minute, then service, then downstream | see below |
+| `departures` | object: station id → array of `Departure` | every scheduled departure from each station, sorted by minute, then service, then downstream, then line (a departure with no line first) | see below |
 | `travel` | object: travel key → integer, optional | typical ride time in minutes. Absent only in a file from an early build, which is then downloaded again | `{"journalSquare>thirtyThirdStreet>8008": 23}` |
 
 `ServiceCalendar`:
@@ -204,13 +204,31 @@ All in the shared container folder. All JSON.
 | `added` | array of `yyyymmdd` | extra days it runs | `[]` |
 | `removed` | array of `yyyymmdd` | days it does not run | `[]` |
 
-`Departure`, an array of three integers `[minute, service, downstream]`:
+`Departure`, an array of three integers `[minute, service, downstream]`, or of four, `[minute, service, downstream, line]`, when the train's line is known (2026-12-12):
 
 | Position | Name | Meaning | Example |
 |---|---|---|---|
 | 0 | `minute` | minutes after midnight on the day the train **started**, as the schedule prints it. Can be 1440 or more for a stop after midnight | `360` is 6:00 AM; `1445` is 12:05 AM the next day |
 | 1 | `service` | index into `services` | `0` weekday |
 | 2 | `downstream` | bit mask of the stations the train reaches **after** this stop ([station bits](time-and-days.md#stations)) | `8008` = Grove Street 8 + Newport 64 + Christopher Street 256 + 9th 512 + 14th 1024 + 23rd 2048 + 33rd 4096 |
+
+The fourth number, `line`, is the service the train runs as, read from the header of the table PATH's page lists it in ([Data sources](data-sources.md#the-line-of-a-table)). The numbers are fixed; a new one is only ever added at the end:
+
+| `line` | Service | Code in issues | Colours |
+|---|---|---|---|
+| `0` | Newark – World Trade Center | `NWK-WTC` | red `#EF3941` |
+| `1` | Journal Square – 33rd Street | `JSQ-33` | yellow `#FDB827` |
+| `2` | Journal Square – 33rd Street by way of Hoboken, the combined service of nights, weekends and holidays | `JSQ-33` | yellow and blue |
+| `3` | Hoboken – 33rd Street | `HOB-33` | blue `#0082C6` |
+| `4` | Hoboken – World Trade Center | `HOB-WTC` | green `#009E58` |
+
+Reading and writing (`Departure`, `ScheduleLine` in `Shared/ScheduleData.swift`):
+
+- **Writing:** three numbers when the line is not known, four when it is. Never a placeholder.
+- **Reading:** an array of three numbers has no line. A fourth number that is not in the table above (a later build's) is no line too, and is not an error. A reader that knows nothing of lines reads the first three numbers and ignores the rest, which is what every build before 2026-12-12 does with a newer file.
+- **No version number was added to the file** (decided 2026-12-12): the field is optional and both directions read, so nothing has to be thrown away or downloaded again. What an existing install sees is in [Migrations of stored data](#migrations-of-stored-data).
+
+Test: `ScheduleLineTests.aDepartureIsThreeNumbersOrFourWithItsLine` (`[[5,0,3],[6,1,2,4]]` is a departure with no line and one of Hoboken – World Trade Center; `[7,0,1,99]` reads with no line), `theStoredNumbersAndTheCodesAreFixed`.
 
 Travel keys (`ScheduleData.travelKey`): `<from id>><to id>><downstream>` for the ride on one exact routing, and `<from id>><to id>` for the ride in general. A lookup tries the exact key, then the general one. The value is the median of every train on the page with that key, across the three day types.
 
@@ -367,7 +385,7 @@ Rules that live with the file:
 
 `timetables/<id>.json` is that schedule, in the shape of `schedule.json`.
 
-**The fingerprint** (`TimetableArchive.fingerprint`): take the `departures` object only; sort each station's list by minute, service, downstream; write it as JSON with the keys sorted and no spaces; take the SHA-256 of those bytes and keep the first 8 bytes as 16 lower-case hex digits. The same train times give the same fingerprint whatever order they were read in, and `importedAt`, the label and the ride times are not part of it. Not verified: that another platform's JSON writer produces the same bytes. A port that does not share files with the iOS app only needs a stable fingerprint of its own.
+**The fingerprint** (`TimetableArchive.fingerprint`): take the `departures` object only; drop the fourth number (the line) from every departure, so each is `[minute, service, downstream]`; sort each station's list by minute, service, downstream; write it as JSON with the keys sorted and no spaces; take the SHA-256 of those bytes and keep the first 8 bytes as 16 lower-case hex digits. The same train times give the same fingerprint whatever order they were read in, and `importedAt`, the label, the ride times and the trains' lines are not part of it: the schedule a build before 2026-12-12 filed without lines and the same schedule downloaded again with them are one entry (`ScheduleLineTests.theLineDoesNotMakeTheSameScheduleANewOne`). The archive's file is the first one filed, so an entry first filed by an older build keeps a file with no lines. Not verified: that another platform's JSON writer produces the same bytes. A port that does not share files with the iOS app only needs a stable fingerprint of its own.
 
 **Filing a download** (`TimetableArchive.record`):
 
@@ -391,6 +409,7 @@ Each is something an earlier build left that the current build takes over. A new
 | What an earlier build left | What happens now | When | Code | Test |
 |---|---|---|---|---|
 | The same schedule filed several times in the archive (builds before 1.0 (3) read the page in no fixed order, so one schedule got several fingerprints) | Entries are gone through oldest first. Each schedule is fingerprinted again; entries with the same fingerprint become one, with the earliest `firstSeen` and the latest `lastSeen`; an entry under an old id is renamed and its file rewritten; spare files are deleted. An entry whose file is missing is left alone | each time Settings opens | `TimetableArchive.removeDuplicates` | `ScheduleArchiveTests.schedulesFiledTwiceByAnOlderBuildBecomeOne` |
+| A `schedule.json` whose departures have three numbers and no line (every build before 2026-12-12) | It reads as it is, with no line on any train; the Trains tab colours those trains by the older rule ([The colours of a service](rules-trains.md#the-colours-of-a-service)) and the stops sheet reads issues against every line between the two stations. The next download, whenever the app next makes one for its own reasons, writes the lines. No download is forced and the loading screen does not show for it | on read | `Departure.init(from:)` | `ScheduleLineTests.aDepartureIsThreeNumbersOrFourWithItsLine`, `aScheduleStoredWithoutLinesStillReadsAndKeepsTheOldColours` |
 | A `schedule.json` with no `travel` | counts as needing a download, whatever its age | each foreground and background check | `AppModel.needsDownload` | |
 | A day in `daytypes.json` with no `looks`, `firstLook`, `lastLook` | taken as it is: it counts as spread out over enough looks | on read | `DayObservation.isSpreadOut` | `StoredLogTests.aDamagedDayTypeFileNeverStopsTheApp` |
 | A saved set of folded sections with no `settings-lines` | the default folded sections are added once, and `foldedNewSectionsOnce` is set | first launch of the build that added the section | `AppModel.init` | `AppModelTests.newSectionsStartFoldedOnceEvenForSomeoneWithASavedSet` |

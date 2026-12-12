@@ -48,8 +48,56 @@ enum PathTime {
     }
 }
 
-/// One scheduled departure from a station. Encoded as `[minute, service, downstream]`
-/// to keep the shared file small.
+/// The service a scheduled train runs as, read from the header of the table PATH's
+/// schedule page lists it in (`ScheduleLine.of(header:)`). The numbers are what is
+/// stored with each departure: never renumber one, add at the end.
+enum ScheduleLine: Int, CaseIterable, Hashable, Sendable {
+    case newarkWorldTrade = 0
+    case journalSquare33 = 1
+    /// The combined night, weekend and holiday service: Journal Square – 33rd Street
+    /// by way of Hoboken.
+    case journalSquare33ViaHoboken = 2
+    case hoboken33 = 3
+    case hobokenWorldTrade = 4
+
+    /// The line's code in PATH's alerts and in `PathLines.stations`. The combined
+    /// service is "JSQ-33", which `PathLines` lists with Hoboken on it.
+    var code: String {
+        switch self {
+        case .newarkWorldTrade: return "NWK-WTC"
+        case .journalSquare33, .journalSquare33ViaHoboken: return "JSQ-33"
+        case .hoboken33: return "HOB-33"
+        case .hobokenWorldTrade: return "HOB-WTC"
+        }
+    }
+
+    /// The line of a table whose header row is these stations, in either direction:
+    /// - Newark … World Trade Center: Newark – World Trade Center
+    /// - Journal Square … 33rd Street: Journal Square – 33rd Street, or the combined
+    ///   service when the table has a Hoboken column
+    /// - Hoboken … 33rd Street: Hoboken – 33rd Street
+    /// - Hoboken … World Trade Center: Hoboken – World Trade Center
+    ///
+    /// `nil` for any other pair of ends, and for a table with a station the line does
+    /// not call at: an unknown table gets no line, never a guessed one.
+    static func of(header: [Station]) -> ScheduleLine? {
+        guard let first = header.first, let last = header.last else { return nil }
+        let line: ScheduleLine
+        switch Set([first, last]) {
+        case [.newark, .worldTradeCenter]: line = .newarkWorldTrade
+        case [.journalSquare, .thirtyThirdStreet]: line = header.contains(.hoboken) ? .journalSquare33ViaHoboken : .journalSquare33
+        case [.hoboken, .thirtyThirdStreet]: line = .hoboken33
+        case [.hoboken, .worldTradeCenter]: line = .hobokenWorldTrade
+        default: return nil
+        }
+        let stops = PathLines.stations[line.code] ?? []
+        return header.allSatisfy(stops.contains) ? line : nil
+    }
+}
+
+/// One scheduled departure from a station. Encoded as `[minute, service, downstream]`,
+/// or `[minute, service, downstream, line]` when the line is known, to keep the shared
+/// file small.
 struct Departure: Codable, Sendable {
     /// Minutes after the service day's midnight. Can exceed 1440 for trips after midnight.
     var minute: Int
@@ -57,11 +105,16 @@ struct Departure: Codable, Sendable {
     var service: Int
     /// Bitmask of the stations this trip reaches after this stop (see `Station.bit`).
     var downstream: Int
+    /// The service the train runs as, written when the schedule is imported. `nil` in a
+    /// schedule stored by a build before 2026-12-12, for a table the importer did not
+    /// know, and for a number a later build added.
+    var line: ScheduleLine?
 
-    init(minute: Int, service: Int, downstream: Int) {
+    init(minute: Int, service: Int, downstream: Int, line: ScheduleLine? = nil) {
         self.minute = minute
         self.service = service
         self.downstream = downstream
+        self.line = line
     }
 
     init(from decoder: Decoder) throws {
@@ -69,6 +122,8 @@ struct Departure: Codable, Sendable {
         minute = try container.decode(Int.self)
         service = try container.decode(Int.self)
         downstream = try container.decode(Int.self)
+        // The fourth number is missing in a file an older build saved.
+        line = container.isAtEnd ? nil : ScheduleLine(rawValue: try container.decode(Int.self))
     }
 
     func encode(to encoder: Encoder) throws {
@@ -76,11 +131,13 @@ struct Departure: Codable, Sendable {
         try container.encode(minute)
         try container.encode(service)
         try container.encode(downstream)
+        if let line { try container.encode(line.rawValue) }
     }
 
-    /// By time, then by day type and routing: one order however the list was put together.
+    /// By time, then by day type, routing and line: one order however the list was put
+    /// together.
     static func inScheduleOrder(_ a: Departure, _ b: Departure) -> Bool {
-        (a.minute, a.service, a.downstream) < (b.minute, b.service, b.downstream)
+        (a.minute, a.service, a.downstream, a.line?.rawValue ?? -1) < (b.minute, b.service, b.downstream, b.line?.rawValue ?? -1)
     }
 }
 
@@ -112,6 +169,8 @@ struct TrainTime: Hashable, Sendable {
     var isLive = false
     /// For a live train, the timetable time it is taken to be running in place of.
     var scheduled: Date?
+    /// The service the train runs as, when the stored schedule says (`Departure.line`).
+    var line: ScheduleLine?
 
     /// Whole minutes a live train is behind its timetable time. Zero when on time, early
     /// or not live.
@@ -276,7 +335,7 @@ struct ScheduleData: Codable, Sendable {
             for departure in list where departure.downstream & target.bit != 0 && active.contains(departure.service) {
                 let when = departure.minute < 1440 ? anchor.time(atMinute: departure.minute)
                     : nextAnchor.time(atMinute: departure.minute - 1440)
-                if when > date { results.append(TrainTime(time: when, downstream: departure.downstream)) }
+                if when > date { results.append(TrainTime(time: when, downstream: departure.downstream, line: departure.line)) }
             }
         }
 

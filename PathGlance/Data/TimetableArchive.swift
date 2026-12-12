@@ -29,10 +29,14 @@ enum TimetableArchive {
     }
 
     /// The same train times give the same fingerprint, whatever order they were read in.
+    /// The line recorded with each train is left out: the schedule an older build
+    /// stored without it is the same schedule, not a new entry.
     static func fingerprint(of schedule: ScheduleData) -> String? {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        let ordered = schedule.departures.mapValues { $0.sorted(by: Departure.inScheduleOrder) }
+        let ordered = schedule.departures.mapValues { list in
+            list.map { Departure(minute: $0.minute, service: $0.service, downstream: $0.downstream) }.sorted(by: Departure.inScheduleOrder)
+        }
         guard let content = try? encoder.encode(ordered) else { return nil }
         return SHA256.hash(data: content).prefix(8).map { String(format: "%02x", $0) }.joined()
     }

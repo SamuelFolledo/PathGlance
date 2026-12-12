@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 enum WebTimetableError: LocalizedError {
     case download(Int)
@@ -217,6 +218,11 @@ enum WebTimetableImporter {
             }
             return station
         }
+        // The table is one line in one direction: its header says which.
+        let line = ScheduleLine.of(header: stations)
+        if line == nil {
+            Log.schedule.notice("A schedule table of no known line: \(header.joined(separator: ", "), privacy: .public)")
+        }
 
         var trains = 0
         for row in table.dropFirst() {
@@ -248,7 +254,7 @@ enum WebTimetableImporter {
                 let reachable = downstream & ~call.station.bit
                 if reachable != 0 {
                     departures[call.station.rawValue, default: []]
-                        .append(Departure(minute: call.minute, service: service, downstream: reachable))
+                        .append(Departure(minute: call.minute, service: service, downstream: reachable, line: line))
                     // Ride times to each later stop, both for this exact routing and in general.
                     for later in calls[(index + 1)...] where later.station != call.station {
                         let minutes = later.minute - call.minute

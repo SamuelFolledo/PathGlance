@@ -61,7 +61,20 @@ enum PathService: Equatable, Sendable {
         }
     }
 
-    /// The service of a train boarded at `origin` that ends its run at `terminal`.
+    /// The service the stored schedule recorded for a train.
+    init(_ line: ScheduleLine) {
+        switch line {
+        case .newarkWorldTrade: self = .line(.newarkWorldTrade)
+        case .journalSquare33: self = .line(.journalSquare33)
+        case .journalSquare33ViaHoboken: self = .journalSquare33ViaHoboken
+        case .hoboken33: self = .line(.hoboken33)
+        case .hobokenWorldTrade: self = .line(.hobokenWorldTrade)
+        }
+    }
+
+    /// The service of a train boarded at `origin` that ends its run at `terminal`, for
+    /// a train whose line the stored schedule does not have (one stored before
+    /// 2026-12-12, or a table the importer did not know).
     /// `viaHoboken` says the schedule shows it calling at Hoboken on the way and
     /// carrying on (`ScheduleData.runsViaHoboken`).
     ///
@@ -97,8 +110,13 @@ enum PathService: Equatable, Sendable {
     /// `origin` to `target`: the service's lines, with Hoboken – 33rd Street's first
     /// when the rider is at Hoboken or looking at trains to it, and Journal Square –
     /// 33rd Street's first otherwise. Empty when the service is not known.
-    static func lines(origin: Station, target: Station, terminal: Station?, viaHoboken: Bool) -> [PathLine] {
-        guard let terminal, let service = of(origin: origin, terminal: terminal, viaHoboken: viaHoboken) else { return [] }
+    ///
+    /// `line` is the train's line as the schedule recorded it at import, and it is the
+    /// answer when there is one; without it the service is read from the stops
+    /// (`of(origin:terminal:viaHoboken:)`).
+    static func lines(origin: Station, target: Station, terminal: Station?, viaHoboken: Bool, line: ScheduleLine? = nil) -> [PathLine] {
+        let read = terminal.flatMap { of(origin: origin, terminal: $0, viaHoboken: viaHoboken) }
+        guard let service = line.map(PathService.init) ?? read else { return [] }
         return service.lines(viewed: origin == .hoboken || target == .hoboken ? .hoboken33 : .journalSquare33)
     }
 }

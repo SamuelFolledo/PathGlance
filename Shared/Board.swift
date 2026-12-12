@@ -770,15 +770,19 @@ struct BoardPlan: Sendable {
                     let nearest = groups[index].trains.min {
                         abs($0.time.timeIntervalSince(arrival.arrival)) < abs($1.time.timeIntervalSince(arrival.arrival))
                     }
+                    // Its line is borrowed the same way: the feed's head sign is where the
+                    // train ends, which two lines can share.
+                    var line: ScheduleLine?
                     if let nearest, abs(nearest.time.timeIntervalSince(arrival.arrival)) <= 15 * 60 {
                         downstream |= nearest.downstream
+                        line = nearest.line
                     }
                     // The latest timetable time it could be: trains rarely run more than three
                     // minutes early, and half an hour or more is a gap, not a late train.
                     let scheduled = groups[index].timetable
                         .last { $0 <= arrival.arrival.addingTimeInterval(3 * 60) }
                         .flatMap { arrival.arrival.timeIntervalSince($0) < 30 * 60 ? $0 : nil }
-                    return TrainTime(time: arrival.arrival, downstream: downstream, isLive: true, scheduled: scheduled)
+                    return TrainTime(time: arrival.arrival, downstream: downstream, isLive: true, scheduled: scheduled, line: line)
                 }
                 .sorted { $0.time < $1.time }
                 // Two signs can predict the same second; one row is enough.

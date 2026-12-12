@@ -58,6 +58,7 @@ On the Trains tab: `name` is the title ("From Journal Square") and the stops she
 | `downstream` | bit mask | The stations the train reaches after the origin. |
 | `isLive` | boolean | The time is PATH's prediction, not the schedule's. Default false. |
 | `scheduled` | instant or none | For a live train, the schedule time it is taken to be running in place of. None when no scheduled train fits. |
+| `line` | one of the five stored lines, or none | The service the train runs as, copied from the stored departure ([Storage](storage.md#schedulejson)). None for a schedule stored before 2026-12-12 and for a table the importer did not know. A live train has the line of the scheduled train it borrows its stops from, or none. |
 
 Derived values:
 
@@ -383,7 +384,7 @@ Test: `TrainListTests.headerDateFollowsTheDayAtTheTop`. Related formats in `Path
 | `furthestPrediction` | 90 min | A prediction further out is not believed. |
 | `latestMatch` | 10 min | A live train stands in for a scheduled train at most this long **before** it. |
 | `earliestMatch` | 3 min | ... and at most this long **after** it (trains rarely run more than 3 minutes early). |
-| Routing borrow | 15 min | A live train borrows the stop pattern of the nearest scheduled train when that is within this. |
+| Routing borrow | 15 min | A live train borrows the stop pattern, and the line, of the nearest scheduled train when that is within this. |
 | Long-gap cap on `scheduled` | 30 min | A live train 30 minutes or more after the scheduled train it would stand for gets no `scheduled` time. |
 | `smallDelay`, `bigDelay` | 10, 30 min | The line's delay level: under 10 none, 10 to 29 minor, 30 or more major. |
 | `lateAfter` | 2 min | A train is marked late from this. |
@@ -405,6 +406,7 @@ Input: every arrival from the look, the plan, `now`.
 3. Turn each into a live `TrainTime`:
 	- `time` = the predicted instant, `isLive` = true.
 	- `downstream` = the bits of every target in this plan that the sign serves, plus the whole `downstream` of the scheduled train (among `trains`) nearest in time, when that train is within 15 minutes. This is how a live train gets a stop list: the feed has none.
+	- `line` = that same scheduled train's `line`, when it is within the 15 minutes; otherwise none (2026-12-12). A guess: where two lines leave for the same end within minutes of each other, the nearest scheduled train may be the other line's ([watchlist](../watchlist.md)). Test: `ScheduleLineTests.aLiveTrainTakesTheLineOfTheScheduledTrainNearestIt`.
 	- `scheduled` = the latest `timetable` instant at or before `time + 3 min`, kept only when `time − it < 30 min`; otherwise none.
 4. Sort the live trains by time. Drop any that is less than 1 second after the one kept before it (two signs can predict the same second).
 5. **Line delay** (see [below](#line-delay)).
@@ -787,21 +789,34 @@ Tests: `TrainListPlaceTests.theMarkedTrainsOwnRowIsTheOneThatLeadsTheList`.
 
 ## The colours of a service
 
-`PathLine`, `PathService` (`Data/PathLine.swift`). (2026-12-11)
+`PathLine`, `PathService` (`Data/PathLine.swift`), `ScheduleLine` (`Shared/ScheduleData.swift`). (2026-12-11; a train's own line since 2026-12-12)
 
-The four lines and their colours are in [Tokens](tokens.md#paths-lines). A **service** is one line, or the combined service of nights, weekends and holidays, Journal Square – 33rd Street by way of Hoboken.
+The four lines and their colours are in [Tokens](tokens.md#paths-lines): Newark – World Trade Center red `#EF3941`, Hoboken – World Trade Center green `#009E58`, Journal Square – 33rd Street yellow `#FDB827`, Hoboken – 33rd Street blue `#0082C6`. A **service** is one line, or the combined service of nights, weekends and holidays, Journal Square – 33rd Street by way of Hoboken.
 
 `PathService.lines(viewed)`: a plain line gives `[that line]`. The combined service gives `[JSQ-33, HOB-33]`, or `[HOB-33, JSQ-33]` when `viewed` is `HOB-33`: the line being looked at comes first.
 
-`PathService.of(origin, terminal, viaHoboken)`: the schedule keeps each train's later stops and no line, so the service is read from where the train is boarded and where it ends.
+A train's service is found in two steps (`PathService.lines(origin, target, terminal, viaHoboken, line)`):
 
-1. `origin == terminal`: none.
-2. `viaHoboken` (the train calls at Hoboken and carries on, `runsViaHoboken`): the combined service.
-3. Otherwise the lines that have both stops, Journal Square – 33rd Street counted without Hoboken, taken in the order NWK-WTC, JSQ-33, HOB-WTC, HOB-33: the first of them that ends at `terminal`, else the first of them.
-4. None has both, and Journal Square – 33rd Street with Hoboken has: the combined service (Hoboken to Journal Square).
-5. Otherwise none.
+1. **The train's own line, when the schedule has it.** Every departure imported since 2026-12-12 carries the line of the table it was read from ([Data sources](data-sources.md#the-line-of-a-table), [Storage](storage.md#schedulejson)), and `TrainTime.line` brings it to the row. Stored `0` is Newark – World Trade Center, `1` Journal Square – 33rd Street, `2` the combined service, `3` Hoboken – 33rd Street, `4` Hoboken – World Trade Center (`PathService.init(ScheduleLine)`). Nothing else is looked at: not the stops, not where it ends.
+2. **Otherwise the older rule, read from the stops** (`PathService.of(origin, terminal, viaHoboken)`): for a schedule stored before 2026-12-12 and not downloaded since, a table the importer did not know, and a live train with no scheduled train within 15 minutes.
+	1. `origin == terminal`, or no `terminal` (no stop times): none.
+	2. `viaHoboken` (the train calls at Hoboken and carries on, `runsViaHoboken`): the combined service.
+	3. Otherwise the lines that have both stops, Journal Square – 33rd Street counted without Hoboken, taken in the order NWK-WTC, JSQ-33, HOB-WTC, HOB-33: the first of them that ends at `terminal`, else the first of them.
+	4. None has both, and Journal Square – 33rd Street with Hoboken has: the combined service (Hoboken to Journal Square).
+	5. Otherwise none.
 
-On the Trains tab (`PathService.lines(origin, target, terminal, viaHoboken)`), `viewed` is `HOB-33` when the rider is at Hoboken or looking at trains to it, `JSQ-33` otherwise. Each train row and each `trainDivider` carries the result as `lines`; a divider has those of the train after it.
+On the Trains tab `viewed` is `HOB-33` when the rider is at Hoboken or looking at trains to it, `JSQ-33` otherwise. Each train row and each `trainDivider` carries the result as `lines`; a divider has those of the train after it. The work is done once for each pair of stop pattern and line in a day's list, not once for each train.
+
+With the line stored:
+
+| From, to | The train's stored line | Colours |
+|---|---|---|
+| Exchange Place to World Trade Center | Newark – World Trade Center / Hoboken – World Trade Center | red / green |
+| Christopher Street to 33rd Street | Journal Square – 33rd Street / Hoboken – 33rd Street / combined | yellow / blue / yellow, blue |
+| Hoboken to 33rd Street | Hoboken – 33rd Street / combined | blue / blue, yellow |
+| Journal Square to 33rd Street | Journal Square – 33rd Street / combined | yellow / yellow, blue |
+
+Without it (the older rule):
 
 | From | Train ends at | Via Hoboken | Colours |
 |---|---|---|---|
@@ -811,13 +826,15 @@ On the Trains tab (`PathService.lines(origin, target, terminal, viaHoboken)`), `
 | Hoboken | Journal Square | – | blue, yellow |
 | Grove Street | Journal Square / Newark | no | yellow / red |
 | Newport | World Trade Center | no | green |
-| Exchange Place | World Trade Center | no | red (it may be a green train: the schedule cannot tell) |
-| Christopher Street | 33rd Street | no | yellow (it may be a blue train) |
+| Exchange Place | World Trade Center | no | red (it may be a green train: the stops cannot tell) |
+| Christopher Street | 33rd Street | no | yellow (it may be a blue train, or at night the combined service's) |
 | Hoboken | 33rd Street | no | blue (at night it is the combined service's train) |
 
-**Not known from the data:** the last three rows. The schedule file has no line per train; telling these apart needs the line kept at import. It is an open question in [Trains](../app/trains.md#open-questions).
+The last three rows are wrong for some trains, and that is why the line is stored. An install that updates keeps them until its next schedule download, which nothing forces.
 
-Tests: `PathLineTests` (`aTrainsServiceIsReadFromWhereItIsBoardedAndWhereItEnds`, `aPlainLineIsOneColourAndTheCombinedServiceTwoWithTheLineLookedAtFirst`, `onTheTrainsTabTheLineLookedAtComesFirst`, `aTrainDividerCarriesBothColoursWhereTrainsStartRunningViaHobokenAndOneWhereTheyStop`, `everyDayBeginsWithADayDividerInEveryLook`).
+**Where else the line is used.** The stops sheet marks a stop "Suspended" when the train's line is suspended (`TrainStops.rows`, `IssueMatcher.lines(from:to:of:)`): the train's own line when it is stored and runs between the two stations (the combined service counts as `JSQ-33`), otherwise every line that runs between them, as before. So with `JSQ-33` suspended, a Hoboken – 33rd Street train from Christopher Street has no mark on its stops and a Journal Square train has one on each. The banner, the tab's "Suspended" and the widgets' signs ask about the trip, not one train (`IssueEffect.answer(from:to:)`), and are unchanged. The widgets draw no line colour.
+
+Tests: `ScheduleLineTests` (`aRecordedLineIsItsService`, `theRecordedLineDecidesTheColourAndTheStopsDoWithoutIt`, `theTrainsTabDrawsEachTrainInItsOwnLinesColours`, `aScheduleStoredWithoutLinesStillReadsAndKeepsTheOldColours`, `anIssueIsReadAgainstTheTrainsOwnLineWhenItIsKnown`, `aSuspendedLineDoesNotMarkTheStopsOfAnotherLinesTrain`); `PathLineTests` (`aTrainsServiceIsReadFromWhereItIsBoardedAndWhereItEnds`, `aPlainLineIsOneColourAndTheCombinedServiceTwoWithTheLineLookedAtFirst`, `onTheTrainsTabTheLineLookedAtComesFirst`, `aTrainDividerCarriesBothColoursWhereTrainsStartRunningViaHobokenAndOneWhereTheyStop`, `everyDayBeginsWithADayDividerInEveryLook`).
 
 ## The seven looks
 

@@ -120,6 +120,15 @@ enum IssueMatcher {
         }
     }
 
+    /// The lines one train from `origin` to `target` may be running on: its own, when
+    /// the schedule recorded it (`ScheduleLine`) and that line has both stops; every
+    /// line that runs between the two when it did not.
+    static func lines(from origin: Station, to target: Station, of line: ScheduleLine?) -> [String] {
+        let all = lines(from: origin, to: target)
+        guard let line, all.contains(line.code) else { return all }
+        return [line.code]
+    }
+
     /// Whether an issue matters to someone at `station` looking at trains to `target`.
     /// `nil` when the text names neither: the issue stays on the Issues tab only.
     static func relevance(of issue: Issue, station: Station, target: Station?) -> IssueRelevance? {

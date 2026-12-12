@@ -123,15 +123,22 @@ struct TrainList: Sendable {
                 trains = trains.filter { $0.time <= cutoff } + live.trains.filter { PathTime.ymd(of: $0.time) == ymd }
             }
 
-            // Routing and ride times depend only on which stops a train makes: once per pattern.
-            var patterns: [Int: (via: Bool, name: String, rides: [Station: Int], lines: [PathLine])] = [:]
+            // Routing and ride times depend only on which stops a train makes, and its
+            // colours on those and its line: once per pattern.
+            struct Pattern: Hashable {
+                var downstream: Int
+                var line: ScheduleLine?
+            }
+            var patterns: [Pattern: (via: Bool, name: String, rides: [Station: Int], lines: [PathLine])] = [:]
             func pattern(_ train: TrainTime) -> (via: Bool, name: String, rides: [Station: Int], lines: [PathLine]) {
-                if let known = patterns[train.downstream] { return known }
+                let key = Pattern(downstream: train.downstream, line: train.line)
+                if let known = patterns[key] { return known }
                 let via = schedule.runsViaHoboken(train, from: origin)
                 let value = (via, schedule.routeName(of: train, from: origin),
                              schedule.rideTable(from: origin, downstream: train.downstream),
-                             PathService.lines(origin: origin, target: target, terminal: schedule.terminal(of: train, from: origin), viaHoboken: via))
-                patterns[train.downstream] = value
+                             PathService.lines(origin: origin, target: target, terminal: schedule.terminal(of: train, from: origin),
+                                               viaHoboken: via, line: train.line))
+                patterns[key] = value
                 return value
             }
 

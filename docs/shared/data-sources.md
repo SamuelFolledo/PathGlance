@@ -444,6 +444,22 @@ The made-up page the tests use is built by `Fixture.pageModel()` (`PathGlanceTes
 	| `hoboken` | Hoboken |
 
 	A header that matches none refuses with `unknown station "<cell>"`. PATH's headers read "JSQ Departure", "9 St Departure", "Arrival at 33 St" and so on (`ImporterTests.columnHeadersMapToStations`).
+	<a id="the-line-of-a-table"></a>**The line of the table** (`ScheduleLine.of(header:)`, 2026-12-12). The page has one table per line and direction, so the header row, once it is a list of stations, says which line every train in the table runs on. Take the header's first and last stations, in either order:
+
+	| The two ends | Line | Stored as |
+	|---|---|---|
+	| Newark, World Trade Center | Newark – World Trade Center (`NWK-WTC`) | `0` |
+	| Journal Square, 33rd Street, **no** Hoboken column | Journal Square – 33rd Street (`JSQ-33`) | `1` |
+	| Journal Square, 33rd Street, **with** a Hoboken column | Journal Square – 33rd Street by way of Hoboken, the combined service | `2` |
+	| Hoboken, 33rd Street | Hoboken – 33rd Street (`HOB-33`) | `3` |
+	| Hoboken, World Trade Center | Hoboken – World Trade Center (`HOB-WTC`) | `4` |
+	| anything else | none | not written |
+
+	Then every station of the header must be a stop of that line (Journal Square – 33rd Street counted with Hoboken; the stop lists are `PathLines.stations`, in [Issue rules](rules-issues.md)); if one is not, the table has no line. A table with no line is still imported: its trains are stored with three numbers, the app says so in its log (`A schedule table of no known line: …`), and they are coloured by the older rule. The line is never guessed from the trains.
+
+	The line is the same for every departure the table gives, at every station of the row: a train from Journal Square by way of Hoboken is stored as the combined service at Hoboken and at Christopher Street too, which is what the stops alone could not say.
+
+	Not verified: the header rows of PATH's live page. The five shapes were checked on 2026-12-12 against the stop patterns of a real schedule stored on the simulator (every trip has one of them), and the tests read `Fixture`'s made-up page, whose headers are written the way `WebTimetableImporter.station(forHeader:)` reads them. No copy of PATH's page is in the repo and none was downloaded.
 6. **Read each train row.**
 	1. The row must have as many cells as the header, else refuse with `row with <n> of <m> columns`.
 	2. For each cell, left to right:
@@ -454,7 +470,7 @@ The made-up page the tests use is built by `Fixture.pageModel()` (`PathGlanceTes
 	4. If the last stop is more than **180 minutes** after the first (`WebTimetableImporter.longestRun`), refuse with `a train taking <n> minutes`. No PATH run is anything like that long: it is a mistyped AM or PM in the row.
 	5. Count the train for its day.
 	6. Walk the stops from last to first, keeping a bit mask of the stations still ahead ([station bits](time-and-days.md#stations)). For each stop whose mask, with its own bit cleared, is not zero:
-		- add a departure at that station: `[minute, service, mask]`;
+		- add a departure at that station: `[minute, service, mask]`, or `[minute, service, mask, line]` when the table has a line;
 		- for every later stop at another station, record `later minute − this minute` as a ride-time sample under two keys: `<from>><to>><mask>` (this exact routing) and `<from>><to>` (in general).
 
 		The last stop therefore has no departure: nothing is ahead of it.
@@ -496,11 +512,15 @@ Reading a clock time (`WebTimetableImporter.minutes(fromClock:)`): put the text 
 | HTTP 503; a body of `[1, 2]` | "Schedule download failed (HTTP 503)."; "…(no pages)." | `TimetablePageTests.downloadErrorsSayWhatHappened`, `SeamTests.theScheduleDownloadReadsThePageOrSaysWhyNot` |
 | One direction's table missing on every day ("World Trade Center - Hoboken") | refused, though every station still has trains and every day hundreds | `ImporterGuardTests.aPageMissingOneDirectionIsRefused` |
 | "7:08 AM" typed as "7:08 PM" in the middle of a row | refused: a train taking most of a day | `ImporterGuardTests.aRowWithAMistypedHalfOfTheDayIsRefused` |
+| A header of Newark … World Trade Center; Journal Square … 33rd Street without and with Hoboken; Hoboken … 33rd Street; Hoboken … World Trade Center; each also reversed | lines 0, 1, 2, 3, 4 | `ScheduleLineTests.aTablesHeaderSaysItsLineInEitherDirection` |
+| A header of Newark, Harrison, Journal Square, 33rd Street; of Hoboken, Journal Square, 33rd Street; of Newark, Newport, World Trade Center; of Journal Square, Grove Street; an empty one | no line | the same test |
+| The fixture page | every departure has a line, and all five are there; Tuesday 8:00 AM, Exchange Place to World Trade Center has trains of lines 0 and 4, Christopher Street to 33rd Street of 1 and 3; at 11:10 PM from Hoboken and from Christopher Street to 33rd Street the trains are line 2 | `ScheduleLineTests.theImporterWritesEveryDeparturesLine`, `theThreeTripsOnceDrawnInOneColourHaveTheirTrainsOwnLines` |
 | The same page built four times; the same trains in another order; one train fewer | one fingerprint; the same fingerprint; a different one | `SeamTests.twoDownloadsOfOnePageAreTheSameSchedule` |
 
 ### What the page does not say
 
 - **Holidays.** The page has weekday, Saturday and Sunday tables and nothing about which one a holiday runs. The app assumes and learns: [Time and days](time-and-days.md#which-schedule-a-day-runs).
+- **A line, in so many words.** No cell names a train's line; it is read from the shape of the table's header ([the line of a table](#the-line-of-a-table)).
 - **An end date.** The page always shows the schedule in effect, with a start date in its text. The app re-reads it daily and keeps every distinct one ([the schedule archive](storage.md#the-schedule-archive-timetables)).
 - **Live state.** Whether a line is running is inferred: [Data, Two signals](data.md#two-signals-that-a-line-is-not-running).
 

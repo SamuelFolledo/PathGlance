@@ -711,7 +711,7 @@ private struct StopsPage: View {
                 EmptyView()
             }
             let rows = TrainStops.rows(origin: origin, departs: train.time, stops: stops.map { ($0.station, $0.time) }, target: target,
-                                       effects: effects, isLive: train.isLive)
+                                       effects: effects, isLive: train.isLive, line: train.line)
             ForEach(rows) { stop in
                 row(stop, lateBy: delay, isFavorite: stop.station != origin && model.favoriteStops.contains(stop.station))
                     .contextMenu {
