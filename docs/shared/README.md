@@ -7,6 +7,7 @@ Things used from more than one screen. A screen's doc links here instead of repe
 | [UI](ui.md) | The sheet, popovers, guides and alerts, rows, check marks, buttons, colours, spacing |
 | [Tokens](tokens.md) | Colours in light and dark, type, spacing, corners, sizes, motion, haptics and symbols, as tables |
 | [Components](components.md) | Every shared component: parts, states, touches, spoken labels, motion, and the tests that pin its rules |
+| [FolledoUI handoff](folledoui-handoff.md) | For the shared UI package: each reusable piece's rules, default numbers, what is PathGlance's override and what a candidate default, the owner's decisions with dates, landscape and iPad |
 | [Data](data.md) | Where train times, live times, issues and day types come from |
 | [Data sources](data-sources.md) | The three PATH addresses, each answer field by field, the schedule import step by step, refresh, caching and staleness |
 | [Storage](storage.md) | Everything kept on the device: every preference key and every file with its shape |

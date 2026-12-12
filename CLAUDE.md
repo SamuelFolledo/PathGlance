@@ -42,6 +42,7 @@ PathGlance and UsualSpots (the `usualspots` repo next to this one) are moving th
 - **The plan and what's still open**: `usualspots/docs/planning/plans/shared-ui-package.md` — five phases; phase 4 (ticket iOS-69 on UsualSpots' Notion board, sub-epic Sub-17) is PathGlance adopting it.
 - **What's decided**: `usualspots/docs/shared/ui/ui-factory.md` → "Shared with PathGlance — FolledoUI".
 - **Drawings**: the UsualSpots wireframe canvas, Review page, row "Shared UI package — FolledoUI".
+- **What PathGlance built and decided for it** (rules, default numbers, overrides, landscape and iPad): [`docs/shared/folledoui-handoff.md`](docs/shared/folledoui-handoff.md).
 
 Until then, in this repo:
 

@@ -41,6 +41,7 @@ Open work, in one list. No tickets, no board.
 	- Until then the points are a numbered list (2026-11-25)
 	- Asked again as a swipeable carousel with screenshots or images on each page; still waits for the look to be final (2026-11-25)
 - [ ] README and docs screenshots, from `TEST_RUNNER_SHOT_DIR`, once the build is approved (2026-11-23)
+	- 2026-12-12: the owner will update the README screenshots when the demo is being built; until then it stays a to-do and nobody starts it.
 
 ## Widget
 
@@ -180,7 +181,7 @@ Open work, in one list. No tickets, no board.
 
 ## Moving the UI into FolledoUI (the package shared with UsualSpots)
 
-What has to be cut loose in this app before each piece can go up. Every place in the code that will change carries a searchable note: `// TODO: iOS-69 …` (PathGlance adopting FolledoUI) or `// TODO: iOS-65 …` (what FolledoUI's rules and boundary lint will ask); `grep -rn "TODO: iOS-6" PathGlance`. Nothing is restructured for it yet. The plan is in the usualspots repo (`docs/planning/plans/shared-ui-package.md`); see [`CLAUDE.md`](../CLAUDE.md).
+What has to be cut loose in this app before each piece can go up. Every place in the code that will change carries a searchable note: `// TODO: iOS-69 …` (PathGlance adopting FolledoUI) or `// TODO: iOS-65 …` (what FolledoUI's rules and boundary lint will ask); `grep -rn "TODO: iOS-6" PathGlance`. Nothing is restructured for it yet. The plan is in the usualspots repo (`docs/planning/plans/shared-ui-package.md`); see [`CLAUDE.md`](../CLAUDE.md). What this app built and decided, piece by piece, with its default numbers and the landscape and iPad rules, is in the [FolledoUI handoff](shared/folledoui-handoff.md) (2026-12-12).
 
 - [ ] The horizontal paging tab view: a sideways `ScrollView` that pages, a stack of pages, `ForEach` over the tabs, underline tabs kept in step with it, optional preloading (2026-12-11)
 	- Three variants today: Trains (`TrainsView.pages`) is lazy, `LazyHStack` with `ForEach(destinations, id: \.self)` over `Station`, which is Hashable and not Identifiable; Issues (`IssuesView.body`) and Widget (`WidgetView.body`) are eager, `HStack` over Identifiable tabs (`IssueTab`, `WidgetShape`) with `.id(tab)` (2026-12-11)
