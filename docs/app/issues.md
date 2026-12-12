@@ -130,11 +130,11 @@ Tapping an issue, here or on a Trains banner, opens design DA (`IssueDetailView`
 
 - **A long incident makes a long stop.** Every update is written out at each stop the issue names, so an issue naming two stops is written twice. The owner is fine with the repeat (2026-11-29); the list view shows it once. Collapsing older updates is an idea, not asked for.
 - **Press and hold** on an issue does nothing; muting is in the issue's sheet. Issues never had a press-and-hold menu.
-- **Matching** (`IssueMatcher`): reads station names and line codes out of PATH's text. It does not read direction, and wording it does not know (a new abbreviation, a place that is not a station) matches nothing.
+- **Matching** (`IssueMatcher`): reads station names and line codes out of PATH's text. A station named as a direction ("33 St-bound") is not taken as a place (`IssueMatcher.withoutDirections`), and the direction is recorded but never used to leave a rider out (`IssueEffect.toward`, 2026-12-11). Wording it does not know (a new abbreviation, a place that is not a station) matches nothing.
 
 ## When an issue is a suspension
 
-A suspension that names a line takes that line's times off the widgets and puts a "Suspended" strip on the Trains tab, unless a live train says the line is running. The app also infers "No live trains" from the live feed alone. Both signals, what triggers each, what was seen in PATH's real feeds, and what to change if PATH changes them are in [Shared data](../shared/data.md#two-signals-that-a-line-is-not-running). Proposed 2026-11-30; confirmed by the owner on 2026-12-02 (as that page records). On this tab a suspension is drawn like any other issue, in red.
+A suspension that names a line takes that line's times off the widgets and puts a "Suspended" banner on the Trains tab, unless a live train says the line is running. The app also infers "No live trains" from the live feed alone. Both signals, what triggers each, what was seen in PATH's real feeds, and what to change if PATH changes them are in [Shared data](../shared/data.md#two-signals-that-a-line-is-not-running). Proposed 2026-11-30; confirmed by the owner on 2026-12-02 (as that page records). On this tab a suspension is drawn like any other issue, in red.
 
 ## The badge
 
@@ -144,7 +144,7 @@ The red count on the Issues tab in the tab bar: the open issues whose kind is no
 
 **Muting is by kind, and there are five**: Delay, Suspension, Planned work, Elevator or escalator, and **Notice**, which is every alert whose words name none of the other four (`IssueLog.kind`). So "Notice" holds customer-service notes, track and platform changes, single-tracking advisories, and also a station PATH says is closed. **A big notice is never muted** (decided 2026-12-11; `Issue.isSilenced(by:)`): with Notices muted, an issue PATH's latest words make big (a station closed, trains bypassing a stop, not running, single-tracking) still counts on the badge, shows its banner and puts its sign on the widgets; the small ones are silenced. Muting Suspensions or Delays silences those kinds big or small, since the rider named them. The guide for Notices says so in a fifth point.
 
-Only from an issue's sheet here; Settings has the same switches under Muted issues ([Widget and Settings](widget.md#settings-sheet)). What a muted kind loses, the two guides' exact words and when a tap asks first are in [Rules: issues](../shared/rules-issues.md#muting).
+Only from an issue's sheet here; Settings has the same switches under Muted issues ([Settings](settings.md#muted-issues)). What a muted kind loses, the two guides' exact words and when a tap asks first are in [Rules: issues](../shared/rules-issues.md#muting).
 
 ## Accessibility
 

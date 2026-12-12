@@ -343,6 +343,8 @@ On **Restore** (red), exactly this happens (`AppModel.restoreDefaults`, `SharedS
 | Muted issues | Elevator notices only | the second box |
 | All three widgets' looks, the chosen presets and their edits, the Round and Inline lines | The first built-in preset of each shape, no edits, no line of their own | the third box |
 | Text size | Phone size (0) | never kept |
+| The header's blur ([Adjust header blur](#adjust-header-blur)) | 0.35, and the stored key is removed | never kept |
+| A From station picked with location on and not saved | Dropped: the stored station shows | never kept |
 | Folded sections | All open but Lines preferred | never kept |
 | The Trains tab's look | The standard look | never kept |
 | AM and PM in the train list | Shown | never kept |

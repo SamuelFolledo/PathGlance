@@ -54,7 +54,7 @@ A fuller onboarding (a swipeable carousel, one page per point, each with a pictu
 
 | `id` | Raised from | Title | Buttons | Can be silenced |
 |---|---|---|---|---|
-| `change-station` | Choosing a station, or the nearest, in the [station menu](../shared/components.md#station-menu) (Trains title, station button, Settings > From) | "Start from \<station\>?", or "Start from the nearest station?" | Cancel · Change | yes |
+| `change-station` | Choosing a station, or the nearest, in the [station menu](../shared/components.md#station-menu) (Trains title, station button, Settings > From), **without location access only**: with it a pick is not asked about, it waits for Save on the Trains tab ([Trains](trains.md#title-from-journal-square), 2026-12-11) | "Start from \<station\>?", or "Start from the nearest station?" | Cancel · Change | yes |
 | `hide-line` | Unticking a line under Settings > [Lines preferred](settings.md#lines-preferred) | "Hide trains to \<station\>?" | Cancel · Hide | yes |
 | `clear-favorites` | Station menu > Clear favorite stops (`AppModel.clearFavorites`) | "Clear all favorite stops?" | Cancel · Clear (destructive) | yes |
 | `mute-issues` | "Mute issues like this" in an issue's sheet, or ticking a kind under Settings > [Muted issues](settings.md#muted-issues) | "Mute \<kind, plural, lower case\>?" ("Mute delays?") | Cancel · Mute | yes |
@@ -73,7 +73,7 @@ A fuller onboarding (a swipeable carousel, one page per point, each with a pictu
 - "The Trains tab and the lock screen widgets will show trains from \<station\>." For the nearest: "…from the nearest station."
 - One of:
   - the nearest was chosen: "The station follows your location from now on."
-  - a station, with location allowed: "It stays on this station until you choose another, or pick the one under "Nearest to you"."
+  - a station, with location allowed: "It stays on this station until you choose another, or pick the one under "Nearest to you"." (still in `StationChoice.guide`, but not raised since 2026-12-11: `StationMenu` asks only without location)
   - a station, without location: "It stays on this station until you choose another."
 - On Change: the station is remembered as the one to start from (none, for the nearest).
 
@@ -92,6 +92,7 @@ A fuller onboarding (a swipeable carousel, one page per point, each with a pictu
 - "Issues of this kind will still be listed in the Issues tab."
 - "They will no longer count on the Issues badge or show as banners on Trains."
 - "They will no longer show on the lock screen widgets." For delays the same point goes on: " That includes the warning signs for late trains." ("the ? and ! delay marks" until 2026-12-02)
+- For Notices only, before the last point (`IssueKind.muteLimit`, 2026-12-11): "Notices are everything PATH posts that is not a delay, a suspension, planned work or an elevator. A big one, such as a station closed or trains bypassing a stop, is never muted."
 - "Unmute here or in Settings, under Muted issues."
 - On Mute: the kind is added to the muted ones.
 
