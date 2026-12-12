@@ -240,6 +240,10 @@ Each page of a tab's sideways pager still draws its own fade, behind its own pin
 
 **Not built: one full-width fade drawn by the header.** It needs the pinned bars lifted out of the pages into the header, or the fade would lie over them; then the column names and the Widget tab's preset strip no longer slide sideways with their page but change in place as the swipe passes its middle. That is a change to how two tabs move, and the owner's to decide ([todos](../todos.md)). Until then the fade ends at the screen's side insets with the phone on its side.
 
+**The darker side strips on a phone held sideways are not the fade's doing** (tried and taken back out, 2026-12-12). The tab drew the front page's fade on in the two side insets; the strips stayed as dark as before, because nothing lies under them but the page's plain background: the list's card, which is what the fade blurs to a lighter grey, ends where the page ends. To read edge to edge the pages themselves would have to run under the side insets, which is a layout change and the owner's to choose.
+
+**Checked for layers adding up** (a probe, 2026-12-12): twenty swipes between destinations, between the Issues lines and between the Widget shapes, twenty station changes, look changes, sheets opened and closed, and turns of the phone. One fade on screen every time, the same count of blur layers before and after, and the header's sampled pixels the same.
+
 ### The blur is a setting
 
 `HeaderBlur` (beside the style): `range` 0.15...0.70, `step` 0.05, `standard` 0.35, `clamped(_:)` (into the range, onto a step; not a number is the standard), `text(_:)` ("35%"), the words "Sharper" and "Softer". `HeaderFadeStyle.with(blur:)` changes `maxBlur` and nothing else. The root sets `EnvironmentValues.headerBlur` and every `underGlassHeader` draws with it. → [Settings](../app/settings.md#adjust-header-blur)

@@ -283,7 +283,7 @@
 	- **Check:** on Trains swipe between 33rd, WTC and NWK twenty times with rows under the header; do the same between the Issues lines and the Widget shapes. The header should look as it did at the start.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **With the phone on its side the header's fade stops at the screen's side insets**, leaving a darker strip at each end of the header (seen in pictures, 2026-12-12). Not fixed: each page draws its own fade and a page is as wide as the room between the insets; a fade across the whole width has to be drawn by the header itself, over all pages.
+- [ ] **With the phone on its side each end of the header is a darker strip** (seen in pictures, 2026-12-12). Not the fade: a fade drawn there by the tab changed nothing, because only the page's plain background lies under it; the pages (and their card) end at the side insets. Reading edge to edge needs the pages to run under the insets, a layout choice for the owner.
 	- **Check:** turn the phone on its side on each tab and look at the header's two ends.
 	- **Screenshot:**
 	- **Confirmed:**
