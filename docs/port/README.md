@@ -40,7 +40,7 @@ Why something is the way it is: the index of decisions, [`decisions/README.md`](
 - **A rule with an example names its test**, as `file / suite / test`. The example's numbers are the test's.
 - **"Not verified:"** marks a statement that was not checked against the code or a device. Treat it as a question, not a fact. The largest groups:
 	- the system's own values (system colours, text style sizes, the blur of the system's material), given from Apple's published tables and not measured on iOS 26;
-	- sizes assumed for phones narrower than 430 points (the 144 by 56 Rectangle room, the 56-point circle), which are the measured 8-point margin applied to another slot;
+	- sizes assumed for phones narrower than 430 points (the 145 by 57 Rectangle room, the 57-point circle), which are the share of the slot measured on one 440-point phone applied to another slot (`LockScreenRoom`, 2026-12-11; 144 by 56 and 56 until then);
 	- the shape of PATH's real schedule page beyond what the importer depends on: the samples are the test fixture's.
 - **Where a doc and the code disagree, the code is right** and the doc is to be fixed. The docs were checked against the code on 2026-12-04 at commit `8d0fb74`.
 

@@ -1,6 +1,6 @@
 # Conformance: the tests to port first
 
-> **Code:** `PathGlanceTests/` (36 files, 837 unit tests on 2026-12-04). How they are written: [Where logic lives and how it is tested](../process/testing.md).
+> **Code:** `PathGlanceTests/` (52 Swift files with 1,033 `@Test` functions on 2026-12-12; 36 files, 837 unit tests on 2026-12-04). How they are written: [Where logic lives and how it is tested](../process/testing.md).
 
 ## Summary
 

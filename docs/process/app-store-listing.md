@@ -119,7 +119,7 @@ For later builds, write only what changed and what to try, and keep the last par
 ## 4. App Privacy
 
 - **Privacy Policy URL:** `https://samuelfolledo.com/apps/pathglance/privacy.html`
-- **Data collection:** *choose* "No, we do not collect data from this app", which shows as "Data Not Collected". The app contacts only panynj.gov, and location is used on the phone to pick a station without being sent anywhere. The answers are saved but not published yet: publish them before submitting.
+- **Data collection:** *choose* "No, we do not collect data from this app", which shows as "Data Not Collected". The app contacts only panynj.gov, and location is used on the phone to pick a station without being sent anywhere. The answers are published (2026-12-09, as the list at the top of this page and the checklist at its end record).
 
 ## 5. Version 1.0 (App Store › iOS App › 1.0 Prepare for Submission)
 

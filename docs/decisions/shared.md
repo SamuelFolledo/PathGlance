@@ -81,7 +81,7 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 *Fourth round of feedback on the dev build. Built and seen in the simulator; not yet seen on the owner's phone.*
 
-- <a id="d-20261203-16"></a>**The header helper is one self-contained file**, `ScrollEdgeHeader.swift`, so it can become a package. The owner wants to agree the header's design on a wireframe before more is done to it: nothing further was changed. → [UI](../shared/ui.md#glass-headers)
+- <a id="d-20261203-16"></a>**The header helper is one self-contained file**, `ScrollEdgeHeader.swift`, so it can become a package. (That file no longer exists under that name: it is `UI/Header/HeaderFade.swift`, with its numbers in `HeaderFadeStyle.swift` since [2026-12-11](#d-20261211-11).) The owner wants to agree the header's design on a wireframe before more is done to it: nothing further was changed. → [UI](../shared/ui.md#glass-headers)
 - <a id="d-20261203-19"></a>**One see-through header per tab**, from the top of the screen to the lower edge of what the tab pins (the preset strip, the column names), on Widget, Trains and Issues: the system's soft scroll edge effect over one bar, as usualspots' Calendar does it. Sheets' headers stay solid. → [UI](../shared/ui.md#glass-headers) **Replaced** by [The header's fade is our own layer, not the system's scroll edge effect](shared.md#d-20261203-01) (2026-12-03).
 - <a id="d-20261203-20"></a>**The Trains header keeps its height when the station gives way to the date.** That is what made the third attempt at this header hold: the two before fed the list's scrolling back into the header's height. → [UI](../shared/ui.md#glass-headers)
 - <a id="d-20261203-21"></a>**Motion is quick, about 0.25 s, and none under Reduce Motion.** Rows in the settings slide in and out and the rows below make room; rows in a preview do the same (the station row, a second or third line, the Round's station); ticks and radio marks fill in. → [Widget](../app/widget.md#how-a-change-is-shown-in-the-preview), [UI](../shared/ui.md#rows) **Replaced** by [An animation lasts 0.25 to 0.5 s by how much changes](shared.md#d-20261203-04) (2026-12-03).
@@ -132,7 +132,7 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 - <a id="d-20261129-39"></a>The drag handle is at the end of a row, not the start. → [UI](../shared/ui.md)
 - <a id="d-20261129-44"></a>The welcome note no longer says "(yet)" after "not made, endorsed or supported by PATH or the Port Authority". → [Guides](../app/welcome-and-guides.md)
 - <a id="d-20261129-52"></a>Everything that reaches PATH's website goes through one function (`Net.fetch`), and Core Location through one protocol (`LocationManaging`), so tests stand in for both. What the widgets draw from moved into `Shared/` (`WidgetPlanner`). → [Data](../shared/data.md), [Running the tests](../process/ui-tests.md)
-- <a id="d-20261129-53"></a>Not decided here, waiting for the owner: the donation rows, the data source, asking for location on first launch, and what a suspended line shows.
+- <a id="d-20261129-53"></a>Not decided here, waiting for the owner: the donation rows, the data source, asking for location on first launch, and what a suspended line shows. (Answered since, but for one: the donation rows by [2026-11-30](settings.md#d-20261130-18), the location question by [2026-11-30](#d-20261130-10), a suspended line by [2026-11-30](#d-20261130-15); the data source still waits for the Port Authority's answer.)
 
 ## 2026-11-29
 

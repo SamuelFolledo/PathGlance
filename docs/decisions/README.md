@@ -107,7 +107,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-04 | [The Widget tab has one Cancel and one Save](widget.md#d-20261204-31) | replaced by [2026-12-11](widget.md#d-20261211-08) |
 | 2026-12-04 | [Nothing that scrolls is readable across a strip's dots or names](widget.md#d-20261204-27) | replaced by [2026-12-11](shared.md#d-20261211-38) |
 | 2026-12-04 | [A count row's name keeps one line](widget.md#d-20261204-28) | built |
-| 2026-12-04 | [The Rectangle is drawn and fitted in the room the lock screen gives it, 156 × 60 points](widget.md#d-20261204-25) | built |
+| 2026-12-04 | [The Rectangle is drawn and fitted in the room the lock screen gives it, 156 × 60 points](widget.md#d-20261204-25) | built; the fixed 8-point margin replaced by [2026-12-11](widget.md#d-20261211-15) |
 | 2026-12-04 | [Round's "Minutes" and Inline's "Clock times" are removed; whoever was on one moves to Default with their edits](widget.md#d-20261204-24) | built |
 | 2026-12-04 | [A count's field has a thin border and the stepper's height; the trains row has no note; the most is a plain number](widget.md#d-20261204-18) | built |
 | 2026-12-04 | [Cancel and Save show only once the typed number differs from the row's](widget.md#d-20261204-19) | built; in part replaced by [A count has a saved number and a pending one](widget.md#d-20261204-30) (2026-12-04) |
@@ -121,8 +121,8 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-04 | [A touch anywhere else while a count is typed is Cancel, not Save](widget.md#d-20261204-10) | replaced by [A touch anywhere else keeps the number and does its own job](widget.md#d-20261204-20) |
 | 2026-12-04 | [Words slide on the Rectangle and Inline previews](widget.md#d-20261204-01) | built |
 | 2026-12-04 | [Inline has no Font section](widget.md#d-20261204-02) | built |
-| 2026-12-04 | [The Round preview draws the circle at its real size, 60 points in a 76-point slot](widget.md#d-20261204-03) | built |
-| 2026-12-04 | [A station said to be closed gets the filled sign; every line keeps its times](widget.md#d-20261204-04) | built |
+| 2026-12-04 | [The Round preview draws the circle at its real size, 60 points in a 76-point slot](widget.md#d-20261204-03) | built; the fixed 8-point margin replaced by [2026-12-11](widget.md#d-20261211-15) |
+| 2026-12-04 | [A station said to be closed gets the filled sign; every line keeps its times](widget.md#d-20261204-04) | built, on the widgets; on the Trains tab the tab reads "Closed" and the rows are greyed since [2026-12-11](issues.md#d-20261211-43) |
 | 2026-12-03 | [Every preset of a shape shows the same settings with the same ranges](widget.md#d-20261203-23) | built |
 | 2026-12-03 | [Number of lines to show: 1 to 3 on Rectangle, 1 to 2 on Round and Inline, on every preset](widget.md#d-20261203-24) | built |
 | 2026-12-03 | [A Round look is plain settings with no kind of face](widget.md#d-20261203-25) | built |
@@ -153,7 +153,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-02 | [Small sign is 10 to 29 minutes late; big is 30 or more](widget.md#d-20261202-17) | built |
 | 2026-12-02 | ["No live trains" shows the outline sign, and "~" is gone everywhere](widget.md#d-20261202-19) | built |
 | 2026-12-02 | [Where the warning sign goes on the Rectangle](widget.md#d-20261202-20) | built |
-| 2026-12-02 | [Round: the sign sits on top; a suspended line shows its name and "Suspended"](widget.md#d-20261202-22) | built |
+| 2026-12-02 | [Round: the sign sits on top; a suspended line shows its name and "Suspended"](widget.md#d-20261202-22) | built; where the sign sits replaced by [2026-12-11](widget.md#d-20261211-19) |
 | 2026-12-02 | [Inline: the sign leads the line; "Show the issue mark" is "Show a warning sign"](widget.md#d-20261202-23) | built |
 | 2026-12-02 | [The legend gained the two warning signs; each entry explains itself when held](widget.md#d-20261202-24) | built |
 | 2026-12-02 | [The Rectangle's top row: "From J Sq" left, time and refresh right](widget.md#d-20261202-25) | built |
@@ -194,7 +194,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-11-29 (evening) | [A holiday whose schedule is a guess shows the warning triangle on the Rectangle](widget.md#d-20261129-28) | built |
 | 2026-11-29 (evening) | [Round and Inline say "Open app" before the app has a schedule](widget.md#d-20261129-29) | built |
 | 2026-11-29 (evening) | [The home screen (medium) size is no longer offered](widget.md#d-20261129-34) | built |
-| 2026-11-29 (evening) | [The Save bar reads Save and Cancel; one Save sends all three widgets](widget.md#d-20261129-40) | built |
+| 2026-11-29 (evening) | [The Save bar reads Save and Cancel; one Save sends all three widgets](widget.md#d-20261129-40) | built; "one Save sends all three" replaced by [2026-12-11](widget.md#d-20261211-08) |
 | 2026-11-29 (evening) | [Trains toward waits for Save like every other change](widget.md#d-20261129-41) | built |
 | 2026-11-29 (evening) | [Sizes are Compact, Regular and Large; presets renamed Easy read and Print](widget.md#d-20261129-46) | replaced by [Presets are "Large" and "Schedule" again; the largest size is "Extra large"](widget.md#d-20261130-09) (2026-11-30) |
 | 2026-11-29 | [AM and PM with an arrival time: each side of noon gets its own](widget.md#d-20261129-54) | built |
@@ -250,7 +250,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-78 decisions, in [`shared.md`](shared.md).
+79 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
@@ -295,7 +295,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-04 | [The decisions log is one file per screen with an index](shared.md#d-20261204-05) | built |
 | 2026-12-03 | [The header's fade is our own layer, not the system's scroll edge effect](shared.md#d-20261203-01) | built |
 | 2026-12-03 | [An animation lasts 0.25 to 0.5 s by how much changes](shared.md#d-20261203-04) | built |
-| 2026-12-03 | [The header helper is one self-contained file, `ScrollEdgeHeader.swift`](shared.md#d-20261203-16) | built |
+| 2026-12-03 | [The header helper is one self-contained file, `ScrollEdgeHeader.swift`](shared.md#d-20261203-16) | built; that file no longer exists under that name: it is `UI/Header/HeaderFade.swift`, with its numbers in `HeaderFadeStyle.swift` since [2026-12-11](shared.md#d-20261211-11) |
 | 2026-12-03 | [One see-through header per tab, using the system's scroll edge effect](shared.md#d-20261203-19) | replaced by [The header's fade is our own layer, not the system's scroll edge effect](shared.md#d-20261203-01) (2026-12-03) |
 | 2026-12-03 | [The Trains header keeps its height when the station gives way to the date](shared.md#d-20261203-20) | built |
 | 2026-12-03 | [Motion is quick, about 0.25 s, and none under Reduce Motion](shared.md#d-20261203-21) | replaced by [An animation lasts 0.25 to 0.5 s by how much changes](shared.md#d-20261203-04) (2026-12-03) |
@@ -303,7 +303,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-02 | [Headers let the content show through; sheets' headers stay solid](shared.md#d-20261202-03) | replaced by [One see-through header per tab, using the system's scroll edge effect](shared.md#d-20261203-19) (2026-12-03) |
 | 2026-12-02 | [Sheets' headers and the Trains tab's header stay solid after a second attempt](shared.md#d-20261202-13) | replaced in part by [One see-through header per tab, using the system's scroll edge effect](shared.md#d-20261203-19) (2026-12-03) |
 | 2026-12-02 | [A PATH issue is big when its latest words say suspended and the like](shared.md#d-20261202-18) | built |
-| 2026-12-02 | [Station or line issue is read from PATH's wording](shared.md#d-20261202-21) | built |
+| 2026-12-02 | [Station or line issue is read from PATH's wording](shared.md#d-20261202-21) | built; extended on 2026-12-11 by [directions](issues.md#d-20261211-23), [a station down the line](issues.md#d-20261211-24) and [one model](issues.md#d-20261211-36) |
 | 2026-12-02 | [Major US holidays run the weekend schedule and show no sign](shared.md#d-20261202-34) | built |
 | 2026-11-30 | [The welcome note is followed by a location step](shared.md#d-20261130-10) | built |
 | 2026-11-30 | [A suspended line reads "Suspended" on the widget and the Trains tab](shared.md#d-20261130-15) | built |
@@ -315,7 +315,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-11-29 (evening) | [The drag handle is at the end of a row](shared.md#d-20261129-39) | built |
 | 2026-11-29 (evening) | [The welcome note no longer says "(yet)"](shared.md#d-20261129-44) | built |
 | 2026-11-29 (evening) | [All network goes through `Net.fetch` and location through `LocationManaging`](shared.md#d-20261129-52) | built |
-| 2026-11-29 (evening) | [Left for the owner: donation rows, data source, first-launch location, suspended line](shared.md#d-20261129-53) | decided, not built |
+| 2026-11-29 (evening) | [Left for the owner: donation rows, data source, first-launch location, suspended line](shared.md#d-20261129-53) | answered since, but for one: the donation rows by [2026-11-30](settings.md#d-20261130-18), the location question by [2026-11-30](shared.md#d-20261130-10), a suspended line by [2026-11-30](shared.md#d-20261130-15); the data source still waits for the Port Authority's answer |
 | 2026-11-29 | [Closing a sheet closes only that sheet](shared.md#d-20261129-74) | built |
 | 2026-11-27 | [Turning "From station" off is explained first by a guide](shared.md#d-20261127-14) | built |
 | 2026-11-27 | [Fixed: Settings can be opened again after a guide shown inside it](shared.md#d-20261127-16) | built |

@@ -33,8 +33,8 @@
 
 | Shape | Family | Slot | Room the widget lays out in |
 |---|---|---|---|
-| Rectangle | `accessoryRectangular` | 172 by 76 points on screens 430 points wide or more, else 160 by 72 | 156 by 60 (measured), else 144 by 56 (assumed): 8 points in at every side |
-| Round | `accessoryCircular` | 76, else 72 | a circle of 60, else 56 |
+| Rectangle | `accessoryRectangular` | 172 by 76 points on screens 430 points wide or more, else 160 by 72 | 156 by 60 (measured: 8 points in at every side), else 145 by 57 (assumed: the same share of the slot; 144 by 56 until 2026-12-11). What the widget itself measures on the phone wins when there is one (`LockScreenRoom`) |
+| Round | `accessoryCircular` | 76, else 72 | a circle of 60, else 57 (56 until 2026-12-11) |
 | Inline | `accessoryInline` | one line above the clock | what is left after the system's short date |
 
 The widget kinds are `PathBoard`, `PathRound` and `PathInline`. Everything they write and how it is fitted is in [Widget rules](../shared/rules-widgets.md); every preset and setting in [Presets and settings](../shared/presets-and-settings.md).
@@ -105,16 +105,18 @@ The widget kinds are `PathBoard`, `PathRound` and `PathInline`. Everything they 
 
 **How it is made**, in terms any platform can follow ([Components](../shared/components.md#header-fade) has the per-layer table):
 
-1. **Four backdrop blurs stacked**, all the same strength: each is the system's thinnest material held at 0.25 of its full blur (the most, 0.5, over the root of the count, 4). Blurs laid over each other add up like the sides of a right triangle, so four at 0.25 give 0.5 at the top.
-2. **Each is masked** top to bottom by a gradient that is solid above, clear below, with an eased ramp between (`3t² − 2t³`, eight steps). The lowest layer's ramp runs over the first `rise` points up from the fade's lower edge (24). Each of the others starts higher: at half the rise plus a share of the remaining height, and is complete one and a half shares later, so each begins before the one under it has finished and no step shows.
-3. **Over the blurs, the page's own colour**: clear at the lower edge, 0.2 strong where the lowest blur is complete, rising in a straight line to 0.5 at the top of the screen. Never solid.
-4. **The lower edge** is `reach` points (14) below the last pinned thing.
-5. **Under the Widget tab's preset strip** the numbers differ in two ways so that nothing can be read across the page dots: the fade is fully on from 4 points under the dots upward and gone at 18, a ramp of 14 in place of 24 ([Widget](../app/widget.md#preview-and-presets)).
-6. **With Reduce Transparency on**, the page's colour stands behind the header, solid.
+1. **The shape** (2026-12-11): fully on over the top two thirds of the pinned height (the top of the screen to the last pinned thing), then one long ramp to nothing over the bottom third and on to the lower edge.
+2. **Eight backdrop blurs stacked**, all the same strength: each is the system's thinnest material held at about 0.12 of its full blur (the most, 0.35 by default, over the root of the count, 8). Blurs laid over each other add up like the sides of a right triangle, so eight make 0.35 where the fade is fully on. The most is the rider's to set, 0.15 to 0.70 in steps of 0.05 ([Settings](../app/settings.md#adjust-header-blur)). (Four blurs at 0.25, making 0.5, until 2026-12-11.)
+3. **Each is masked** by a gradient that is solid above, clear below, with an eased ramp between (`3t² − 2t³`). The blurs begin one after another at even distances along the ramp: layer i of 8 is clear at and below i/8 of the ramp and solid at and above (i+2)/8, so each begins before the one under it has finished and no step shows.
+4. **Over the blurs, the page's own colour**, on the same eased curve: clear at the lower edge, 0.2 strong where the ramp ends, rising in a straight line to 0.5 at the top of the screen. Never solid.
+5. **The lower edge** is `reach` points (10.5: three quarters of the 14-point padding) below the last pinned thing; the first content at rest starts 14 below it, so nothing at rest is blurred.
+6. **Under the Widget tab's preset strip** it is the same fade, measured from the strip's page dots: what scrolls shows, blurred, through the dots, the names and the lower part of the cards (the owner's choice, 2026-12-11; until then the fade was fully on from the dots upward so that nothing could be read across them) ([Widget](../app/widget.md#preview-and-presets)).
+7. **Behind the tab bar there is no fade**: the bar is the system's glass with nothing behind it.
+8. **With Reduce Transparency on**, the page's colour stands behind the header, solid.
 
 The header's height must not follow the scrolling: pages are inset by it, and a height that changes with the scroll feeds the scroll back.
 
-**Web:** an element per layer with `backdrop-filter: blur(...)` and a `mask-image` gradient, then a gradient of the page colour on top. Not verified: the pixel radius that matches the system's material at 0.25; start near 5 pixels a layer and tune against a picture of the iPhone app. **Android:** a blur render effect on what is behind the header (Android 12 and later), masked the same way; on older versions, the tint gradient alone, made stronger.
+**Web:** an element per layer with `backdrop-filter: blur(...)` and a `mask-image` gradient, then a gradient of the page colour on top. Not verified: the pixel radius that matches the system's material at about 0.12 a layer; start with a few pixels a layer and tune against a picture of the iPhone app. **Android:** a blur render effect on what is behind the header (Android 12 and later), masked the same way; on older versions, the tint gradient alone, made stronger.
 
 ## The tab bar and glass buttons
 
@@ -130,7 +132,7 @@ Four places only ([Tokens](../shared/tokens.md#haptics)): a medium tap when a ho
 
 **What iOS gives.** A field whose delegate sees every change before it is made, so a letter never appears; a numbers-only keypad; and a watcher on the window that sees every touch without taking it, so a touch elsewhere closes the keypad, keeps the number, and still does its own job.
 
-**A port keeps the rules** ([Presets and settings](../shared/presets-and-settings.md#typing-a-count)): digits only; the first digit into a field just opened replaces the number; over the most becomes the most with a warning; zero is refused as it is typed; what is typed or stepped is pending and nothing that reads the count changes until Save; Cancel and Save show exactly while a pending number is a number and is not the saved one; an empty field shows the saved number again when the keypad goes. On the web a numeric input with an input handler does it, and the "touch elsewhere" rule is a blur handler that leaves the pending number in the field and does not swallow the click.
+**A port keeps the rules** ([Presets and settings](../shared/presets-and-settings.md#typing-a-count)): digits only; the first digit into a field just opened replaces the number; over the most becomes the most with a warning; zero is refused as it is typed; what is typed or stepped is the count at once, as an unsaved change of the preset being viewed, so its preview follows, while the widget keeps the saved number until Save (2026-12-11; until then nothing that read the count changed before Save); Cancel and Save show exactly while what is viewed is not what is saved; an erased field is the saved number again. On the web a numeric input with an input handler does it, and the "touch elsewhere" rule is a blur handler that leaves the typed number in the field and does not swallow the click.
 
 ## Smaller things
 

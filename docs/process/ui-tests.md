@@ -19,7 +19,7 @@ Add `-only-testing:PathGlanceTests` for the unit tests alone. Unit tests that ch
 
 | Argument | Effect |
 |---|---|
-| `-startTab issues` or `-startTab widget` | Opens on that tab instead of Trains |
+| `-startTab trains`, `-startTab issues` or `-startTab widget` (or `settings`) | Opens on that tab, whatever tab was left showing (without it the app opens on the tab remembered, Trains at first; `RememberedChoices.startTab`) |
 | `-skipWelcome YES` | The welcome note does not open with the app. `launch()` in the UI tests always passes it; `testWelcomeShowsUntilSilenced` leaves it out |
 | `-silencedGuides "()"` | Starts with no guide silenced |
 | `-sampleBanners YES` | Adds made-up issues (two placed on lines, one that names nothing, one ended) so banners, the Issues tab and the archive have something to show. Never saved |
@@ -49,7 +49,7 @@ Set `TEST_RUNNER_SHOT_DIR=/some/folder` to keep a screenshot of each UI test ste
 	- a carousel tap or swipe landed while it was settling (retried once);
 	- **`testLegendAndShowOptions` assumes the Rectangle widget is on its Default preset.** In the fifth run it found "Packed", left saved when `testWidgetLookIsEditedThenSaved` failed in the fourth. It should put the preset back itself; see [todos](../todos.md).
 - A sixth run of the same code, started with nothing changed once the preset was back on Default, passed 24 of 24.
-- **A full run takes about an hour and a half** (39 tests, 87 minutes on 2026-12-04; 34 took 67 minutes that morning; about half an hour when there were 24).
+- **A full run takes about an hour and a half** (39 tests, 87 minutes on 2026-12-04; 34 took 67 minutes that morning; about half an hour when there were 24). The file holds 46 tests on 2026-12-12; no full run has been made since 2026-12-04.
 - **`testDateJumpAndBackToNow`** has failed and passed on the same code in the past. Since 2026-11-30 it picks a day in the calendar and checks the day bar, so it also depends on the calendar cell's spoken label ("Monday, November 30").
 - **Rows behind pinned bars** count as hittable to XCTest. Scroll the row clear first (`revealBelowPreview`, `reveal`) and filter by frame before asking `isHittable`.
 - **Leftover state** from an earlier run (a custom preset, folded sections) can move rows. Tests that depend on position reveal the row first.

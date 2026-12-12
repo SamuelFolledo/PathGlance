@@ -1,6 +1,6 @@
 # scripts/ — release and checks
 
-`coverage.py` (the coverage tables and the 85% floor), `build_release.sh` and `release_tool.py` (a build to TestFlight and the site), `site_handoff.sh`, `release.env.example`.
+`coverage.py` (the coverage tables and the 85% floor), `check_docs.py` (every name the docs quote is still in the code), `build_release.sh` and `release_tool.py` (a build to TestFlight and the site), `site_handoff.sh`, `release.env.example`.
 
 1. **Never run `build_release.sh` and never upload to TestFlight without the owner's go-ahead.**
 2. **Never read, print, edit or stage `release.local.env`**: it holds the owner's keys. `release.env.example` is the template.

@@ -80,23 +80,23 @@
 	- **Screenshot:**
 	- **Confirmed:**
 - [ ] **"Suspended" needs both PATH's words and an empty feed.**
-	- **Assumes:** a line is suspended only when an open, unmuted PATH alert of the suspension kind names it **and** the live feed has no train for it; one live train outweighs the alert.
+	- **Assumes:** a line is suspended only when an open, unmuted PATH alert's latest update says it is suspended (the whole line, or since 2026-12-11 a stretch the trip runs along: `IssueEffect`) **and** the live feed has no train for it; one live train outweighs the alert.
 	- **Shows:** one red "Suspended" banner on Trains and the same banner in a train's stops, the tab reading "Suspended" in red in place of a wait (2026-12-11); "33rd Suspended" on the Rectangle, the filled sign with "Suspended" in the circle, "JSQ → 33rd Suspended" inline.
-	- **Could be wrong:** PATH suspends part of a line (trains still run on the rest, so nothing says Suspended); PATH's alert names the line in words `IssueMatcher` does not know; the feed keeps listing a stuck train.
+	- **Could be wrong:** PATH suspends part of a line in words the stretch reading does not know ("east of Grove St"), so the whole line or nothing says Suspended; PATH's alert names the line in words `IssueMatcher` does not know; the feed keeps listing a stuck train.
 	- **Check:** at the next real suspension compare PATH's alert text, the feed and all three places. Staged pictures: `/tmp/pathglance-shots/v11/G-*` (2026-12-11, not kept in the repo).
 	- **Screenshot:**
 	- **Confirmed:**
 - [ ] **Which trains skip a closed stop is unknown.**
-	- **Assumes:** nothing: when PATH says a station is closed or trains are bypassing it, the app marks the issue big (a red banner with the filled sign since 2026-12-11, a red disc at the stop on Issues), puts it at that stop, and **still lists every train's time at that stop**, unmarked. What to draw there waits for the owner's answers.
-	- **Shows:** Trains rows and the stops sheet keep times for the closed stop; the widgets keep the lines' times with the filled sign.
-	- **Could be wrong:** a rider reads a time for a train that will not stop there.
-	- **Check:** at a real closure, see what PATH's feed lists for the closed station and whether the app's rows mislead; decide whether to grey or strike them.
+	- **Assumes:** every train skips it. When PATH says a station is closed or trains are bypassing it, the app marks the issue big (a red banner with the filled sign, a red disc at the stop on Issues) and, since the owner's picks of 2026-12-11, tags that stop "Closed" in a train's stops with its time struck through and the later stops' times marked "Scheduled"; a closed destination's tab reads "Closed". The list's rows and columns still carry the closed stop's times, unmarked.
+	- **Shows:** the stops sheet's tags, the tab's word, the Issues tab's "Closed" tag; the widgets keep the lines' times with the filled sign.
+	- **Could be wrong:** some trains do stop there, or a rider reads a column's time for a train that will not.
+	- **Check:** at a real closure, see what PATH's feed lists for the closed station and whether the app's rows and tags mislead. Seen in staged pictures only.
 	- **Screenshot:**
 	- **Confirmed:**
 - [ ] **Your own station closed: every line keeps its times.**
 	- **Assumes:** the owner's rule (2026-12-03): the filled sign stands by "From" and the lines still show, so the rider sees what else to take.
-	- **Shows:** all three widgets, the Trains tab.
-	- **Could be wrong:** it reads as "trains are running from here".
+	- **Shows:** all three widgets (times kept, the filled sign by "From"); on the Trains tab every destination's tab reads "Closed" and every row is greyed, live trains too (the owner, 2026-12-11).
+	- **Could be wrong:** on the widgets it reads as "trains are running from here".
 	- **Check:** look at the staged pictures (`G-closed-*`) and at a real closure.
 	- **Screenshot:**
 	- **Confirmed:**
@@ -127,7 +127,7 @@
 	- **Screenshot:**
 	- **Confirmed:**
 - [ ] **An issue down the line marks that line** (2026-12-11).
-	- **Assumes:** the stations between yours and the destination in the app's line table are the ones your train calls at. Journal Square → 33rd counts Hoboken, where only the night service calls; an alert that names a line code marks the whole line even when its stations are not on your stretch.
+	- **Assumes:** the stations between yours and the destination in the app's line table are the ones your train calls at. Journal Square → 33rd counts Hoboken, where only the night service calls; an alert that names a line code and no stop marks the whole line; one that names a line with stops, none of them on your stretch, marks nothing for you (the owner, 2026-12-11: [decision](decisions/issues.md#d-20261211-37)).
 	- **Shows:** the banner on that destination's tab, the sign on that widget row.
 	- **Could be wrong:** a daytime issue at Hoboken marks Journal Square's 33rd row; the nightly 14 St single-tracking advisory puts a sign on every 33rd row every night.
 	- **Check:** the next overnight advisory, from Journal Square and from Hoboken: the sign is on the 33rd row and not on "From".
@@ -152,7 +152,7 @@
 	- **Confirmed:**
 - [ ] **A delay worked out by the app** (10 to 29 minutes small, 30 or more big).
 	- **Assumes:** the first live train measured against the latest scheduled train it could be says how late the line is.
-	- **Shows:** the yellow "Delays" banner the app raises itself, the warning sign's weight.
+	- **Shows:** the yellow "J Sq to 33rd running late" banner and issue the app raises itself (from a widget's look only), the warning sign's weight.
 	- **Could be wrong:** a normal late-night gap reads as a delay; a real delay with trains bunched reads as none.
 	- **Check:** late at night on a normal day, see that no delay shows; during a PATH-announced delay, compare minutes.
 	- **Screenshot:**
@@ -181,11 +181,18 @@
 
 ### Line colours
 
-- [ ] **Three cases the schedule cannot tell apart.**
-	- **Assumes:** (1) Exchange Place to World Trade Center is drawn red (Newark – WTC) though it may be a green Hoboken – WTC train; (2) Christopher Street to 33rd Street is drawn yellow (JSQ – 33rd) though it may be a blue Hoboken – 33rd train; (3) from Hoboken a train to 33rd Street reads as blue Hoboken – 33rd at all hours, though at night it is the combined yellow-and-blue service.
-	- **Shows:** the Timeline look's rail and rings, the route dividers.
-	- **Could be wrong:** the colour on screen is not the colour on the train.
-	- **Check:** stand at Exchange Place or Christopher Street and compare three trains' colours with the app; at night at Hoboken, the same.
+- [ ] **Each train's line is read from the header of PATH's schedule table** (built 2026-12-12; it replaces "Three cases the schedule cannot tell apart", which drew Exchange Place to World Trade Center red, Christopher Street to 33rd Street yellow and Hoboken to 33rd Street blue for every train).
+	- **Assumes:** (1) PATH's page keeps one table per line and direction, and a table's first and last columns with or without a Hoboken column say its line; PATH's real header rows were not seen when this was built, only the stop patterns of a stored real schedule and a made-up test page; (2) a phone that updates keeps the three fixed colours until its next schedule download, which nothing forces; (3) the combined service by way of Hoboken counts as JSQ-33 when an issue is read against one train.
+	- **Shows:** the Timeline look's rail and rings, the route dividers; the "Suspended" marks in a train's stops.
+	- **Could be wrong:** if a header is not one of the five shapes the trains of that table get no line and the old fixed colour, silently on screen (the log says "A schedule table of no known line").
+	- **Check:** in Settings, check for a new schedule; then on Trains with the Timeline look, Exchange Place to World Trade Center on a weekday should show red and green trains, and Christopher Street to 33rd Street yellow and blue ones; at night Hoboken to 33rd Street should show blue and yellow together. Compare three trains' colours with the trains themselves.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **A live train takes the line of the scheduled train nearest it** (2026-12-12).
+	- **Assumes:** the scheduled train within 15 minutes of PATH's prediction is the same train. PATH's live feed gives where a train ends, which two lines can share.
+	- **Shows:** the colour of a live row on the Trains tab.
+	- **Could be wrong:** at Exchange Place or Christopher Street, where two lines leave for one end minutes apart, a late train can take the other line's colour.
+	- **Check:** at Exchange Place on a weekday, compare the next two live trains' colours with the trains.
 	- **Screenshot:**
 	- **Confirmed:**
 - [ ] **PATH yellow on white.** `#FDB827` is 1.7 : 1 against a white card, under the 3 : 1 a thin line wants.
