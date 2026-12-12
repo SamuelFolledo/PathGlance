@@ -296,6 +296,10 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **Banners have a solid fill** (the owner's request, built 2026-12-12). Seen in simulator pictures only, dark and light.
+	- **Check:** on Trains with a banner showing, scroll the list: rows blur above and below the banner and never show through it; open a train's stops: the banner in the sheet is solid too; the Widget tab's legend the same. In light and dark the banner's colour should look as it did.
+	- **Screenshot:**
+	- **Confirmed:**
 - [ ] **The header getting more solid the more one swipes between lines** (owner's report, 2026-12-12). Each blur is now set up once instead of at every swipe. A guess at the cause: never reproduced in the simulator.
 	- **Check:** on Trains swipe between 33rd, WTC and NWK twenty times with rows under the header; do the same between the Issues lines and the Widget shapes. The header should look as it did at the start.
 	- **Screenshot:**

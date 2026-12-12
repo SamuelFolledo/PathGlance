@@ -608,7 +608,7 @@ struct StopsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            IssueBannerStack(items: banners, onOpen: onOpenBanner, onDismiss: onDismissBanner)
+            IssueBannerStack(items: banners, onOpen: onOpenBanner, surface: Color(.secondarySystemBackground), onDismiss: onDismissBanner)
             // Between the arrows: the one thing that changes from train to train.
             HStack {
                 RoundButton(symbol: "chevron.left", label: "Earlier train", identifier: "earlierTrain") { step(-1) }

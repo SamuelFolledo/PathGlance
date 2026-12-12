@@ -64,12 +64,7 @@ struct LegendBanner: View {
             .accessibilityLabel("Close the legend")
             .accessibilityIdentifier("widgetLegendDismiss")
         }
-        .background(Color.gray.opacity(0.14), in: .rect(cornerRadius: Theme.Radius.banner))
-        .overlay {
-            RoundedRectangle(cornerRadius: Theme.Radius.banner)
-                .strokeBorder(Color.gray.opacity(0.45), lineWidth: 1)
-                .allowsHitTesting(false)
-        }
+        .bannerSurface(.gray)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("widgetLegend")
     }

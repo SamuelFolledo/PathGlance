@@ -17,6 +17,9 @@ struct IssueBanner: View {
     var name = "issueBanner"
     /// How many lines the text under the title may take.
     var subtitleLines = 2
+    /// The colour of what the banner stands on: the page's by default, a sheet's own
+    /// inside a sheet. The fill is opaque (`BannerSurface`).
+    var surface = Color(uiColor: .systemGroupedBackground)
     let dismiss: () -> Void
 
     var body: some View {
@@ -44,12 +47,7 @@ struct IssueBanner: View {
             .accessibilityLabel(dismissLabel)
             .accessibilityIdentifier("\(name)Dismiss")
         }
-        .background(item.color.opacity(0.14), in: .rect(cornerRadius: Theme.Radius.banner))
-        .overlay {
-            RoundedRectangle(cornerRadius: Theme.Radius.banner)
-                .strokeBorder(item.color.opacity(0.45), lineWidth: 1)
-                .allowsHitTesting(false)
-        }
+        .bannerSurface(item.color, over: surface)
     }
 
     private var text: some View {
@@ -106,6 +104,8 @@ struct IssueBannerStack: View {
     /// Keeps the dots' room under a single banner too, so what lies under the stack
     /// stands at the same height whether one banner shows or several.
     var reservesDots = false
+    /// The colour of what the banners stand on (`IssueBanner.surface`).
+    var surface = Color(uiColor: .systemGroupedBackground)
     /// Called after the X is tapped. The owner drops the item from `items`.
     let onDismiss: (IssueBannerItem) -> Void
 
@@ -122,7 +122,7 @@ struct IssueBannerStack: View {
                     HStack(alignment: .top, spacing: 0) {
                         ForEach(items) { item in
                             IssueBanner(item: item, open: onOpen.map { open in { open(item) } }, dismissLabel: dismissLabel,
-                                        name: name, subtitleLines: subtitleLines, dismiss: { dismiss(item) })
+                                        name: name, subtitleLines: subtitleLines, surface: surface, dismiss: { dismiss(item) })
                                 .containerRelativeFrame(.horizontal)
                                 .id(item.id)
                         }
@@ -154,5 +154,24 @@ struct IssueBannerStack: View {
             page = BannerPaging.page(afterDismissing: item.id, in: items.map(\.id))
         }
         onDismiss(item)
+    }
+}
+
+extension View {
+    /// A banner's solid fill and outline: `surface` opaque, `color` over it at
+    /// `BannerSurface.tint`, and the outline in `color` at `BannerSurface.border`.
+    func bannerSurface(_ color: Color, over surface: Color = Color(uiColor: .systemGroupedBackground)) -> some View {
+        background {
+            ZStack {
+                surface.opacity(BannerSurface.base)
+                color.opacity(BannerSurface.tint)
+            }
+            .clipShape(.rect(cornerRadius: Theme.Radius.banner))
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: Theme.Radius.banner)
+                .strokeBorder(color.opacity(BannerSurface.border), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
     }
 }

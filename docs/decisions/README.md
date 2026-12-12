@@ -261,10 +261,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-82 decisions, in [`shared.md`](shared.md).
+83 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-12 | [A banner's fill is solid](shared.md#d-20261212-08) | built; seen in pictures, not on a phone |
 | 2026-12-12 | [A popup is as tall as what it holds, and scrolls on a screen too short for that](shared.md#d-20261212-20) | built; seen in the simulator on its side, not on a phone |
 | 2026-12-12 | [The loading screen's words are their text styles' own size on a phone on its side](shared.md#d-20261212-21) | built; unit-tested, seen in the simulator, the launch screen not seen sideways |
 | 2026-12-12 | [Each train's line is recorded when the schedule is imported, as an optional fourth number; no forced download](shared.md#d-20261212-07) | built; unit-tested, not seen on a phone, PATH's real headers not seen |

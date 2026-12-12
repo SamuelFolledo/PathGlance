@@ -182,6 +182,13 @@ struct TagFlowTests {
 
 @Suite("Which banner of a stack shows")
 struct BannerPagingTests {
+    @Test func aBannersFillIsSolidAndTintedInItsOwnColour() {
+        // The owner, 2026-12-12: "make banners have a solid background".
+        #expect(BannerSurface.base == 1, "Nothing behind a banner shows through it")
+        #expect(BannerSurface.tint == 0.14 && BannerSurface.border == 0.45, "Over a plain page the banner looks as it did when its fill was see-through")
+        #expect(BannerSurface.layers.map(\.isSurface) == [true, false] && BannerSurface.layers.map(\.opacity) == [1, 0.14], "The surface lies under the colour")
+    }
+
     @Test func theDotsHaveRoomOfTheirOwnUnderTheBanner() {
         #expect(BannerPaging.dotsRoom(count: 0, reserves: false) == 0 && BannerPaging.dotsRoom(count: 0, reserves: true) == 0, "No banner, nothing")
         #expect(BannerPaging.dotsRoom(count: 1, reserves: false) == 0, "One banner has no dots")

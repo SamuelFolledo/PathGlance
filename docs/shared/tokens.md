@@ -250,7 +250,7 @@ No exception is left: Cancel and Save over the keypad, once the one fade Reduce 
 | 0.15 | The brand colour behind the chosen tab and the open station button | Chosen |
 | 0.6 (and 60% saturation) | The wait under an unselected line tab | The same colour, quieter |
 | 0.2, 0.7 | The brand colour behind the marked train row, and its outline (`TrainRows.chosenTint`) | The train whose stops were opened last |
-| 0.14, 0.45 | A banner's fill and outline, in its own colour | A notice |
+| 0.14, 0.45 | A banner's colour over its solid surface, and its outline (`BannerSurface.tint`, `.border`; the surface itself is opaque, `.base` 1, since 2026-12-12) | A notice |
 | 0.16 | A strong `Tag`'s fill, in its own colour; the on-time and late chips | A coloured label |
 | 0.35 | The black dim behind a sheet | Everything behind waits |
 | 0.35 (0.15 to 0.70, step 0.05) | The header fade's blur where it is fully on, as a share of the system's blur: the default and the range of "Adjust header blur" in Settings (`HeaderBlur`) | See [Settings](../app/settings.md#adjust-header-blur) |

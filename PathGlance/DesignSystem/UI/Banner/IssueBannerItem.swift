@@ -12,6 +12,24 @@ struct IssueBannerItem: Identifiable, Equatable {
     var time: String
 }
 
+/// What a banner is drawn on (decided 2026-12-12: "make banners have a solid
+/// background"). The fill is two layers: the colour of what the banner stands on,
+/// opaque, and the banner's own colour over it at `tint`. Over a plain page that is
+/// the picture a see-through fill gave; over rows, a blur or glass, nothing shows
+/// through.
+// TODO: iOS-69 A candidate default for FolledoUI's banner: solid, tinted over its surface.
+enum BannerSurface {
+    /// The banner's colour over the surface.
+    static let tint: Double = 0.14
+    /// The banner's colour in its one-point outline.
+    static let border: Double = 0.45
+    /// The surface itself: nothing behind a banner shows through it.
+    static let base: Double = 1
+
+    /// The fill's layers, bottom first, as the share of each colour drawn.
+    static let layers: [(isSurface: Bool, opacity: Double)] = [(true, base), (false, tint)]
+}
+
 /// Which banner of a stack shows when the banners change, and the room its dots take.
 enum BannerPaging {
     /// From a banner's bottom edge to the top of the dots under it.
