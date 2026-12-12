@@ -22,9 +22,33 @@ How this folder works (set Dec 8, 2026; shapes Dec 9; versions Dec 10)
    Voice samples (reference)/   Every American English Kokoro voice, for picking a narrator. Not demos.
 
 
-final/   empty: everything from version1 moved to old/ on Dec 10, since all of it is being regenerated.
+final/   empty: everything from version1 moved to old/ on Dec 10, since all of it was regenerated.
 
-review/version2/   the regenerated reels, their 4x5 versions, stills and thumbnails (in progress).
+review/version2/   waiting for your review (Dec 12), from the build of Dec 12 (main 59d8f10):
+   9x16/   R1 - Don't unlock, R3 - Make it yours, R5 - I built my own PATH app (R5 is the approved v4,
+           unchanged), images/ the twelve stills, thumbnails/ three covers for each reel
+           (<video name>_thumbnail1 to 3).
+   4x5/    the same three reels full-bleed at 4:5 (" (4x5)"; R5 is the approved (4x5)_v1), images/ and
+           thumbnails/ at 1080 x 1350.
+
+   What version2 changed:
+   - R1 and R3 were shot again this morning (Saturday, Dec 12) with PATH's live times: R1 at 7:20 -> 7:21
+     AM (the 7:19 train drops off), R3 at 7:32 AM with the saved look at 7:34 and the train list at
+     7:34-7:35. Every clock, widget and app screen in a scene shows the same minute. Being a Saturday, the
+     gaps between trains are the weekend's (33rd 7:59, 8:40, 9:00).
+   - R1: a new scene, "Favorite stops": Christopher Street as a column in the middle of the Trains list,
+     tapped to hide it, waiting above the column names to come back.
+   - R3: two new scenes: "Three ways to set it up" (your three lock screens of Dec 10, drawn by the app's
+     own widget views at the reel's minute so the times agree: Default · Next two · Default; Packed on
+     three lines · Two lines · Two lines; Ride time · Default · Three trains) and "The train list's looks"
+     (the header's look button, then Plain, Timeline, Countdown, Compact, By hour and Cards). The preset
+     strip follows the new order (Default, then A to Z): "17 ready-made looks".
+   - R5 is unchanged: it is the approved v4. Its scenes were shot on a weekday morning (Wed, Dec 9), and
+     shooting them again on a Saturday would change its times; its Trains and Issues screens still show
+     the app of Dec 9.
+   - Stills: the Trains, stops and Widget pictures are new captures (a 440-point phone, Live on); the
+     favorite stop's time in a train's stops is now in the primary colour like the ends'. The lock
+     screen stills keep your Dec 10 photos.
 
 old/version1/
    9x16/   R1, R3, R5 _v0 to _v4 (_v4 was approved Dec 9 and served the sites); the loading recordings

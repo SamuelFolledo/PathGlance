@@ -6,32 +6,38 @@ Written 2026-12-09 for the owner's **personal account**: captions in the owner's
 
 | Shape | Folder | Use it for |
 |---|---|---|
-| **9:16** (1080 × 1920) | `final/9x16/` | Instagram Reels and Stories, Facebook Reels and Stories, YouTube Shorts, TikTok, and the website's Watch row. Full screen on a phone. |
-| **4:5** (1080 × 1350) | `review/4x5/` until approved, then `final/4x5/` | Instagram and Facebook **feed posts and carousels**, which show at most 4:5. Full-bleed: a 4:5 window that follows each scene, so the hook, subtitles, callouts and end card stay in. |
+| **9:16** (1080 × 1920) | `review/version2/9x16/` until approved, then `final/version2/9x16/` | Instagram Reels and Stories, Facebook Reels and Stories, YouTube Shorts, TikTok, and the website's Watch row. Full screen on a phone. |
+| **4:5** (1080 × 1350) | `review/version2/4x5/` until approved, then `final/version2/4x5/` | Instagram and Facebook **feed posts and carousels**, which show at most 4:5. Full-bleed: a 4:5 window that follows each scene, so the hook, subtitles, callouts and end card stay in. |
 
 ## The posts
 
 | # | Post | Slides | When |
 |---|---|---|---|
-| 1 | **Carousel** | R5 (4:5), R3 (4:5), then one image each of the lock screen, the Trains tab, a train's stops and the Widget tab (pick one of the three versions of each, in `review/4x5/images/`) | A weekday morning, 7:30–8:30 AM, or an evening, 6–8 PM |
-| 2 | **R1 on its own** | `R1 - Don't unlock (4x5).mp4` as a feed post, or `final/9x16/R1 - Don't unlock.mp4` as a Reel | Three to five days later |
+| 1 | **Carousel** | R5 (4:5), R3 (4:5), then one image each of the lock screen, the Trains tab, a train's stops and the Widget tab (pick one of the three versions of each, in `review/version2/4x5/images/`) | A weekday morning, 7:30–8:30 AM, or an evening, 6–8 PM |
+| 2 | **R1 on its own** | `4x5/R1 - Don't unlock (4x5).mp4` as a feed post, or `9x16/R1 - Don't unlock.mp4` as a Reel | Three to five days later |
 
 A carousel takes up to 20 slides, so all six fit.
 
-### The images (`review/4x5/images/`, 1080 × 1350)
+### The images (`review/version2/4x5/images/`, 1080 × 1350; the same at 9:16 in `9x16/images/`)
 
-| Slide | A | B | C |
+Version2, Dec 12: twelve stills, three for each slide. The Trains, stops and Widget pictures are new captures from the build of Dec 12 (a 440-point phone, the owner's size, in dark mode, with PATH's live times at 7:37–7:40 AM on a Saturday); the lock screens are the owner's own photos of Dec 10.
+
+| Slide | 1 | 2 | 3 |
 |---|---|---|---|
-| Lock screen | "Choose from rectangle, round, or one line", the three widgets named | "All three on one lock screen", each widget with what it shows | "Live times, and a heads-up when something's wrong": the warning sign and the Round's minutes |
-| Trains tab | "Every train from your station": the live train and PATH's feed | "Know when you'll get there": the arrival column | "No signal? It still works.": the list saved on the phone |
-| A train's stops | "Tap a train, see every stop": the time at each stop | "Step through the trains": the earlier and later arrows | "Know exactly when you'll get there": leave at 10:00, at 14th St by 10:19 |
-| Widget tab | "Make it yours": the ready-made looks | "Or put it in a circle": the Round presets | "Or keep it to one line": the Inline preset |
-
-The lock screen is the owner's own photo (Dec 2), the Trains tab and the Widget tab are this morning's captures (Dec 9). The stops sheet is the Dec 2 store screenshot: the sheet itself is current, the dimmed list behind it is the older header.
+| Lock screen | "Show it your way": Default with the arrival, Default clock times, Next two in minutes | "Fit more on your lock screen": Two lines, Packed on three lines, Two lines | "Or pick another look": Three trains, Ride time, Default |
+| Trains tab | "Your favorite stop, right in the middle": Christopher Street's column, tap to hide or show it | "Every train from your station": the live train and when it gets to 33rd | "Every line from your station": 33rd, WTC and Newark, the next one in minutes |
+| A train's stops | "Tap a train, see every stop": the time at each stop | "Step through the trains": the earlier and later arrows | "Know exactly when you'll get there": leave at 7:59, the favorite stop at 8:23 |
+| Widget tab | "Pick a look, then make it yours": Ride time on the Rectangle | "Or put it in a circle": the Round presets | "Or keep it to one line": Three trains on Inline |
 
 ### Video covers (`9x16/thumbnails/`, `4x5/thumbnails/`)
 
-Three for each video: **A** the frame picked on Dec 9, **B** that frame with the title in white boxes, **C** a title card (the app icon, "PathGlance", the title and one line, over a blurred frame). The text sits inside the middle 3:4, so the profile grid never cuts it. A cover is chosen for a Reel; a carousel shows its videos without covers.
+Up to three for each video, each the size of its video, named `<video name>_thumbnail1` to `3` (the one you pick becomes `<video name>_thumbnail`). The titles sit inside the middle 3:4, so the profile grid never cuts them. A cover is chosen for a Reel; a carousel shows its videos without covers.
+
+| Video | 1 | 2 | 3 |
+|---|---|---|---|
+| R5 · I built my own PATH app | your Dec 9 pick (the 8:38 lock screen, "Now: just look") | the old way as a checklist | the Trains tab with no signal, "Saved on the phone" |
+| R3 · Make it yours | the Widget tab on Countdown | the third lock screen set-up (Ride time, Default, Three trains) | the train list's looks menu, "Make it yours" |
+| R1 · Don't unlock | a title card: the icon, "Don't unlock your phone" | the lock screen with Rectangle, Round and Inline named | the favorite stop's column, "Your stop, right in the middle" |
 
 ## About the link
 
@@ -43,15 +49,15 @@ Instagram doesn't make links in captions or comments tappable; only the bio, Sto
 ## How to post
 
 **The carousel:**
-1. New post, pick the six files from `4x5/` in order: R5, R3, then your pick of the lock screen, Trains, stops and Widget images.
+1. New post, pick the six files from `review/version2/4x5/` (or `final/version2/4x5/` once approved) in order: R5, R3, then your pick of the lock screen, Trains, stops and Widget images.
 2. Keep it at 4:5. Nothing should need cropping.
 4. If you add music, choose something calm and instrumental at about 10–15%, since the reels' voices play too.
 5. Location: Jersey City, NJ. Paste the caption, share, then share to your Story with the link sticker.
 
 **R1 as a Reel instead** (reaches people who don't follow you):
-1. New Reel, `final/9x16/R1 - Don't unlock.mp4`.
+1. New Reel, `9x16/R1 - Don't unlock.mp4`.
 2. Turn Instagram's auto captions off: the subtitles are already in the video.
-3. Cover: `final/9x16/thumbnails/R1 - Don't unlock.jpg`. Drag the grid crop up until "Or if your train has any issues?" shows.
+3. Cover: the R1 thumbnail you pick in `9x16/thumbnails/` (`R1 - Don't unlock_thumbnail1` to `3`). The title sits inside the middle 3:4, so the profile grid keeps it.
 
 Don't tag PATH's or the Port Authority's accounts: it would look like they're involved.
 
