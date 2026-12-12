@@ -62,6 +62,9 @@ struct WidgetView: View {
             liveSwitch
                 .padding(.leading, Theme.Spacing.contentSide)
                 .padding(.top, Theme.Spacing.sm)
+                // Clear of an iPad window's controls in the top leading corner (2026-12-12).
+                // TODO: iOS-65 FolledoUI's header places its leading items clear of the window's corner itself.
+                .containerCornerOffset(.leading, sizeToFit: true)
         }
     }
 
@@ -81,7 +84,8 @@ struct WidgetView: View {
             }
             .scrollTargetLayout()
         }
-        .scrollTargetBehavior(.paging)
+        // Each page lined up with the screen's edge, one page a swipe, sideways too (as `TrainsView.pages`, 2026-12-12).
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
         .scrollPosition(id: $page)
         .scrollIndicators(.hidden)
         // One page at a time, with the phone on its side too (see `TrainsView.pages`).

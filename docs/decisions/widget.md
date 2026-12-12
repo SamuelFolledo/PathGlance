@@ -4,6 +4,11 @@ Decisions about the lock screen widgets and the Widget tab: shapes, presets, pre
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-12
+
+- <a id="d-20261212-30"></a>**The Widget tab's shapes come to rest with a page's edge at the screen's edge, one page a swipe, on its side too**, as the Trains and Issues pages do ([d-20261212-22](trains.md#d-20261212-22)): `.scrollTargetBehavior(.viewAligned(limitBehavior: .always))` in place of `.paging`, whose fixed step left the Round page 16 points left and the Inline card showing at its right with the phone on its side. Built; upright seen unchanged in the simulator, not swiped sideways by a finger.
+- <a id="d-20261212-31"></a>**On an iPad the Live switch stands clear of the window's controls.** iPadOS 26 runs the app in a window whose three controls sit at its top left, over the switch. The switch takes `.containerCornerOffset(.leading, sizeToFit: true)`, which moves it right only by what the window's corner covers, so on an iPhone nothing moves. Built; seen in the simulator on an iPad Pro 13-inch (clear of the controls) and an iPhone 17 Pro (unchanged). `TODO: iOS-65` FolledoUI's headers place their leading items clear of the corner themselves.
+
 ## 2026-12-11
 
 - <a id="d-20261211-19"></a>**The Round widget's warning sign leads the top row when there is one, and stands alone at the top only when nothing is there.** It was laid over "JSQ" on Default and Clock time. `RoundFace.signPlace`, `signClearance`, `valueSize` (moved out of the view). → [Widget](../app/widget.md#the-warning-sign)

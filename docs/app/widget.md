@@ -21,7 +21,7 @@
 
 | Part | What it is | Identifier | VoiceOver |
 |---|---|---|---|
-| Live switch | The word "Live" over a small switch, at the title's left | `showsLiveData` | "Show live data in the previews", value "On" or "Off", a button |
+| Live switch | The word "Live" over a small switch, at the title's left (on an iPad, moved clear of the window's controls) | `showsLiveData` | "Show live data in the previews", value "On" or "Off", a button |
 | Title | "Widget", centered | | |
 | Settings button | A round gear button at the title's right; opens the Settings sheet | `settingsButton` | "Settings" |
 | Shape tabs | "Rectangle", "Round", "Inline" as underline tabs | `shapePicker` | "Rectangle widget", "Round widget", "Inline widget" |
