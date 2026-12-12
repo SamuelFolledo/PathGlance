@@ -1102,6 +1102,7 @@ struct LegendEntryTests {
         let small = WidgetWords.legendTips("legend-small", shape: .rectangle).joined(separator: " ")
         let big = WidgetWords.legendTips("legend-big", shape: .rectangle).joined(separator: " ")
         #expect(small.contains("10 to 29 minutes") && big.contains("30 minutes") && big.contains("suspended"))
-        #expect(small.contains("left of From") && WidgetWords.legendTips("legend-small", shape: .round).joined().contains("top of the circle"))
+        #expect(small.contains("left of From") && WidgetWords.legendTips("legend-small", shape: .round).joined().contains("It leads the small top row of the circle, or sits alone at the top when there is no top row."),
+                "Round: the sign leads the top row since 2026-12-11 (`RoundFace.signPlace`)")
     }
 }

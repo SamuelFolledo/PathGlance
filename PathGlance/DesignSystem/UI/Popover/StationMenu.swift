@@ -36,7 +36,7 @@ struct StationMenu: View {
             // 2026-12-11).
             model.chooseStation(station, hasLocation: true)
         } else {
-            model.ask(StationChoice.guide(station, hasLocation: false) { model.chooseStation(station) })
+            model.ask(StationChoice.guide(station) { model.chooseStation(station) })
         }
     }
 

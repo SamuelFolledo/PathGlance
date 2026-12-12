@@ -278,7 +278,7 @@ Every row has an identifier (the "id" columns below; used by tests and worth kee
 | Layout | `showsHeader` | tick | Show the station from | `showsHeader` | † "The top row: the station the trains leave from at the left, when the widget last updated at the right." / "Tapping that row on the lock screen refreshes the widget." / "It takes priority for the room it needs: while it is shown the widget has two rows of trains, and three with it hidden." / "Off, two lines stand further apart." |
 
 - **Turning "Show the station from" off asks first** with the guide `hide-widget-header`: title "Hide the station row?", confirm "Hide", four points (`WidgetWords.hideHeaderGuide`): "The widget will show only its train lines, with nothing above them." / "This suits you if you always ride from the same station, or only care about certain lines." / "The time it last updated and the refresh tap are on that row, so they go too. A warning sign about your station moves to the first line." / "Tick Show the station from again to bring the row back." Turning it on asks nothing.
-- The typing tip, last on every count's explanation (`WidgetWords.typingTip`): "Tap the number to type it. The preview and the widget change when you tap Save. Cancel puts back the saved number."
+- The typing tip, last on every count's explanation (`WidgetWords.typingTip`): "Tap the number to type it. The preview changes at once; the widget changes when you tap Save. Cancel puts back the saved number."
 
 ### Round rows
 
@@ -613,6 +613,6 @@ What an entry explains on a press and hold (title = the entry's title):
 | `legend-from` (Inline) | "The line starts with your station's code, then an arrow, then the last stop of the line the trains run on." |
 | `legend-fit` | "The line above the clock is short. When the trains you asked for do not fit, one is dropped at a time until the text fits." / "No text is ever cut off part way." |
 
-The place sentence, by shape: Rectangle "It stands left of the line's name, or left of From when it is about the station you leave from."; Round "It sits at the top of the circle."; Inline "It leads the line, after the date. Show a warning sign, under Layout, turns it off."
+The place sentence, by shape: Rectangle "It stands left of the line's name, or left of From when it is about the station you leave from."; Round "It leads the small top row of the circle, or sits alone at the top when there is no top row."; Inline "It leads the line, after the date. Show a warning sign, under Layout, turns it off."
 
 The banner as a whole explains itself too: title "Legend", "What each mark in this widget means." / "The X closes it for good. Widget legend, under About in Settings, brings it back."

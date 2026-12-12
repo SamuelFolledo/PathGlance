@@ -43,17 +43,11 @@ enum StationChoice {
     }
 
     /// The guide shown before the station changes, since the widgets change with it.
-    /// `station` is `nil` for "the nearest".
-    static func guide(_ station: Station?, hasLocation: Bool, change: @escaping () -> Void) -> Guide {
+    /// `station` is `nil` for "the nearest". It is raised only without location: with
+    /// location on a pick waits for Save, which is the confirmation (2026-12-11).
+    static func guide(_ station: Station?, change: @escaping () -> Void) -> Guide {
         let name = station?.name ?? "the nearest station"
-        let stays: String
-        if station == nil {
-            stays = "The station follows your location from now on."
-        } else if hasLocation {
-            stays = "It stays on this station until you choose another, or pick the one under \"Nearest to you\"."
-        } else {
-            stays = "It stays on this station until you choose another."
-        }
+        let stays = station == nil ? "The station follows your location from now on." : "It stays on this station until you choose another."
         return Guide(id: "change-station", title: "Start from \(name)?",
                      points: ["The Trains tab and the lock screen widgets will show trains from \(name).", stays],
                      confirm: "Change", action: change)

@@ -46,7 +46,7 @@ enum WidgetWords {
         let place: String
         switch shape {
         case .rectangle: place = "It stands left of the line's name, or left of From when it is about the station you leave from."
-        case .round: place = "It sits at the top of the circle."
+        case .round: place = "It leads the small top row of the circle, or sits alone at the top when there is no top row."
         case .inline: place = "It leads the line, after the date. Show a warning sign, under Layout, turns it off."
         }
         switch id {
@@ -103,7 +103,7 @@ enum WidgetWords {
     static let trainsTitle = "Number of trains to show"
     static let linesTitle = "Number of lines to show"
     /// The last tip of every count's explanation.
-    static let typingTip = "Tap the number to type it. The preview and the widget change when you tap Save. Cancel puts back the saved number."
+    static let typingTip = "Tap the number to type it. The preview changes at once; the widget changes when you tap Save. Cancel puts back the saved number."
 
     /// A preset's name under its card, and as VoiceOver reads it.
     static func presetName(_ name: String, isEdited: Bool) -> (text: String, spoken: String) {

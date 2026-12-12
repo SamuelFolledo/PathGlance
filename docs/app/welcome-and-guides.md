@@ -73,8 +73,7 @@ A fuller onboarding (a swipeable carousel, one page per point, each with a pictu
 - "The Trains tab and the lock screen widgets will show trains from \<station\>." For the nearest: "…from the nearest station."
 - One of:
   - the nearest was chosen: "The station follows your location from now on."
-  - a station, with location allowed: "It stays on this station until you choose another, or pick the one under "Nearest to you"." (still in `StationChoice.guide`, but not raised since 2026-12-11: `StationMenu` asks only without location)
-  - a station, without location: "It stays on this station until you choose another."
+  - a station: "It stays on this station until you choose another." (The guide is raised only without location; the point for "with location allowed" was removed on 2026-12-12, never shown since 2026-12-11.)
 - On Change: the station is remembered as the one to start from (none, for the nearest).
 
 **`hide-line`** (`SettingsText.hideLineGuide`)

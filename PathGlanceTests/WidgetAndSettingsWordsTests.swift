@@ -265,7 +265,7 @@ struct WidgetWordsTests {
     }
 
     @Test func aCountsExplanationSaysWhatKeepsAndWhatPutsBack() {
-        #expect(WidgetWords.typingTip == "Tap the number to type it. The preview and the widget change when you tap Save. Cancel puts back the saved number.")
+        #expect(WidgetWords.typingTip == "Tap the number to type it. The preview changes at once; the widget changes when you tap Save. Cancel puts back the saved number.")
     }
 
     @Test func theLinesStepperShowsANumberItOffers() {

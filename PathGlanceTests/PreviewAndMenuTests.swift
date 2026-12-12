@@ -177,14 +177,14 @@ struct StationChoiceTests {
 
     @Test func changingTheStationSaysHowLongItStays() {
         var changed = false
-        let picked = StationChoice.guide(.hoboken, hasLocation: true) { changed = true }
+        let picked = StationChoice.guide(.hoboken) { changed = true }
         #expect(picked.id == "change-station" && picked.title == "Start from Hoboken?" && picked.confirm == "Change")
         #expect(picked.points[0] == "The Trains tab and the lock screen widgets will show trains from Hoboken.")
-        #expect(picked.points[1].contains("Nearest to you"), "With location there is a way back to following it")
+        #expect(picked.points == ["The Trains tab and the lock screen widgets will show trains from Hoboken.", "It stays on this station until you choose another."],
+                "The guide is raised only without location, so it names no \"Nearest to you\"")
         picked.action()
         #expect(changed)
-        #expect(StationChoice.guide(.hoboken, hasLocation: false) {}.points[1] == "It stays on this station until you choose another.")
-        let nearest = StationChoice.guide(nil, hasLocation: true) {}
+        let nearest = StationChoice.guide(nil) {}
         #expect(nearest.title == "Start from the nearest station?" && nearest.points[1] == "The station follows your location from now on.")
     }
 

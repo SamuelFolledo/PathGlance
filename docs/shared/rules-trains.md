@@ -208,8 +208,7 @@ Choosing a station (or the nearest) asks first with the `change-station` guide (
 | Title | `"Start from <name>?"` where name is the station's `name`, or `"the nearest station"` |
 | Point 1 | `"The Trains tab and the lock screen widgets will show trains from <name>."` |
 | Point 2, nearest chosen | `"The station follows your location from now on."` |
-| Point 2, station chosen, location allowed | `"It stays on this station until you choose another, or pick the one under \"Nearest to you\"."` |
-| Point 2, station chosen, no location | `"It stays on this station until you choose another."` |
+| Point 2, station chosen | `"It stays on this station until you choose another."` |
 | Confirm button | `"Change"` |
 
 Test: `StationChoiceTests.changingTheStationSaysHowLongItStays`.
