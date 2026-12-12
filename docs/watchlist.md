@@ -279,6 +279,10 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **The header getting more solid the more one swipes between lines** (owner's report, 2026-12-12). Each blur is now set up once instead of at every swipe. A guess at the cause: never reproduced in the simulator.
+	- **Check:** on Trains swipe between 33rd, WTC and NWK twenty times with rows under the header; do the same between the Issues lines and the Widget shapes. The header should look as it did at the start.
+	- **Screenshot:**
+	- **Confirmed:**
 - [ ] **With the phone on its side the header's fade stops at the screen's side insets**, leaving a darker strip at each end of the header (seen in pictures, 2026-12-12). Not fixed: each page draws its own fade and a page is as wide as the room between the insets; a fade across the whole width has to be drawn by the header itself, over all pages.
 	- **Check:** turn the phone on its side on each tab and look at the header's two ends.
 	- **Screenshot:**

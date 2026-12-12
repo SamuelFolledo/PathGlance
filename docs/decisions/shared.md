@@ -6,6 +6,8 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 ## 2026-12-12
 
+- <a id="d-20261212-06"></a>**A header blur is set up once, not at every swipe; the one full-width fade is not built and waits for the owner.** The owner: "Rework the header to draw one full-width fade. Currently I think duplicate header is getting added and making the header more solid the more I swipe between different lines". Found: no fade is stacked on screen (a probe counts one a visible page and identical pixels after twenty swipes), but each blur was re-run on every swipe, which can leave it at full strength on a phone; that is stopped. The rework needs the pinned bars to move into the header, which changes how the column names and the preset strip move in a swipe: asked of the owner. → [Components](../shared/components.md#one-fade-a-page-held-once-2026-12-12)
+
 - <a id="d-20261212-04"></a>**"Edited" and "Unsaved" stay two states; "Unsaved" shows when a card has both.** The owner, 2026-12-12, on whether "Unsaved replaces Edited" meant dropping "Edited": no. "Edited" says a preset differs from the way it is built (Restore preset undoes it); "Unsaved" says it holds changes the widget does not have (Save or Cancel settles it). As built; settles the third item of [d-20261211-39](#d-20261211-39). → [Widget](../app/widget.md#drafts-save-and-cancel)
 - <a id="d-20261212-05"></a>**The docs are checked against the code by a script.** `scripts/check_docs.py` lists every name and path the docs quote that the code no longer has. → [Testing](../process/testing.md)
 

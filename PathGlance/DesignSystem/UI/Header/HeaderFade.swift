@@ -284,6 +284,8 @@ private final class PartBlurView: UIVisualEffectView {
         didSet { if part != oldValue { hold() } }
     }
     private var animator: UIViewPropertyAnimator?
+    /// The blur has been set up at its part at least once.
+    private var isHeld = false
     private let fade = GradientMaskView()
     private var maskEdges: (CGFloat, CGFloat) = (0, 0)
 
@@ -307,7 +309,14 @@ private final class PartBlurView: UIVisualEffectView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window != nil { hold() }
+        // Held once, when it first comes on screen. A page of a sideways pager leaves
+        // and re-enters the window at every swipe; holding the blur again each time
+        // re-ran the system's animation in the middle of the swipe, and a run stopped
+        // at the wrong moment leaves the layer at the system's full blur. That is the
+        // likeliest reading of "the header gets more solid the more I swipe" (the
+        // owner, 2026-12-12; not reproduced in the simulator). Coming back from the
+        // background and a change of appearance still hold it again, below.
+        if window != nil, !isHeld { hold() }
     }
 
     override func layoutSubviews() {
@@ -329,6 +338,7 @@ private final class PartBlurView: UIVisualEffectView {
         animator?.stopAnimation(true)
         animator = nil
         effect = nil
+        isHeld = window != nil
         guard part > 0 else { return }
         let animator = UIViewPropertyAnimator(duration: 1, curve: .linear) { [weak self] in
             self?.effect = UIBlurEffect(style: .systemUltraThinMaterial)

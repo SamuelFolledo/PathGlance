@@ -223,6 +223,10 @@ The owner accepted recording a train's line at import so the three trips drawn i
 - [ ] **Tests:** the importer on a fixture with all four lines, old-file decoding, the three trips at each of the stations named above, a widget row.
 - [ ] **Docs:** `docs/shared/storage.md` (the field and its default), `docs/shared/data-sources.md` (where the line is read from), `docs/shared/rules-trains.md` ("The colours of a service": the three "it may be" rows), the watchlist entry under "Line colours", a dated decision.
 
+## One full-width header fade (asked 2026-12-12, not built)
+
+- [ ] The owner asked for the header to draw one full-width fade. Each page draws its own today because the fade must lie under the page's pinned bar and over its rows. One fade owned by the header needs the bars owned by the header too: a page hands its bar up (as a tab hands up its pinned footer), the header draws fade, title, tabs and the front page's bar, and pages only reserve the room. Consequences to accept first: the Trains column names and the Widget tab's preset strip stop sliding with their page and change in place mid-swipe; every page reserves the front bar's height, so content shifts by the difference when the Widget shape changes. What it buys: one blur view a tab (nothing to re-hold on a swipe), full width with the phone on its side, one place for FolledoUI's header to own. Probe to keep: count the blur views and compare the header's pixels after twenty swipes (`/tmp/pathglance-shots/v19`, suites S and T of the probe).
+
 ## Later, not now
 
 - [ ] Landscape: the app looks bad on its side, and on the Widget tab the neighbouring tab's page peeks in at the edge, which must never show. Decide between fixing the layout and locking the app to portrait (2026-12-04)
