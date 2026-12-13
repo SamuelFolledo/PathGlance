@@ -279,6 +279,24 @@ extension StoredState {
         }
     }
 
+    @Test func theHeaderEffectIsStoredAndRestored() {
+        StoredState.fresh {
+            #expect(AppModel().headerEffect == .custom, "Nothing stored: the theme's, the custom fade, until the owner has tried both")
+            #expect(Theme.Header.effect == .custom && HeaderEffect.packageDefault == .system, "FolledoUI's default is Apple's")
+            let model = AppModel()
+            model.headerEffect = .system
+            #expect(AppModel().headerEffect == .system, "Stored")
+            UserDefaults.standard.set("frosted", forKey: AppModel.headerEffectKey)
+            #expect(AppModel().headerEffect == .custom, "A word that names no effect reads as the default")
+            model.headerEffect = .system
+            model.headerBlur = 0.4
+            model.restoreDefaults()
+            #expect(model.headerEffect == .custom && AppModel().headerEffect == .custom, "Restore defaults returns both parts of the card")
+            #expect(model.headerBlur == 0.25)
+            #expect(UserDefaults.standard.object(forKey: AppModel.headerEffectKey) == nil)
+        }
+    }
+
     /// A phone that kept a blur on the old scale (0.15 to 0.70) before 2026-12-13.
     @Test func aBlurKeptOnTheOldScaleMovesOnceKeepingItsDistanceFromTheDefault() {
         StoredState.fresh {

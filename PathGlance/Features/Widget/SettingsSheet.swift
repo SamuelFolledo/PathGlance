@@ -296,9 +296,12 @@ private struct TextSizeCard: View {
     }
 }
 
-/// "Header blur": the slider, with the value beside the card's title following
-/// the finger. A view of its own, so a drag draws this card again and nothing else:
-/// the headers and the stored value change when the finger lifts (`SliderRow`).
+/// "Header blur": which effect softens the headers, Apple's or the custom fade, and under
+/// it the custom fade's slider, with the value beside the card's title following the
+/// finger (the owner, 2026-12-13: the choice and the slider in one card). A view of its
+/// own, so a drag draws this card again and nothing else: the headers and the stored
+/// value change when the finger lifts (`SliderRow`). With Apple's chosen the slider is
+/// dimmed and does nothing; the line under "Apple's" says so.
 private struct HeaderBlurCard: View {
     @EnvironmentObject private var model: AppModel
     /// What the knob shows while it differs from the stored value.
@@ -307,15 +310,32 @@ private struct HeaderBlurCard: View {
     var body: some View {
         // "Header blur", not "Adjust header blur": the owner's wording (2026-12-12), a
         // deliberate exception to labels starting with a verb.
-        FoldCard(id: "settings-header-blur", title: "Header blur", value: HeaderBlur.text(shown ?? model.headerBlur), showsValueWhenOpen: true) {
+        FoldCard(id: "settings-header-blur", title: "Header blur",
+                 value: SettingsText.headerCardValue(effect: model.headerEffect, blur: shown ?? model.headerBlur), showsValueWhenOpen: true) {
+            ForEach(SettingsText.headerEffects, id: \.self) { effect in
+                RadioRow(isSelected: model.headerEffect == effect) {
+                    model.headerEffect = effect
+                } label: {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                        Text(SettingsText.headerEffectName(effect))
+                        Text(SettingsText.headerEffectDetail(effect))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .infoPopover(SettingsText.headerEffectName(effect), SettingsText.headerEffectTips(effect))
+                .accessibilityIdentifier("headerEffect-\(effect.rawValue)")
+            }
             SliderRow(title: "Header blur", value: Binding(get: { model.headerBlur }, set: { model.headerBlur = HeaderBlur.clamped($0) }),
                       range: HeaderBlur.range, step: HeaderBlur.step, valueText: HeaderBlur.text,
                       lower: HeaderBlur.lowerWord, upper: HeaderBlur.upperWord, identifier: "headerBlurSlider",
                       reset: SliderReset(title: "Reset to default", value: HeaderBlur.standard, identifier: "restoreHeaderBlur"),
                       // Each step rebuilt every header's blurs: applied when the finger lifts.
                       applies: .onRelease, onShown: { shown = $0 })
+                // Only the custom fade takes a strength: dimmed under Apple's.
+                .disabled(!model.headerEffect.takesBlur)
                 .infoPopover("Header blur",
-                             "How strongly the top of each tab and sheet blurs what scrolls under it. The headers change when you let go of the slider.",
+                             "How strongly the top of each tab and sheet blurs what scrolls under it, with Custom chosen. The headers change when you let go of the slider.",
                              "Sharper lets more show through; softer hides it more. Reset to default brings it back to \(HeaderBlur.text(HeaderBlur.standard)).")
         }
     }

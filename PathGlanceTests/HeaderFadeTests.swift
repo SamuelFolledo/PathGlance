@@ -163,6 +163,19 @@ struct PageSidesTests {
 
 @Suite("The header fade")
 struct HeaderFadeStyleTests {
+    @Test func oneSwitchPicksAppleSEdgeOrTheCustomFadeAndReduceTransparencyMakesEitherSolid() {
+        #expect(HeaderEffect.packageDefault == .system && HeaderEffect.fallback == .custom, "The owner, 2026-12-13: Apple's first, ours if needed")
+        #expect(HeaderEffect.system.drawing(reduceTransparency: false) == .init(systemEdge: true))
+        #expect(HeaderEffect.custom.drawing(reduceTransparency: false) == .init(customFade: true), "Never both at once")
+        for effect in HeaderEffect.allCases {
+            #expect(effect.drawing(reduceTransparency: true) == .init(solid: true), "Reduce Transparency: the page's colour, nothing shows through")
+        }
+        #expect(HeaderEffect.custom.takesBlur && !HeaderEffect.system.takesBlur, "Only the custom fade takes a strength")
+        #expect(HeaderEffect.stored("system", standard: .custom) == .system && HeaderEffect.stored("custom", standard: .system) == .custom)
+        #expect(HeaderEffect.stored(nil, standard: .custom) == .custom && HeaderEffect.stored("soft", standard: .system) == .system)
+        #expect(HeaderEffect.system.id == "system")
+    }
+
     /// The shape's own rules, on its own defaults (the ramp a third of the pinned height,
     /// the blurs along it). The app's look, Apple's matched, is `standard`, tested apart.
     let style = HeaderFadeStyle(padding: Theme.Spacing.underHeader)

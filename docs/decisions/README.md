@@ -272,10 +272,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-102 decisions, in [`shared.md`](shared.md).
+103 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [Every glass header takes Apple's scroll edge effect or the custom fade, one switch; FolledoUI defaults to Apple's, PathGlance keeps the custom fade, Settings switches](shared.md#d-20261213-11) | built; unit-tested, probed in pictures, not on a phone |
 | 2026-12-13 | [The header fade matches Apple's soft scroll edge effect, and that look is the middle of the Header blur slider](shared.md#d-20261213-10) | built; unit-tested, matched in pictures, not on a phone |
 | 2026-12-13 | [The preset strips rest with equal peeks up to both screen edges and coast at a pager's pace; the debug card is gone](shared.md#d-20261213-09) | built; unit-tested, pace measured in a probe, not swiped by a finger |
 | 2026-12-13 | [The tab pagers page by the system's own paging, upright and on their side](shared.md#d-20261213-08) | built; pages measured in a probe, not swiped by a finger |

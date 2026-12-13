@@ -63,6 +63,14 @@ enum Theme {
         static let screen = ScreenLayers.barAboveSheets
     }
 
+    /// What softens the content under every glass header. FolledoUI's default is Apple's
+    /// soft scroll edge effect (`HeaderEffect.packageDefault`); PathGlance keeps its own fade
+    /// until the owner has tried both on the phone (2026-12-13), and a rider can switch in
+    /// Settings ("Header blur" card).
+    enum Header {
+        static let effect = HeaderEffect.custom
+    }
+
     enum Radius {
         static let card: CGFloat = 22
         static let sheet: CGFloat = 28

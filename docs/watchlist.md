@@ -50,6 +50,7 @@
 
 ### Shared UI
 
+- 2026-12-13 · Glass headers take Apple's scroll edge effect or the custom fade, one switch; FolledoUI defaults to Apple's, PathGlance ships the custom fade until the owner has compared. → [decision](decisions/shared.md#d-20261213-11)
 - 2026-12-11 · The header fade is a long gradient with one vertical padding under it, its glass at tint 0.2 to 0.5; clear behind the tab bar. → [decision](decisions/shared.md#d-20261211-30)
 - 2026-12-11 · The header's blur is 0.35 and a slider in Settings (0.15 to 0.70). **Confirmed by the owner on the phone, 2026-12-12:** 0.35 is the preferred glass; the slider works, persists and restores to 0.35. → [decision](decisions/shared.md#d-20261211-41)
 - 2026-12-12 · The tab bar and the station button are the system's glass with nothing behind it. → [decision](decisions/shared.md#d-20261212-01)
@@ -306,6 +307,11 @@
 ---
 
 ## 3. Fixed, but never seen fixed on a device
+
+- [ ] **Apple's header effect against the custom fade, on the phone** (the owner, 2026-12-13: "I still want to test again"). Settings, Header blur: "Apple's" or "Custom", applied at once. In the simulator under Apple's (`/tmp/pathglance-shots/v24/`): Trains and Widget blur under their headers, sheets too (their header now sits in the sheet's bar); **the Issues tab does not blur at all** (rows read through the title and line tabs); on a phone's side the Trains rows under the column names stay dimmed where the banners stood once they leave with the title. A sheet at half height still rises when pushed up. Pictures only, no finger. [FolledoUI handoff](shared/folledoui-handoff.md#why-headerfade-exists)
+	- **Check:** with Apple's: scroll each Issues line (expect sharp rows under the tabs), each Widget shape's settings under the strip and dots, each Trains destination; on its side scroll Trains until the banners leave; open a train's stops, push up and pull down; Settings itself. Switch light and dark, turn the phone, then switch to Custom and compare. Say which reads better where.
+	- **Screenshot:**
+	- **Confirmed:**
 
 - [ ] **The header looks like Apple's soft edge** (the owner, 2026-12-13). Our fade was matched to `.scrollEdgeEffectStyle(.soft)` in simulator pictures (`/tmp/pathglance-shots/v23/H-*`, the app in `I-*`): dimming strong right above a bar's edge and nearly the page's colour at the top, blur growing to the top. Header blur's default and Reset are now 25%, the middle of 5% to 45%; a phone that kept 35% now shows 25%. **A guess at what matters:** like Apple's, rows just under a pinned bar (the Trains column names, the preset strip's names) are only lightly blurred and can be read behind it, which the owner disliked once with the system's effect (2026-12-03).
 	- **Check:** scroll each tab and a sheet beside UsualSpots: say if the soft edge reads the same; look at rows passing behind the Trains column names and the preset strip; try Header blur's ends (5% and 45%).

@@ -3,9 +3,15 @@ import UIKit
 
 // A header that lets what scrolls show through it, in one layer from the very top of the
 // screen (under the status bar) to a little below whatever is pinned: never a block, no
-// seam, and blurred more the higher it goes. It is our own, not the system's scroll edge
-// effect (the owner, 2026-12-03: that one cannot be tuned, and on a phone it left the
-// Issues tabs unblurred and the Widget tab's dots barely so).
+// seam, and blurred more the higher it goes.
+//
+// Two effects, one switch (`HeaderEffect`, 2026-12-13): `.system` is Apple's soft scroll
+// edge effect, drawn the way UsualSpots draws it (`scrollEdgeEffectStyle(.soft, for: .top)`
+// with the header's room and the page's bar in a `safeAreaBar(edge: .top)`), FolledoUI's
+// default; `.custom` is our own fade (`HeaderFade`, below), the fallback, which can be
+// tuned (the owner, 2026-12-03: the system's cannot, and on a phone it left the Issues tabs
+// unblurred and the Widget tab's dots barely so). Set once at the root
+// (`.environment(\.headerEffect, …)`) or on one container (`glassHeader(effect:)`).
 //
 // This file stands alone: SwiftUI and UIKit only, nothing of the app's, public API only.
 //
@@ -54,9 +60,12 @@ extension View {
     /// every orientation. A header's own row brings none. (Until 2026-12-13 the header
     /// brought 8 itself and on a phone's side the container added up to a fifth of the
     /// upright room, `HeaderTop`.)
+    ///
+    /// `effect` is what softens the pages under this header (`HeaderEffect`); `nil` takes
+    /// the one set above it (`\.headerEffect`, set once at the app's root).
     func glassHeader<Header: View>(bottomPadding: CGFloat = 8, topPadding: CGFloat = Theme.Spacing.headerTop, givesBack: CGFloat = 0,
-                                   @ViewBuilder _ header: () -> Header) -> some View {
-        modifier(GlassHeaderModifier(header: header(), bottomPadding: bottomPadding, givesBack: givesBack, top: topPadding))
+                                   effect: HeaderEffect? = nil, @ViewBuilder _ header: () -> Header) -> some View {
+        modifier(GlassHeaderModifier(header: header(), bottomPadding: bottomPadding, givesBack: givesBack, top: topPadding, effect: effect))
     }
 
     /// The same header for something that is not the whole screen: a sheet's card, a
@@ -69,8 +78,10 @@ extension View {
     ///
     /// `bottomPadding` is the room the header keeps under its last line, inside its own
     /// frame: the fade and the first content are measured from above it, as on a tab.
-    func glassHeaderInContainer<Header: View>(bottomPadding: CGFloat = 0, @ViewBuilder _ header: () -> Header) -> some View {
-        modifier(ContainerGlassHeaderModifier(header: header(), bottomPadding: bottomPadding))
+    ///
+    /// `effect`: as `glassHeader`'s.
+    func glassHeaderInContainer<Header: View>(bottomPadding: CGFloat = 0, effect: HeaderEffect? = nil, @ViewBuilder _ header: () -> Header) -> some View {
+        modifier(ContainerGlassHeaderModifier(header: header(), bottomPadding: bottomPadding, effect: effect))
     }
 
     /// For a page's scroll view inside a `glassHeader` screen: starts its content clear
@@ -159,7 +170,14 @@ extension EnvironmentValues {
     /// Which way up the interface stands, read once at the app's root (`readsScreenTurn`).
     @Entry var screenTurn = ScreenTurn.upright
     /// How strongly every header's fade blurs (`HeaderBlur`), set once at the app's root.
+    /// Only the custom fade takes it (`HeaderEffect.takesBlur`).
     @Entry var headerBlur: Double = HeaderBlur.standard
+    /// A card's header, when it is drawn in its scroll view's bar (Apple's effect in a
+    /// `glassHeaderInContainer`) instead of over it.
+    @Entry var glassHeaderInBar: AnyView?
+    /// What softens the content under every glass header, set once at the app's root:
+    /// the package's default is Apple's scroll edge effect (`HeaderEffect`).
+    @Entry var headerEffect = HeaderEffect.packageDefault
 }
 
 private struct GlassHeaderModifier<Header: View>: ViewModifier {
@@ -168,6 +186,9 @@ private struct GlassHeaderModifier<Header: View>: ViewModifier {
     let givesBack: CGFloat
     /// The room over the header's first row.
     let top: CGFloat
+    /// This container's own effect, or `nil` for the one set above it.
+    let effect: HeaderEffect?
+    @Environment(\.headerEffect) private var inherited
     @State private var inset: CGFloat = 0
     /// What the screen keeps clear at its two sides and on top.
     @State private var screen = ScreenRoom()
@@ -188,6 +209,7 @@ private struct GlassHeaderModifier<Header: View>: ViewModifier {
                 .environment(\.glassHeaderPadding, bottomPadding)
                 .environment(\.glassHeaderGivesBack, givesBack)
                 .environment(\.pageSides, sides)
+                .environment(\.headerEffect, effect ?? inherited)
             header
                 // The theme's room over the first row, in every orientation.
                 .padding(.top, top)
@@ -211,19 +233,32 @@ private struct GlassHeaderModifier<Header: View>: ViewModifier {
 private struct ContainerGlassHeaderModifier<Header: View>: ViewModifier {
     let header: Header
     let bottomPadding: CGFloat
+    let effect: HeaderEffect?
+    @Environment(\.headerEffect) private var inherited
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var inset: CGFloat = 0
 
     func body(content: Content) -> some View {
+        let chosen = effect ?? inherited
+        // Apple's effect is drawn only under a bar that holds controls the system can
+        // see (seen 2026-12-03 and again 2026-12-13: under an empty bar it draws
+        // nothing). A card has one scroll view, so with Apple's effect the header goes
+        // into that scroll view's bar, as UsualSpots' sheet has it; with ours it lies
+        // over it. The scroll view stays the same view either way.
+        let inBar = chosen.drawing(reduceTransparency: reduceTransparency).systemEdge
+        let measured = header
+            .frame(maxWidth: .infinity)
+            // How high the header is, in the container it lies over.
+            .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { inset = $0 }
         ZStack(alignment: .top) {
             content
                 .environment(\.glassHeaderInset, inset)
                 .environment(\.glassHeaderPadding, bottomPadding)
                 .environment(\.glassHeaderGivesBack, 0)
                 .environment(\.pageSides, .none)
-            header
-                .frame(maxWidth: .infinity)
-                // How high the header is, in the container it lies over.
-                .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { inset = $0 }
+                .environment(\.headerEffect, chosen)
+                .environment(\.glassHeaderInBar, inBar ? AnyView(measured) : nil)
+            if !inBar { measured }
         }
     }
 }
@@ -265,6 +300,8 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
     @Environment(\.glassHeaderGivesBack) private var givesBack
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.headerBlur) private var blur
+    @Environment(\.headerEffect) private var effect
+    @Environment(\.glassHeaderInBar) private var headerInBar
     @State private var barHeight: CGFloat = 0
 
     func body(content: Content) -> some View {
@@ -272,13 +309,24 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
         // the header's resting height whatever is drawn: an inset that followed a part
         // of the header that follows the scrolling would feed the scrolling back.
         let drawn = HeaderRoom.drawn(inset: inset, givesBack: givesBack)
+        let drawing = effect.drawing(reduceTransparency: reduceTransparency)
         content
-            // Ours is the only softening: the system's is not drawn under it as well.
-            .scrollEdgeEffectHidden(true, for: .top)
-            .safeAreaInset(edge: .top, spacing: 0) {
+            // One softening only: the system's soft edge (as UsualSpots draws it) or ours,
+            // never both. The same modifiers either way, so a change of effect keeps the
+            // scroll view and where it stands (a sheet's, the Settings sheet's own).
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollEdgeEffectHidden(!drawing.systemEdge, for: .top)
+            // The header's room and the page's bar, as one bar: the system's effect lies
+            // under all of it, from the top of the screen to the bar's lower edge.
+            .safeAreaBar(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
-                    // The header itself lies over this, in the screen's overlay.
-                    Color.clear.frame(height: inset)
+                    if let headerInBar {
+                        // A card's header with Apple's effect: in the bar itself.
+                        headerInBar
+                    } else {
+                        // The header itself lies over this, in the screen's overlay.
+                        Color.clear.frame(height: inset)
+                    }
                     bar
                         .insidePageSides()
                         .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { barHeight = $0 }
@@ -288,10 +336,10 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
                 }
                 .frame(maxWidth: .infinity)
                 .background(alignment: .top) {
-                    if reduceTransparency {
+                    if drawing.solid {
                         // Nothing shows through: a plain color instead.
                         color.frame(height: drawn + barHeight, alignment: .top)
-                    } else {
+                    } else if drawing.customFade {
                         let extent = style.extent(header: drawn, headerPadding: headerPadding, bar: barHeight)
                         HeaderFade(style: style.with(blur: blur), extent: extent, color: color)
                             // From the top of the screen to a little past the last pinned thing.

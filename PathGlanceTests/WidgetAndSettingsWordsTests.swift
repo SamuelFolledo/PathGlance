@@ -124,6 +124,16 @@ struct ReorderDragTests {
 
 @Suite("What the Settings sheet says")
 struct SettingsTextTests {
+    @Test func theHeaderBlurCardOffersApplesThenCustomAndSaysTheSliderIsForCustom() {
+        #expect(SettingsText.headerEffects == [.system, .custom])
+        #expect(SettingsText.headerEffects.map(SettingsText.headerEffectName) == ["Apple's", "Custom"])
+        #expect(SettingsText.headerEffectDetail(.system) == "Apple's soft edge. The slider is for Custom.")
+        #expect(SettingsText.headerEffectDetail(.custom) == "The app's own fade, set by the slider.")
+        #expect(SettingsText.headerEffectTips(.system).contains("no strength") && SettingsText.headerEffectTips(.custom).contains("slider"))
+        #expect(SettingsText.headerCardValue(effect: .custom, blur: 0.3) == "30%", "Custom: the strength")
+        #expect(SettingsText.headerCardValue(effect: .system, blur: 0.3) == "Apple's", "Apple's: no strength to show")
+    }
+
     @Test func theStationRowSaysWhereTheStationComesFrom() {
         func detail(nearest: String? = nil, far: Bool = false, manual: Bool = false) -> String {
             SettingsText.stationDetail(nearest: nearest, isFarFromPath: far, isManual: manual, shown: "Journal Square")

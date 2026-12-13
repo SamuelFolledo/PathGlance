@@ -4,6 +4,33 @@ import Foundation
 /// What the Settings sheet says and asks, away from its view: the line under each row,
 /// the guides it opens, and the next step in asking for location.
 enum SettingsText {
+    // MARK: Header blur
+
+    /// The two effects in the "Header blur" card, Apple's first.
+    static let headerEffects: [HeaderEffect] = [.system, .custom]
+
+    /// A header effect's name in the card.
+    static func headerEffectName(_ effect: HeaderEffect) -> String {
+        effect == .system ? "Apple's" : "Custom"
+    }
+
+    /// The line under its name. Under "Apple's" it says the slider below is not used.
+    static func headerEffectDetail(_ effect: HeaderEffect) -> String {
+        effect == .system ? "Apple's soft edge. The slider is for Custom." : "The app's own fade, set by the slider."
+    }
+
+    /// What a press and hold on it explains.
+    static func headerEffectTips(_ effect: HeaderEffect) -> String {
+        effect == .system
+            ? "The top of each tab and sheet softens what scrolls under it the way Apple's own apps do. It has no strength to set."
+            : "The top of each tab and sheet softens what scrolls under it with the app's own fade, which the slider makes sharper or softer."
+    }
+
+    /// The card's value beside its title: the strength with Custom, the effect's name with Apple's.
+    static func headerCardValue(effect: HeaderEffect, blur: Double) -> String {
+        effect.takesBlur ? HeaderBlur.text(blur) : headerEffectName(effect)
+    }
+
     /// Where the station comes from, and what the phone last found nearest. `shown` is
     /// the station the app is showing.
     static func stationDetail(nearest: String?, isFarFromPath: Bool, isManual: Bool, shown: String) -> String {

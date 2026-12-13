@@ -205,6 +205,21 @@ Exactly 500 is not a flick. With the numbers above: half way to half is 188.28; 
 
 **One vertical padding** (`Theme.Spacing.underHeader`, 14; the owner, 2026-12-11) stands between the last pinned thing and the first content on every tab, and the fade is measured from it. A page's first content takes it with `firstUnderGlassHeader()` (Issues: 6 more than the 8 the header keeps; the Widget tab: 14 under its dots). The Trains list is one continuous list that rests on the next train with earlier trains above it, so it has no first row to pad.
 
+### Two effects, one switch (2026-12-13)
+
+`HeaderEffect` (`UI/Header/HeaderEffect.swift`, plain and tested in `HeaderFadeTests.oneSwitchPicksAppleSEdgeOrTheCustomFadeAndReduceTransparencyMakesEitherSolid`): `.system`, Apple's soft scroll edge effect, or `.custom`, the fade below. Read from the environment (`\.headerEffect`, default `.system`, the package's), set at the root from `AppModel.headerEffect` (default `Theme.Header.effect`, `.custom`), or given to one container (`glassHeader(effect:)`, `glassHeaderInContainer(effect:)`).
+
+| | `.system` | `.custom` | Reduce Transparency (either) |
+|---|---|---|---|
+| A page's scroll view | `scrollEdgeEffectStyle(.soft, for: .top)`, the effect shown | the same style, the effect hidden | the effect hidden |
+| Its `safeAreaBar(edge: .top)` | the header's room (a clear spacer as tall as the inset) and the pinned bar; **in a card, the header itself** in place of the spacer, not laid over | the header's room and the pinned bar; the header over it | as `.custom` |
+| Behind the bar | nothing: the system draws | `HeaderFade` | the page's colour, as tall as the header and bar drawn |
+| The Header blur value | not used | `HeaderBlur` | not used |
+
+- The inset, the pinned bar's place, `firstUnderGlassHeader`, `HeaderRoom` and the padding are the same under both. `HeaderRoom`'s given-back room moves the pinned bar under both, but only the custom fade follows it: the system's effect keeps the bar's resting height.
+- A tab's header over a pager stays an overlay under both: one header serves every page and cannot be in each page's bar. The system then draws only where the page's own bar has controls (the Trains column names, the preset strip), not on Issues.
+- The fade behind the tab bar (`underBarFade`, off by default) is the custom fade only.
+
 ### The shape (2026-12-11)
 
 `HeaderFadeStyle` (`UI/Header/HeaderFadeStyle.swift`, a plain value with every number and all the arithmetic; `HeaderFade.swift` only draws). With **P** the distance from the top of the screen, status bar included, to the last pinned thing (`pinned`: inset + bar, less the 8 kept under the header when the page has no bar):
