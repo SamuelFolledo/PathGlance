@@ -2,16 +2,20 @@ import SwiftUI
 
 // A footer pinned over the bottom of a tab's page: it slides up from the tab bar when
 // the page has something to offer (Cancel and Save while a change is not saved) and
-// slides back when it has not. A page says what its footer is; the screen's root, which
-// owns the tab bar, draws it, so every tab's footer stands in the same place, and while
-// a keyboard is up it stands in the tab bar's place, riding on the keyboard.
+// slides back when it has not. A page says what its footer is and draws it itself, over
+// its own bottom edge and under anything it opens over itself (its sheets and popups),
+// so a sheet covers the footer (the owner, 2026-12-13; `ScreenLayers`). The screen's
+// root, which owns the tab bar, hears which footer there is, and while a keyboard is up
+// draws it in the tab bar's place, riding on the keyboard.
 //
-//     // A page: the built-in form, one or more buttons.
+//     // A page: the built-in form, one or more buttons. Before its sheets.
 //     page.pinnedFooter(id: "look", isShown: hasChanges, buttons: [.cancel(id: "cancelLook") { … }, .save(id: "saveLook") { … }])
+//         .appSheet(item: $sheet, …)
 //     // Or any content.
 //     page.pinnedFooter(id: "tip", isShown: true) { Text("3 of 5 chosen") }
 //
-//     // The root: over its pages, and on its bottom bar for when a keyboard is up.
+//     // The root: tells its pages whether a keyboard is up, hears where the footer stands,
+//     // and draws the footer on its bottom bar while a keyboard is up.
 //     pages.pinnedFooterArea(footer, isKeyboardUp: isTyping)          // footer from .onPinnedFooterChange
 //     AppTabBar().pinnedFooterBar(footer, isKeyboardUp: isTyping)
 //
@@ -43,7 +47,8 @@ import SwiftUI
    Whichever is chosen: the keyboard rule (footer in the bar's place while a keyboard is up) and the frame report belong to
    the container, not to the screen. */
 /* TODO: iOS-69 Call sites that change when PathGlance adopts the package: WidgetView's `.pinnedFooter(id: "look", …)`,
-   TrainsView's `.pinnedFooter(id: "station", …)`, and ContentView (`onPinnedFooterChange`, `pinnedFooterArea`, `BottomBar.pinnedFooterBar`),
+   TrainsView's `.pinnedFooter(id: "station", …)` (each placed before the tab's sheets, which cover it: 2026-12-13), and ContentView
+   (`onPinnedFooterChange`, `pinnedFooterArea`, `BottomBar.pinnedFooterBar`, `ScreenLayers`),
    which goes away when the package's tab container hosts the footer. `PinnedFooterButton.cancel/.save` become the package's
    built-in actions. */
 
@@ -71,14 +76,16 @@ private struct PinnedFooterKey: PreferenceKey {
 
 extension View {
     /// Gives this page a footer of buttons (the built-in form), shown while `isShown`.
+    /// The page draws it over its bottom edge: put this before the page's sheets, so
+    /// they cover it.
     func pinnedFooter(id: String, isShown: Bool, buttons: [PinnedFooterButton]) -> some View {
-        preference(key: PinnedFooterKey.self, value: isShown ? PinnedFooterItem(id: id, token: AnyHashable(0), buttons: buttons, content: nil) : nil)
+        modifier(PinnedFooterHost(footer: isShown ? PinnedFooterItem(id: id, token: AnyHashable(0), buttons: buttons, content: nil) : nil))
     }
 
     /// Gives this page a footer of any content, shown while `isShown`. `token` changes
     /// when what the content shows does.
     func pinnedFooter<Content: View>(id: String, isShown: Bool, token: AnyHashable = AnyHashable(0), @ViewBuilder content: () -> Content) -> some View {
-        preference(key: PinnedFooterKey.self, value: isShown ? PinnedFooterItem(id: id, token: token, buttons: nil, content: AnyView(content())) : nil)
+        modifier(PinnedFooterHost(footer: isShown ? PinnedFooterItem(id: id, token: token, buttons: nil, content: AnyView(content())) : nil))
     }
 
     /// For the root: hears which footer its pages have.
@@ -86,8 +93,9 @@ extension View {
         onPreferenceChange(PinnedFooterKey.self, perform: action)
     }
 
-    /// For the root's pages (the area above its bottom bar): draws `footer` over their
-    /// bottom edge, sliding up from the bar, while no keyboard is up.
+    /// For the root's pages (the area above its bottom bar): tells them whether a
+    /// keyboard is up, and tells what floats on them where the footer stands. Each page
+    /// draws its own footer (`pinnedFooter`), under its sheets.
     func pinnedFooterArea(_ footer: PinnedFooterItem?, isKeyboardUp: Bool) -> some View {
         modifier(PinnedFooterArea(footer: footer, isKeyboardUp: isKeyboardUp))
     }
@@ -107,13 +115,25 @@ extension EnvironmentValues {
     /// (`PinnedFooterRules.lift`), so it is above the footer wherever the two would
     /// meet and stays put where they stand side by side.
     @Entry var pinnedFooterFrame: CGRect?
+    /// A keyboard is up: a page's footer then stands in the tab bar's place, drawn by
+    /// the root, and not over the page.
+    @Entry var pinnedFooterKeyboardUp = false
 }
 
-private struct PinnedFooterArea: ViewModifier {
+/// Where the footer a page draws stands on screen, for the root to tell what floats.
+private struct PinnedFooterFrameKey: PreferenceKey {
+    static let defaultValue: CGRect? = nil
+    static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
+        value = value ?? nextValue()
+    }
+}
+
+/// A page's footer: said to the root, and drawn over the page's bottom edge while no
+/// keyboard is up, sliding up from the bar.
+private struct PinnedFooterHost: ViewModifier {
     let footer: PinnedFooterItem?
-    let isKeyboardUp: Bool
+    @Environment(\.pinnedFooterKeyboardUp) private var isKeyboardUp
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Where the footer rests on screen, as last measured.
     @State private var frame: CGRect?
 
     private var place: PinnedFooterRules.Place {
@@ -122,9 +142,6 @@ private struct PinnedFooterArea: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            // The pages are told how high the footer stands, for what floats over
-            // their bottom to stand above it.
-            .environment(\.pinnedFooterFrame, PinnedFooterRules.frame(place: place, footer: frame))
             .overlay(alignment: .bottom) {
                 ZStack {
                     if place == .aboveBar, let footer {
@@ -137,6 +154,28 @@ private struct PinnedFooterArea: ViewModifier {
                 .animation(reduceMotion ? nil : Theme.Motion.sheet, value: place)
                 .animation(reduceMotion ? nil : Theme.Motion.sheet, value: footer?.id)
             }
+            .preference(key: PinnedFooterKey.self, value: footer)
+            .preference(key: PinnedFooterFrameKey.self, value: place == .aboveBar ? frame : nil)
+    }
+}
+
+private struct PinnedFooterArea: ViewModifier {
+    let footer: PinnedFooterItem?
+    let isKeyboardUp: Bool
+    /// Where the footer a page draws rests on screen, as last measured.
+    @State private var frame: CGRect?
+
+    private var place: PinnedFooterRules.Place {
+        PinnedFooterRules.place(hasFooter: footer != nil, isKeyboardUp: isKeyboardUp)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .onPreferenceChange(PinnedFooterFrameKey.self) { frame = $0 }
+            // The pages are told how high the footer stands, for what floats over
+            // their bottom to stand above it, and whether a keyboard is up.
+            .environment(\.pinnedFooterFrame, PinnedFooterRules.frame(place: place, footer: frame))
+            .environment(\.pinnedFooterKeyboardUp, isKeyboardUp)
     }
 }
 

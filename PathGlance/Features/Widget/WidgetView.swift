@@ -149,6 +149,8 @@ struct WidgetView: View {
         .appSheet(item: $showsSettings, title: { _ in "Settings" }) { _ in
             SettingsSheet()
         }
+        // A debug hook for pictures (`AppModel.showSettings`).
+        .onChange(of: model.settingsRequests) { showsSettings = SettingsItem() }
     }
 
     /// One shape's page: its preset carousel held at the top, its options scrolling under.

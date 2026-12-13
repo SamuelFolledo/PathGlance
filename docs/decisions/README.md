@@ -268,10 +268,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-92 decisions, in [`shared.md`](shared.md).
+93 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [A page's footer lies under its sheets, and the tab bar over them](shared.md#d-20261213-01) | built; seen in pictures, not on a phone |
 | 2026-12-12 | [Every pinned header over scrolling content is glass, a sheet's and a popup's too](shared.md#d-20261212-50) | built; seen in pictures, a sheet not dragged by a finger |
 | 2026-12-12 | [A strip that scrolls sideways rests inside the usable area beside the housing, with equal peeks; its cards keep their size](shared.md#d-20261212-49) | built; pictures and measured rests, never swiped |
 | 2026-12-12 | [On its side a header's top padding is a fifth of the upright one](shared.md#d-20261212-48) | built; which padding was meant is to be confirmed |

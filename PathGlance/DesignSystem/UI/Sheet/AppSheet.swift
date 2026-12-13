@@ -37,6 +37,21 @@ extension View {
     }
 }
 
+/// Whether any sheet or popup is up, anywhere under the view that asks.
+private struct SheetUpKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
+extension View {
+    /// For the screen's root: hears whether a sheet or popup is up on any of its pages.
+    func onSheetUpChange(_ action: @escaping (Bool) -> Void) -> some View {
+        onPreferenceChange(SheetUpKey.self, perform: action)
+    }
+}
+
 private struct AppSheetModifier<Item: Identifiable, SheetContent: View>: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var item: Item?
@@ -78,6 +93,9 @@ private struct AppSheetModifier<Item: Identifiable, SheetContent: View>: ViewMod
                 .allowsHitTesting(item != nil)
                 .animation(reduceMotion ? nil : Theme.Motion.sheet, value: item != nil)
             }
+            // The screen's root hears that a sheet is up, for a tab bar put under the
+            // sheets (`ScreenLayers.barUnderSheets`).
+            .preference(key: SheetUpKey.self, value: item != nil)
     }
 
     private func close() {

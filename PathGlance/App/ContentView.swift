@@ -14,6 +14,8 @@ struct ContentView: View {
     @StateObject private var counts = CountEditSession()
     /// The footer the tab showing has pinned over its bottom, if any (`pinnedFooter`).
     @State private var footer: PinnedFooterItem?
+    /// A sheet or popup is up on some tab, or over all of them.
+    @State private var isSheetUp = false
 
     var body: some View {
         ZStack {
@@ -22,8 +24,9 @@ struct ContentView: View {
             page(.issues) { IssuesView().ignoresSafeArea(.keyboard, edges: .bottom) }
             page(.widget) { WidgetView() }
         }
-        // A tab's Cancel and Save, or whatever else it pins there: above the tab bar,
-        // and in the bar's place over the keypad while a count is typed.
+        // A tab's Cancel and Save, or whatever else it pins there: the tab draws them
+        // above the tab bar, under its own sheets (`ScreenLayers`); the root draws them
+        // in the bar's place over the keypad while a count is typed.
         .onPinnedFooterChange { footer = $0 }
         .pinnedFooterArea(footer, isKeyboardUp: counts.isEditing)
         // The sheets more than one tab opens, over whichever tab or sheet asked.
@@ -34,8 +37,15 @@ struct ContentView: View {
         .appSheet(item: $model.guide, style: .popup, title: \.title) { guide in
             GuideView(guide: guide) { model.guide = nil }
         }
+        .onSheetUpChange { isSheetUp = $0 }
+        // The tab bar is the top layer, over every sheet and popup, unless the theme
+        // puts it under them (`ScreenLayers`, the owner, 2026-12-13).
         .safeAreaInset(edge: .bottom, spacing: 0) {
+            let showsBar = Theme.Layers.screen.showsBar(isSheetUp: isSheetUp)
             BottomBar(counts: counts, footer: footer)
+                .opacity(showsBar ? 1 : 0)
+                .allowsHitTesting(showsBar)
+                .accessibilityHidden(!showsBar)
         }
         // Under the loading screen nothing is there for VoiceOver or a UI test to find.
         .accessibilityHidden(coveredByLoadingScreen)

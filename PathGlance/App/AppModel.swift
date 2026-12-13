@@ -486,6 +486,12 @@ final class AppModel: ObservableObject {
     /// Opens the stops of the next train on the list showing. A debug hook for pictures.
     func showNextStops() { stopsRequests += 1 }
 
+    /// Goes up when the Settings sheet should open over the Widget tab, for pictures.
+    @Published private(set) var settingsRequests = 0
+
+    /// Opens Settings over the Widget tab. A debug hook for pictures, as `showNextStops`.
+    func showSettings() { settingsRequests += 1 }
+
     /// The live trains as the screen should have them: PATH's, less whatever a staged
     /// scene takes away.
     func staged(_ arrivals: [RealtimeArrival]) -> [RealtimeArrival] {

@@ -4,6 +4,10 @@ Decisions that reach more than one screen: headers, motion, popovers, sheets, ro
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-13
+
+- <a id="d-20261213-01"></a>**A page's footer lies under its sheets, and the tab bar over them.** The owner: "the footerview of a FullScreen View like TabViews (in this case Widget) should not be on top of any sheet… I actually prefer the tabbar on top of a sheet (Settings sheet in this case, which is the default I want for FolledoUI but can be toggled off)". From the bottom up: the page, its footer and Back to top, sheets and popups, the tab bar. The page draws its own footer before its sheets; `ScreenLayers.barUnderSheets` puts the bar under the sheets (hidden while one is up). → [Components](../shared/components.md#pinned-footer)
+
 ## 2026-12-12
 
 - <a id="d-20261212-50"></a>**Every pinned header over scrolling content is glass, a sheet's and a popup's too.** The owner: "Apply the header logic (gradient blur) on all of the sheet's header. Essentially, anything that scrolls that has views pinned to the top should use this as well. Default behavior now in FolledUI." One piece (`glassHeaderInContainer`) lays a sheet's header over its scroll view, inset by the header's height, with the tabs' fade in the card's colour. Replaces [sheets' headers stay solid](#d-20261202-13) (2026-12-02) and the root `CLAUDE.md`'s "solid sheet headers" as a PathGlance-only look. → [Components](../shared/components.md#sheet)

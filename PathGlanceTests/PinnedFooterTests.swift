@@ -73,6 +73,25 @@ struct PinnedFooterRulesTests {
 }
 
 /// Picking the station you leave from: stored at once without location, a draft with it.
+/// The order a tab view's parts stand in (the owner, 2026-12-13).
+@Suite("What lies over what on a screen with tabs")
+struct ScreenLayersTests {
+    @Test func byDefaultAPagesFooterIsUnderItsSheetsAndTheTabBarIsOverThem() {
+        let layers = ScreenLayers.barAboveSheets
+        #expect(layers.order == [.page, .pageFooter, .sheets, .tabBar])
+        #expect(layers.isAbove(.sheets, .pageFooter), "A sheet covers the page's Cancel and Save and Back to top")
+        #expect(layers.isAbove(.tabBar, .sheets))
+        #expect(Theme.Layers.screen == .barAboveSheets, "PathGlance takes the default")
+    }
+
+    @Test(arguments: [(ScreenLayers.barAboveSheets, false, true), (.barAboveSheets, true, true), (.barUnderSheets, false, true), (.barUnderSheets, true, false)])
+    func theBarIsHiddenOnlyWhenItIsUnderASheetThatIsUp(layers: ScreenLayers, isSheetUp: Bool, shows: Bool) {
+        #expect(layers.showsBar(isSheetUp: isSheetUp) == shows)
+        // Whichever way, the footer stays under the sheets.
+        #expect(layers.isAbove(.sheets, .pageFooter))
+    }
+}
+
 @Suite("Picking the from station")
 struct StationPickTests {
     @Test func withoutLocationAPickIsStoredAtOnce() {

@@ -62,6 +62,9 @@ extension StoredState {
                 let requests = model.stopsRequests
                 model.showNextStops()
                 #expect(model.stopsRequests == requests + 1)
+                let settings = model.settingsRequests
+                model.showSettings()
+                #expect(model.settingsRequests == settings + 1, "Settings opens for a picture the same way")
                 UserDefaults.standard.removeObject(forKey: "stagedScene")
                 #expect(AppModel().staged(live).count == 1)
             }

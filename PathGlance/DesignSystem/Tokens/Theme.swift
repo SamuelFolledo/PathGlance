@@ -27,6 +27,12 @@ enum Theme {
         static let headerTop: CGFloat = 8
     }
 
+    /// The order a screen's parts stand in. PathGlance takes the default: the tab bar
+    /// over sheets, a page's footer under them (the owner, 2026-12-13).
+    enum Layers {
+        static let screen = ScreenLayers.barAboveSheets
+    }
+
     enum Radius {
         static let card: CGFloat = 22
         static let sheet: CGFloat = 28

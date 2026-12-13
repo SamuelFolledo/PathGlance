@@ -303,6 +303,10 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **A tab's Cancel and Save over the Settings sheet** (the owner, 2026-12-13). Now a page's footer lies under its sheets and popups and the tab bar over them (`ScreenLayers`). Seen in pictures (`/tmp/pathglance-shots/v22/B-*`): Settings over the Widget tab with a preset edited, upright and on its side; a train's stops and an issue over Trains with a station picked; the welcome note over that; the keypad with Cancel and Save over it. Not on a phone.
+	- **Check:** edit a preset on the Widget tab so Cancel and Save show, open Settings: they should be hidden by the sheet while the tab bar stays over it; close it: they are back. The same on Trains with a station picked by hand (location on) and a train's stops open. Type a count: Cancel and Save ride on the keypad.
+	- **Screenshot:**
+	- **Confirmed:**
 - [x] **The header blur slider lagged under the finger, and could not reach its right end** (owner's reports, 2026-12-12). The knob and the percentage follow the finger and the headers change on release; the slider now runs on its twelve stops, so 15% and 70% are both reachable; "Reset to default" under it sets 35%. Unit-tested; the slider was never dragged by a finger, and whether a tap on the track reports a begin and an end of editing on the phone was not seen (either way the value is applied).
 	- **Check:** Settings, Header blur: drag the knob to the right end (70%) and the left end (15%); it should keep up with the finger and the percentage change as it moves; the headers change when you let go. Tap Reset to default: 35%, and the row greys.
 	- **Screenshot:**
