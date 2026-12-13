@@ -5,7 +5,7 @@
 ## Summary
 
 - Settings is a [sheet](../shared/components.md#sheet) opened by the gear button at the top right of the Widget tab. It holds everything that is not about how the widgets look.
-- It is a column of [fold cards](../shared/components.md#fold-card), 12 apart, then one red button. Top to bottom: **Preferences**, **Lines preferred**, **Schedule**, **Text size**, **Adjust header blur**, **Learned day types** (only when there are any), **Support the app** (not in the App Store copy), **About**, **Restore defaults**.
+- It is a column of [fold cards](../shared/components.md#fold-card), 12 apart, then one red button. Top to bottom: **Preferences**, **Lines preferred**, **Schedule**, **Text size**, **Header blur**, **Learned day types** (only when there are any), **Support the app** (not in the App Store copy), **About**, **Restore defaults**.
 - The sheet's title is "Settings"; it has no subtitle. No row is only text: what a row is set to sits on a second line under its title.
 - Almost every row explains itself on a [press and hold](../shared/components.md#explanations-on-a-press-and-hold). The words are given below as **Hold:** title, then the tips.
 - Every label and line of text is given here exactly. Text that depends on state comes from `SettingsText`, which is plain and unit-tested (`WidgetAndSettingsWordsTests.swift`, suite "What the Settings sheet says").
@@ -161,37 +161,33 @@ With nothing stored the list reads "No schedule downloaded yet."
 
 ## Text size
 
-Fold id `settings-text`. Folded, it shows the setting's name.
+Fold id `settings-text`. The card's title carries the setting's name, **folded and open alike** ("Phone size", "+1"; `FoldCard.showsValueWhenOpen`), and the name follows the knob.
 
 The app follows the phone's text size; this moves the app's text up to three steps larger or smaller than that. The arithmetic and the sizes are in [Design tokens](../shared/tokens.md#the-apps-own-text-size).
 
-- **The slider:** a small "A" (13 points), the slider, a large "A" (24 points), 12 apart. Seven stops, −3 to 3, a step of 1; it starts at 0. The whole app redraws as it moves. Label "Text size", value its name, `textSizeSlider`.
+- **The slider** is the same stepped `SliderRow` as [Header blur](#header-blur)'s (the owner, 2026-12-12: "make Text size's slider look and behave like the Header blur slider"): a small "A" (13 points) at its left end, a large "A" (24 points) at its right. Seven stops, −3 to 3, a step of 1, drawn on the track; it starts at 0. Label "Text size", value its name, `textSizeSlider`.
+- **The app's text changes when the finger lifts** (decided 2026-12-12; `SliderDraft`): while the knob is dragged only the knob and the name beside the title move. A tap on the track, a VoiceOver step and the reset apply at once. Chosen over changing live because every stop redrew the whole app and laid the sheet out again under the finger, so the slider moved away from it; the name beside the title says which size the knob is on meanwhile. Until then the whole app redrew as the knob moved.
 - **Its name** (`AppModel.textSizeName`): 0 is "Phone size"; otherwise "+1", "+2", "+3", "−1", "−2", "−3" (a true minus sign).
-- **"Back to phone size"** under it: a row with `arrow.uturn.backward` at its end that sets the offset to 0. At 0 it is disabled and has no symbol. `restoreTextSize`. Its second line (`AppModel.textSizeDetail`):
-
-| Offset | Second line |
-|---|---|
-| 0 | "The app is at your phone's text size." |
-| +1 / −1 | "One step larger than your phone's text size." / "One step smaller than your phone's text size." |
-| +2, +3 / −2, −3 | "2 steps larger than your phone's text size." … "3 steps smaller than your phone's text size." |
-
-- **Hold on the slider:** "Text size". "The app follows your phone's text size (Settings, Display & Brightness, Text Size)." "This makes the app's text larger or smaller than that, in steps." "The lock screen widgets have their own Size option."
+- **"Reset to phone's text size"** under it (`SliderReset`, `restoreTextSize`): a row with `arrow.uturn.backward` at its end that sets the offset to 0. At 0 it is disabled and has no symbol. It has no second line (the owner, 2026-12-12; until then it was "Back to phone size" with a line saying how far from the phone's size the app stood).
+- **Hold on the slider:** "Text size". "The app follows your phone's text size (Settings, Display & Brightness, Text Size)." "This makes the app's text larger or smaller than that, in steps. The text changes when you let go of the slider." "The lock screen widgets have their own Size option."
 - **Stored:** `textSizeOffset` in the app's own settings, a whole number. A stored number outside −3 to 3 is brought back in when the app opens (9 becomes 3). The tab bar and the lock screen widgets do not follow it.
-- **Tested:** `AppModelTests.swift`, `aStoredTextSizeOutOfRangeIsBroughtBackIn`; `PreferenceTests.swift`, `theAppFollowsThePhonesTextSize`, `textSizeStaysWithinWhatTheLayoutsTake`.
+- **Tested:** `AppModelTests.swift`, `aStoredTextSizeOutOfRangeIsBroughtBackIn`; `PreferenceTests.swift`, `theAppFollowsThePhonesTextSize`, `textSizeStaysWithinWhatTheLayoutsTake`; `SliderStepsTests.textSizeHasSevenStopsAndAStepThatMakesNoSenseStillHasTwoEnds`, `theResetHasNothingToDoOnTheDefaultsOwnStop`. Seen in a picture; the slider was never dragged by a finger.
 
-## Adjust header blur
+## Header blur
 
 `HeaderBlur` (`DesignSystem/UI/Header/HeaderFadeStyle.swift`), `AppModel.headerBlur`, `SliderRow` (the owner, 2026-12-11: "0.35 definitely looks good and my prefered look. In Settings, use a slider instead but 0.35 is default value").
 
-- A fold card under Text size, `settings-header-blur`, titled "Adjust header blur" with the value beside it, **folded and open alike** ("35%"; `FoldCard.showsValueWhenOpen`, since the slider itself shows no number; other cards show their value only while folded).
-- One row: a slider (`headerBlurSlider`) with "Sharper" at its left end and "Softer" at its right. **Range 0.15 to 0.70 in steps of 0.05, default 0.35** (twelve stops). The value is how far into the system's blur the top of each tab's header goes ([Components](../shared/components.md#the-numbers)); the tint does not change.
+- A fold card under Text size, `settings-header-blur`, titled **"Header blur"** with the value beside it, **folded and open alike** ("35%"; `FoldCard.showsValueWhenOpen`, since the slider itself shows no number). The name is the owner's (2026-12-12; "Adjust header blur" until then) and a deliberate exception to labels that start with a verb.
+- One row: a slider (`headerBlurSlider`) with "Sharper" at its left end and "Softer" at its right. **Range 0.15 to 0.70 in steps of 0.05, default 0.35** (twelve stops). The value is how far into the system's blur the top of each tab's and each sheet's header goes ([Components](../shared/components.md#the-numbers)); the tint does not change.
+- **Both ends can be reached, and read 15% and 70%** (fixed 2026-12-12; `SliderSteps`). The owner: "I cant put it all the way to the right, theres a small gap". The system's slider was run on the values themselves, and 0.15 to 0.70 by 0.05 is not a whole number of steps as binary numbers (10.99…), so it stopped at 65%. It now runs on the stops, 0 to 11, and each stop is turned into its value.
+- **"Reset to default"** under the slider (`SliderReset`, `restoreHeaderBlur`; the owner, 2026-12-12): sets 35% at once. At 35% it is disabled and has no symbol, as Text size's reset is.
 - **While the knob is dragged, only the knob and the "35%" beside the title move; the headers and the stored value change when the finger lifts** (decided 2026-12-12; `SliderRow`, `SliderDraft`, [Components](../shared/components.md#slider-row)). A tap on the track or a VoiceOver step applies at once. Until then every stop the knob passed was stored and redrew every screen: `AppModel.headerBlur` is published to all three tabs and the whole sheet, the value was written to the preferences, and every header on every page set its eight blur layers up again, twelve times across the slider. That was the lag. The card is a view of its own now (`HeaderBlurCard`), so a drag redraws the card and nothing else.
-- It applies to every header of the three tabs, the Widget tab's strip included (`EnvironmentValues.headerBlur`, set once at the root), and to any fade drawn behind the tab bar or a footer, which is off by default ([Components](../shared/components.md#behind-the-tab-bar)).
+- It applies to every header of the three tabs, the Widget tab's strip included, and to every sheet's header (`EnvironmentValues.headerBlur`, set once at the root), and to any fade drawn behind the tab bar or a footer, which is off by default ([Components](../shared/components.md#behind-the-tab-bar)).
 - **Stored** in the app's own preferences under `headerBlur` (a decimal number). A stored value outside the range or off a step is brought to the nearest stop when read; anything that is not a number is 0.35 (`HeaderBlur.clamped`).
 - **Restore defaults returns it to 0.35** and removes the stored key.
-- No note under the row. A press and hold explains it: "How strongly the top of each tab blurs the rows that scroll under it. The headers change when you let go of the slider." / "Sharper lets more of them show through; softer hides them more. Restore defaults brings it back to 35%."
+- No note under the row. A press and hold explains it: "How strongly the top of each tab and sheet blurs what scrolls under it. The headers change when you let go of the slider." / "Sharper lets more show through; softer hides it more. Reset to default brings it back to 35%."
 - VoiceOver: "Header blur", value "35%".
-- Tests: `HeaderFadeTests.theBlurIsASettingWithARangeAStepAndADefault`, `anotherBlurChangesNothingElseOfAStyle`, `AppModelTests.theHeaderBlurIsStoredBroughtIntoRangeAndRestored`. Seen in a picture of the sheet hosted alone (`/tmp/pathglance-shots/v16/B-*`); the slider was never dragged.
+- Tests: `HeaderFadeTests.theBlurIsASettingWithARangeAStepAndADefault`, `anotherBlurChangesNothingElseOfAStyle`, `AppModelTests.theHeaderBlurIsStoredBroughtIntoRangeAndRestored`, `SliderStepsTests.bothEndsOfTheHeaderBlurCanBeReachedAndReadFifteenAndSeventyPercent`. Seen in a picture of the sheet; the slider was never dragged by a finger.
 - Until 2026-12-11 a debug-only card offered two blurs, 0.5 and 0.35, to compare; it is gone.
 
 ## Learned day types
@@ -344,7 +340,7 @@ On **Restore** (red), exactly this happens (`AppModel.restoreDefaults`, `SharedS
 | Muted issues | Elevator notices only | the second box |
 | All three widgets' looks, the chosen presets and their edits, the Round and Inline lines | The first built-in preset of each shape, no edits, no line of their own | the third box |
 | Text size | Phone size (0) | never kept |
-| The header's blur ([Adjust header blur](#adjust-header-blur)) | 0.35, and the stored key is removed | never kept |
+| The header's blur ([Header blur](#header-blur)) | 0.35, and the stored key is removed | never kept |
 | A From station picked with location on and not saved | Dropped: the stored station shows | never kept |
 | Folded sections | All open but Lines preferred | never kept |
 | The Trains tab's look | The standard look | never kept |

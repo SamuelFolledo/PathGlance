@@ -2321,7 +2321,8 @@ final class PathGlanceUITests: XCTestCase {
         let phoneSize = app.buttons["restoreTextSize"]
         bring(phoneSize)
         XCTAssertTrue(phoneSize.isEnabled, "Away from the phone's size, there is a way back")
-        XCTAssertTrue(phoneSize.label.contains("larger than your phone's text size"), "label is \(phoneSize.label)")
+        XCTAssertEqual(phoneSize.label, "Reset to phone's text size")
+        XCTAssertEqual(slider.value as? String, "+3", "The slider reaches its last stop")
 
         let restore = app.buttons["restoreDefaults"]
         bring(restore)

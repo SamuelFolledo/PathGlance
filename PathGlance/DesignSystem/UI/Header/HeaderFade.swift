@@ -310,11 +310,25 @@ private final class ProgressiveBlurView: UIView {
         didSet { if ramp != oldValue { setNeedsLayout() } }
     }
     private var blurs: [PartBlurView] = []
+    private var gate = BlurRebuild()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
         backgroundColor = .clear
+        // A blur held part-way does not survive the system working its effect out again:
+        // the view then shows the effect it was last given, which is the whole of the
+        // system's blur, eight layers deep (measured 2026-12-12: every layer at radius
+        // 22.5 instead of 2.78 after a change between light and dark, some of the
+        // time; the header "more solid"). The system does that on a change of
+        // appearance, and it changes appearance by itself for the app switcher's two
+        // pictures each time the app leaves the screen. So the blurs are never set up
+        // again in place: they are thrown away and made new, once the change is over.
+        registerForTraitChanges(UITraitCollection.systemTraitsAffectingColorAppearance) { (view: ProgressiveBlurView, _: UITraitCollection) in
+            view.rebuildSoon()
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(rebuildSoon), name: UIApplication.willEnterForegroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(rebuildSoon), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
 
     @available(*, unavailable)
@@ -324,41 +338,60 @@ private final class ProgressiveBlurView: UIView {
         super.layoutSubviews()
         let height = bounds.height
         let layers = style.layers(HeaderFadeStyle.Extent(height: height, ramp: ramp))
-        while blurs.count > layers.count { blurs.removeLast().removeFromSuperview() }
+        // A layer whose strength is another one now is made new too, never held again.
+        let kept = BlurRebuild.kept(parts: blurs.map(\.part), wanted: layers.map(\.blur))
+        while blurs.count > kept { blurs.removeLast().removeFromSuperview() }
         while blurs.count < layers.count {
-            let blur = PartBlurView()
+            let blur = PartBlurView(part: layers[blurs.count].blur) { [weak self] in self?.rebuildSoon() }
             blurs.append(blur)
             addSubview(blur)
         }
         for (blur, layer) in zip(blurs, layers) {
             blur.frame = bounds
-            blur.part = layer.blur
             blur.setMask(clearBelow: layer.clearBelow, fullAbove: layer.fullAbove)
+        }
+    }
+
+    /// Makes every blur new on the next turn of the run loop, once for however many
+    /// times it is asked in this one: by then the change that asked is over.
+    @objc private func rebuildSoon() {
+        guard gate.ask() else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.gate.done()
+            self.blurs.forEach { $0.removeFromSuperview() }
+            self.blurs = []
+            self.setNeedsLayout()
+            self.layoutIfNeeded()
         }
     }
 }
 
 /// A backdrop blur held part-way: the animation from no effect to the system's blur,
-/// stopped at `part`. Masked top to bottom by a gradient.
+/// stopped at `part`. Masked top to bottom by a gradient. It is held once, when it comes
+/// on screen, and never again: a blur that has to change is another view.
 private final class PartBlurView: UIVisualEffectView {
-    var part: CGFloat = 0 {
-        didSet { if part != oldValue { hold() } }
-    }
+    let part: CGFloat
     private var animator: UIViewPropertyAnimator?
-    /// The blur has been set up at its part at least once.
+    /// The blur has been set up at its part.
     private var isHeld = false
     private let fade = GradientMaskView()
     private var maskEdges: (CGFloat, CGFloat) = (0, 0)
 
-    init() {
+    init(part: CGFloat, onChange: @escaping () -> Void) {
+        self.part = part
         super.init(effect: nil)
         isUserInteractionEnabled = false
         mask = fade
-        // Coming back from the background and a change between light and dark both set
-        // the blur up again, in case the system put the view back to no effect or all of it.
-        NotificationCenter.default.addObserver(self, selector: #selector(hold), name: UIApplication.willEnterForegroundNotification, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(hold), name: UIApplication.didBecomeActiveNotification, object: nil)
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: PartBlurView, _: UITraitCollection) in view.hold() }
+        // The system hands a change of appearance down to each view in its own time,
+        // and works this view's effect out again when it gets here, which undoes the
+        // hold: whoever owns the blurs makes them new, after this one too.
+        registerForTraitChanges(UITraitCollection.systemTraitsAffectingColorAppearance) { (view: PartBlurView, _: UITraitCollection) in
+            // Held already or about to be: either way the system's turn may come after
+            // the hold. Until it is made new it shows nothing, rather than the whole blur.
+            view.isHidden = true
+            onChange()
+        }
     }
 
     @available(*, unavailable)
@@ -368,22 +401,19 @@ private final class PartBlurView: UIVisualEffectView {
         animator?.stopAnimation(true)
     }
 
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        // Held once, when it first comes on screen. A page of a sideways pager leaves
-        // and re-enters the window at every swipe; holding the blur again each time
-        // re-ran the system's animation in the middle of the swipe, and a run stopped
-        // at the wrong moment leaves the layer at the system's full blur. That is the
-        // likeliest reading of "the header gets more solid the more I swipe" (the
-        // owner, 2026-12-12; not reproduced in the simulator). Coming back from the
-        // background and a change of appearance still hold it again, below.
-        if window != nil, !isHeld { hold() }
-    }
-
     override func layoutSubviews() {
         super.layoutSubviews()
         fade.frame = bounds
         fade.set(clearBelow: maskEdges.0, fullAbove: maskEdges.1, height: bounds.height)
+        // Held once, when it first has a size on screen. (A page of a sideways pager
+        // leaves and re-enters the window at every swipe; holding the blur again each
+        // time re-ran the system's animation in the middle of the swipe.)
+        if BlurRebuild.holdsNow(isHeld: isHeld, inWindow: window != nil, size: bounds.size) { hold() }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil, !isHeld { setNeedsLayout() }
     }
 
     func setMask(clearBelow: CGFloat, fullAbove: CGFloat) {
@@ -395,23 +425,37 @@ private final class PartBlurView: UIVisualEffectView {
     /// stops it there for good: stopped, the view keeps the values it had reached. Nothing
     /// is left running or paused, which matters to UI tests too: they wait for every
     /// animation in the app to end before each step, and a paused one never does.
-    @objc private func hold() {
-        animator?.stopAnimation(true)
-        animator = nil
-        effect = nil
-        isHeld = window != nil
+    private func hold() {
+        isHeld = true
         guard part > 0 else { return }
         let animator = UIViewPropertyAnimator(duration: 1, curve: .linear) { [weak self] in
             self?.effect = UIBlurEffect(style: .systemUltraThinMaterial)
         }
         animator.fractionComplete = min(1, part)
         self.animator = animator
-        // On the next turn of the run loop, once the animation has been laid on the layers.
-        DispatchQueue.main.async { [weak self] in
-            guard let self, self.animator === animator else { return }
+        // Stopped once the transaction that lays the animation on the layers has been
+        // committed, never before: only then is there something to keep. The system
+        // commits as the run loop is about to wait, in an observer of its own, and this
+        // one stands right behind it. A hold made while that commit is laying views
+        // out goes with the next one, so it is the second time round that counts.
+        var passes = 0
+        let began = CACurrentMediaTime()
+        let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, BlurRebuild.afterCommit) { [weak self] observer, _ in
+            passes += 1
+            guard let self, self.animator === animator else {
+                CFRunLoopObserverInvalidate(observer)
+                return
+            }
+            guard BlurRebuild.stops(afterCommits: passes, elapsed: CACurrentMediaTime() - began) else {
+                // Round again soon, rather than when something else wakes the loop.
+                DispatchQueue.main.asyncAfter(deadline: .now() + BlurRebuild.wait) {}
+                return
+            }
+            CFRunLoopObserverInvalidate(observer)
             animator.stopAnimation(true)
             self.animator = nil
         }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
     }
 }
 

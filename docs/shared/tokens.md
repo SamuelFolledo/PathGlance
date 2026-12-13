@@ -297,7 +297,7 @@ Every icon is an SF Symbol, drawn by the system in the text's colour unless a co
 | `star`, `star.fill` | A station's row in the station list | Not a favorite stop, a favorite stop (yellow) |
 | `star.slash` | "Clear favorite stops"; "Unfavorite" in a train's menu | Remove favorites |
 | `location` | "Use my location" in the station list | Ask for location |
-| `arrow.uturn.backward` | Cancel beside Save; "Back to phone size" | Put back |
+| `arrow.uturn.backward` | Cancel beside Save; a slider's reset row ("Reset to default", "Reset to phone's text size") | Put back |
 | `checkmark` | Save | Keep |
 
 ### Settings

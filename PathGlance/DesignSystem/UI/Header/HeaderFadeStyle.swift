@@ -201,32 +201,62 @@ enum HeaderBlur {
     static func isStandard(_ value: Double) -> Bool { clamped(value) == standard }
 }
 
-/// The room at a page's two sides that the screen keeps clear: the rounded corners and
-/// the island's side, with the phone on its side. A page's background, its cards and
-/// its header fade run across it, to the screen's edges; its words and controls stay
-/// inside it (the owner, 2026-12-12: the header "should look and behave the same on
-/// portrait and landscape").
-// TODO: iOS-65 FolledoUI's page container owns this: full-width backgrounds, content inside the safe area, in every orientation.
-struct PageSides: Equatable, Sendable {
-    var leading: CGFloat = 0
-    var trailing: CGFloat = 0
+/// When a fade's stacked blurs are made new. A blur is held part-way into the system's
+/// effect once and cannot be held again in place: whenever the system works the effect
+/// out again (a change between light and dark, which it also makes by itself for the app
+/// switcher's pictures) the view shows the whole of its blur. So after such a change every
+/// blur is thrown away and made new, once, on the next turn of the run loop; and a blur
+/// whose strength is to be another is replaced, with every one after it.
+struct BlurRebuild: Equatable, Sendable {
+    /// A rebuild has been asked for and not made yet.
+    private(set) var isPending = false
 
-    static let none = PageSides()
-
-    init(leading: CGFloat = 0, trailing: CGFloat = 0) {
-        self.leading = max(0, leading.rounded())
-        self.trailing = max(0, trailing.rounded())
+    /// Something asked for new blurs. Says whether a rebuild has to be put on the run
+    /// loop now: only the first asking of a turn does.
+    mutating func ask() -> Bool {
+        guard !isPending else { return false }
+        isPending = true
+        return true
     }
 
-    var total: CGFloat { leading + trailing }
+    /// The rebuild was made.
+    mutating func done() { isPending = false }
 
-    /// The width left for words and controls in a page `width` wide, never under zero.
-    func inner(_ width: CGFloat) -> CGFloat { max(0, width - total) }
+    /// Where in the run loop's last step before it waits a held animation is stopped:
+    /// right behind the system's own observer that commits the layers' changes (its
+    /// order is 2,000,000), so the animation is on the layers and nothing else has run.
+    static let afterCommit = 2_000_001
 
-    /// How far a background reaches out past content that stands inside the sides, at
-    /// each side, to end where it would with no sides at all: the same distance from
-    /// the screen's edge upright and on its side.
-    var bleed: (leading: CGFloat, trailing: CGFloat) { (-leading, -trailing) }
+    /// Seconds between two looks at a held animation: a frame.
+    static let wait = 1.0 / 60.0
+    /// A held animation is left alone this long at least: six frames, so the layers
+    /// have been drawn with it.
+    static let leastHold = 0.1
+
+    /// Whether a held animation is stopped, the run loop having committed the layers'
+    /// changes `afterCommits` times since the hold, `elapsed` seconds ago. The first
+    /// commit may be the very one whose layout pass made the hold, which carries
+    /// nothing of it yet; and a hold stopped within a few thousandths of a second,
+    /// two commits or not, sometimes kept nothing and showed no blur (16 of 6,664
+    /// holds, each stopped 6 to 8 ms after it began; measured 2026-12-12).
+    static func stops(afterCommits: Int, elapsed: Double) -> Bool {
+        afterCommits >= 2 && elapsed >= leastHold
+    }
+
+    /// Whether a blur is held now: not yet held, on screen, and with a size. A blur
+    /// with no size has no layers drawn to hold anything on.
+    static func holdsNow(isHeld: Bool, inWindow: Bool, size: CGSize) -> Bool {
+        !isHeld && inWindow && size.width > 0 && size.height > 0
+    }
+
+    /// How many of the blurs there are (`parts`, each one's strength) can stay when the
+    /// strengths wanted are `wanted`: the ones from the first on that are already as
+    /// wanted. From the first that differs, all are made new, so they keep their order.
+    static func kept(parts: [CGFloat], wanted: [CGFloat]) -> Int {
+        var kept = 0
+        while kept < parts.count, kept < wanted.count, abs(parts[kept] - wanted[kept]) < 0.0001 { kept += 1 }
+        return kept
+    }
 }
 
 /// The room of a header that has a part which comes and goes as its page is scrolled

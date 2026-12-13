@@ -30,6 +30,26 @@ enum BannerSurface {
     static let layers: [(isSurface: Bool, opacity: Double)] = [(true, base), (false, tint)]
 }
 
+/// Whether the banners of a header leave with the header's title. **They never do,
+/// unless the screen asks**: a banner says something is up and stays in view. A screen
+/// whose header is tall for the room it has may ask for `withTitleOnACompactPhone`
+/// (the owner, 2026-12-12: "the same logic to hide/show the from station title on the
+/// banner, but only in landscape. This shouldnt be the default behavior for banners"):
+/// then, on a phone in compact height (a phone on its side) and nowhere else, the
+/// banners show while the title shows and go when the title gives way. Upright, on an
+/// iPad and in any regular height they stay, whatever the title does.
+// TODO: iOS-65 A parameter of FolledoUI's banner stack and header, off by default: banners leave with the title in compact height on a phone.
+enum BannerHiding: Equatable, Sendable {
+    case never
+    case withTitleOnACompactPhone
+
+    /// Whether the banners are hidden now. `titleIsShown` is the header's own rule for
+    /// its title, whatever that is; the banners only follow it.
+    func hides(titleIsShown: Bool, compactHeight: Bool, isPhone: Bool) -> Bool {
+        self == .withTitleOnACompactPhone && !titleIsShown && compactHeight && isPhone
+    }
+}
+
 /// Which banner of a stack shows when the banners change, and the room its dots take.
 enum BannerPaging {
     /// From a banner's bottom edge to the top of the dots under it.

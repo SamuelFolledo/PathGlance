@@ -7,23 +7,10 @@ func withMotion<Result>(_ animation: Animation, _ body: () throws -> Result) ret
 
 extension View {
     /// A grouped card: the surface rows and sections sit on, with the standard corners.
-    /// On a page under a `glassHeader` its surface reaches out across the page's sides
-    /// (`PageSides.bleed`), so it ends as far from the screen's edge on its side as
-    /// upright, while what is on it stays inside them.
+    /// It is as wide as what is on it: on a page under a `glassHeader` that is inside
+    /// the page's sides (`PageSides`), with the phone on its side too. (For a day,
+    /// 2026-12-12, it reached out across the sides to the screen's edges there.)
     func card() -> some View {
-        modifier(CardModifier())
-    }
-}
-
-private struct CardModifier: ViewModifier {
-    @Environment(\.pageSides) private var sides
-
-    func body(content: Content) -> some View {
-        content.background {
-            RoundedRectangle(cornerRadius: Theme.Radius.card)
-                .fill(Color(.secondarySystemGroupedBackground))
-                .padding(.leading, sides.bleed.leading)
-                .padding(.trailing, sides.bleed.trailing)
-        }
+        background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Theme.Radius.card))
     }
 }

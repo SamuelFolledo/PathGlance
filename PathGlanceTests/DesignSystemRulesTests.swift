@@ -235,6 +235,45 @@ struct TabSlideTests {
     }
 }
 
+@Suite("A stepped slider's stops and its reset")
+struct SliderStepsTests {
+    /// The owner, 2026-12-12: "I cant put it all the way to the right, theres a small
+    /// gap". 0.15 to 0.70 by 0.05 is 10.99… steps as binary numbers, so a slider run on
+    /// the values stops at 0.65.
+    @Test func bothEndsOfTheHeaderBlurCanBeReachedAndReadFifteenAndSeventyPercent() {
+        let steps = SliderSteps(range: HeaderBlur.range, step: HeaderBlur.step)
+        #expect(steps.count == 11 && steps.indices == 0...11, "Twelve stops, eleven steps")
+        #expect(steps.value(at: 0) == 0.15 && steps.value(at: 11) == 0.70, "The ends are the range's own, exactly")
+        #expect(HeaderBlur.text(steps.value(at: 0)) == "15%" && HeaderBlur.text(steps.value(at: 11)) == "70%")
+        #expect((0...11).map { HeaderBlur.text(steps.value(at: Double($0))) } == ["15%", "20%", "25%", "30%", "35%", "40%", "45%", "50%", "55%", "60%", "65%", "70%"])
+        #expect((0...11).allSatisfy { steps.index(of: steps.value(at: Double($0))) == Double($0) }, "Every stop comes back as itself")
+        #expect(steps.index(of: 0.35) == 4 && steps.index(of: 0.7) == 11 && steps.index(of: 0.15) == 0)
+    }
+
+    @Test(arguments: [(-3.0, 0.0), (0.02, 0.0), (0.37, 4.0), (0.38, 5.0), (0.9, 11.0), (.nan, 0.0)] as [(Double, Double)])
+    func aValueOffAStopOrOutOfRangeTakesTheNearestStop(value: Double, index: Double) {
+        #expect(SliderSteps(range: 0.15...0.70, step: 0.05).index(of: value) == index)
+    }
+
+    @Test func textSizeHasSevenStopsAndAStepThatMakesNoSenseStillHasTwoEnds() {
+        let size = SliderSteps(range: -3...3, step: 1)
+        #expect(size.count == 6 && size.value(at: 0) == -3 && size.value(at: 3) == 0 && size.value(at: 6) == 3 && size.index(of: 0) == 3)
+        #expect(size.value(at: -2) == -3 && size.value(at: 40) == 3 && size.value(at: 2.6) == 0, "Off the end is the end; between two stops is the nearer")
+        let none = SliderSteps(range: 0...1, step: 0)
+        #expect(none.count == 1 && none.value(at: 0) == 0 && none.value(at: 1) == 1 && none.index(of: 0.7) == 0)
+    }
+
+    @Test func theResetHasNothingToDoOnTheDefaultsOwnStop() {
+        let steps = SliderSteps(range: HeaderBlur.range, step: HeaderBlur.step)
+        let reset = SliderReset(title: "Reset to default", value: HeaderBlur.standard)
+        #expect(!reset.isNeeded(shown: 0.35, steps: steps) && !reset.isNeeded(shown: 0.36, steps: steps), "At 35%: disabled")
+        #expect(reset.isNeeded(shown: 0.40, steps: steps) && reset.isNeeded(shown: 0.15, steps: steps) && reset.isNeeded(shown: 0.70, steps: steps))
+        #expect(reset.identifier == "sliderReset" && reset.title == "Reset to default")
+        let size = SliderReset(title: "Reset to phone's text size", value: 0, identifier: "restoreTextSize")
+        #expect(!size.isNeeded(shown: 0, steps: SliderSteps(range: -3...3, step: 1)) && size.isNeeded(shown: -1, steps: SliderSteps(range: -3...3, step: 1)))
+    }
+}
+
 @Suite("A slider's value while it is dragged")
 struct SliderDraftTests {
     @Test func theKnobFollowsTheFingerAndTheValueIsHandedOnWhenItLifts() {
@@ -266,6 +305,20 @@ struct SliderDraftTests {
 
 @Suite("Which banner of a stack shows")
 struct BannerPagingTests {
+    /// The owner, 2026-12-12: banners leave with the title "only in landscape", and
+    /// "this shouldnt be the default behavior for banners".
+    @Test(arguments: [
+        (BannerHiding.never, false, true, true, false), (.never, true, true, true, false),
+        (.withTitleOnACompactPhone, false, true, true, true),
+        (.withTitleOnACompactPhone, true, true, true, false),   // the title shows: so do the banners
+        (.withTitleOnACompactPhone, false, false, true, false), // upright
+        (.withTitleOnACompactPhone, false, true, false, false), // not a phone
+        (.withTitleOnACompactPhone, false, false, false, false), // an iPad
+    ] as [(BannerHiding, Bool, Bool, Bool, Bool)])
+    func bannersLeaveWithTheTitleOnlyWhereAskedOnAPhoneInCompactHeight(hiding: BannerHiding, titleIsShown: Bool, compactHeight: Bool, isPhone: Bool, hides: Bool) {
+        #expect(hiding.hides(titleIsShown: titleIsShown, compactHeight: compactHeight, isPhone: isPhone) == hides)
+    }
+
     @Test func aBannersFillIsSolidAndTintedInItsOwnColour() {
         // The owner, 2026-12-12: "make banners have a solid background".
         #expect(BannerSurface.base == 1, "Nothing behind a banner shows through it")

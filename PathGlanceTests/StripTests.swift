@@ -273,3 +273,104 @@ struct IssueStampTests {
         #expect(lines.count == 2 && lines[0].contains("2") && lines[1].contains("11:54"))
     }
 }
+
+/// Where a strip rests on a screen with the sensor housing at one side (`StripRest`).
+/// The numbers are a 874-point screen on its side, the island at the left: the usable
+/// area runs from 78 (62 and the margin) to 16 from the right edge, 780 points.
+@Suite("Where a strip rests beside the housing")
+struct StripRestTests {
+    /// Rectangle cards as upright: 160 wide, 16 apart, 17 of the next showing.
+    static func rectangles(_ count: Int = 17) -> StripRest {
+        StripRest(width: 874, leading: 78, trailing: 16, itemWidth: 160, baseSpacing: 16, basePeek: 17, count: count)
+    }
+
+    @Test func theFirstCardRestsWholeAtTheUsableAreasLeadingEdgeAndTheLastAtItsTrailingEdge() {
+        let rest = StripRestTests.rectangles()
+        #expect(rest.usable == 780 && !rest.fitsAll)
+        #expect(rest.offsets.first == 0 && rest.span(of: 0, at: 0).lowerBound == 0, "Clear of the island: it begins where content begins")
+        #expect(!rest.isPeek(0, at: 0) && rest.wholeCards(at: 0) == 0..<4 && rest.isPeek(4, at: 0))
+        let end = rest.farthest
+        #expect(rest.offsets.last == end && abs(rest.span(of: 16, at: end).upperBound - 780) < 0.01, "The last card ends where content ends")
+        #expect(rest.wholeCards(at: end) == 13..<17 && rest.isPeek(12, at: end))
+    }
+
+    /// The owner, 2026-12-12: "visually better if the left and right peeking items
+    /// shows the same amount of peek", measured inside the usable area.
+    @Test func betweenTheEndsTheNeighboursPeekInByTheSameAmountAtBothSides() {
+        let rest = StripRestTests.rectangles()
+        #expect(rest.whole == 4)
+        for offset in rest.offsets.dropFirst().dropLast() {
+            let cards = rest.wholeCards(at: offset)
+            #expect(cards.count == 4)
+            let before = rest.visibleShare(of: cards.lowerBound - 1, at: offset) * 160, after = rest.visibleShare(of: cards.upperBound, at: offset) * 160
+            #expect(abs(before - after) < 0.01 && abs(before - rest.peek) < 0.01, "At \(offset): \(before) and \(after)")
+            let first = rest.span(of: cards.lowerBound, at: offset).lowerBound, last = rest.span(of: cards.upperBound - 1, at: offset).upperBound
+            #expect(abs(first - (780 - last)) < 0.01, "The whole cards are centred in the usable area")
+        }
+        #expect(rest.offsets.count == 14 && rest.offsets == rest.offsets.sorted(), "The start, twelve rests between, the end")
+    }
+
+    /// The gap grows to make the peek the upright one: to 21.2 here, 1.3 times.
+    /// Never past two and a half times; past that it is twice, and the peeks are what is left.
+    @Test func theGapGrowsToTwiceByChoiceAndTwoAndAHalfTimesAtMostAndCardsKeepTheirSize() {
+        let rest = StripRestTests.rectangles()
+        #expect(abs(rest.spacing - 21.2) < 0.01 && abs(rest.peek - 17) < 0.01 && rest.itemWidth == 160)
+        // One wide card (the Inline line, 370 of 780): the upright peek would need a gap of 193.
+        let line = StripRest(width: 874, leading: 78, trailing: 16, itemWidth: 370, baseSpacing: 12, basePeek: 12, count: 6)
+        #expect(line.whole == 1 && line.spacing == 24 && line.peek == 181, "Twice the gap, and the neighbours show equally: 181 each")
+        #expect(line.spacing <= line.baseSpacing * StripRest.mostGrowth)
+        // A gap between twice and two and a half times is taken when it makes the peek exact.
+        let exact = StripRest(width: 874, leading: 78, trailing: 16, itemWidth: 160, baseSpacing: 9, basePeek: 17, count: 17)
+        #expect(abs(exact.spacing - 21.2) < 0.01 && exact.spacing > 18 && exact.spacing <= 22.5 && abs(exact.peek - 17) < 0.01)
+        // Room for no more than the upright gap: it stays, and the peek is never under the least.
+        let tight = StripRest(width: 874, leading: 78, trailing: 16, itemWidth: 180, baseSpacing: 16, basePeek: 90, count: 9)
+        #expect(tight.whole == 3 && tight.spacing == 16 && tight.peek == 88 && tight.peek >= StripRest.leastPeek)
+        #expect(StripRest.preferredGrowth == 2 && StripRest.mostGrowth == 2.5)
+    }
+
+    /// The owner: "If there are not enough items to peek, then fill them up from left
+    /// to right and no items peeking at this point."
+    @Test func whenEveryCardFitsTheyStandFromTheLeadingEdgeAndNothingPeeksOrScrolls() {
+        let few = StripRestTests.rectangles(4)
+        #expect(few.fitsAll && few.offsets == [0] && few.farthest == 0 && few.spacing == 16 && few.peek == 0 && few.whole == 4)
+        #expect((0..<4).allSatisfy { !few.isPeek($0, at: 0) && few.visibleShare(of: $0, at: 0) == 1 }, "Every one whole, so none is faded")
+        #expect(few.span(of: 0, at: 0).lowerBound == 0 && few.span(of: 3, at: 0) == 528...688 && few.wholeCards(at: 0) == 0..<4)
+        #expect(few.rest(showing: 3, from: 0) == nil && few.handover(current: 2, at: 0) == nil && few.rest(nearest: 300) == 0)
+        #expect(!StripRestTests.rectangles(5).fitsAll, "Five need 864 of 780")
+        let none = StripRestTests.rectangles(0)
+        #expect(none.fitsAll && none.offsets == [0] && none.wholeCards(at: 0).isEmpty && none.handover(current: 0, at: 0) == nil)
+    }
+
+    /// The owner: a card that is whole and not chosen "is looking enabled but maybe
+    /// unselected"; only a peek is faded, and it stops being one once it is whole.
+    @Test func aCardIsAPeekOnlyWhileAnyOfItIsOutsideTheUsableArea() {
+        let rest = StripRestTests.rectangles()
+        #expect(rest.isPeek(4, at: 0) && abs(rest.visibleShare(of: 4, at: 0) - (780 - 4 * 181.2) / 160) < 0.001, "At the start the fifth shows 55 of its 160")
+        let next = rest.offsets[1]
+        #expect(!rest.isPeek(4, at: next) && rest.visibleShare(of: 4, at: next) == 1, "Scrolled whole, it is a peek no longer")
+        #expect(rest.isPeek(0, at: next) && abs(rest.visibleShare(of: 0, at: next) * 160 - 17) < 0.01)
+        #expect(rest.visibleShare(of: 9, at: 0) == 0 && rest.isPeek(9, at: 0), "Out of sight altogether")
+        #expect(!rest.isPeek(0, at: 0.4) && rest.isPeek(0, at: 0.6), "Half a point is the same place")
+    }
+
+    @Test func aTapBringsACardWholeByTheShortestWayAndAChosenCardThatLeftHandsOver() {
+        let rest = StripRestTests.rectangles()
+        #expect(rest.rest(showing: 2, from: 0) == nil, "Whole already: the strip stays")
+        #expect(rest.rest(showing: 4, from: 0) == rest.offsets[1], "The fifth: one rest on")
+        #expect(rest.rest(showing: 16, from: 0) == rest.farthest && rest.rest(showing: 0, from: rest.farthest) == 0)
+        #expect(rest.rest(showing: 40, from: 0) == nil && rest.rest(showing: -1, from: 0) == nil)
+        #expect(rest.rest(nearest: 100) == rest.offsets[1] && rest.rest(nearest: 40) == 0 && rest.rest(nearest: 9_999) == rest.farthest)
+        #expect(rest.handover(current: 0, at: rest.offsets[3]) == 3 && rest.handover(current: 16, at: 0) == 3 && rest.handover(current: 2, at: 0) == nil)
+        #expect(rest.handover(current: 5, at: 70) == 3, "Mid-swipe, between two rests, the second to the fourth are whole: the nearest of them")
+    }
+
+    /// The island at the right: the same rests, measured from 16 at the left.
+    @Test func theOtherWayRoundTheUsableAreaIsTheSameWidthFromTheOtherSide() {
+        let left = StripRestTests.rectangles()
+        let right = StripRest(width: 874, leading: 16, trailing: 78, itemWidth: 160, baseSpacing: 16, basePeek: 17, count: 17)
+        #expect(right.usable == left.usable && right.offsets == left.offsets && right.spacing == left.spacing && right.peek == left.peek)
+        let narrow = StripRest(width: 100, leading: 78, trailing: 60, itemWidth: 160, baseSpacing: 16, basePeek: 17, count: 3)
+        #expect(narrow.usable == 0 && narrow.whole == 1 && narrow.peek == 0 && narrow.visibleShare(of: 0, at: 0) == 0)
+        #expect(StripRest(width: 874, leading: 78, trailing: 16, itemWidth: 0, baseSpacing: 0, basePeek: 0, count: 3).visibleShare(of: 0, at: 0) == 0)
+    }
+}

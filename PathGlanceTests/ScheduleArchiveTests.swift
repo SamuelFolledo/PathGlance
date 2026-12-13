@@ -108,14 +108,6 @@ extension StoredState {
         #expect(DayTypeText.details(thin, schedule: Fixture.schedule).last == "At least 40 live arrivals are needed before the app decides.")
     }
 
-    @Test func theTextSizeRowSaysHowFarFromThePhoneItIs() {
-        #expect(AppModel.textSizeDetail(offset: 0) == "The app is at your phone's text size.")
-        #expect(AppModel.textSizeDetail(offset: 1) == "One step larger than your phone's text size.")
-        #expect(AppModel.textSizeDetail(offset: -1) == "One step smaller than your phone's text size.")
-        #expect(AppModel.textSizeDetail(offset: 3) == "3 steps larger than your phone's text size.")
-        #expect(AppModel.textSizeDetail(offset: -2) == "2 steps smaller than your phone's text size.")
-    }
-
     @Test func anIssueOpenedFromIssuesKnowsWhetherItIsOnYourLine() {
         func issue(_ title: String, _ message: String) -> PathGlance.Issue {
             PathGlance.Issue(id: title, kind: .delay, title: title,

@@ -604,46 +604,80 @@ struct Shake: GeometryEffect {
     }
 }
 
-// TODO: iOS-69 SliderRow becomes FolledoUI's `UI.Form.slider(_:value:in:step:valueText:)`, which UsualSpots has (looked 2026-12-11): the system slider in the theme's colour, `valueText` read by VoiceOver. UsualSpots' has a symbol at each end (its one use is brightness); this one takes a word at each end. The package's slider needs both ways in: symbols, and any labels.
-/// A value along a range, with a word at each end: the system slider in the tint.
-/// `title` and `valueText` are what VoiceOver reads; nothing else is shown of them.
+/* TODO: iOS-69 SliderRow becomes FolledoUI's `UI.Form.slider(_:value:in:step:valueText:)`, which UsualSpots has (looked 2026-12-11 and
+   2026-12-12): the system slider in the theme's colour, `valueText` read by VoiceOver, a symbol at each end (its one use is brightness),
+   written as it moves, no stops counted and no reset. This one is the package's default slider (the owner, 2026-12-12): stepped, with
+   its stops drawn, the value beside the title, written when the finger lifts, and a reset row under it. Two ways in: a word at each
+   end, or any view at each end. */
+/// A value along a range in steps: the system slider in the tint, with a word or any
+/// view at each end and, when asked, a row under it that puts it back at its default.
+/// `title` and `valueText` are what VoiceOver reads; the value is shown by whoever
+/// holds the row (a card's title, through `onShown`).
 ///
-/// The knob follows the finger at once, and `value` is written only when the drag
-/// ends (`SliderDraft`); a tap on the track or an accessibility step writes at once.
+/// The slider runs over its stops (`SliderSteps`), so both ends can be reached. The
+/// knob follows the finger at once, and `value` is written only when the drag ends
+/// (`SliderDraft`); a tap on the track, an accessibility step or the reset writes at once.
 /// `onShown` hears every value the knob passes, for a label beside the row to follow.
-struct SliderRow: View {
+struct SliderRow<Lower: View, Upper: View>: View {
     let title: String
     @Binding var value: Double
-    let range: ClosedRange<Double>
-    let step: Double
+    let steps: SliderSteps
     /// The words for a value: "35%".
     let valueText: (Double) -> String
-    let lower: String
-    let upper: String
     var identifier = "slider"
+    var reset: SliderReset?
     var onShown: (Double) -> Void = { _ in }
+    let lower: Lower
+    let upper: Upper
 
     @State private var draft: SliderDraft?
 
     private var shown: Double { draft?.shown ?? value }
 
+    /// With any view at each end.
+    init(title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double, valueText: @escaping (Double) -> String,
+         identifier: String = "slider", reset: SliderReset? = nil, onShown: @escaping (Double) -> Void = { _ in },
+         @ViewBuilder lower: () -> Lower, @ViewBuilder upper: () -> Upper) {
+        self.title = title
+        _value = value
+        steps = SliderSteps(range: range, step: step)
+        self.valueText = valueText
+        self.identifier = identifier
+        self.reset = reset
+        self.onShown = onShown
+        self.lower = lower()
+        self.upper = upper()
+    }
+
     var body: some View {
-        Slider(value: Binding(get: { shown }, set: { moved(to: $0) }), in: range, step: step) {
-            Text(title)
-        } minimumValueLabel: {
-            Text(lower).font(.caption).foregroundStyle(.secondary)
-        } maximumValueLabel: {
-            Text(upper).font(.caption).foregroundStyle(.secondary)
-        } onEditingChanged: { editing in
-            var next = draft ?? SliderDraft(value)
-            let commit = next.dragging(editing)
-            draft = next
-            if let commit { value = commit }
+        VStack(spacing: 0) {
+            Slider(value: Binding(get: { steps.index(of: shown) }, set: { moved(to: steps.value(at: $0)) }), in: steps.indices, step: 1) {
+                Text(title)
+            } minimumValueLabel: {
+                // The system's slider wants one type for its two ends.
+                AnyView(lower)
+            } maximumValueLabel: {
+                AnyView(upper)
+            } onEditingChanged: { editing in
+                var next = draft ?? SliderDraft(value)
+                let commit = next.dragging(editing)
+                draft = next
+                if let commit { value = commit }
+            }
+            .accessibilityLabel(title)
+            .accessibilityValue(valueText(shown))
+            .accessibilityIdentifier(identifier)
+            .padding(.vertical, Theme.Spacing.sm)
+            if let reset {
+                let isNeeded = reset.isNeeded(shown: shown, steps: steps)
+                Divider()
+                DetailRow(title: reset.title, symbol: isNeeded ? "arrow.uturn.backward" : nil) {
+                    moved(to: reset.value)
+                }
+                .disabled(!isNeeded)
+                .accessibilityIdentifier(reset.identifier)
+            }
         }
-        .accessibilityLabel(title)
-        .accessibilityValue(valueText(shown))
-        .accessibilityIdentifier(identifier)
-        .padding(.vertical, Theme.Spacing.sm)
         .onChange(of: value) { _, stored in
             var next = draft ?? SliderDraft(stored)
             next.follow(stored)
@@ -658,5 +692,23 @@ struct SliderRow: View {
         draft = next
         onShown(new)
         if let commit { value = commit }
+    }
+}
+
+extension SliderRow where Lower == SliderEndWord, Upper == SliderEndWord {
+    /// The built-in form: a word at each end.
+    init(title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double, valueText: @escaping (Double) -> String,
+         lower: String, upper: String, identifier: String = "slider", reset: SliderReset? = nil, onShown: @escaping (Double) -> Void = { _ in }) {
+        self.init(title: title, value: value, range: range, step: step, valueText: valueText, identifier: identifier, reset: reset, onShown: onShown,
+                  lower: { SliderEndWord(text: lower) }, upper: { SliderEndWord(text: upper) })
+    }
+}
+
+/// The word at one end of a `SliderRow`.
+struct SliderEndWord: View {
+    let text: String
+
+    var body: some View {
+        Text(text).font(.caption).foregroundStyle(.secondary)
     }
 }

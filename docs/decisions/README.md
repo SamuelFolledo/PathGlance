@@ -239,10 +239,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Settings
 
-17 decisions, in [`settings.md`](settings.md).
+19 decisions, in [`settings.md`](settings.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-12 | ["Header blur", both ends of its slider, and a reset under it](settings.md#d-20261212-42) | built; unit-tested, seen in a picture, never dragged by a finger |
+| 2026-12-12 | [Text size has the same stepped slider, and its text changes when the finger lifts](settings.md#d-20261212-43) | built; live or on release is the owner's to confirm |
 | 2026-12-12 | [The header blur slider follows the finger and applies when it lifts](settings.md#d-20261212-11) | built; unit-tested, never dragged by a finger |
 | 2026-12-03 | [Where a copy came from is asked of StoreKit, not the receipt's name](settings.md#d-20261203-05) | built |
 | 2026-11-30 | ["Support the app" shows in debug and TestFlight copies, not the App Store copy](settings.md#d-20261130-11) | replaced in part by [Where a copy came from is asked of StoreKit, not the receipt's name](settings.md#d-20261203-05) (2026-12-03) |
@@ -263,10 +265,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-87 decisions, in [`shared.md`](shared.md).
+88 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-12 | [A header blur is never held twice: after a change of appearance it is made new](shared.md#d-20261212-41) | built; measured fixed in the simulator, not seen on a phone |
 | 2026-12-12 | [The underline of a row of tabs follows the swipe, and the name changes at half-way](shared.md#d-20261212-13) | built; unit-tested and seen held part-way, not verified by touch |
 | 2026-12-12 | [A fade at the bottom of the screen takes the header's blur by default](shared.md#d-20261212-12) | built; nothing draws that fade today |
 | 2026-12-12 | [A tall pinned part is released in compact height (an iPhone on its side) and stays pinned in regular height](shared.md#d-20261212-10) | built for the Widget tab's strip; the Trains header asked of the owner |
@@ -275,7 +278,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-12 | [A popup is as tall as what it holds, and scrolls on a screen too short for that](shared.md#d-20261212-20) | built; seen in the simulator on its side, not on a phone |
 | 2026-12-12 | [The loading screen's words are their text styles' own size on a phone on its side](shared.md#d-20261212-21) | built; unit-tested, seen in the simulator, the launch screen not seen sideways |
 | 2026-12-12 | [Each train's line is recorded when the schedule is imported, as an optional fourth number; no forced download](shared.md#d-20261212-07) | built; unit-tested, not seen on a phone, PATH's real headers not seen |
-| 2026-12-12 | [A header blur is set up once, not at every swipe; the one full-width fade is not built](shared.md#d-20261212-06) | the fix built, not seen on a phone; the rework asked of the owner |
+| 2026-12-12 | [A header blur is set up once, not at every swipe; the one full-width fade is not built](shared.md#d-20261212-06) | the once built; its second setting-up replaced by [2026-12-12](shared.md#d-20261212-41); the rework asked of the owner |
 | 2026-12-12 | ["Edited" and "Unsaved" stay two states; "Unsaved" shows when a card has both](shared.md#d-20261212-04) | decided; as built |
 | 2026-12-12 | [The docs are checked against the code by a script](shared.md#d-20261212-05) | built |
 | 2026-12-12 | [The tab bar and the station button are the system's glass with nothing behind it](shared.md#d-20261212-01) | built; seen in pictures |

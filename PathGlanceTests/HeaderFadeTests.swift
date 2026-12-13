@@ -40,15 +40,68 @@ struct MotionDurationTests {
 /// how its tint runs, and the same fade behind the tab bar.
 @Suite("A page's sides and what stays pinned")
 struct PageSidesTests {
-    @Test func aPagesWordsKeepInsideItsSidesAndItsBackgroundsReachOutAcrossThem() {
-        // A phone on its side keeps 62 points clear at each end (measured 2026-12-12).
-        let sides = PageSides(leading: 62, trailing: 62)
-        #expect(sides.total == 124 && sides.inner(874) == 750, "The columns are fitted in the 750 points between the sides")
-        #expect(sides.bleed.leading == -62 && sides.bleed.trailing == -62, "A card reaches back out by as much, to end where it does upright")
-        #expect(PageSides.none.inner(402) == 402 && PageSides.none.bleed.leading == 0 && PageSides.none.bleed.trailing == 0, "Upright nothing changes")
+    /// The owner, 2026-12-12: "when the camera notch is on the left, then the right
+    /// constraints should go further since there is no notch there… the content's left
+    /// padding from the notch should be the same as the right side's padding to the
+    /// edge of the screen." Width, the two insets, the housing's side and the margin
+    /// in; where content begins and ends out.
+    @Test(arguments: [
+        // A phone on its side, the island at the left: 62 + 16 in, and 16 from the right edge.
+        (874, 62, 62, SensorHousing.left, 78, 858),
+        // The other way round: 16 from the left edge, 62 + 16 from the right.
+        (874, 62, 62, .right, 16, 796),
+        // Upright: the margin at both sides.
+        (402, 0, 0, .none, 16, 386),
+        // An iPad, or a phone with a home button on its side: no insets, no housing.
+        (1024, 0, 0, .none, 16, 1008), (667, 0, 0, .none, 16, 651),
+        // Insets, but nobody knows which side the housing is at: both stand.
+        (874, 62, 62, .none, 78, 796),
+        // A page narrower than its sides has no room, not a negative one.
+        (60, 62, 62, .left, 78, 78),
+    ] as [(CGFloat, CGFloat, CGFloat, SensorHousing, CGFloat, CGFloat)])
+    func contentStartsAMarginInsideTheHousingAndEndsAMarginFromTheOtherEdge(width: CGFloat, left: CGFloat, right: CGFloat, housing: SensorHousing,
+                                                                            leading: CGFloat, trailing: CGFloat) {
+        let edges = PageSides(left: left, right: right, housing: housing).edges(width: width, margin: 16)
+        #expect(edges.leading == leading && edges.trailing == trailing)
+    }
+
+    @Test func theRoomFromTheHousingToContentIsTheRoomFromContentToTheOtherEdge() {
+        let edges = PageSides(left: 62, right: 62, housing: .left).edges(width: 874, margin: 16)
+        #expect(edges.leading - 62 == 874 - edges.trailing, "16 and 16")
+        let sides = PageSides(left: 62, right: 62, housing: .right)
+        #expect(sides == PageSides(leading: 0, trailing: 62) && sides.total == 62 && sides.inner(874) == 812, "The columns are fitted in the 812 points between the sides")
+        #expect(PageSides.none.inner(402) == 402, "Upright nothing changes")
         #expect(PageSides(leading: 59.6, trailing: 0).leading == 60 && PageSides(leading: -4, trailing: -1) == .none, "Whole points, never under zero")
-        #expect(PageSides(leading: 62, trailing: 62).inner(100) == 0, "A page narrower than its sides has no room, not a negative one")
-        #expect(PageSides(leading: 62, trailing: 0) != PageSides(leading: 0, trailing: 62))
+        #expect(PageSides(leading: 62, trailing: 62).inner(100) == 0)
+        #expect(PageSides(leading: 62, trailing: 0).edges(width: 874, margin: -5).leading == 62, "A margin under zero is none")
+    }
+
+    /// The system's "landscape right" has the device's top at the left. A side the
+    /// screen keeps nothing clear at has no housing, however the interface is turned.
+    @Test(arguments: [(ScreenTurn.landscapeRight, 62, 62, SensorHousing.left), (.landscapeLeft, 62, 62, .right), (.upright, 0, 0, .none), (.upsideDown, 0, 0, .none),
+                      (.landscapeRight, 0, 0, .none), (.landscapeLeft, 0, 0, .none), (.upright, 62, 62, .none), (.landscapeRight, 0, 62, .none)]
+          as [(ScreenTurn, CGFloat, CGFloat, SensorHousing)])
+    func theHousingIsAtTheSideTheDevicesTopIsTurnedToAndOnlyWhereTheScreenKeepsClear(turn: ScreenTurn, left: CGFloat, right: CGFloat, housing: SensorHousing) {
+        #expect(SensorHousing(turn: turn, left: left, right: right) == housing)
+    }
+
+    /// A header's own row keeps both of the screen's insets; what of it follows the
+    /// page's sides (a banner) reaches out by the difference, and never moves further in.
+    @Test func whatStandsInsideTheScreensInsetsReachesOutToThePagesSides() {
+        let screen = PageSides(leading: 62, trailing: 62)
+        #expect(PageSides(left: 62, right: 62, housing: .left).slack(inside: screen) == PageSides(leading: 0, trailing: 62))
+        #expect(PageSides(left: 62, right: 62, housing: .right).slack(inside: screen) == PageSides(leading: 62, trailing: 0))
+        #expect(PageSides(left: 62, right: 62, housing: .none).slack(inside: screen) == .none && PageSides.none.slack(inside: .none) == .none)
+        #expect(screen.slack(inside: .none) == .none, "Never further in")
+    }
+
+    /// The owner, 2026-12-12: on its side the header's top padding is a fifth of the
+    /// upright one. Upright that is the housing's 62 and the header's own 8.
+    @Test(arguments: [(true, 0, 62, 8, 6), (false, 62, 0, 8, 0), (true, 24, 0, 8, 0), (true, 0, 0, 8, 0), (true, 0, 47, 8, 3), (false, 0, 62, 8, 0), (true, 0, 62, 20, 0)]
+          as [(Bool, CGFloat, CGFloat, CGFloat, CGFloat)])
+    func onItsSideAHeadersTopPaddingIsAFifthOfTheUprightOne(compactHeight: Bool, topInset: CGFloat, housing: CGFloat, own: CGFloat, extra: CGFloat) {
+        #expect(HeaderTop.extra(compactHeight: compactHeight, topInset: topInset, housingDepth: housing, own: own) == extra)
+        #expect(HeaderTop.compact(upright: 70) == 14 && HeaderTop.compact(upright: -5) == 0 && HeaderTop.compactShare == 0.2)
     }
 
     /// The list's inset is the header at rest; only what is drawn follows a part that
@@ -61,6 +114,35 @@ struct PageSidesTests {
         #expect(room.givesBack == back)
         #expect(HeaderRoom.drawn(inset: inset, givesBack: room.givesBack) == drawn, "Never above the top of the screen")
         #expect(HeaderRoom(rest: -3, shown: 79.6) == HeaderRoom(rest: 0, shown: 80), "Whole points, never under zero")
+    }
+
+    /// A blur held part-way cannot be held again in place (it came out as the system's
+    /// whole blur after a change between light and dark, 2026-12-12): it is made new.
+    @Test func theBlursAreMadeNewOnceATurnAndFromTheFirstThatIsToChange() {
+        var gate = BlurRebuild()
+        #expect(gate.ask() && !gate.ask() && !gate.ask() && gate.isPending, "Asked three times in one turn (light to dark, then the app coming forward): one rebuild")
+        gate.done()
+        #expect(!gate.isPending && gate.ask(), "The next change is another rebuild")
+        let now = [CGFloat](repeating: 0.1237, count: 8)
+        #expect(BlurRebuild.kept(parts: now, wanted: now) == 8, "Nothing changed: every blur stays, a swipe makes none new")
+        #expect(BlurRebuild.kept(parts: now, wanted: [CGFloat](repeating: 0.2121, count: 8)) == 0, "Another setting: all new")
+        #expect(BlurRebuild.kept(parts: [], wanted: now) == 0 && BlurRebuild.kept(parts: now, wanted: []) == 0)
+        #expect(BlurRebuild.kept(parts: [0.1, 0.1, 0.3], wanted: [0.1, 0.2, 0.3]) == 1, "From the first that differs, so the order holds")
+        #expect(BlurRebuild.kept(parts: now, wanted: Array(now.prefix(5))) == 5)
+    }
+
+    /// Stopped before its animation is on the layers, a held blur keeps nothing.
+    @Test func aBlurIsHeldOnceItHasASizeOnScreenAndStoppedAfterTheSecondCommit() {
+        #expect(!BlurRebuild.stops(afterCommits: 0, elapsed: 1) && !BlurRebuild.stops(afterCommits: 1, elapsed: 1), "The first commit may be the one whose layout made the hold")
+        #expect(BlurRebuild.stops(afterCommits: 2, elapsed: 0.1) && BlurRebuild.stops(afterCommits: 9, elapsed: 3))
+        #expect(!BlurRebuild.stops(afterCommits: 2, elapsed: 0.007) && !BlurRebuild.stops(afterCommits: 40, elapsed: 0.09), "Two commits within 7 ms kept nothing")
+        #expect(BlurRebuild.leastHold == 0.1 && BlurRebuild.wait < BlurRebuild.leastHold)
+        #expect(BlurRebuild.afterCommit == 2_000_001, "Right behind the system's own commit")
+        let size = CGSize(width: 402, height: 228)
+        #expect(BlurRebuild.holdsNow(isHeld: false, inWindow: true, size: size))
+        #expect(!BlurRebuild.holdsNow(isHeld: true, inWindow: true, size: size), "Once: a swipe that brings its page back holds nothing again")
+        #expect(!BlurRebuild.holdsNow(isHeld: false, inWindow: false, size: size) && !BlurRebuild.holdsNow(isHeld: false, inWindow: true, size: .zero))
+        #expect(!BlurRebuild.holdsNow(isHeld: false, inWindow: true, size: CGSize(width: 402, height: 0)))
     }
 
     @Test(arguments: [(PinnedPart.regular, false, true), (.regular, true, true), (.tall, false, true), (.tall, true, false)] as [(PinnedPart, Bool, Bool)])

@@ -96,28 +96,7 @@ struct SettingsSheet: View {
                 }
             }
 
-            FoldCard(id: "settings-text", title: "Text size", value: AppModel.textSizeName(offset: model.textSizeOffset)) {
-                HStack(spacing: Theme.Spacing.md) {
-                    Text("A").font(.system(size: 13)).accessibilityHidden(true)
-                    Slider(value: Binding(get: { Double(model.textSizeOffset) }, set: { model.textSizeOffset = Int($0.rounded()) }),
-                           in: Double(AppModel.textSizeOffsets.lowerBound)...Double(AppModel.textSizeOffsets.upperBound), step: 1)
-                        .accessibilityLabel("Text size")
-                        .accessibilityValue(AppModel.textSizeName(offset: model.textSizeOffset))
-                        .accessibilityIdentifier("textSizeSlider")
-                    Text("A").font(.system(size: 24)).accessibilityHidden(true)
-                }
-                .padding(.vertical, Theme.Spacing.sm)
-                .infoPopover("Text size",
-                             "The app follows your phone's text size (Settings, Display & Brightness, Text Size).",
-                             "This makes the app's text larger or smaller than that, in steps.",
-                             "The lock screen widgets have their own Size option.")
-                DetailRow(title: "Back to phone size", detail: AppModel.textSizeDetail(offset: model.textSizeOffset),
-                          symbol: model.textSizeOffset == 0 ? nil : "arrow.uturn.backward") {
-                    model.textSizeOffset = 0
-                }
-                .disabled(model.textSizeOffset == 0)
-                .accessibilityIdentifier("restoreTextSize")
-            }
+            TextSizeCard()
 
             HeaderBlurCard()
 
@@ -280,7 +259,36 @@ struct SettingsSheet: View {
     }
 }
 
-/// "Adjust header blur": the slider, with the value beside the card's title following
+/// "Text size": the same stepped slider as the header's blur, a small and a large "A"
+/// at its ends, the size's name beside the card's title following the finger. The app's
+/// text changes when the finger lifts: drawn again at every stop, the whole sheet was
+/// laid out anew under the finger and the slider moved away from it.
+private struct TextSizeCard: View {
+    @EnvironmentObject private var model: AppModel
+    /// What the knob shows while it differs from the stored offset.
+    @State private var shown: Double?
+
+    var body: some View {
+        FoldCard(id: "settings-text", title: "Text size", value: AppModel.textSizeName(offset: Int((shown ?? Double(model.textSizeOffset)).rounded())),
+                 showsValueWhenOpen: true) {
+            SliderRow(title: "Text size", value: Binding(get: { Double(model.textSizeOffset) }, set: { model.textSizeOffset = Int($0.rounded()) }),
+                      range: Double(AppModel.textSizeOffsets.lowerBound)...Double(AppModel.textSizeOffsets.upperBound), step: 1,
+                      valueText: { AppModel.textSizeName(offset: Int($0.rounded())) }, identifier: "textSizeSlider",
+                      reset: SliderReset(title: "Reset to phone's text size", value: 0, identifier: "restoreTextSize"),
+                      onShown: { shown = $0 }) {
+                Text("A").font(.system(size: 13)).accessibilityHidden(true)
+            } upper: {
+                Text("A").font(.system(size: 24)).accessibilityHidden(true)
+            }
+            .infoPopover("Text size",
+                         "The app follows your phone's text size (Settings, Display & Brightness, Text Size).",
+                         "This makes the app's text larger or smaller than that, in steps. The text changes when you let go of the slider.",
+                         "The lock screen widgets have their own Size option.")
+        }
+    }
+}
+
+/// "Header blur": the slider, with the value beside the card's title following
 /// the finger. A view of its own, so a drag draws this card again and nothing else:
 /// the headers and the stored value change when the finger lifts (`SliderRow`).
 private struct HeaderBlurCard: View {
@@ -289,14 +297,17 @@ private struct HeaderBlurCard: View {
     @State private var shown: Double?
 
     var body: some View {
-        FoldCard(id: "settings-header-blur", title: "Adjust header blur", value: HeaderBlur.text(shown ?? model.headerBlur), showsValueWhenOpen: true) {
+        // "Header blur", not "Adjust header blur": the owner's wording (2026-12-12), a
+        // deliberate exception to labels starting with a verb.
+        FoldCard(id: "settings-header-blur", title: "Header blur", value: HeaderBlur.text(shown ?? model.headerBlur), showsValueWhenOpen: true) {
             SliderRow(title: "Header blur", value: Binding(get: { model.headerBlur }, set: { model.headerBlur = HeaderBlur.clamped($0) }),
                       range: HeaderBlur.range, step: HeaderBlur.step, valueText: HeaderBlur.text,
                       lower: HeaderBlur.lowerWord, upper: HeaderBlur.upperWord, identifier: "headerBlurSlider",
+                      reset: SliderReset(title: "Reset to default", value: HeaderBlur.standard, identifier: "restoreHeaderBlur"),
                       onShown: { shown = $0 })
-                .infoPopover("Adjust header blur",
-                             "How strongly the top of each tab blurs the rows that scroll under it. The headers change when you let go of the slider.",
-                             "Sharper lets more of them show through; softer hides them more. Restore defaults brings it back to \(HeaderBlur.text(HeaderBlur.standard)).")
+                .infoPopover("Header blur",
+                             "How strongly the top of each tab and sheet blurs what scrolls under it. The headers change when you let go of the slider.",
+                             "Sharper lets more show through; softer hides it more. Reset to default brings it back to \(HeaderBlur.text(HeaderBlur.standard)).")
         }
     }
 }

@@ -107,3 +107,54 @@ struct SliderDraft: Equatable, Sendable {
         if !isDragging { shown = stored }
     }
 }
+
+/// The stops of a stepped slider. The system's slider is run on whole numbers, one a
+/// stop, and never on the values themselves: a range and a step that are decimal
+/// fractions do not divide evenly as binary numbers (0.15 to 0.70 by 0.05 is 10.99…
+/// steps), and the slider then stops one short of its upper end (the owner, 2026-12-12:
+/// "I cant put it all the way to the right, theres a small gap").
+// TODO: iOS-65 FolledoUI's stepped slider counts its stops in whole numbers, so both ends are always reachable; this is its default slider.
+struct SliderSteps: Equatable, Sendable {
+    let range: ClosedRange<Double>
+    let step: Double
+
+    /// How many steps lie between the two ends: at least one.
+    var count: Int {
+        guard step > 0 else { return 1 }
+        return max(1, Int(((range.upperBound - range.lowerBound) / step).rounded()))
+    }
+
+    /// What the system's slider runs over: one whole number a stop.
+    var indices: ClosedRange<Double> { 0...Double(count) }
+
+    /// The value at stop `index`, counted from the lower end. The last stop is the
+    /// upper end exactly; a stop off either end is that end.
+    func value(at index: Double) -> Double {
+        let stop = min(max(index.rounded(), 0), Double(count))
+        if stop >= Double(count) { return range.upperBound }
+        return ((range.lowerBound + stop * step) * 1_000_000).rounded() / 1_000_000
+    }
+
+    /// The stop nearest to `value`.
+    func index(of value: Double) -> Double {
+        guard step > 0, value.isFinite else { return 0 }
+        return min(max(((value - range.lowerBound) / step).rounded(), 0), Double(count))
+    }
+}
+
+/// The way back under a slider: a row that puts the slider at its default, with nothing
+/// to do while it is there already.
+// TODO: iOS-65 A FolledoUI slider row's built-in reset action; its words come from the package in every language ("Reset to default"), or from the caller.
+struct SliderReset: Equatable, Sendable {
+    /// "Reset to default".
+    var title: String
+    /// Where it puts the slider.
+    var value: Double
+    var identifier = "sliderReset"
+
+    /// Whether there is anything to reset while the slider shows `shown`, in a slider
+    /// of these stops: not when it stands on the default's own stop.
+    func isNeeded(shown: Double, steps: SliderSteps) -> Bool {
+        steps.index(of: shown) != steps.index(of: value)
+    }
+}

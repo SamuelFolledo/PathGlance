@@ -41,13 +41,6 @@ final class AppModel: ObservableObject {
         offset == 0 ? "Phone size" : (offset > 0 ? "+\(offset)" : "−\(-offset)")
     }
 
-    /// Under "Back to phone size": where the app's text stands against the phone's.
-    nonisolated static func textSizeDetail(offset: Int) -> String {
-        guard offset != 0 else { return "The app is at your phone's text size." }
-        let steps = abs(offset) == 1 ? "One step" : "\(abs(offset)) steps"
-        return "\(steps) \(offset > 0 ? "larger" : "smaller") than your phone's text size."
-    }
-
     @Published private(set) var schedule: ScheduleData? {
         didSet { if FirstLoad.isUsable(schedule, now: Date()) { endFirstLoad() } }
     }
@@ -138,7 +131,7 @@ final class AppModel: ObservableObject {
     /// A station picked by hand with location on, and not saved yet (`StationPick`): the
     /// app shows it, the stored station and the widgets wait for Save. Never stored.
     @Published private(set) var stationDraft: StationDraft?
-    /// How strongly every header blurs what scrolls under it ("Adjust header blur" in
+    /// How strongly every header blurs what scrolls under it ("Header blur" in
     /// Settings; `HeaderBlur` has the range and the default). Stored.
     @Published var headerBlur: Double {
         didSet { UserDefaults.standard.set(headerBlur, forKey: AppModel.headerBlurKey) }

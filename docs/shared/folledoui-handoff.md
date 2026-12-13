@@ -42,7 +42,7 @@ What scrolls shows through the header, in one fade from the top of the screen to
 | Fully on over the top two thirds of the pinned height; the ramp takes the bottom third (`rampShare` 1/3) and runs on to 3/4 of the padding under the pinned edge (`reachShare` 0.75) | the owner's shape, 2026-12-11 | candidate default |
 | Padding under a header before the first content | 14 (`Theme.Spacing.underHeader`) | PathGlance's theme value |
 | Blur where fully on (`maxBlur`) | **0.35** of the system's ultra-thin material ("0.35 definitely looks good and my prefered look", 2026-12-11) | candidate default |
-| Blur as a setting (`HeaderBlur`) | 0.15 to 0.70 in steps of 0.05, words "Sharper" / "Softer", Restore returns to 0.35 | candidate default |
+| Blur as a setting (`HeaderBlur`), named "Header blur" | 0.15 to 0.70 in steps of 0.05, words "Sharper" / "Softer", "Reset to default" and Restore defaults return to 0.35 | candidate default |
 | Applied when | **the slider is released** (2026-12-12); at once for a tap on the track or a VoiceOver step | candidate default |
 | Stacked blurs (`steps`) | 8, each at `maxBlur ÷ √8`, beginning one after another along the ramp (`spread` 1) | implementation |
 | Tint of the page's colour | 0.2 where the ramp ends, 0.5 at the top | approved 2026-12-03 |
@@ -52,10 +52,10 @@ Rules:
 
 - **`glassHeader { }`** lays the header over the pages; **`underGlassHeader { bar }`** on each page insets it, pins the page's own bar and draws the fade behind both. The fade belongs to the page because it lies over the page's rows and under the page's bar.
 - **Keep the header's height independent of how far a page is scrolled**: the pages are inset by it. A part that must come and go with the scrolling keeps its resting room and gives the rest back to what is drawn only: `glassHeader(givesBack:)`, `HeaderRoom` (2026-12-12, after a banner that followed the scrolled day threw the Trains list back and hung the app). **Candidate rule of the header container** (`TODO: iOS-65` in `HeaderFadeStyle.swift`).
-- **Each blur is set up once**, when it first comes on screen, and again only on return from the background or a change between light and dark (`PartBlurView.isHeld`, 2026-12-12). Public API only: a `UIVisualEffectView` taken part-way by a property animator that is then stopped.
+- **Each blur is held once and never again in place**: when it first has a size on screen. After a change of appearance (which the system also makes by itself for the app switcher) and on return to the front, the fade's blurs are **thrown away and made new**; a hold is stopped only after the layers' changes have been committed twice and a tenth of a second has passed (`BlurRebuild`, 2026-12-12). Held again in place, the layers came out as the system's whole blur some of the time: the header "more solid". Public API only: a `UIVisualEffectView` taken part-way by a property animator that is then stopped.
 - **Reduce Transparency:** no fade; the page's colour stands behind the header, solid.
 - **Not built, the owner's to decide:** one full-width fade drawn by the header itself; it needs the pages' bars to move into the header and change in place mid-swipe ([todos](../todos.md)).
-- **Open:** the owner has seen the header "go more solid" a few times on the phone; two probes found one fade and the same blur every time. Cause not known ([watchlist](../watchlist.md)).
+- The header going "more solid" (the owner, 2026-12-12) was that: reproduced with changes between light and dark, fixed, to be confirmed on the phone ([watchlist](../watchlist.md)).
 
 Code: `UI/Header/HeaderFade.swift`, `HeaderFadeStyle.swift` (`TODO: iOS-69` on both; `TODO: iOS-65` on `PageSides`, `PinnedPart`, `underBarFade`). Tests: `HeaderFadeTests.swift` ("The header fade", "A page's sides and what stays pinned"), `StripTests.swift`.
 
@@ -142,11 +142,12 @@ Tests: `SheetMetricsTests`.
 - **Labels start with a verb where they would be unclear** ("Show the station from") (2026-11-30).
 - **Radios and ticks never share a section.** A dependent row sits under its parent set in by 34 points, is never greyed out, is always listed and says in a note when it waits (2026-11-30, 2026-12-03).
 - Checks and radios in a list are round; a lone check box is square.
-- **Slider row** (`SliderRow`): the system slider with a word at each end; **the knob and its value follow the finger and the value is written when the finger lifts** (`SliderDraft`, 2026-12-12). UsualSpots' `UI.Form.slider` has a symbol at each end; the package's needs both (`TODO: iOS-69`, `TODO: iOS-65`).
+- **Slider row** (`SliderRow`): **the stepped slider is the package's default slider** (the owner, 2026-12-12). The system slider in steps with its stops drawn; **the value beside the title**, not on the slider; **the knob and the value follow the finger and the value is written when the finger lifts** (`SliderDraft`, 2026-12-12); it runs on whole-number stops so both ends are reachable (`SliderSteps`, after 0.15 to 0.70 by 0.05 stopped at 0.65); **a reset row under it** ("Reset to default", disabled on the default's own stop; `SliderReset`). Two ways in: a word at each end, or any view at each end. UsualSpots' `UI.Form.slider` has a symbol at each end, writes as it moves and has no reset (`TODO: iOS-69`, `TODO: iOS-65`).
+- **A card may be named for the thing, not the act, where the owner says so**: "Header blur", not "Adjust header blur" (the owner, 2026-12-12), an exception to the verb rule above.
 - **Count row** (`CountRow`): a field and the system stepper; a typed count shows at once and waits for Save.
 - Fold cards fold a section and show its value while folded.
 
-Tests: `SliderDraftTests`, `CountEntryTests`, `DesignSystemRulesTests`.
+Tests: `SliderStepsTests`, `SliderDraftTests`, `CountEntryTests`, `DesignSystemRulesTests`.
 
 ## Drafts with Cancel and Save
 

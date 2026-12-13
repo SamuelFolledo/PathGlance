@@ -109,7 +109,7 @@ Inline has no font, size or weight: iOS draws the line.
 
 ### Not part of a look
 
-The app's own "Adjust header blur" (a slider, 0.15 to 0.70 by 0.05, default 0.35, stored as `headerBlur`) is an app setting, not a widget's: see [Settings](../app/settings.md#adjust-header-blur) and [Storage](storage.md).
+The app's own "Header blur" (a slider, 0.15 to 0.70 by 0.05, default 0.35, stored as `headerBlur`) is an app setting, not a widget's: see [Settings](../app/settings.md#adjust-header-blur) and [Storage](storage.md).
 
 | Value | Type | Default | Meaning |
 |---|---|---|---|
