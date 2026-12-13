@@ -14,16 +14,20 @@ import Foundation
 /// - over the **top two thirds** of that height the fade is fully on;
 /// - the **ramp** from fully on to nothing takes the bottom third (`rampShare`) and runs
 ///   on below the pinned edge to end three quarters (`reachShare`) of the vertical
-///   padding under it. Content at rest starts one whole padding under the edge, so
-///   nothing at rest is blurred;
+///   padding under it. Content at rest starts half a padding (`clearShare`) below where
+///   the ramp ends (the owner, 2026-12-13: "make sure there are always enough padding
+///   … between the blurs and the content"), so nothing at rest is blurred;
 /// - along the ramp the blur grows evenly, from barely there at the lower edge to the
 ///   most at the top of the ramp, and the tint follows the same curve.
-struct HeaderFadeStyle: Equatable {
+struct HeaderFadeStyle: Equatable, Sendable {
     /// The room between the last pinned thing and the first content: the app's one
     /// vertical padding (`Theme.Spacing.underHeader`).
     var padding: CGFloat = 14
     /// How far below the pinned edge the fade ends, as a share of `padding`.
     var reachShare: CGFloat = 0.75
+    /// How much clear room lies between where the ramp ends and the first content at
+    /// rest, as a share of `padding`: half (2026-12-13).
+    var clearShare: CGFloat = 0.5
     /// How much of the pinned height, counted up from the pinned edge, the ramp takes.
     var rampShare: CGFloat = 1.0 / 3
     /// For a bar nothing may be read through (a strip of cards with names and dots): the
@@ -70,6 +74,15 @@ struct HeaderFadeStyle: Equatable {
     /// How far below the pinned edge the fade ends, in points.
     var reach: CGFloat { max(0, padding * reachShare) }
 
+    /// The clear room between the end of the fade and the first content, in points.
+    var clearance: CGFloat { max(0, padding * clearShare) }
+
+    /// How far below the pinned edge the first content starts at rest: where the fade
+    /// ends, and the clearance under that, on a whole point. 18 with the app's padding
+    /// (10.5 + 7, up); it was one padding, 14, until 2026-12-13, and the ramp's last
+    /// 3.5 points lay under it.
+    var contentStart: CGFloat { (reach + clearance).rounded(.up) }
+
     /// A fade's size: how high it is, and how much of that, from its outer edge inward,
     /// is the ramp.
     struct Extent: Equatable {
@@ -114,9 +127,9 @@ struct HeaderFadeStyle: Equatable {
     }
 
     /// Where the first content starts under a page's top inset (the header, and the bar
-    /// when there is one), so that it rests one `padding` under the pinned edge.
+    /// when there is one), so that it rests `contentStart` under the pinned edge.
     func firstContentGap(headerPadding: CGFloat, hasBar: Bool) -> CGFloat {
-        padding - (hasBar ? tail : headerPadding)
+        contentStart - (hasBar ? tail : headerPadding)
     }
 
     /// The stacked blurs. Every layer blurs by the same amount, and blurs laid over each

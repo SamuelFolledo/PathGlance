@@ -224,6 +224,12 @@ Built: the importer writes each departure's line from its table's header, the Tr
 
 - [ ] The owner asked for the header to draw one full-width fade. Each page draws its own today because the fade must lie under the page's pinned bar and over its rows. One fade owned by the header needs the bars owned by the header too: a page hands its bar up (as a tab hands up its pinned footer), the header draws fade, title, tabs and the front page's bar, and pages only reserve the room. Consequences to accept first: the Trains column names and the Widget tab's preset strip stop sliding with their page and change in place mid-swipe; every page reserves the front bar's height, so content shifts by the difference when the Widget shape changes. What it buys: one blur view a tab (nothing to re-hold on a swipe), full width with the phone on its side, one place for FolledoUI's header to own. Probe to keep: count the blur views and compare the header's pixels after twenty swipes (`/tmp/pathglance-shots/v19`, suites S and T of the probe).
 
+## Feedback of 2026-12-13 (the owner's questions from round 22)
+
+- [ ] Trains on its side: the list going back to now past today's last train was not reproduced; read the `listAim` log from the phone when it happens ([watchlist](watchlist.md)) (2026-12-13)
+- [ ] Trains: should the list's first row also start clear of the header's fade (a gap under the column names), or stay as it is? ([Components](shared/components.md#the-numbers)) (2026-12-13)
+- [ ] Trains on its side: the list has 85 points between the header and the tab bar, and Back to now and the tab bar lie over it; whether the header should give more room there (2026-12-13)
+
 ## Later, not now
 
 - [ ] Landscape: the app looks bad on its side, and on the Widget tab the neighbouring tab's page peeks in at the edge, which must never show. Decide between fixing the layout and locking the app to portrait (2026-12-04)

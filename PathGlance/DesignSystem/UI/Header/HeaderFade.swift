@@ -63,8 +63,11 @@ extension View {
     /// height is its own, measured in the card. (Every pinned header is glass: the
     /// owner, 2026-12-12: "anything that scrolls that has views pinned to the top
     /// should use this as well".)
-    func glassHeaderInContainer<Header: View>(@ViewBuilder _ header: () -> Header) -> some View {
-        modifier(ContainerGlassHeaderModifier(header: header()))
+    ///
+    /// `bottomPadding` is the room the header keeps under its last line, inside its own
+    /// frame: the fade and the first content are measured from above it, as on a tab.
+    func glassHeaderInContainer<Header: View>(bottomPadding: CGFloat = 0, @ViewBuilder _ header: () -> Header) -> some View {
+        modifier(ContainerGlassHeaderModifier(header: header(), bottomPadding: bottomPadding))
     }
 
     /// For a page's scroll view inside a `glassHeader` screen: starts its content clear
@@ -107,8 +110,9 @@ extension View {
         modifier(ReachingPageSidesModifier())
     }
 
-    /// For the first content of a page under a `glassHeader`: starts it one vertical
-    /// padding (`style.padding`) under the last pinned thing, which is the header, or
+    /// For the first content of a page under a `glassHeader` (or a card's
+    /// `glassHeaderInContainer`): starts it `style.contentStart` under the last pinned
+    /// thing, half a padding clear of where the fade ends, which is the header, or
     /// the page's own bar when it has one (`hasBar`). It also keeps the content, cards
     /// and all, inside the page's sides (`PageSides`).
     func firstUnderGlassHeader(style: HeaderFadeStyle = .standard, hasBar: Bool = false) -> some View {
@@ -205,13 +209,14 @@ private struct GlassHeaderModifier<Header: View>: ViewModifier {
 
 private struct ContainerGlassHeaderModifier<Header: View>: ViewModifier {
     let header: Header
+    let bottomPadding: CGFloat
     @State private var inset: CGFloat = 0
 
     func body(content: Content) -> some View {
         ZStack(alignment: .top) {
             content
                 .environment(\.glassHeaderInset, inset)
-                .environment(\.glassHeaderPadding, 0)
+                .environment(\.glassHeaderPadding, bottomPadding)
                 .environment(\.glassHeaderGivesBack, 0)
                 .environment(\.pageSides, .none)
             header

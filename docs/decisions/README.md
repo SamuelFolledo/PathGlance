@@ -269,10 +269,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-94 decisions, in [`shared.md`](shared.md).
+95 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [Content at rest starts half a padding clear of the header's fade, on tabs and in sheets](shared.md#d-20261213-03) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [A pager or a strip turned or resized keeps its selection](shared.md#d-20261213-02) | built; unit-tested, reproduced and fixed in a probe, not on a phone |
 | 2026-12-13 | [A page's footer lies under its sheets, and the tab bar over them](shared.md#d-20261213-01) | built; seen in pictures, not on a phone |
 | 2026-12-12 | [Every pinned header over scrolling content is glass, a sheet's and a popup's too](shared.md#d-20261212-50) | built; seen in pictures, a sheet not dragged by a finger |

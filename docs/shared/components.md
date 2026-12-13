@@ -212,7 +212,8 @@ Exactly 500 is not a flick. With the numbers above: half way to half is 188.28; 
 | Name | Value | Meaning |
 |---|---|---|
 | `padding` | 14 (`Theme.Spacing.underHeader`) | The room between the last pinned thing and the first content |
-| `reachShare` | 0.75 | How far under the pinned edge the fade ends, as a share of the padding |
+| `reachShare` | 0.75 | How far under the pinned edge the fade ends, as a share of the padding (10.5) |
+| `clearShare` | 0.5 | The clear room between where the fade ends and the first content at rest, as a share of the padding (7). The first content starts `contentStart` = 10.5 + 7, rounded up, **18** under the pinned edge (decided 2026-12-13, the owner: "the top of the stop sheet's banner is getting blurred a little bit. Can you make sure there are always enough padding (whatever the global top padding is in FolledoUI or half of it…) between the blurs and the content"). Until then content started one padding, 14, under the edge, 3.5 inside the ramp's end; and a sheet's content started right under its header, 10.5 inside it |
 | `rampShare` | 1/3 | How much of the pinned height the ramp takes |
 | `maxBlur` | 0.35 | The blur where the fade is fully on, as a share of the system's blur. The owner's choice on the phone (2026-12-11), and a setting since: 0.15 to 0.70 (`HeaderBlur`). It was 0.5 from 2026-12-03 and 0.7 for part of 2026-12-11 |
 | `steps` | 8 | How many blurs are stacked along the ramp (4 until then) |
@@ -222,6 +223,18 @@ Exactly 500 is not a flick. With the numbers above: half way to half is 188.28; 
 | `solidBelowEdge` | none | For a strip nothing may be read through: fully on down to this far under the pinned edge |
 | `tail` | 0 | Room at the end of a page's bar that shows nothing |
 
+
+**Clear of the fade at rest** (2026-12-13; `HeaderFadeStyle.contentStart`, `firstUnderGlassHeader`, `glassHeaderInContainer(bottomPadding:)`). Applied once, by the header container, on tabs and in sheets alike; no screen adds a padding of its own. What moved, on a 402-point phone:
+
+| Where | Before | Now |
+|---|---|---|
+| Issues tab, first card | 6 under the header's frame (14 under its last line) | 10 (18): **4 lower** |
+| Widget tab, upright (strip pinned), first card | 10 above the strip's frame (14 under the dots) | 6 above it (18 under the dots): **4 lower** |
+| Widget tab, on its side (strip released) | as the Issues tab | **4 lower** |
+| Every sheet and popup (a train's stops, an issue, a banner's note, Settings, the archive, the calendar, the welcome note and every guide) | content right under the header's frame, which keeps 8 under the title row; the fade ended 10.5 under that frame | content 10 under the frame (18 under the title row): **10 lower**; the fade now ends 10.5 under the title row, **8 higher** than before |
+| Trains tab | the list's rows start under the pinned column names, as before | **unchanged** (below) |
+
+**The Trains list is not moved.** Its column names are the page's pinned bar, part of the header, and the list scrolls under them; at rest at the next train the rows above it already stand under the header by design, so "nothing under the fade at rest" cannot hold there, and a gap under the names would cost a row of an 85-point room on its side. The first row's text stands 12 under its own top (a 44-point row) and the ramp's end 10.5 under the names, so the text is not blurred. A question for the owner ([todos](../todos.md)).
 ### The blurs
 
 Eight backdrop blurs, each covering the whole fade and each showing only through a mask that is solid above and clear below. Measured upward from the fade's lower edge, with R the ramp: layer i (the lowest is 0) is clear at and below R × i/8 and solid at and above R × (i+2)/8, never past R. Each is still coming in when the next begins, so no step stands out, and all are solid where the ramp ends.

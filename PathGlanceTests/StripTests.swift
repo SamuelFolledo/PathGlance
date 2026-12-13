@@ -247,9 +247,10 @@ struct StripFadeTests {
         #expect(StripMetrics.fade.layers(extent).count == HeaderFadeStyle.standard.steps)
     }
 
-    @Test func theFirstRowStartsOnePaddingUnderTheDots() {
-        // The strip's own frame ends 24 under the dots, so the page starts 10 higher than the strip's edge.
-        #expect(StripMetrics.fade.firstContentGap(headerPadding: 8, hasBar: true) == -10)
+    @Test func theFirstRowStartsClearOfTheFadeUnderTheDots() {
+        // The strip's own frame ends 24 under the dots, so the page starts 6 higher than the
+        // strip's edge: 18 under the dots, 7.5 under where the fade ends (2026-12-13; 14 and -10 until then).
+        #expect(StripMetrics.fade.firstContentGap(headerPadding: 8, hasBar: true) == -6)
     }
 
     @Test func everyOtherNumberIsTheStandardFades() {

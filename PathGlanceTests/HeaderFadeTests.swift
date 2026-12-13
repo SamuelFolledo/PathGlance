@@ -169,12 +169,25 @@ struct HeaderFadeStyleTests {
         #expect(style.pinned(header: 150, headerPadding: 8, bar: 0) == 142 && style.pinned(header: 150, headerPadding: 8, bar: 120) == 270)
     }
 
-    @Test func contentAtRestStartsOnePaddingUnderThePinnedEdgeAndIsNotBlurred() {
-        // No bar: the header keeps 8 under itself, so the page adds the other 6.
-        #expect(style.firstContentGap(headerPadding: 8, hasBar: false) == 6)
-        // A bar: the whole padding under it.
-        #expect(style.firstContentGap(headerPadding: 8, hasBar: true) == 14)
-        #expect(style.reach < style.padding, "The fade is gone before the first content begins")
+    @Test func contentAtRestStartsHalfAPaddingClearOfWhereTheFadeEnds() {
+        // The owner, 2026-12-13: "make sure there are always enough padding … between the
+        // blurs and the content". The fade ends 10.5 under the pinned edge; content at 18.
+        #expect(style.clearance == 7 && style.contentStart == 18)
+        #expect(style.contentStart - style.reach >= Theme.Spacing.underHeader / 2, "At least half the padding under the header is clear")
+        // No bar: the header keeps 8 under itself, so the page adds the other 10 (6 until 2026-12-13).
+        #expect(style.firstContentGap(headerPadding: 8, hasBar: false) == 10)
+        // A bar: the whole start under it (14 until 2026-12-13).
+        #expect(style.firstContentGap(headerPadding: 8, hasBar: true) == 18)
+    }
+
+    @Test(arguments: [HeaderFadeStyle.standard, StripMetrics.fade])
+    func whateverIsPinnedTheFirstContentIsClearOfTheFade(style: HeaderFadeStyle) {
+        for (header, headerPadding, bar) in [(CGFloat(150), CGFloat(8), CGFloat(0)), (150, 8, 120), (60, 8, 0), (60, 0, 0)] {
+            let extent = style.extent(header: header, headerPadding: headerPadding, bar: bar)
+            // The page's content starts at the inset (header and bar) plus its gap.
+            let content = header + bar + style.firstContentGap(headerPadding: headerPadding, hasBar: bar > 0)
+            #expect(content - extent.height >= style.padding / 2, "header \(header), padding \(headerPadding), bar \(bar)")
+        }
     }
 
     @Test(arguments: [90.0, 142.0, 186.0, 270.0, 420.0])

@@ -144,13 +144,15 @@ private struct AppSheetCard<Content: View>: View {
         // header and showing through it, instead of every line being cut to one.
         ScrollView {
             content
+                // Clear of the header's fade at rest, as on a tab (`contentStart`).
+                .firstUnderGlassHeader()
                 .padding([.horizontal, .bottom], Theme.Spacing.contentSide)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { popupContentHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         .underGlassHeader(color: AppSheetCard.surface)
         .frame(maxHeight: popupContentHeight + headerHeight)
-        .glassHeaderInContainer {
+        .glassHeaderInContainer(bottomPadding: AppSheetCard.headerBottom) {
             header
                 .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { headerHeight = $0 }
         }
@@ -162,6 +164,9 @@ private struct AppSheetCard<Content: View>: View {
         .padding(.horizontal, Theme.Spacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+
+    /// The room the header keeps under its title row, inside its own frame.
+    private static var headerBottom: CGFloat { Theme.Spacing.sm }
 
     /// What a sheet's card stands on: the colour behind it and in its header's fade.
     private static var surface: Color { Color(.secondarySystemBackground) }
@@ -184,6 +189,8 @@ private struct AppSheetCard<Content: View>: View {
         // push up on it still raises the card (`SheetScrollBridge` reads the insets).
         return ScrollView {
             content
+                // Clear of the header's fade at rest, as on a tab (`contentStart`).
+                .firstUnderGlassHeader()
                 .padding(.horizontal, Theme.Spacing.contentSide)
                 // The card runs under the tab bar and, at half height, off the screen:
                 // the content ends above both, with some room to spare.
@@ -198,7 +205,7 @@ private struct AppSheetCard<Content: View>: View {
         .scrollBounceBehavior(.always, axes: .vertical)
         .scrollIndicators(.hidden)
         .underGlassHeader(color: AppSheetCard.surface)
-        .glassHeaderInContainer {
+        .glassHeaderInContainer(bottomPadding: AppSheetCard.headerBottom) {
             header
                 .gesture(headerDrag(full: full, halfRest: halfRest))
         }
@@ -241,7 +248,7 @@ private struct AppSheetCard<Content: View>: View {
             }
             .padding(.horizontal, Theme.Spacing.contentSide)
             .padding(.top, style == .popup ? 14 : 0)
-            .padding(.bottom, Theme.Spacing.sm)
+            .padding(.bottom, AppSheetCard.headerBottom)
         }
         .contentShape(.rect)
     }

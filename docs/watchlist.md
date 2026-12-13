@@ -303,6 +303,10 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **Content clear of the header's fade at rest** (the owner, 2026-12-13: the stop sheet's banner blurred at its top). The first content of every tab but Trains, and of every sheet and popup, now starts half a padding (7) under where the fade ends. Seen in pictures of every sheet and tab, dark and light (`/tmp/pathglance-shots/v22/E-half-*`; a whole padding for comparison, `E-full-*`); not on a phone.
+	- **Check:** open a train's stops with a banner showing: its top edge should be sharp. Settings, an issue, the welcome note, the Issues and Widget tabs at rest: nothing at the top blurred. Say if the room under the headers now looks too large.
+	- **Screenshot:**
+	- **Confirmed:**
 - [ ] **A tab's Cancel and Save over the Settings sheet** (the owner, 2026-12-13). Now a page's footer lies under its sheets and popups and the tab bar over them (`ScreenLayers`). Seen in pictures (`/tmp/pathglance-shots/v22/B-*`): Settings over the Widget tab with a preset edited, upright and on its side; a train's stops and an issue over Trains with a station picked; the welcome note over that; the keypad with Cancel and Save over it. Not on a phone.
 	- **Check:** edit a preset on the Widget tab so Cancel and Save show, open Settings: they should be hidden by the sheet while the tab bar stays over it; close it: they are back. The same on Trains with a station picked by hand (location on) and a train's stops open. Type a count: Cancel and Save ride on the keypad.
 	- **Screenshot:**
