@@ -6,6 +6,8 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 ## 2026-12-13
 
+- <a id="d-20261213-02"></a>**A lock screen widget notes its whole room, and the debug card copies its numbers in one tap.** The owner: "what is the settings 'Widget room (debug)' for?… If you can also find these out yourself so I dont type it go ahead… Also what about the inline?" The Rectangle had measured its content (158 × 36), not its room; the note is now a layer under the content that fills the room (Round too). Other screen sizes cannot be measured from here (a lock screen widget is added by hand); "Copy these numbers" puts the card on the clipboard. Inline stays a guess: iOS draws only its text. → [Settings](../app/settings.md#widget-room-debug-builds-only)
+
 - <a id="d-20261213-01"></a>**A preset strip changes its pick only after a finger's swipe.** Found by a probe while fixing the turn (2026-12-13): drawn anew on a turn, every strip came to rest at its start and handed its pick to its first or second preset. Only a finger's swipe that comes to rest hands the pick on now, and a turn puts the strip back at its pick (`PagerTurn`). → [Components](../shared/components.md#carousel)
 
 ## 2026-12-12

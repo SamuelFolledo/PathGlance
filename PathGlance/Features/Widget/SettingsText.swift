@@ -21,6 +21,12 @@ enum SettingsText {
     /// widget last measured, the screen width that measurement is tagged with, and
     /// whether it was believed or the slot's share is used. `nil` for a shape with no
     /// slot of its own (Inline).
+    /// The debug card's rows as one text to copy and send: the screen, then each row.
+    static func roomCopy(screenWidth: CGFloat, screenHeight: CGFloat, rows: [(title: String, detail: String)]) -> String {
+        (["PathGlance widget room, \(Int(screenWidth)) × \(Int(screenHeight)) pt screen"] + rows.map { "\($0.title): \($0.detail)" })
+            .joined(separator: "\n")
+    }
+
     static func roomRow(_ shape: WidgetShape, report: LockScreenRoom.Report?) -> (title: String, detail: String)? {
         guard let report else { return nil }
         func size(_ size: CGSize) -> String { "\(Int(size.width)) × \(Int(size.height))" }

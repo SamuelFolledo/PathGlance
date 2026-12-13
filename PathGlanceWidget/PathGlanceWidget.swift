@@ -99,6 +99,17 @@ struct BoardView: View {
     let entry: BoardEntry
 
     var body: some View {
+        ZStack {
+            // The whole room iOS gives the view, measured by a layer that fills it: the
+            // content under it is centred in it as before. (Until 2026-12-13 the note was
+            // the content's background and measured the content: 158 × 36 for two lines.)
+            RoomNote(shape: .rectangle)
+            content
+        }
+        .containerBackground(.clear, for: .widget)
+    }
+
+    @ViewBuilder private var content: some View {
         Group {
             if let board = entry.board {
                 BoardWidgetView(board: board, fetchedAt: entry.fetchedAt, fontStyle: entry.fontStyle, style: entry.style) { headerRow in
@@ -123,8 +134,6 @@ struct BoardView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .background { RoomNote(shape: .rectangle) }
-        .containerBackground(.clear, for: .widget)
     }
 }
 
@@ -204,20 +213,21 @@ struct RoundView: View {
     var body: some View {
         let face = entry.board.flatMap { RoundFace.make(board: $0, look: entry.look, line: entry.line, now: entry.date) }
         ZStack {
+            // The whole room iOS gives the view, whatever is drawn in it.
+            RoomNote(shape: .round)
             // "Show a background" off: the text stands straight on the wallpaper.
             if entry.look.showsCircle { AccessoryWidgetBackground() }
             RoundWidgetView(face: face, look: entry.look, emptyText: entry.message ?? "No trains")
         }
         // Tapping the circle opens its line's trains in the app.
         .widgetURL(AppLink.line(board: entry.board, following: entry.line))
-        .background { RoomNote(shape: .round) }
         .containerBackground(.clear, for: .widget)
     }
 }
 
 /// Notes the room iOS gave a lock screen widget's view, for the app's previews: Apple
-/// publishes the slot but not the margin inside it (`LockScreenRoom`). It fills what it
-/// is put behind and draws nothing. The size is noted as the view is laid out, since a
+/// publishes the slot but not the margin inside it (`LockScreenRoom`). It fills all the
+/// room it is offered, laid under the content in a `ZStack`, and draws nothing. The size is noted as the view is laid out, since a
 /// widget's view has no life after that.
 private struct RoomNote: View {
     let shape: WidgetShape

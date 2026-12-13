@@ -99,10 +99,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Widget
 
-137 decisions, in [`widget.md`](widget.md).
+138 decisions, in [`widget.md`](widget.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [A lock screen widget notes its whole room; the debug card copies its numbers in one tap](widget.md#d-20261213-02) | built; not seen on a lock screen |
 | 2026-12-13 | [A preset strip changes its pick only after a finger's swipe](widget.md#d-20261213-01) | built; unit-tested, reproduced and fixed in a probe |
 | 2026-12-12 | [The Widget tab's shapes come to rest at the screen's edge, on its side too](widget.md#d-20261212-30) | replaced by [2026-12-13](shared.md#d-20261213-08) |
 | 2026-12-12 | [On an iPad the Live switch stands clear of the window's controls](widget.md#d-20261212-31) | built; seen in the simulator |

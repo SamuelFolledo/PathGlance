@@ -161,6 +161,11 @@ struct RoomReportTests {
         #expect(row.detail == "Nothing measured yet: the widget has not been drawn on this phone. The previews use the share, 145 × 57 (slot 160 × 72).")
     }
 
+    @Test func theCardsRowsCopyAsOneTextWithTheScreenFirst() {
+        let text = SettingsText.roomCopy(screenWidth: 440, screenHeight: 956, rows: [("Rectangle room", "Measured 158 × 60."), ("Round room", "Measured 60 × 60.")])
+        #expect(text == "PathGlance widget room, 440 × 956 pt screen\nRectangle room: Measured 158 × 60.\nRound room: Measured 60 × 60.")
+    }
+
     @Test func aMeasurementOnThisScreenIsBelievedAndUsed() throws {
         let measured = MeasuredRoom(width: 156, height: 60, screenWidth: 440)
         let report = try #require(LockScreenRoom.report(.rectangle, width: 440, height: 956, measured: measured))

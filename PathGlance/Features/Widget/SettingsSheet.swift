@@ -125,13 +125,20 @@ struct SettingsSheet: View {
             #if DEBUG
             // Debug builds only: what each lock screen widget last measured for its room.
             FoldCard(id: "settings-debug-room", title: "Widget room (debug)", value: "\(Int(InlineRoom.screenWidth)) pt screen") {
-                ForEach(WidgetShape.allCases) { shape in
-                    if let row = SettingsText.roomRow(shape, report: LockScreenRoom.report(shape, width: InlineRoom.screenWidth, height: InlineRoom.screenHeight,
-                                                                                             measured: SharedStore.measuredRoom(shape))) {
-                        DetailRow(title: row.title, detail: row.detail, symbol: nil) {}
-                            .accessibilityIdentifier("debugRoom-\(shape.rawValue)")
-                    }
+                let rows = WidgetShape.allCases.compactMap { shape in
+                    SettingsText.roomRow(shape, report: LockScreenRoom.report(shape, width: InlineRoom.screenWidth, height: InlineRoom.screenHeight,
+                                                                              measured: SharedStore.measuredRoom(shape))).map { (shape, $0) }
                 }
+                ForEach(rows, id: \.0) { shape, row in
+                    DetailRow(title: row.title, detail: row.detail, symbol: nil) {}
+                        .accessibilityIdentifier("debugRoom-\(shape.rawValue)")
+                }
+                // One tap puts every row on the clipboard, to paste into a message.
+                DetailRow(title: "Copy these numbers", detail: "Paste them into a message.", symbol: "doc.on.doc") {
+                    UIPasteboard.general.string = SettingsText.roomCopy(screenWidth: InlineRoom.screenWidth, screenHeight: InlineRoom.screenHeight,
+                                                                        rows: rows.map(\.1))
+                }
+                .accessibilityIdentifier("debugRoomCopy")
             }
             .infoPopover("Widget room (debug)", "The size iOS gave each lock screen widget's view the last time it drew it on this phone, and whether the previews use it.",
                          "Shown in debug builds only.")

@@ -209,10 +209,14 @@
 	- **Check:** on any phone that is not 430 or 440 points wide, put Default and Packed on the lock screen and count trains against the preview.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **The widget's own measurement reaches the app.**
+- [x] **The widget's own measurement reaches the app.**
 	- **Assumes:** the widget's view can note the size iOS laid it out in (`SharedStore.noteRoom`), the app reads it, and a size from the widget gallery or another context is rejected (no larger than the slot, at least two thirds of it).
 	- **Could be wrong:** nothing is written from a widget's layout pass, or the gallery's size is taken for the lock screen's.
-	- **Check:** with a widget on the lock screen, open the Widget tab: nothing should change on the owner's phone (156 × 60 either way). On another phone, compare as above. Not seen on any phone yet.
+	- **Check:** with a widget on the lock screen, open the Widget tab: nothing should change on the owner's phone (156 × 60 either way). On another phone, compare as above.
+	- **Screenshot:**
+	- **Confirmed:** 2026-12-13, by the owner's report from the phone (440 points): the notes arrive. Round 60 × 60, believed; Rectangle 158 × 36, not believed, because it measured its content and not its room (fixed the same day: the next item).
+- [ ] **The Rectangle notes its whole room** (fixed 2026-12-13): it measured 158 × 36, the height of its two lines; the note is now a layer under the content that fills the room. Expected on the owner's phone: about 158 × 60, believed.
+	- **Check:** with the Rectangle on the lock screen (lock and wake the phone once so iOS draws it), open Settings › Widget room (debug), tap "Copy these numbers" and send them.
 	- **Screenshot:**
 	- **Confirmed:**
 - [ ] **Inline's room** (the screen's width less 28 points each side, a 22-point font, the date taking about 68 + 12 points, a sign 30).
