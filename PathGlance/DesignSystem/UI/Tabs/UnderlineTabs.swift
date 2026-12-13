@@ -122,6 +122,51 @@ extension View {
     }
 }
 
+extension View {
+    /// For a sideways pager whose pages carry `.id(…)`: when its size changes it is put
+    /// back at `selection` without an animation, and what it says meanwhile is not
+    /// heard (`PagerTurn`). A swipe held through the change ends back at `selection`.
+    /// Its own "came to rest" handler asks `progress.landed(page:selection:)`.
+    func pagerKeepsSelection<ID: Hashable>(_ selection: ID?, progress: PagerProgress) -> some View {
+        modifier(PagerKeepsSelection(selection: selection, progress: progress))
+    }
+}
+
+private struct PagerKeepsSelection<ID: Hashable>: ViewModifier {
+    let selection: ID?
+    let progress: PagerProgress
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { proxy in
+            content
+                .onGeometryChange(for: CGSize.self) { CGSize(width: $0.size.width.rounded(), height: $0.size.height.rounded()) } action: { old, new in
+                    guard old.width != new.width else { return }
+                    progress.sizeChanged()
+                    realign(proxy, settling: true)
+                }
+                .onChange(of: progress.turn.realignsNow) { _, now in
+                    if now { realign(proxy, settling: true) }
+                }
+        }
+    }
+
+    /// Puts the pager at the selection at once; `settling`, again once the new size has
+    /// been laid out (a turn takes a few tenths of a second), and only then are its
+    /// reports heard again.
+    private func realign(_ proxy: ScrollViewProxy, settling: Bool) {
+        guard progress.turn.realignsNow, let selection else { return }
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { proxy.scrollTo(selection, anchor: .leading) }
+        guard settling else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + PagerTurn.settleDelay) {
+            guard progress.turn.realignsNow else { return }
+            withTransaction(still) { proxy.scrollTo(selection, anchor: .leading) }
+            progress.realigned()
+        }
+    }
+}
+
 private struct PagerPlace: Equatable {
     var offset: CGFloat
     var width: CGFloat

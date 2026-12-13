@@ -242,12 +242,13 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Settings
 
-19 decisions, in [`settings.md`](settings.md).
+20 decisions, in [`settings.md`](settings.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [Text size changes as the knob moves; a slider applies as it moves by default](settings.md#d-20261213-01) | built; unit-tested, not dragged by a finger |
 | 2026-12-12 | ["Header blur", both ends of its slider, and a reset under it](settings.md#d-20261212-42) | built; unit-tested, seen in a picture, never dragged by a finger |
-| 2026-12-12 | [Text size has the same stepped slider, and its text changes when the finger lifts](settings.md#d-20261212-43) | built; live or on release is the owner's to confirm |
+| 2026-12-12 | [Text size has the same stepped slider, and its text changes when the finger lifts](settings.md#d-20261212-43) | replaced in part by [2026-12-13](settings.md#d-20261213-01) |
 | 2026-12-12 | [The header blur slider follows the finger and applies when it lifts](settings.md#d-20261212-11) | built; unit-tested, never dragged by a finger |
 | 2026-12-03 | [Where a copy came from is asked of StoreKit, not the receipt's name](settings.md#d-20261203-05) | built |
 | 2026-11-30 | ["Support the app" shows in debug and TestFlight copies, not the App Store copy](settings.md#d-20261130-11) | replaced in part by [Where a copy came from is asked of StoreKit, not the receipt's name](settings.md#d-20261203-05) (2026-12-03) |
@@ -268,10 +269,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-93 decisions, in [`shared.md`](shared.md).
+94 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [A pager or a strip turned or resized keeps its selection](shared.md#d-20261213-02) | built; unit-tested, reproduced and fixed in a probe, not on a phone |
 | 2026-12-13 | [A page's footer lies under its sheets, and the tab bar over them](shared.md#d-20261213-01) | built; seen in pictures, not on a phone |
 | 2026-12-12 | [Every pinned header over scrolling content is glass, a sheet's and a popup's too](shared.md#d-20261212-50) | built; seen in pictures, a sheet not dragged by a finger |
 | 2026-12-12 | [A strip that scrolls sideways rests inside the usable area beside the housing, with equal peeks; its cards keep their size](shared.md#d-20261212-49) | built; pictures and measured rests, never swiped |

@@ -104,6 +104,9 @@ struct Carousel<Item: Identifiable, Card: View>: View {
     /// How far the strip is scrolled, as its scroll view last said. A plain box: it
     /// changes with every point, and nothing is drawn again for it.
     @State private var scrolled = StripOffsetBox()
+    /// Its size changed and it has not been put back at the chosen card yet: no swipe
+    /// that comes to rest meanwhile chooses (`PagerTurn`, 2026-12-13).
+    @State private var turn = PagerTurn()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.pageSides) private var sides
 
@@ -151,7 +154,14 @@ struct Carousel<Item: Identifiable, Card: View>: View {
             .scrollIndicators(.hidden)
             // Every card fits: there is nothing to scroll to.
             .scrollDisabled(rest?.fitsAll == true)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded() } action: { width = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded() } action: { old, new in
+                width = new
+                guard old > 0, old != new else { return }
+                // Turned or resized: back to the chosen card once the new size is laid
+                // out, whatever the strip says meanwhile.
+                turn.sizeChanged()
+                DispatchQueue.main.asyncAfter(deadline: .now() + PagerTurn.settleDelay) { realignIfDue() }
+            }
             .onScrollGeometryChange(for: Int.self) { geometry in
                 metrics.firstVisible(offset: geometry.contentOffset.x + geometry.contentInsets.leading, count: items.count)
             } action: { _, leading in
@@ -166,7 +176,9 @@ struct Carousel<Item: Identifiable, Card: View>: View {
                 if cards != whole { withAnimation(reduceMotion ? nil : Theme.Motion.mark) { whole = cards } }
             }
             .onScrollPhaseChange { _, phase in
-                if phase == .idle { settle() }
+                turn.swiping(phase != .idle)
+                guard phase == .idle else { return }
+                if turn.needsRealign { realignIfDue() } else { settle() }
             }
 
             // A dot goes to its card and chooses it, as a tap on the card does. Under the
@@ -222,9 +234,18 @@ struct Carousel<Item: Identifiable, Card: View>: View {
         }
     }
 
+    /// Puts the strip back at the chosen card after a change of size, unless a finger
+    /// still has it (then when it lets go).
+    private func realignIfDue() {
+        guard turn.realignsNow else { return }
+        align(to: rest)
+        turn.realigned()
+    }
+
     /// The strip has come to rest. A chosen card that left the screen hands over to the
     /// nearest one still whole on it.
     private func settle() {
+        guard !turn.ignoresPlace else { return }
         if let rest {
             if let chosen = rest.handover(current: index, at: scrolled.offset) { selection = items[chosen].id }
             return

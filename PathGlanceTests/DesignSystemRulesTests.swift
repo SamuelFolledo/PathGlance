@@ -276,10 +276,19 @@ struct SliderStepsTests {
 
 @Suite("A slider's value while it is dragged")
 struct SliderDraftTests {
-    @Test func theKnobFollowsTheFingerAndTheValueIsHandedOnWhenItLifts() {
+    @Test func byDefaultTheValueIsHandedOnAtEveryStopTheFingerCrosses() {
+        // The owner, 2026-12-13: Apple's default, and FolledoUI's.
+        var draft = SliderDraft(0)
+        #expect(draft.applies == .whileDragging)
+        #expect(draft.dragging(true) == nil && draft.isDragging)
+        #expect(draft.moved(to: 1) == 1 && draft.moved(to: 2) == 2, "Text size changes under the finger")
+        #expect(draft.dragging(false) == nil && draft.shown == 2, "Already handed on: nothing more when it lifts")
+    }
+
+    @Test func appliedOnReleaseTheKnobFollowsTheFingerAndTheValueIsHandedOnWhenItLifts() {
         // The owner, 2026-12-12: "have the update wait until the slider has been set
-        // before making any changes".
-        var draft = SliderDraft(0.35)
+        // before making any changes". Kept for the header blur.
+        var draft = SliderDraft(0.35, applies: .onRelease)
         #expect(draft.dragging(true) == nil && draft.isDragging)
         #expect(draft.moved(to: 0.40) == nil && draft.moved(to: 0.55) == nil, "Nothing is handed on while the finger has the knob")
         #expect(draft.shown == 0.55, "The knob and the value's words are where the finger is")
@@ -287,8 +296,9 @@ struct SliderDraftTests {
         #expect(draft.dragging(false) == nil, "No drag ended: nothing to hand on")
     }
 
-    @Test func aTapOnTheTrackOrAnAccessibilityStepIsHandedOnAtOnce() {
-        var draft = SliderDraft(0.35)
+    @Test(arguments: [SliderApply.whileDragging, .onRelease])
+    func aTapOnTheTrackOrAnAccessibilityStepIsHandedOnAtOnce(applies: SliderApply) {
+        var draft = SliderDraft(0.35, applies: applies)
         #expect(draft.moved(to: 0.40) == 0.40 && draft.shown == 0.40, "No finger on the knob: the change is the whole of it")
     }
 

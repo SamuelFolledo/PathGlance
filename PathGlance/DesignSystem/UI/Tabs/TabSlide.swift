@@ -36,6 +36,51 @@ enum TabSlide {
     }
 }
 
+/// What a pager does when its size changes (the phone turned, a window resized): the
+/// selection is the one thing that says which page is chosen; the pager is put back at
+/// it, at once and without an animation, and nothing the pager reports while its size
+/// changes chooses another page or moves the tabs (the owner, 2026-12-13: "dragging the
+/// inline in landscape and going back to portrait mode switched the selected tab from
+/// inline to rectangle, but it was still showing the inline as selected … make sure this
+/// wont be an issue at all").
+///
+/// A swipe held while the size changed is not a choice: when it ends the pager goes
+/// back to the selection.
+// TODO: iOS-65 FolledoUI's pager (and its carousel) keep the selection as their one source of truth across a size change.
+struct PagerTurn: Equatable, Sendable {
+    /// How long after a change of size the pager is put back at its selection once
+    /// more, and listened to again: past a turn's own animation (about 0.4 s).
+    static let settleDelay: Double = 0.45
+
+    /// The size changed and the pager has not been put back at its selection yet.
+    private(set) var needsRealign = false
+    /// A finger has the pages, or they coast after it.
+    private(set) var isSwiping = false
+
+    /// The pager's size changed.
+    mutating func sizeChanged() { needsRealign = true }
+
+    /// A finger took the pages, or they came to rest.
+    mutating func swiping(_ swiping: Bool) { isSwiping = swiping }
+
+    /// Whether to put the pager at its selection now: its size changed, and no finger
+    /// holds it (one that does is waited for).
+    var realignsNow: Bool { needsRealign && !isSwiping }
+
+    /// The pager stands at its selection again.
+    mutating func realigned() { needsRealign = false }
+
+    /// Whether what the pager says of where it is means nothing just now.
+    var ignoresPlace: Bool { needsRealign }
+
+    /// The selection a pager that came to rest showing `page` makes, or `nil` to keep
+    /// `selection`: nothing while its size is changing or it has to be put back.
+    func landed<ID: Equatable>(page: ID?, selection: ID?) -> ID? {
+        guard !needsRealign, let page, page != selection else { return nil }
+        return page
+    }
+}
+
 /// What a pager says of a swipe in flight, for its tabs to follow without the screen
 /// around them being drawn again: only the views that read `position` or `leading` are.
 ///
@@ -48,26 +93,50 @@ final class PagerProgress {
     private(set) var position: CGFloat?
     /// The page the swipe is nearest: it changes at half-way.
     private(set) var leading: Int?
-    private var isSwiping = false
+    /// Where the pager stands with its size and its selection (`PagerTurn`).
+    private(set) var turn = PagerTurn()
     private var last: CGFloat?
 
     nonisolated init() {}
 
     /// The pager moved: it is `offset` along, each page `pageWidth` wide, of `count`.
+    /// Not heard while its size changes.
     func moved(offset: CGFloat, pageWidth: CGFloat, count: Int) {
+        guard !turn.ignoresPlace else { return }
         last = TabSlide.position(offset: offset, pageWidth: pageWidth, count: count)
-        if isSwiping { publish(count: count) }
+        if turn.isSwiping { publish(count: count) }
     }
 
     /// A finger took the pages, or they came to rest. `count` is how many pages there are.
     func swiping(_ swiping: Bool, count: Int) {
-        isSwiping = swiping
-        if swiping { publish(count: count) } else { reset() }
+        if turn.isSwiping != swiping { turn.swiping(swiping) }
+        if swiping, !turn.ignoresPlace { publish(count: count) } else { clear() }
+    }
+
+    /// The pager's size changed: the tabs stand at the selection until it is put back there.
+    func sizeChanged() {
+        turn.sizeChanged()
+        clear()
+    }
+
+    /// The pager stands at its selection again.
+    func realigned() {
+        if turn.needsRealign { turn.realigned() }
+        last = nil
+    }
+
+    /// The selection a pager that came to rest showing `page` makes, or `nil` to keep it.
+    func landed<ID: Equatable>(page: ID?, selection: ID?) -> ID? {
+        turn.landed(page: page, selection: selection)
     }
 
     /// Nothing is in flight: the pager went away, or is another pager now.
     func reset() {
-        isSwiping = false
+        if turn.isSwiping { turn.swiping(false) }
+        clear()
+    }
+
+    private func clear() {
         if position != nil { position = nil }
         if leading != nil { leading = nil }
     }

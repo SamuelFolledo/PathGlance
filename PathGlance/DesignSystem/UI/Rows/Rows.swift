@@ -627,6 +627,8 @@ struct SliderRow<Lower: View, Upper: View>: View {
     var identifier = "slider"
     var reset: SliderReset?
     var onShown: (Double) -> Void = { _ in }
+    /// When the value is handed on: as the knob moves (the default) or when it is let go.
+    var applies = SliderApply.whileDragging
     let lower: Lower
     let upper: Upper
 
@@ -636,7 +638,7 @@ struct SliderRow<Lower: View, Upper: View>: View {
 
     /// With any view at each end.
     init(title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double, valueText: @escaping (Double) -> String,
-         identifier: String = "slider", reset: SliderReset? = nil, onShown: @escaping (Double) -> Void = { _ in },
+         identifier: String = "slider", reset: SliderReset? = nil, applies: SliderApply = .whileDragging, onShown: @escaping (Double) -> Void = { _ in },
          @ViewBuilder lower: () -> Lower, @ViewBuilder upper: () -> Upper) {
         self.title = title
         _value = value
@@ -644,6 +646,7 @@ struct SliderRow<Lower: View, Upper: View>: View {
         self.valueText = valueText
         self.identifier = identifier
         self.reset = reset
+        self.applies = applies
         self.onShown = onShown
         self.lower = lower()
         self.upper = upper()
@@ -659,7 +662,7 @@ struct SliderRow<Lower: View, Upper: View>: View {
             } maximumValueLabel: {
                 AnyView(upper)
             } onEditingChanged: { editing in
-                var next = draft ?? SliderDraft(value)
+                var next = draft ?? SliderDraft(value, applies: applies)
                 let commit = next.dragging(editing)
                 draft = next
                 if let commit { value = commit }
@@ -679,7 +682,7 @@ struct SliderRow<Lower: View, Upper: View>: View {
             }
         }
         .onChange(of: value) { _, stored in
-            var next = draft ?? SliderDraft(stored)
+            var next = draft ?? SliderDraft(stored, applies: applies)
             next.follow(stored)
             if next != draft { draft = next }
             onShown(next.shown)
@@ -687,7 +690,7 @@ struct SliderRow<Lower: View, Upper: View>: View {
     }
 
     private func moved(to new: Double) {
-        var next = draft ?? SliderDraft(value)
+        var next = draft ?? SliderDraft(value, applies: applies)
         let commit = next.moved(to: new)
         draft = next
         onShown(new)
@@ -698,8 +701,9 @@ struct SliderRow<Lower: View, Upper: View>: View {
 extension SliderRow where Lower == SliderEndWord, Upper == SliderEndWord {
     /// The built-in form: a word at each end.
     init(title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double, valueText: @escaping (Double) -> String,
-         lower: String, upper: String, identifier: String = "slider", reset: SliderReset? = nil, onShown: @escaping (Double) -> Void = { _ in }) {
-        self.init(title: title, value: value, range: range, step: step, valueText: valueText, identifier: identifier, reset: reset, onShown: onShown,
+         lower: String, upper: String, identifier: String = "slider", reset: SliderReset? = nil, applies: SliderApply = .whileDragging,
+         onShown: @escaping (Double) -> Void = { _ in }) {
+        self.init(title: title, value: value, range: range, step: step, valueText: valueText, identifier: identifier, reset: reset, applies: applies, onShown: onShown,
                   lower: { SliderEndWord(text: lower) }, upper: { SliderEndWord(text: upper) })
     }
 }

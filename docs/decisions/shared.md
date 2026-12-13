@@ -6,6 +6,8 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 ## 2026-12-13
 
+- <a id="d-20261213-02"></a>**A pager or a strip turned or resized keeps its selection.** The owner: "dragging the inline in landscape and going back to portrait mode switched the selected tab from inline to rectangle, but it was still showing the inline as selected and underlined but the preview was the rectangle… make sure this wont be an issue at all." The selection is the one source of truth: a size change puts the pager back at the selected page without an animation and without changing the selection, and the pager's reports are ignored meanwhile (`PagerTurn`). Every pager and the preset strips. → [Components](../shared/components.md#underline-tabs)
+
 - <a id="d-20261213-01"></a>**A page's footer lies under its sheets, and the tab bar over them.** The owner: "the footerview of a FullScreen View like TabViews (in this case Widget) should not be on top of any sheet… I actually prefer the tabbar on top of a sheet (Settings sheet in this case, which is the default I want for FolledoUI but can be toggled off)". From the bottom up: the page, its footer and Back to top, sheets and popups, the tab bar. The page draws its own footer before its sheets; `ScreenLayers.barUnderSheets` puts the bar under the sheets (hidden while one is up). → [Components](../shared/components.md#pinned-footer)
 
 ## 2026-12-12

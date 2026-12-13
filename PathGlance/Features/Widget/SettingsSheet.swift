@@ -261,8 +261,9 @@ struct SettingsSheet: View {
 
 /// "Text size": the same stepped slider as the header's blur, a small and a large "A"
 /// at its ends, the size's name beside the card's title following the finger. The app's
-/// text changes when the finger lifts: drawn again at every stop, the whole sheet was
-/// laid out anew under the finger and the slider moved away from it.
+/// text changes at every stop the finger crosses, as the system's slider does (the
+/// owner, 2026-12-13: it "was not causing any UI issues or lag"; from 2026-12-12 to then
+/// it changed when the finger lifted).
 private struct TextSizeCard: View {
     @EnvironmentObject private var model: AppModel
     /// What the knob shows while it differs from the stored offset.
@@ -282,7 +283,7 @@ private struct TextSizeCard: View {
             }
             .infoPopover("Text size",
                          "The app follows your phone's text size (Settings, Display & Brightness, Text Size).",
-                         "This makes the app's text larger or smaller than that, in steps. The text changes when you let go of the slider.",
+                         "This makes the app's text larger or smaller than that, in steps. The text changes as you move the slider.",
                          "The lock screen widgets have their own Size option.")
         }
     }
@@ -304,7 +305,8 @@ private struct HeaderBlurCard: View {
                       range: HeaderBlur.range, step: HeaderBlur.step, valueText: HeaderBlur.text,
                       lower: HeaderBlur.lowerWord, upper: HeaderBlur.upperWord, identifier: "headerBlurSlider",
                       reset: SliderReset(title: "Reset to default", value: HeaderBlur.standard, identifier: "restoreHeaderBlur"),
-                      onShown: { shown = $0 })
+                      // Each step rebuilt every header's blurs: applied when the finger lifts.
+                      applies: .onRelease, onShown: { shown = $0 })
                 .infoPopover("Header blur",
                              "How strongly the top of each tab and sheet blurs what scrolls under it. The headers change when you let go of the slider.",
                              "Sharper lets more show through; softer hides it more. Reset to default brings it back to \(HeaderBlur.text(HeaderBlur.standard)).")

@@ -95,8 +95,10 @@ struct WidgetView: View {
         .clippedSideways()
         // The tabs' underline follows a swipe as it happens (`TabSlide`).
         .pagerProgress(swipe, pages: WidgetShape.allCases.count)
+        // Turned or resized, back to the shape underlined (`PagerTurn`, 2026-12-13).
+        .pagerKeepsSelection(shape, progress: swipe)
         .onScrollPhaseChange { _, phase in
-            if phase == .idle, let page, page != shape { shape = page }
+            if phase == .idle, let landed = swipe.landed(page: page, selection: shape) { shape = landed }
         }
         // The shape last looked at comes back at launch, and is remembered as it changes.
         .onAppear {

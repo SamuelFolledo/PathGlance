@@ -73,32 +73,49 @@ enum RowWords {
     static func foldValue(isOpen: Bool) -> String { isOpen ? "Expanded" : "Collapsed" }
 }
 
-/// A slider's value while a finger has it (the owner, 2026-12-12: "have the update wait
-/// until the slider has been set before making any changes"). The knob and the value
-/// shown follow the finger at once; the value is handed on (stored, drawn with) only
-/// when the drag ends. A change with no drag under way (a tap on the track,
-/// VoiceOver's increment) is handed on at once.
-// TODO: iOS-65 FolledoUI's slider commits on release by default, with the live value offered for a label to follow.
+/// When a slider hands its value on (stored, drawn with).
+enum SliderApply: Equatable, Sendable {
+    /// At every stop the finger crosses, as the system's slider does: the default
+    /// (the owner, 2026-12-13: "since this is Apple's default behavior, we'll also make
+    /// it FolledoUI's default behavior with a param that applies it at the end").
+    case whileDragging
+    /// Only when the finger lifts: for a value that is costly to apply (the header
+    /// blur, which rebuilds every header's blurs).
+    case onRelease
+}
+
+/// A slider's value while a finger has it. The knob and the value shown follow the
+/// finger at once. The value is handed on at every stop by default; with `onRelease`
+/// it waits until the drag ends (the owner, 2026-12-12: "have the update wait until the
+/// slider has been set before making any changes", for the header blur). A change with
+/// no drag under way (a tap on the track, VoiceOver's increment) is handed on at once.
+// TODO: iOS-65 FolledoUI's slider applies as it moves by default, as the system's does (2026-12-13); apply-on-release is a parameter.
 struct SliderDraft: Equatable, Sendable {
     /// What the knob and the value's text show.
     private(set) var shown: Double
     /// A finger has the knob.
     private(set) var isDragging = false
+    /// When the value is handed on.
+    var applies = SliderApply.whileDragging
 
-    init(_ value: Double) { shown = value }
-
-    /// The slider moved to `value`. Returns the value to hand on now, or `nil` while
-    /// the drag goes on.
-    mutating func moved(to value: Double) -> Double? {
+    init(_ value: Double, applies: SliderApply = .whileDragging) {
         shown = value
-        return isDragging ? nil : value
+        self.applies = applies
     }
 
-    /// A drag began or ended. Ending, it returns the value to hand on.
+    /// The slider moved to `value`. Returns the value to hand on now, or `nil` while
+    /// a drag that hands on only at its end goes on.
+    mutating func moved(to value: Double) -> Double? {
+        shown = value
+        return isDragging && applies == .onRelease ? nil : value
+    }
+
+    /// A drag began or ended. Ending a drag that hands on at its end, it returns the
+    /// value to hand on; one that hands on as it moves has nothing left to give.
     mutating func dragging(_ dragging: Bool) -> Double? {
         let ended = isDragging && !dragging
         isDragging = dragging
-        return ended ? shown : nil
+        return ended && applies == .onRelease ? shown : nil
     }
 
     /// The value was changed from outside (Restore defaults): the knob follows, unless

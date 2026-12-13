@@ -61,8 +61,10 @@ struct IssuesView: View {
         .clippedSideways()
         // The tabs' underline follows a swipe as it happens (`TabSlide`).
         .pagerProgress(swipe, pages: tabs.count)
+        // Turned or resized, back to the line underlined (`PagerTurn`, 2026-12-13).
+        .pagerKeepsSelection(current, progress: swipe)
         .onScrollPhaseChange { _, phase in
-            if phase == .idle, let page, page != current { chosen = page }
+            if phase == .idle, let landed = swipe.landed(page: page, selection: current) { chosen = landed }
         }
         // The line last looked at comes back at launch, and is remembered as it changes.
         .onAppear {

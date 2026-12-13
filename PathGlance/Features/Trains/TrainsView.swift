@@ -541,6 +541,7 @@ struct TrainsView: View {
                                       await model.refreshIssues()
                                   })
                         .containerRelativeFrame(.horizontal)
+                        .id(target)
                 }
             }
             .scrollTargetLayout()
@@ -557,12 +558,15 @@ struct TrainsView: View {
         .clippedSideways()
         // The tabs' underline follows a swipe as it happens (`TabSlide`).
         .pagerProgress(swipe, pages: destinations.count)
+        // Turned or resized, the pager goes back to the tab underlined, at once, and
+        // nothing it says meanwhile picks another (`PagerTurn`, 2026-12-13).
+        .pagerKeepsSelection(current, progress: swipe)
         // Each page is the full width of the screen and keeps its own side margins, so
         // the header's fade over it runs from edge to edge.
         .onScrollPhaseChange { _, phase in
             // Only once the swipe has come to rest: changing the selection while the
             // page is still moving stops it and it springs back.
-            if phase == .idle, let page, page != current { model.browse(page, from: origin) }
+            if phase == .idle, let landed = swipe.landed(page: page, selection: current) { model.browse(landed, from: origin) }
         }
         .onChange(of: current) { _, target in
             // Another destination's list is on screen: the mark does not follow there.
