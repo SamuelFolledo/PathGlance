@@ -171,6 +171,7 @@ The tab bar does not follow any of this: its buttons are fixed at the default si
 | `xl` | 24 | A popup's margin at each side of the screen; the room kept under a sheet's content, above the tab bar |
 | `contentSide` | 16 | From the screen's edge to content, and from a card's edge to what is in it |
 | `row` | 11 | Above and below a row's content |
+| `headerTop` | 8 | Over a header's first line, under the status bar. On a phone on its side the header container makes the room there a fifth of the upright one, status bar's inset included (`HeaderTop`: 14 on a 402-point phone) (2026-12-12) |
 | `underHeader` | 14 | The one vertical padding between a header, a pinned bar or the tab bar and the first content, on every tab; the header fade is measured from it (2026-12-11) |
 
 Numbers written where they are used (not in `Theme`): 2 between a title and the line under it, and between a tab's icon and name; 6 between a sheet's grabber and title, between a banner stack and its dots, between tags; 10 above and below a popover menu's row and a banner's text; 12 between a guide's points, between its buttons, and between a mark and its label; 34 for a dependent row's inset (see [Components](components.md#dependent-rows)).

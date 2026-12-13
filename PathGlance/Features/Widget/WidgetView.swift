@@ -159,6 +159,9 @@ struct WidgetView: View {
                     if !pinsPreview {
                         carousel(shape)
                             .padding(.horizontal, -Theme.Spacing.contentSide)
+                            // A strip is drawn to the screen's edges; it only rests
+                            // inside the page's sides (`StripRest`).
+                            .outsidePageSides()
                             .padding(.bottom, -PageDotMetrics.reachBelow)
                     }
                     Color.clear

@@ -99,9 +99,6 @@ struct TrainSlotView: View, Equatable {
 
     var body: some View {
         slotView(slot)
-            // Words, marks and the rail stay inside the screen's sides; the card behind
-            // them runs on to the page's margin at both edges, on its side as upright.
-            .insidePageSides()
             // The card is part of what scrolls: its grey and its rounded top go up under
             // the header with the rows. (Until 2026-12-03 it stood still behind them, and
             // rows that passed its top edge were left on the page's own color.) Each
@@ -110,6 +107,10 @@ struct TrainSlotView: View, Equatable {
             .background(look.hasCard ? Color(.secondarySystemGroupedBackground) : Color.clear)
             .clipShape(cardPart(isFirst: isFirst, isLast: isLast))
             .padding(.horizontal, look.margin)
+            // All of it, the card too, stays inside the page's sides: on its side the
+            // card ends where a banner does (for a day, 2026-12-12, it ran on to the
+            // screen's edges).
+            .insidePageSides()
     }
 
     /// One child's stretch of the card: square, but for the list's first and last

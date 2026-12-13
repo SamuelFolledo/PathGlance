@@ -3,7 +3,7 @@
 > **What this is:** one page for whoever builds FolledoUI (the UI package PathGlance and UsualSpots will share) and for this app's move onto it (ticket iOS-69; the package's own rules are iOS-65). For every reusable piece: what it is, its rules, its default numbers, whether a value is **PathGlance's override** or a **candidate default** for the package, the owner's words with dates, the exceptions, and where the code, the tests and the `TODO: iOS-65` / `TODO: iOS-69` notes are.
 > **It does not replace the owning docs.** The full rules are in [Components](components.md), [Tokens](tokens.md), [UI](ui.md) and the rule pages; each section links there. When they disagree, the owning doc is right and this page is fixed.
 > **Written 2026-12-12.** "Not on a phone" means seen only in simulator pictures or unit tests; the open checks are in the [watchlist](../watchlist.md).
-> **Find every marked place:** `grep -rn "TODO: iOS-6" PathGlance` (33 notes on 2026-12-12).
+> **Find every marked place:** `grep -rn "TODO: iOS-6" PathGlance` (see the count the command prints; 33 on the morning of 2026-12-12).
 
 ## The standing agreements
 
@@ -15,7 +15,7 @@ From the root [`CLAUDE.md`](../../CLAUDE.md) (decided 2026-12-05 to 2026-12-08):
 - Headers own their buttons through built-in actions; no toolbar code and no hand-made close button in a screen.
 - Where the two apps differ, the owner decides; nothing is settled quietly.
 
-**PathGlance's overrides today** (`Tokens/Theme.swift`, [Tokens](tokens.md)): 16-point side margins (`Spacing.contentSide`), PATH blue (`#0095D3` dark, `#0080B8` light, the accent asset), solid sheet headers, the motion durations (0.25 to 0.5 s by how much changes), 14 points under a header (`Spacing.underHeader`), corners 22 card / 28 sheet / 14 banner, a 54-point tab bar.
+**PathGlance's overrides today** (`Tokens/Theme.swift`, [Tokens](tokens.md)): 16-point side margins (`Spacing.contentSide`), PATH blue (`#0095D3` dark, `#0080B8` light, the accent asset), the motion durations (0.25 to 0.5 s by how much changes), 14 points under a header (`Spacing.underHeader`), corners 22 card / 28 sheet / 14 banner, a 54-point tab bar.
 
 ## Orientation, iPad and foldables
 
@@ -24,9 +24,12 @@ The owner, 2026-12-12: "the header (and footer if needed…) should look and beh
 | Rule | Detail | Code | Tests | Status |
 |---|---|---|---|---|
 | **The same look and behaviour in every orientation** | Nothing asks which way up the device is; rules read sizes and size classes | all of the below | | decided 2026-12-12 |
-| **Backgrounds run the full width; words and controls stay inside the safe area** | A page, its cards and its header fade go under the side insets to the screen's edges. Titles, tabs, rows' words, marks and buttons keep inside them. A card ends 16 points from the screen's edge either way up | `glassHeader`, `PageSides`, `card()`, `insidePageSides()`, `firstUnderGlassHeader` | `PageSidesTests` | built 2026-12-12; pictures, not on a phone. **Candidate default** (`TODO: iOS-65` in `HeaderFadeStyle.swift`) |
+| **Backgrounds run the full width; content keeps inside the page's sides, which follow the sensor housing** | A page's background and its header fade go to the screen's edges. Everything else, **cards included**, begins the page margin M inside the housing's inset on the side the housing is at and ends M from the screen's edge on the other side (the owner, 2026-12-12: "the content's left padding from the notch should be the same as the right side's padding to the edge of the screen"). Upright, on an iPad and on a phone with a home button: M at both sides. Insets with the housing's side unknown: both stand. Replaces, the same day, cards that ran to the screen's edges | `PageSides`, `SensorHousing`, `ScreenTurn`, `readsScreenTurn()`, `insidePageSides()`, `card()` | `PageSidesTests` | built 2026-12-12; pictures both ways round, not on a phone. **Default** (`TODO: iOS-65` in `PageSides.swift`) |
+| **Exception: a strip that scrolls sideways with peeks** | "horizontally scrolling items with peeks like the preset preview… can always go past safe area": drawn edge to edge, it **rests** inside the usable area: first card whole and clear of the housing, last card likewise, equal peeks at both sides between, the gap growing to 2× (2.5× at most) and the cards never resized; when all fit, left to right with no peek; only a peek is faded | `StripRest`, `outsidePageSides()`, `Carousel` | `StripRestTests` | built 2026-12-12; pictures, where it rests measured, never swiped. **Default** |
+| **Exception: a header's own row keeps both insets** | Its title, buttons and underline tabs keep the symmetric safe area, "that way on phone screens that has rounded corners, they will always remain visible". A banner in the header follows the page's sides | `glassHeader`, `reachingPageSides()` | `PageSidesTests` | built 2026-12-12. **Default** |
+| **A header's top padding in compact height is a fifth of the regular one** | "make it like 1/5 of whatever top padding being used on portrait mode": upright the status bar's inset and the header's own 8; on its side a fifth of that (14 on a 402-point phone) | `HeaderTop`, `Theme.Spacing.headerTop` | `PageSidesTests.onItsSideAHeadersTopPaddingIsAFifthOfTheUprightOne` | built 2026-12-12; which padding was meant is a guess ([watchlist](../watchlist.md)). **Default** |
 | **A tall pinned part is released in compact height** | A part marked tall (a strip of previews) scrolls away with the content when the vertical size class is compact (an iPhone on its side). In regular height (upright, iPad, a wide foldable) it stays pinned. Everything else stays pinned in every height | `PinnedPart.tall.isPinned(compactHeight:)` | `PageSidesTests.aTallPinnedPartIsReleasedInCompactHeightAndNothingElseIs` | built for the Widget tab's strip. **Candidate rule of the header container** (`TODO: iOS-65`) |
-| **Open:** the Trains header on a phone's side | Date, tabs, banner and column names take 228 of 402 points. Three ways are written in [todos](../todos.md); the owner has not chosen | | | asked 2026-12-12 |
+| The Trains header on a phone's side | Its banners leave with the station title and come back with it, in compact height on a phone only (`BannerHiding`); the column names and the fade follow, the list's inset does not (`HeaderRoom`) | `IssueBannerStack(hiding:titleIsShown:)`, `glassHeader(givesBack:)` | `BannerPagingTests`, `PageSidesTests` | built 2026-12-12; pictures, not on a phone |
 | **One page a tab, on its side too** | A pager's page is exactly as wide as the screen, comes to rest with its edge at the screen's edge (`.viewAligned(limitBehavior: .always)`, not `.paging`), and the pager is clipped at its sides | `clippedSideways()` (`Tabs/BarGlass.swift`, `TODO: iOS-69`) | | built 2026-12-12; not on a phone |
 | **What floats moves only by its real overlap** | See [Back to top](#back-to-top-and-what-floats): no rule names an orientation | `PinnedFooterRules.lift` | `PinnedFooterRulesTests` | built 2026-12-11 |
 | A sheet has no half rest on a phone's side | Little height: it opens full | `SheetMetrics` | `SheetMetricsTests` | built |
@@ -35,7 +38,7 @@ The owner, 2026-12-12: "the header (and footer if needed…) should look and beh
 
 ## Header: glass and fade
 
-What scrolls shows through the header, in one fade from the top of the screen to a little under the last pinned thing. Our own layer, not the system's scroll edge effect (the owner, 2026-12-03: that one cannot be tuned). → [Components: Header fade](components.md#header-fade)
+What scrolls shows through the header, in one fade from the top of the screen to a little under the last pinned thing. **Every pinned header over scrolling content is this glass, a sheet's and a popup's too: the default** (the owner, 2026-12-12). Our own layer, not the system's scroll edge effect (the owner, 2026-12-03: that one cannot be tuned). → [Components: Header fade](components.md#header-fade)
 
 | Value | Default | Whose |
 |---|---|---|
@@ -91,6 +94,17 @@ Tests: `PinnedFooterRulesTests`, `CountEditSessionTests`.
 
 Code: `UI/BackToTop/` (`TODO: iOS-65` in `BackToTopButton.swift`). Tests: `BackToTopTests`, `PinnedFooterRulesTests`.
 
+## Carousel
+
+→ [Components: Carousel](components.md#carousel)
+
+- Cards at a fixed size, several whole and a sliver of the next at each edge; the choice moves only when the chosen card has left, once the swipe rests.
+- **Items keep their size: the default, confirmed by the owner (2026-12-12).** Stretching items to fill is the caller's opt-in ("not distorting the horizontally scrolling items does not have to be the default… since Apple defaults to distorting"; then confirmed: keep-their-size is the default). Not built here: PathGlance's previews are the lock screen's own sizes (`TODO: iOS-65` in `Carousel.swift`, `StripRest.swift`).
+- **Beside a sensor housing it rests inside the page's usable area** and is drawn past it (`StripRest`): see the orientation table above.
+- **A peek is the only faded card**: whole and not chosen looks enabled and unselected.
+
+Tests: `StripMetricsTests`, `StripRestTests`.
+
 ## Underline tabs and the pager
 
 → [Components: Underline tabs](components.md#underline-tabs)
@@ -107,9 +121,11 @@ Tests: `TabSlideTests`.
 → [Components: Banners](components.md#banners)
 
 - **Solid fill** (the owner, 2026-12-12: "make banners have a solid background"): the surface's colour, opaque, with the banner's colour over it at 14%; outline at 45% (`BannerSurface`, `bannerSurface(_:over:)`). The surface is the page's colour by default, a sheet's inside a sheet.
+- **Solid is the default** for every banner.
 - **One banner for one thing** (2026-12-11); a stack shows one at a time, a full width each, with page dots under it.
 - **Stack height:** as tall as its tallest banner; each banner keeps its own height. The dots stand under the fill in room of their own: 6 and a dot (12 in all) for two or more; `reservesDots` keeps that room under a single banner so nothing under the stack moves (`BannerPaging.dotsRoom`).
 - **Put away:** the next takes its place, or the one before when it was last.
+- **Leaving with the header's title: a parameter, off by default** (the owner, 2026-12-12: "This shouldnt be the default behavior for banners in FolledoUI"). `BannerHiding.never` is the default; `.withTitleOnACompactPhone` hides the stack while the header's title is not shown, on a phone in compact height only. **PathGlance's override:** the Trains tab sets it. (`TODO: iOS-65` in `IssueBannerItem.swift`.)
 - Name to settle: UsualSpots has `UI.Banner`, a capsule that leaves by itself, a different thing (`TODO: iOS-69` in `IssueBanner.swift`). The default strings "Hide until tomorrow" and "Notice" are app strings to become parameters (`TODO: iOS-65`).
 
 Tests: `BannerPagingTests`.
@@ -121,7 +137,7 @@ Tests: `BannerPagingTests`.
 - One way to show something over a screen (`appSheet`), two styles: a sheet from the bottom edge (opens at half: 56% of the height shows; pull up for full, down to close; no half on a phone's side) and a popup (a small card in the middle; buttons fill its width).
 - Dim: black at 35%; a tap closes. Arriving and leaving 0.3 s.
 - **Closing a sheet closes only that sheet** (2026-11-29). Sheets run on under the tab bar, which stays in view.
-- **Solid sheet headers** are PathGlance's own look (override).
+- **A sheet's and a popup's header is glass**, as every pinned header is: **the default** (the owner, 2026-12-12: "anything that scrolls that has views pinned to the top should use this as well. Default behavior now in FolledUI"). One piece does it, `glassHeaderInContainer` with `underGlassHeader(color:)` on the card's scroll view; no screen has header code. Until then solid sheet headers were PathGlance's own look.
 - `AppPopup` (a sheet more than one tab opens) already has UsualSpots' shape and becomes a case list for the package's router. The close button's English-only label is a known debt (`TODO: iOS-69` / `iOS-65` in `AppSheet.swift`).
 
 Tests: `SheetMetricsTests`.
@@ -167,4 +183,4 @@ The app opens on the tab, the widget shape, the Issues line and the destination 
 
 ## What has not been seen on a phone (2026-12-12)
 
-Solid banners; full-width pages on its side; the released strip by the new rule; the slider's drag; the swipe-following underline; an iPad on its side. Each has a check in the [watchlist](../watchlist.md).
+Solid banners; the page's sides beside the housing, both ways round, and a turn from one side to the other; the strip's rests by a swipe; banners leaving with the title; glass sheet headers and a sheet dragged at half height; the remade blurs after a change of appearance; the sliders' drag; the swipe-following underline; an iPad on its side. Each has a check in the [watchlist](../watchlist.md).

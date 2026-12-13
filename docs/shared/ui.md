@@ -15,7 +15,8 @@ This is the overview: the rules and why they are so. Two docs go deeper and are 
 - Radios and ticks never share a section. A row that only applies while another is chosen sits directly under it, set in by 34 points; it is not greyed out, and since 2026-12-03 it is always listed and says in a note when it waits for the other choice (until then it slid in and out). Where a label would be unclear it starts with a verb ("Show the station from"). (2026-11-30, 2026-12-03)
 - Sections and rows that every widget type shares come first and in the same order; ones only some types have come after. (the owner, 2026-12-02)
 - An explanation can sit inside another (a legend entry in the legend). One hold reaches both; the inner one says it took the hold and the outer, which waits 0.08 s before opening, stands down (`HoldMark.innerHeldAt`). (2026-12-02, mended 2026-12-03)
-- A header lets what scrolls show through it, through a fade of our own that blurs more the higher it goes: see [Glass headers](#glass-headers). (2026-12-02; our own fade 2026-12-03)
+- A header lets what scrolls show through it, through a fade of our own that blurs more the higher it goes: see [Glass headers](#glass-headers). Every pinned header does, a sheet's too. (2026-12-02; our own fade 2026-12-03; sheets 2026-12-12)
+- With a phone on its side, content begins a margin inside the sensor housing's inset and ends a margin from the screen's other edge; cards are inside that too. A strip that scrolls sideways is drawn edge to edge and rests inside it; a header's own row keeps both insets. [Components](components.md#a-pages-sides-follow-the-sensor-housing-2026-12-12) (2026-12-12)
 - An animation lasts 0.25 to 0.5 seconds by how much changes, and there is none under Reduce Motion: see [Motion](#motion). (2026-12-03)
 - Buttons at the bottom of a popup fill its width.
 - The app's blue is PATH's logo blue, set once.
@@ -30,7 +31,7 @@ This is the overview: the rules and why they are so. Two docs go deeper and are 
 
 ## Measurements
 
-`Theme` holds the app's one set of numbers: `Spacing` (xs 4, sm 8, md 12, lg 16, xl 24, `contentSide` 16, `row` 11), `Radius` (card 22, sheet 28, banner 14), `Size` (tabBar 54, roundButton 32, dot 8), `Motion` (see [Motion](#motion)). Screens use these names, never their own numbers. `.card()` is the grouped surface rows sit on. The tables, with where each is used, the type scale and the app's own text size: [Design tokens](tokens.md).
+`Theme` holds the app's one set of numbers: `Spacing` (xs 4, sm 8, md 12, lg 16, xl 24, `contentSide` 16, `row` 11, `underHeader` 14, `headerTop` 8), `Radius` (card 22, sheet 28, banner 14), `Size` (tabBar 54, roundButton 32, dot 8), `Motion` (see [Motion](#motion)). Screens use these names, never their own numbers. `.card()` is the grouped surface rows sit on. The tables, with where each is used, the type scale and the app's own text size: [Design tokens](tokens.md).
 
 ## Motion
 
@@ -65,7 +66,7 @@ How long a change takes depends on how much changes (the owner, 2026-12-03): **0
 - **Dragging** works the way a system sheet does, with one gesture: the content's own scroll drag (`SheetScrollBridge`). The content scrolls at either height; a pull down from its top lowers or closes the sheet, a push up from its end raises a half-height sheet to full. A drag never also taps what it started on.
 - **Closing:** the X, tapping the dimmed area, VoiceOver's escape gesture. Closing closes that sheet and nothing under it.
 - **One over another:** a sheet that opens from inside another is a second `appSheet` with its own state, applied after the first so it lies on top. Never one sheet whose item is swapped: closing it would take the first with it, which is what the Issues archive did until 2026-11-29. The one underneath is told with `isCovered`: it stops hiding the screen (the one on top does that; twice breaks frames) and stops being modal, so VoiceOver stays in the top sheet. Its card is not hidden: switching that on and off stretched its X's accessibility frame across the whole header, and hiding from outside does not reach a sheet's card anyway. So a UI test still finds the lower sheet's controls.
-- **Header:** grabber, title, optional subtitle saying what the sheet is for, optional accessory beside the X.
+- **Header:** grabber, title, optional subtitle saying what the sheet is for, optional accessory beside the X. It is glass: what scrolls in the sheet passes under it ([Glass headers](#glass-headers)).
 
 ## Glass headers
 
@@ -91,7 +92,7 @@ Nothing that stays put while content scrolls has a solid block behind it: the co
 - **Reduce Transparency:** the header and bar get the page's own color behind them, solid, as before. Not checked by eye.
 - **The Trains tab** has the same header: the station, the date, the line tabs and any banner lie over the lists, and the column names are pinned under them. Two attempts on 2026-12-02 failed because that header grew shorter as the list scrolled (the station gives way to the date) while the lists were inset by its height, so each fed the other until `testHeaderGivesWayToTheDateWhenScrolled` hung. **The header keeps the height it has at rest**: the station still leaves and the date still takes its size, centered in the same room (`TrainsView.top`). The list's card scrolls with its rows, under the fade ([Trains](../app/trains.md#title-from-journal-square)).
 - **A part of a header that follows the scrolling never changes the pages' inset** (2026-12-12, `HeaderRoom`): it keeps its resting room and gives what it does not use back to what is drawn (the pinned bar, the fade). The Trains banners, which follow the day scrolled to, are the first such part: [Components](components.md#header-fade), [Trains](../app/trains.md#banners).
-- **A sheet's header** is still a block above its content. Three ways of letting the rows pass under it were tried on 2026-12-02 (a `safeAreaBar` on the scroll view, a safe-area inset under an overlaid header, and plain padding inside the content under an overlaid header) and all were taken back for the same reason: a sheet at half height whose content used to fit (a train's stops) became scrollable by the header's height, so a push up scrolled the content under the header, taking the later-train arrows with it, instead of raising the card. `SheetScrollBridge` only moves the card once the content is at its end. The sheet's drag has to learn about the header before this can land.
+- **A sheet's header is glass too** (2026-12-12; `glassHeaderInContainer`), with every other pinned header: the card's scroll view is inset by the header, which lies over it, and the fade is the tabs'. Three ways of letting rows pass under it had been taken back on 2026-12-02 (a `safeAreaBar`, a safe-area inset under an overlaid header, padding inside the content) because a sheet at half height whose content used to fit became scrollable by the header's height; built as an inset of the scroll view that the sheet's drag reads, the room to scroll is what it was (measured). [Components](components.md#sheet)
 - **Floating controls** (the tab bar, the station button, Save and Cancel, Back to now) are Liquid Glass buttons, as before.
 
 ## Popovers

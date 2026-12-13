@@ -3,8 +3,8 @@ import UIKit
 
 /* TODO: iOS-69 AppSheet gives way to FolledoUI's sheet (UsualSpots' SheetView / uiSheetHost, where the nearest host draws the
    sheet and sheets stack). Call sites to change: every .appSheet(item:…) (TrainsView, IssuesView, WidgetView, SettingsSheet,
-   ContentView's AppPopup and guides). PathGlance's own look (a solid header, the sheet running on under the tab bar, the half
-   and full rests of SheetMetrics) becomes its theme's values, not code here. */
+   ContentView's AppPopup and guides). PathGlance's own look (the sheet running on under the tab bar, the half and full rests
+   of SheetMetrics) becomes its theme's values, not code here. The header is glass, as every pinned header is (2026-12-12). */
 // TODO: iOS-65 The header's X is drawn here with the English-only label "Close": FolledoUI's headers own that button as a built-in action with its words in every language; no screen or app sheet names it.
 extension View {
     /// Presents `content` over this view and nothing else. Attached to a tab's screen, the
@@ -101,6 +101,8 @@ private struct AppSheetCard<Content: View>: View {
     @State private var drag: CGFloat = 0
     /// How tall a popup's content is, so the popup is no taller than it.
     @State private var popupContentHeight: CGFloat = 0
+    /// How tall the header over it is.
+    @State private var headerHeight: CGFloat = 0
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
@@ -119,27 +121,32 @@ private struct AppSheetCard<Content: View>: View {
     }
 
     private var popup: some View {
-        VStack(spacing: 0) {
+        // As tall as what it holds while that fits; on a short screen (a phone on its
+        // side) it stops above the tab bar and what it holds scrolls, up under the
+        // header and showing through it, instead of every line being cut to one.
+        ScrollView {
+            content
+                .padding([.horizontal, .bottom], Theme.Spacing.contentSide)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { popupContentHeight = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+        .underGlassHeader(color: AppSheetCard.surface)
+        .frame(maxHeight: popupContentHeight + headerHeight)
+        .glassHeaderInContainer {
             header
-            // As tall as what it holds while that fits; on a short screen (a phone on its
-            // side) it stops above the tab bar and what it holds scrolls, instead of every
-            // line being cut to one (2026-12-12).
-            ScrollView {
-                content
-                    .padding([.horizontal, .bottom], Theme.Spacing.contentSide)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { popupContentHeight = $0 }
-            }
-            .scrollBounceBehavior(.basedOnSize, axes: .vertical)
-            .frame(maxHeight: popupContentHeight)
-            // What has scrolled past the card's bottom is not drawn over the dim.
-            .clipShape(.rect)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { headerHeight = $0 }
         }
         .frame(maxWidth: 420)
-        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: Theme.Radius.sheet))
+        .background(AppSheetCard.surface)
+        // What has scrolled past the card's edges, and the header's fade, end at its corners.
+        .clipShape(.rect(cornerRadius: Theme.Radius.sheet))
         .shadow(color: .black.opacity(0.25), radius: 24, y: 8)
         .padding(.horizontal, Theme.Spacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+
+    /// What a sheet's card stands on: the colour behind it and in its header's fade.
+    private static var surface: Color { Color(.secondarySystemBackground) }
 
     /// The card is always laid out at full height and only ever moved, never resized,
     /// so following the finger costs nothing. The part of it that hangs below the screen
@@ -152,35 +159,36 @@ private struct AppSheetCard<Content: View>: View {
         let full = metrics.full, halfRest = metrics.halfRest
         let offset = metrics.offset(isExpanded: isExpanded, drag: drag)
 
-        return VStack(spacing: 0) {
-            // The header stays a block above the content. Letting the rows scroll under it
-            // was tried three ways on 2026-12-02 (a `safeAreaBar`, a safe-area inset, and
-            // padding inside the content under an overlaid header). Each time a sheet at
-            // half height whose content used to fit became scrollable by the header's
-            // height, so a push up scrolled the content under the header instead of
-            // raising the card: `SheetScrollBridge` only moves the card once the content
-            // is at its end. Doing this needs the bridge to know about the header first.
+        // The header lies over the content, glass as on the tabs: what scrolls passes
+        // up under it and shows through the same fade (the owner, 2026-12-12). The
+        // scroll view is inset by the header's height, so content that fitted under
+        // a header that was a block above it still fits, at half height too, and a
+        // push up on it still raises the card (`SheetScrollBridge` reads the insets).
+        return ScrollView {
+            content
+                .padding(.horizontal, Theme.Spacing.contentSide)
+                // The card runs under the tab bar and, at half height, off the screen:
+                // the content ends above both, with some room to spare.
+                .padding(.bottom, metrics.bottomPadding(isExpanded: isExpanded))
+                .background(SheetScrollBridge(
+                    canGrow: metrics.canGrow(isExpanded: isExpanded),
+                    onDrag: { drag = $0 },
+                    onEnd: { settle(translation: $0, velocity: $1, full: full, halfRest: halfRest) }
+                ))
+        }
+        // Short content still bounces, so a drag on it can move the card.
+        .scrollBounceBehavior(.always, axes: .vertical)
+        .scrollIndicators(.hidden)
+        .underGlassHeader(color: AppSheetCard.surface)
+        .glassHeaderInContainer {
             header
                 .gesture(headerDrag(full: full, halfRest: halfRest))
-            ScrollView {
-                content
-                    .padding(.horizontal, Theme.Spacing.contentSide)
-                    // The card runs under the tab bar and, at half height, off the screen:
-                    // the content ends above both, with some room to spare.
-                    .padding(.bottom, metrics.bottomPadding(isExpanded: isExpanded))
-                    .background(SheetScrollBridge(
-                        canGrow: metrics.canGrow(isExpanded: isExpanded),
-                        onDrag: { drag = $0 },
-                        onEnd: { settle(translation: $0, velocity: $1, full: full, halfRest: halfRest) }
-                    ))
-            }
-            // Short content still bounces, so a drag on it can move the card.
-            .scrollBounceBehavior(.always, axes: .vertical)
-            .scrollIndicators(.hidden)
         }
         .frame(maxWidth: 560)
         .frame(height: full, alignment: .top)
-        .background(Color(.secondarySystemBackground), in: .rect(topLeadingRadius: Theme.Radius.sheet, topTrailingRadius: Theme.Radius.sheet))
+        .background(AppSheetCard.surface)
+        // The fade and what scrolls under the header end at the card's corners.
+        .clipShape(.rect(topLeadingRadius: Theme.Radius.sheet, topTrailingRadius: Theme.Radius.sheet))
         .shadow(color: .black.opacity(0.25), radius: 24, y: -4)
         // Placed by layout, not by a drawing offset, so what is touched is always what is seen.
         .padding(.top, Theme.Spacing.sm + offset)

@@ -308,6 +308,19 @@ enum ListSettle: Equatable, Sendable {
     }
 }
 
+extension ListSettle {
+    /// Whether where the list was last said to stand still holds for `new`: the same
+    /// rows at the same heights, so only where it was told to go has changed. Then a
+    /// list told to go where it already stands has arrived, and is not left waiting
+    /// for a scroll that will never come: left waiting, it was put back at that place
+    /// after the next scroll that no finger made (seen 2026-12-12: a second tap on
+    /// the Trains tab at the next train, then a scroll by the screen reader).
+    static func keepsLayout(_ old: ListPlace?, _ new: ListPlace) -> Bool {
+        guard let old else { return false }
+        return old.version == new.version && old.look == new.look && old.rowHeight == new.rowHeight
+    }
+}
+
 extension TrainList {
     /// The number of the child with this id among `slots`, or of the first one after it
     /// when the list no longer draws that id (an hour's heading in a look without them).

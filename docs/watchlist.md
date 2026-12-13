@@ -315,6 +315,10 @@
 	- **Check:** on its side on Trains, scroll from now past today's last train into tomorrow, both ways the phone can lie, then upright; the list should keep going and "Back to now" bring it back. Say whether a banner came or went as the day changed.
 	- **Screenshot:**
 	- **Confirmed:**
+- [ ] **On its side the Trains banners leave with the station title** (the owner's request, built 2026-12-12). Seen in simulator pictures at rest and scrolled, and upright unchanged; the move itself and a finger's scroll never seen.
+	- **Check:** on its side on Trains with a banner showing, scroll the list on: as "From …" gives way to the date the banner goes and the column names rise, with no jump of the rows; scroll back or tap Back to now and it returns. Upright the banner should stay however far you scroll.
+	- **Screenshot:**
+	- **Confirmed:**
 - [ ] **Banners have a solid fill** (the owner's request, built 2026-12-12). Seen in simulator pictures only, dark and light.
 	- **Check:** on Trains with a banner showing, scroll the list: rows blur above and below the banner and never show through it; open a train's stops: the banner in the sheet is solid too; the Widget tab's legend the same. In light and dark the banner's colour should look as it did.
 	- **Screenshot:**
@@ -331,8 +335,20 @@
 	- **Check:** with the phone on its side, open the app after deleting it (the launch screen, then the loading screen: the credit whole at the bottom), then the welcome note (every point whole; scroll to Got it).
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **With the phone on its side each end of the header was a darker strip** (seen in pictures, 2026-12-12). Fixed the same day: a page, its cards and its fade now run to the screen's edges and only words and controls keep inside the side insets. Seen in pictures on both sides, each tab, dark and light; not on a phone.
-	- **Check:** turn the phone on its side, both ways, on each tab: the header reads the same from end to end, a card ends as close to the screen's edge as it does upright, no word or button lies under the island or a corner, and nothing of the next page shows after a swipe. Upright nothing should have changed.
+- [ ] **With the phone on its side, content keeps a margin inside the housing and a margin from the other edge; cards no longer run to the edges** (the owner's request, built 2026-12-12; it replaces that morning's cards to the screen's edges). Seen in pictures both ways round, each tab, dark and light, upright unchanged. **A guess the app makes:** which side the housing is at is taken from the way the interface is turned ("landscape right": the device's top at the left), as the system documents it; the simulator's pictures do not show the housing, so it was never seen to be the right side.
+	- **Check:** turn the phone on its side with the island at the left: cards, rows and the banner should begin a little right of the island and run to 16 points from the right edge; turn it the other way: the mirror image. If the wide margin is on the side away from the island, the mapping is the wrong way round. Turn straight from one side to the other: the sides should change places smoothly. Upright nothing should have changed.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **On its side the room over a header's first line is a fifth of the upright one** (built 2026-12-12). **A guess at what was meant** by "1/5 of whatever top padding being used on portrait mode": taken as the status bar's inset plus the header's own 8, so 14 points on a 402-point phone where there were 8 (the owner thought there were none).
+	- **Check:** on its side, look at the room over "From …", "Issues" and "Widget": say if it should be more or less.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **On its side the preset strips rest clear of the island, with the same peek at both sides** (the owner's request, built 2026-12-12). Seen in pictures at the first, a middle and the last preset of each shape, both ways round, and where it rests after a tap was measured; **never swiped by a finger**, so where a swipe comes to rest (the rule's rests, by a custom scroll target) was not seen. The strip is drawn under the island's side, so more of the neighbour shows there than at the other side though the peeks inside the usable area are equal.
+	- **Check:** on its side on the Widget tab, swipe each strip: it should stop with the first preset whole beside the island, the last whole at the other end, and between them the same sliver at both ends of the usable area; a preset that comes whole should stop looking faded. Round on a 402-point phone fits whole: nothing should scroll. Say whether the larger piece showing beside the island looks wrong.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **A sheet's header is glass** (the owner's request, built 2026-12-12). Seen in pictures, dark and light: Settings, a train's stops, an issue. The room a half-height sheet can scroll is what it was (measured), but **no sheet was dragged by a finger**: the three earlier attempts failed on exactly that.
+	- **Check:** open a train's stops (half height): push up on the stops, the sheet should rise, not the stops scroll under the header; pull down, it should lower and close. Open Settings, scroll: the cards should pass under "Settings" softened, the title readable. The same in an issue's sheet and the welcome note.
 	- **Screenshot:**
 	- **Confirmed:**
 - [x] **A second Trains list sliding in after a station change, with a heavier header** (owner's report, 2026-12-11). Fixed by one pager per station and no animation around the change; seen fixed in a probe that counts the fades on screen, never by a finger on the menu.

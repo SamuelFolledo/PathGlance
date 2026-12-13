@@ -114,7 +114,19 @@ The widget kinds are `PathBoard`, `PathRound` and `PathInline`. Everything they 
 7. **Behind the tab bar there is no fade**: the bar is the system's glass with nothing behind it.
 8. **With Reduce Transparency on**, the page's colour stands behind the header, solid.
 
-The header's height must not follow the scrolling: pages are inset by it, and a height that changes with the scroll feeds the scroll back.
+The header's height must not follow the scrolling: pages are inset by it, and a height that changes with the scroll feeds the scroll back. A part of a header that has to come and go with the scrolling (the Trains banners, which follow the day scrolled to and, on a phone on its side, leave with the station title) keeps its resting room in the inset and gives what it does not use back to what is drawn only ([Components](../shared/components.md#header-fade), `HeaderRoom`).
+
+**Every pinned header is this glass**, a sheet's and a popup's too (2026-12-12): the same fade, in the card's own colour.
+
+**A layer of blur must come out the same after the system changes appearance** (light and dark, and the pictures the system takes of an app that leaves the screen). On iOS a part-way blur does not survive that and is made new each time ([Components](../shared/components.md#a-blur-is-never-held-twice-it-is-made-new-2026-12-12)); a platform that can ask for a blur by its radius has no such trouble.
+
+## Sides, a camera housing, and a screen on its side
+
+**What the rider sees** ([Components](../shared/components.md#a-pages-sides-follow-the-sensor-housing-2026-12-12)): with a phone on its side, content begins one page margin (16) inside the camera housing's inset on the side the housing is at, and ends one page margin from the screen's edge on the other side, so the room from the housing to content equals the room from content to the far edge. A page's background and the header's fade run the full width; cards, rows and banners stay inside. Upright, and on a device with no housing, it is the margin at both sides.
+
+**What iOS gives.** Equal insets at both sides on a phone on its side, though the housing is at one; which side follows from the interface's orientation. **A port** asks its platform where the display cutout is (Android: the window's display cutout insets are per side already; the web: `env(safe-area-inset-left)` and `-right` are equal on iOS Safari, so the orientation is needed there too) and applies the same rule: `PageSides`, tested in `contentStartsAMarginInsideTheHousingAndEndsAMarginFromTheOtherEdge`.
+
+**Two exceptions:** a row of cards that scrolls sideways is drawn edge to edge and comes to rest inside the usable area, the first card clear of the housing and the neighbours peeking in equally (`StripRest`, `StripRestTests`); a header's own row (title, buttons, tabs) keeps both insets so it clears rounded corners either way round. In compact height a header's top padding is a fifth of the upright one (`HeaderTop`).
 
 **Web:** an element per layer with `backdrop-filter: blur(...)` and a `mask-image` gradient, then a gradient of the page colour on top. Not verified: the pixel radius that matches the system's material at about 0.12 a layer; start with a few pixels a layer and tune against a picture of the iPhone app. **Android:** a blur render effect on what is behind the header (Android 12 and later), masked the same way; on older versions, the tint gradient alone, made stronger.
 

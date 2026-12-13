@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /* TODO: iOS-69 IssueBanner and IssueBannerStack become FolledoUI's banner and paged banner stack (UsualSpots has UI.Banner, a
    capsule that leaves by itself: a different thing; ask the owner which name each keeps). They take IssueBannerItem (id, symbol,
@@ -106,17 +107,26 @@ struct IssueBannerStack: View {
     var reservesDots = false
     /// The colour of what the banners stand on (`IssueBanner.surface`).
     var surface = Color(uiColor: .systemGroupedBackground)
+    /// Whether the banners leave with the header's title (`BannerHiding`): never, by
+    /// default. `titleIsShown` is what the header says of its title.
+    var hiding = BannerHiding.never
+    var titleIsShown = true
     /// Called after the X is tapped. The owner drops the item from `items`.
     let onDismiss: (IssueBannerItem) -> Void
 
     @State private var page: String?
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private var isHidden: Bool {
+        hiding.hides(titleIsShown: titleIsShown, compactHeight: verticalSizeClass == .compact, isPhone: UIDevice.current.userInterfaceIdiom == .phone)
+    }
 
     private var index: Int {
         items.firstIndex { $0.id == page } ?? 0
     }
 
     var body: some View {
-        if !items.isEmpty {
+        if !items.isEmpty, !isHidden {
             VStack(spacing: 0) {
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: 0) {

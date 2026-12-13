@@ -74,6 +74,12 @@ struct PageDots: View {
 /// the screen, and then to the nearest card still whole on it (`StripMetrics.chosen`),
 /// once the swipe has come to rest, so whatever the choice drives is not redone for every
 /// card that passes.
+///
+/// On a page whose two sides differ (a phone on its side: the sensor housing is at one
+/// of them, `PageSides`) the strip is still drawn from edge to edge, but it rests
+/// inside the page's usable area, with the same peek at both sides (`StripRest`). The
+/// cards keep the size `metrics` gives them, there as everywhere.
+// TODO: iOS-65 In FolledoUI the carousel's items keep their size by default (confirmed by the owner, 2026-12-12); stretching to fill is a caller's opt-in, not built here.
 struct Carousel<Item: Identifiable, Card: View>: View {
     let items: [Item]
     @Binding var selection: Item.ID
@@ -84,28 +90,47 @@ struct Carousel<Item: Identifiable, Card: View>: View {
     var noun = "Page"
     /// Each card's name, for the dot that goes to it.
     var names: [String] = []
+    /// The page's margin, inside its sides: where the usable area begins and ends.
+    var margin = Theme.Spacing.contentSide
     /// Draws one card. The flag says whether it is the chosen one.
     @ViewBuilder let card: (Item, Bool) -> Card
 
     @State private var position = ScrollPosition(idType: Item.ID.self)
     /// The first card that is whole on screen.
     @State private var first = 0
+    /// The strip's own width, and the cards whole in the usable area (`StripRest`).
+    @State private var width: CGFloat = 0
+    @State private var whole: Range<Int>?
+    /// How far the strip is scrolled, as its scroll view last said. A plain box: it
+    /// changes with every point, and nothing is drawn again for it.
+    @State private var scrolled = StripOffsetBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pageSides) private var sides
 
     private var index: Int {
         items.firstIndex { $0.id == selection } ?? 0
     }
 
+    /// Where the strip rests beside the sensor housing; `nil` where the page's two
+    /// sides are alike (upright, an iPad), and the strip is laid out as `metrics` says.
+    private var rest: StripRest? {
+        guard sides.leading != sides.trailing, width > 0 else { return nil }
+        return StripRest(width: width, leading: sides.leading + margin, trailing: sides.trailing + margin, itemWidth: metrics.itemWidth,
+                         baseSpacing: metrics.spacing, basePeek: max(metrics.sideMargin - metrics.spacing, 0), count: items.count)
+    }
+
     var body: some View {
-        let visible = metrics.visible(first: first, count: items.count)
+        let rest = rest
+        let visible = rest.map { whole ?? $0.wholeCards(at: scrolled.offset) } ?? metrics.visible(first: first, count: items.count)
         VStack(spacing: Theme.Spacing.sm) {
             ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: metrics.spacing) {
+                HStack(alignment: .top, spacing: rest?.spacing ?? metrics.spacing) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { place, item in
                         let isSelected = item.id == selection
                         card(item, isSelected)
                             .frame(width: metrics.itemWidth)
-                            // A card that only peeks in is fainter as a whole.
+                            // A card that only peeks in is fainter as a whole; one that is
+                            // whole and not chosen looks like any other.
                             .opacity(StripMetrics.opacity(isFullyVisible: visible.contains(place)))
                             .contentShape(.rect)
                             // The chosen card keeps its own controls; any other is one button.
@@ -119,14 +144,26 @@ struct Carousel<Item: Identifiable, Card: View>: View {
                 .scrollTargetLayout()
                 .padding(.vertical, overflow)
             }
-            .contentMargins(.horizontal, metrics.sideMargin, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
+            .contentMargins(.leading, rest?.leading ?? metrics.sideMargin, for: .scrollContent)
+            .contentMargins(.trailing, rest?.trailing ?? metrics.sideMargin, for: .scrollContent)
+            .scrollTargetBehavior(rest.map { AnyScrollTargetBehavior(StripRestBehavior(rest: $0)) } ?? AnyScrollTargetBehavior(.viewAligned))
             .scrollPosition($position)
             .scrollIndicators(.hidden)
+            // Every card fits: there is nothing to scroll to.
+            .scrollDisabled(rest?.fitsAll == true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded() } action: { width = $0 }
             .onScrollGeometryChange(for: Int.self) { geometry in
                 metrics.firstVisible(offset: geometry.contentOffset.x + geometry.contentInsets.leading, count: items.count)
             } action: { _, leading in
                 withAnimation(reduceMotion ? nil : Theme.Motion.mark) { first = leading }
+            }
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                (geometry.contentOffset.x + geometry.contentInsets.leading).rounded()
+            } action: { _, offset in
+                scrolled.offset = offset
+                guard let rest else { return }
+                let cards = rest.wholeCards(at: offset)
+                if cards != whole { withAnimation(reduceMotion ? nil : Theme.Motion.mark) { whole = cards } }
             }
             .onScrollPhaseChange { _, phase in
                 if phase == .idle { settle() }
@@ -140,6 +177,12 @@ struct Carousel<Item: Identifiable, Card: View>: View {
         }
         .onAppear { show(index, animated: false) }
         .onChange(of: selection) { show(index, animated: true) }
+        // Turned on its side, to the other side or back: the strip takes its rest for
+        // the room there is, with the chosen card whole.
+        .onChange(of: rest) { _, rest in
+            whole = rest?.wholeCards(at: scrolled.offset)
+            align(to: rest)
+        }
     }
 
     /// A tap: the card is chosen, and brought whole on screen if it was only peeking in.
@@ -150,6 +193,15 @@ struct Carousel<Item: Identifiable, Card: View>: View {
 
     /// Scrolls just far enough for card `place` to be whole on screen.
     private func show(_ place: Int, animated: Bool) {
+        if let rest {
+            guard let offset = rest.rest(showing: place, from: scrolled.offset) else { return }
+            withAnimation(animated && !reduceMotion ? Theme.Motion.page : nil) {
+                // Counted from the content's own start: the scroll view takes its
+                // leading margin off itself (measured 2026-12-12).
+                position.scrollTo(x: offset)
+            }
+            return
+        }
         guard let leading = metrics.scrollTarget(showing: place, from: first, count: items.count) else { return }
         withAnimation(animated && !reduceMotion ? Theme.Motion.page : nil) {
             // By distance, not by card: asked to bring a far card to the leading edge
@@ -158,9 +210,41 @@ struct Carousel<Item: Identifiable, Card: View>: View {
         }
     }
 
+    /// The room changed under the strip: it is put at a rest of the new room, the
+    /// chosen card whole, without an animation of its own.
+    private func align(to rest: StripRest?) {
+        if let rest {
+            let offset = rest.rest(showing: index, from: scrolled.offset) ?? rest.rest(nearest: scrolled.offset)
+            position.scrollTo(x: offset)
+        } else {
+            let leading = metrics.first(showing: index, from: metrics.firstVisible(offset: scrolled.offset, count: items.count), count: items.count)
+            position.scrollTo(x: metrics.offset(leading: leading))
+        }
+    }
+
     /// The strip has come to rest. A chosen card that left the screen hands over to the
     /// nearest one still whole on it.
     private func settle() {
+        if let rest {
+            if let chosen = rest.handover(current: index, at: scrolled.offset) { selection = items[chosen].id }
+            return
+        }
         if let chosen = metrics.handover(current: index, first: first, count: items.count) { selection = items[chosen].id }
+    }
+}
+
+/// How far a strip is scrolled, kept beside its view without drawing it again.
+private final class StripOffsetBox {
+    var offset: CGFloat = 0
+}
+
+/// A swipe on a strip comes to rest at one of `StripRest`'s rests.
+private struct StripRestBehavior: ScrollTargetBehavior {
+    let rest: StripRest
+
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        // A target is counted from the content's own start, as the strip's rests are
+        // (measured 2026-12-12: the scroll view takes its leading margin off itself).
+        target.rect.origin.x = rest.rest(nearest: target.rect.origin.x)
     }
 }

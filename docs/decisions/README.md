@@ -9,10 +9,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-52 decisions, in [`trains.md`](trains.md).
+54 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-12 | [A list told to go where it already stands has arrived](trains.md#d-20261212-51) | built; unit-tested, seen in a probe |
+| 2026-12-12 | [On a phone on its side the Trains banners leave with the station title](trains.md#d-20261212-46) | built; seen in pictures, not on a phone |
 | 2026-12-12 | [The Trains header's room for banners is today's, whatever day the list is scrolled to](trains.md#d-20261212-40) | built; seen fixed in the simulator, not on a phone |
 | 2026-12-12 | [A destination's page, and an Issues line's, comes to rest with its edge at the room's edge on its side too](trains.md#d-20261212-22) | built; seen in the simulator by tab taps, not swiped by a finger |
 | 2026-12-11 | [A From station that is not saved is let go when the Trains view truly goes away](trains.md#d-20261211-35) | built; unit-tested, not tried by touch |
@@ -265,15 +267,19 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-88 decisions, in [`shared.md`](shared.md).
+92 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-12 | [Every pinned header over scrolling content is glass, a sheet's and a popup's too](shared.md#d-20261212-50) | built; seen in pictures, a sheet not dragged by a finger |
+| 2026-12-12 | [A strip that scrolls sideways rests inside the usable area beside the housing, with equal peeks; its cards keep their size](shared.md#d-20261212-49) | built; pictures and measured rests, never swiped |
+| 2026-12-12 | [On its side a header's top padding is a fifth of the upright one](shared.md#d-20261212-48) | built; which padding was meant is to be confirmed |
+| 2026-12-12 | [A page's content begins a margin inside the sensor housing and ends a margin from the other edge; cards stay inside](shared.md#d-20261212-47) | built; pictures both ways round, not on a phone |
 | 2026-12-12 | [A header blur is never held twice: after a change of appearance it is made new](shared.md#d-20261212-41) | built; measured fixed in the simulator, not seen on a phone |
 | 2026-12-12 | [The underline of a row of tabs follows the swipe, and the name changes at half-way](shared.md#d-20261212-13) | built; unit-tested and seen held part-way, not verified by touch |
 | 2026-12-12 | [A fade at the bottom of the screen takes the header's blur by default](shared.md#d-20261212-12) | built; nothing draws that fade today |
 | 2026-12-12 | [A tall pinned part is released in compact height (an iPhone on its side) and stays pinned in regular height](shared.md#d-20261212-10) | built for the Widget tab's strip; the Trains header asked of the owner |
-| 2026-12-12 | [A page is as wide as the screen on its side too; words and controls keep inside the side insets](shared.md#d-20261212-09) | built; seen in pictures, not on a phone |
+| 2026-12-12 | [A page is as wide as the screen on its side too; words and controls keep inside the side insets](shared.md#d-20261212-09) | the full-width page and fade built; cards to the edges and both insets replaced by [2026-12-12](shared.md#d-20261212-47) |
 | 2026-12-12 | [A banner's fill is solid](shared.md#d-20261212-08) | built; seen in pictures, not on a phone |
 | 2026-12-12 | [A popup is as tall as what it holds, and scrolls on a screen too short for that](shared.md#d-20261212-20) | built; seen in the simulator on its side, not on a phone |
 | 2026-12-12 | [The loading screen's words are their text styles' own size on a phone on its side](shared.md#d-20261212-21) | built; unit-tested, seen in the simulator, the launch screen not seen sideways |
@@ -325,7 +331,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-03 | [Motion is quick, about 0.25 s, and none under Reduce Motion](shared.md#d-20261203-21) | replaced by [An animation lasts 0.25 to 0.5 s by how much changes](shared.md#d-20261203-04) (2026-12-03) |
 | 2026-12-03 | [The hold-to-explain popover has one width; holding a legend entry explains that entry](shared.md#d-20261203-23) | built |
 | 2026-12-02 | [Headers let the content show through; sheets' headers stay solid](shared.md#d-20261202-03) | replaced by [One see-through header per tab, using the system's scroll edge effect](shared.md#d-20261203-19) (2026-12-03) |
-| 2026-12-02 | [Sheets' headers and the Trains tab's header stay solid after a second attempt](shared.md#d-20261202-13) | replaced in part by [One see-through header per tab, using the system's scroll edge effect](shared.md#d-20261203-19) (2026-12-03) |
+| 2026-12-02 | [Sheets' headers and the Trains tab's header stay solid after a second attempt](shared.md#d-20261202-13) | replaced: for sheets by [2026-12-12](shared.md#d-20261212-50); in part by [One see-through header per tab, using the system's scroll edge effect](shared.md#d-20261203-19) (2026-12-03) |
 | 2026-12-02 | [A PATH issue is big when its latest words say suspended and the like](shared.md#d-20261202-18) | built |
 | 2026-12-02 | [Station or line issue is read from PATH's wording](shared.md#d-20261202-21) | built; extended on 2026-12-11 by [directions](issues.md#d-20261211-23), [a station down the line](issues.md#d-20261211-24) and [one model](issues.md#d-20261211-36) |
 | 2026-12-02 | [Major US holidays run the weekend schedule and show no sign](shared.md#d-20261202-34) | built |

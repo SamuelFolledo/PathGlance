@@ -479,10 +479,15 @@ struct TrainsView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { bannerRoom.rest = $0 }
             .overlay(alignment: .top) {
                 VStack(spacing: 0) {
-                    bannerStack(sets.shown)
+                    // On its side the banners leave with the station title, by the
+                    // title's own rule, and come back with it (`BannerHiding`).
+                    bannerStack(sets.shown, hiding: .withTitleOnACompactPhone)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                 }
                 .frame(maxWidth: .infinity)
                 .fixedSize(horizontal: false, vertical: true)
+                // As the title leaves and comes back, and in the same time.
+                .animation(reduceMotion ? nil : Theme.Motion.several, value: shown.isAhead)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { height in
                     withMotion(Theme.Motion.content) { bannerRoom.shown = height }
                 }
@@ -491,14 +496,16 @@ struct TrainsView: View {
     }
 
     /// The banners over the list, one a page.
-    private func bannerStack(_ items: [IssueBannerItem]) -> some View {
+    private func bannerStack(_ items: [IssueBannerItem], hiding: BannerHiding = .never) -> some View {
         // The dots' room is kept under a single banner too: a line with one banner
         // and a line with several then have the same header, and the column names
         // and the list do not move when the destination changes.
-        IssueBannerStack(items: items, onOpen: open, reservesDots: true) { item in
+        IssueBannerStack(items: items, onOpen: open, reservesDots: true, hiding: hiding, titleIsShown: !shown.isAhead) { item in
             model.dismissBanner(item.id, now: now)
         }
         .padding(.horizontal, Theme.Spacing.contentSide)
+        // As wide as the cards under it, not as the tabs over it (`PageSides`).
+        .reachingPageSides()
         .padding(.top, Theme.Spacing.sm)
     }
 

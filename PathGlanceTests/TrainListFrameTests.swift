@@ -493,4 +493,23 @@ struct ListStandbyTests {
         #expect(settles && !after)
         #expect(ListStandbyBox().value == ListStandby())
     }
+
+    /// A list told to go where it stands has arrived: it must not wait for a scroll.
+    @Test func whereTheListStandsStillHoldsWhenOnlyWhereItIsToldToGoHasChanged() {
+        let version = UUID()
+        let place = ListPlace(version: version, look: .standard, rowHeight: 52, move: ListMove())
+        var moved = place
+        moved.move = place.move.next(to: 1_797_000_000, animated: true)
+        #expect(ListSettle.keepsLayout(place, moved), "Back to now, a date: the rows are where they were")
+        #expect(!ListSettle.keepsLayout(nil, place), "Never drawn: nothing is known")
+        var other = moved
+        other.version = UUID()
+        #expect(!ListSettle.keepsLayout(place, other), "Other rows")
+        other = moved
+        other.look = .compact
+        #expect(!ListSettle.keepsLayout(place, other), "Another look")
+        other = moved
+        other.rowHeight = 60
+        #expect(!ListSettle.keepsLayout(place, other), "Another text size")
+    }
 }

@@ -21,6 +21,10 @@ enum Theme {
         /// and the first content, on every tab. The header's fade is measured from it:
         /// it ends three quarters of this under the header (`HeaderFadeStyle`).
         static let underHeader: CGFloat = 14
+        /// Over a header's first line, under the status bar. On a phone on its side
+        /// the header container makes the room there a fifth of the upright one
+        /// (`HeaderTop`).
+        static let headerTop: CGFloat = 8
     }
 
     enum Radius {

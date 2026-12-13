@@ -213,6 +213,9 @@ struct TrainRows: View, Equatable {
     @discardableResult
     private func settle(_ place: ListPlace, slots: [TrainList.Slot], frame: ListFrame, home: Int?, isFresh: Bool = false) -> Bool {
         guard let step = ListSettle.after(window.place, place, top: topID, isAimed: aim != nil) else { return false }
+        // Where the list stands is known when its scroll view has just said so, or when
+        // nothing but where it is told to go has changed.
+        let isFresh = isFresh || (ListSettle.keepsLayout(window.place, place) && !window.isMoving && !runner.isRunning)
         window.place = place
         switch step {
         case .go(let id, let animated):

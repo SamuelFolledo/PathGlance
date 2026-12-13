@@ -47,8 +47,24 @@ extension View {
     /// here how much of that, at its lower end, stands empty now. The pages' scroll
     /// views stay inset by the resting height; only what is drawn (a page's pinned
     /// bar, the fade) moves up by what is given back.
-    func glassHeader<Header: View>(bottomPadding: CGFloat = 8, givesBack: CGFloat = 0, @ViewBuilder _ header: () -> Header) -> some View {
-        modifier(GlassHeaderModifier(header: header(), bottomPadding: bottomPadding, givesBack: givesBack))
+    ///
+    /// `topPadding` is the padding the header itself has over its first line. Upright
+    /// nothing is added to it; with a phone on its side the container adds what makes
+    /// the room over the header a fifth of the upright one (`HeaderTop`).
+    func glassHeader<Header: View>(bottomPadding: CGFloat = 8, topPadding: CGFloat = Theme.Spacing.headerTop, givesBack: CGFloat = 0,
+                                   @ViewBuilder _ header: () -> Header) -> some View {
+        modifier(GlassHeaderModifier(header: header(), bottomPadding: bottomPadding, givesBack: givesBack, ownTop: topPadding))
+    }
+
+    /// The same header for something that is not the whole screen: a sheet's card, a
+    /// popup. `header` is laid over this view's scroll view, which keeps its own frame;
+    /// put `underGlassHeader` on it, with the card's colour, and what scrolls passes up
+    /// under the header and shows through the same fade as on a tab. The header's
+    /// height is its own, measured in the card. (Every pinned header is glass: the
+    /// owner, 2026-12-12: "anything that scrolls that has views pinned to the top
+    /// should use this as well".)
+    func glassHeaderInContainer<Header: View>(@ViewBuilder _ header: () -> Header) -> some View {
+        modifier(ContainerGlassHeaderModifier(header: header()))
     }
 
     /// For a page's scroll view inside a `glassHeader` screen: starts its content clear
@@ -58,7 +74,7 @@ extension View {
     /// Transparency on.
     ///
     /// The page is as wide as the screen and the fade runs its full width. `bar` is
-    /// kept inside the screen's side insets; what scrolls keeps inside them itself,
+    /// kept inside the page's sides; what scrolls keeps inside them itself,
     /// with `firstUnderGlassHeader` on its content or `insidePageSides` on its rows.
     /// (Not as margins of the scroll view: turned on its side, a scroll view kept its
     /// old sideways offset and the page stood 62 points to the left, 2026-12-12.)
@@ -71,16 +87,30 @@ extension View {
         modifier(UnderGlassHeaderModifier(bar: EmptyView(), color: color, style: style))
     }
 
-    /// Keeps this view's words and controls inside the page's sides (`PageSides`),
-    /// whatever is drawn behind it afterwards running on to the screen's edges.
+    /// Keeps this view inside the page's sides (`PageSides`): its words, its controls
+    /// and its card. Only a page's background and the header's fade run across them.
     func insidePageSides() -> some View {
         modifier(InsidePageSidesModifier())
     }
 
+    /// For something inside a page's sides that is drawn to the screen's edges all the
+    /// same: a strip that scrolls sideways with cards peeking in (`StripRest`).
+    func outsidePageSides() -> some View {
+        modifier(InsidePageSidesModifier(isReversed: true))
+    }
+
+    /// For a part of a `glassHeader`'s header that follows the page's sides and not
+    /// the screen's insets (a banner, which is as wide as the cards under it): it
+    /// reaches out on the side the sensor housing is not at. The header's own row (its
+    /// title, buttons and tabs) does not use this.
+    func reachingPageSides() -> some View {
+        modifier(ReachingPageSidesModifier())
+    }
+
     /// For the first content of a page under a `glassHeader`: starts it one vertical
     /// padding (`style.padding`) under the last pinned thing, which is the header, or
-    /// the page's own bar when it has one (`hasBar`). It also keeps the content inside
-    /// the page's sides (`PageSides`); a card in it reaches out across them (`card`).
+    /// the page's own bar when it has one (`hasBar`). It also keeps the content, cards
+    /// and all, inside the page's sides (`PageSides`).
     func firstUnderGlassHeader(style: HeaderFadeStyle = .standard, hasBar: Bool = false) -> some View {
         modifier(FirstUnderHeaderModifier(style: style, hasBar: hasBar))
     }
@@ -113,9 +143,14 @@ extension EnvironmentValues {
     /// How much of `glassHeaderInset`, at its lower end, the header is not using now
     /// (`HeaderRoom`): what is pinned under it is drawn that much higher.
     @Entry var glassHeaderGivesBack: CGFloat = 0
-    /// The room at the two sides of a page under a `glassHeader` that words and
-    /// controls keep clear of; the page itself runs across it.
+    /// The room at the two sides of a page under a `glassHeader` that its content
+    /// keeps clear of; the page's background and the fade run across it.
     @Entry var pageSides = PageSides.none
+    /// Inside a `glassHeader`'s header: how far the page's sides lie outside the
+    /// screen's own insets, which the header keeps.
+    @Entry var pageSideSlack = PageSides.none
+    /// Which way up the interface stands, read once at the app's root (`readsScreenTurn`).
+    @Entry var screenTurn = ScreenTurn.upright
     /// How strongly every header's fade blurs (`HeaderBlur`), set once at the app's root.
     @Entry var headerBlur: Double = HeaderBlur.standard
 }
@@ -124,38 +159,94 @@ private struct GlassHeaderModifier<Header: View>: ViewModifier {
     let header: Header
     let bottomPadding: CGFloat
     let givesBack: CGFloat
+    /// The padding the header brings over its own first line (`HeaderTop`).
+    let ownTop: CGFloat
     @State private var inset: CGFloat = 0
-    @State private var sides = PageSides.none
+    /// What the screen keeps clear at its two sides and on top.
+    @State private var screen = ScreenRoom()
+    @Environment(\.screenTurn) private var turn
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
+        // The page's sides: the housing's inset on its side, nothing on the other.
+        let housing = SensorHousing(turn: turn, left: screen.sides.leading, right: screen.sides.trailing)
+        let sides = PageSides(left: screen.sides.leading, right: screen.sides.trailing, housing: housing)
         ZStack(alignment: .top) {
             content
                 // The pages reach the top of the screen, so rows pass under the status bar
                 // too, and both sides of it: with the phone on its side a page's
-                // background, its cards and its fade run from edge to edge, as upright.
+                // background and its fade run from edge to edge, as upright.
                 .ignoresSafeArea(.container, edges: [.top, .horizontal])
                 .environment(\.glassHeaderInset, inset)
                 .environment(\.glassHeaderPadding, bottomPadding)
                 .environment(\.glassHeaderGivesBack, givesBack)
                 .environment(\.pageSides, sides)
             header
+                // On its side, a fifth of the room there is over it upright.
+                .padding(.top, HeaderTop.extra(compactHeight: verticalSizeClass == .compact, topInset: screen.top,
+                                               housingDepth: max(screen.sides.leading, screen.sides.trailing), own: ownTop))
                 .padding(.bottom, bottomPadding)
                 .frame(maxWidth: .infinity)
+                // The header's own row keeps both of the screen's insets; what of it
+                // follows the page's sides reaches out by this (`reachingPageSides`).
+                .environment(\.pageSideSlack, sides.slack(inside: screen.sides))
                 // Where the header ends, measured from the top of the screen.
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY.rounded() } action: { inset = $0 }
         }
-        // What the screen keeps clear at its sides, for the pages' words to stay inside.
-        .onGeometryChange(for: PageSides.self) { PageSides(leading: $0.safeAreaInsets.leading, trailing: $0.safeAreaInsets.trailing) } action: { sides = $0 }
+        // What the screen keeps clear, for the pages' content to stay inside.
+        .onGeometryChange(for: ScreenRoom.self) {
+            ScreenRoom(sides: PageSides(leading: $0.safeAreaInsets.leading, trailing: $0.safeAreaInsets.trailing), top: $0.safeAreaInsets.top.rounded())
+        } action: { screen = $0 }
+        // Turned from one side to the other, the sides change places in step.
+        .animation(reduceMotion ? nil : Theme.Motion.page, value: housing)
     }
+}
+
+private struct ContainerGlassHeaderModifier<Header: View>: ViewModifier {
+    let header: Header
+    @State private var inset: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        ZStack(alignment: .top) {
+            content
+                .environment(\.glassHeaderInset, inset)
+                .environment(\.glassHeaderPadding, 0)
+                .environment(\.glassHeaderGivesBack, 0)
+                .environment(\.pageSides, .none)
+            header
+                .frame(maxWidth: .infinity)
+                // How high the header is, in the container it lies over.
+                .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { inset = $0 }
+        }
+    }
+}
+
+/// What the screen keeps clear around a `glassHeader` screen.
+private struct ScreenRoom: Equatable {
+    var sides = PageSides.none
+    var top: CGFloat = 0
 }
 
 private struct InsidePageSidesModifier: ViewModifier {
     @Environment(\.pageSides) private var sides
+    /// Out across the sides instead of in.
+    var isReversed = false
 
     func body(content: Content) -> some View {
         content
-            .padding(.leading, sides.leading)
-            .padding(.trailing, sides.trailing)
+            .padding(.leading, isReversed ? -sides.leading : sides.leading)
+            .padding(.trailing, isReversed ? -sides.trailing : sides.trailing)
+    }
+}
+
+private struct ReachingPageSidesModifier: ViewModifier {
+    @Environment(\.pageSideSlack) private var slack
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.leading, -slack.leading)
+            .padding(.trailing, -slack.trailing)
     }
 }
 
