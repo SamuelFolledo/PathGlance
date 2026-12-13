@@ -42,6 +42,11 @@ struct HeaderFadeStyle: Equatable, Sendable {
     /// and my prefered look"), and the default of the Settings slider (`HeaderBlur`).
     /// It was 0.5 from 2026-12-03, and 0.7 for part of 2026-12-11.
     var maxBlur: CGFloat = CGFloat(HeaderBlur.standard)
+    /// How much of the fade's whole height, counted up from its lower edge, the blurs
+    /// come in over; `nil` is the tint's ramp. Apple's soft edge effect blurs a little
+    /// more at every height, all the way to the top, while it dims mostly near the
+    /// lower edge (measured from pictures, 2026-12-13).
+    var blurRampShare: CGFloat?
     /// How many blurs are stacked along the ramp. More is smoother and costs more to draw.
     var steps: Int = 8
     /// Where along the ramp the blurs begin. At 1 they begin at even distances, so the
@@ -140,7 +145,7 @@ struct HeaderFadeStyle: Equatable, Sendable {
     func layers(_ extent: Extent) -> [Layer] {
         let count = max(1, steps)
         guard extent.height > 0, maxBlur > 0 else { return [] }
-        let ramp = min(extent.height, max(1, extent.ramp))
+        let ramp = min(extent.height, max(1, blurRampShare.map { extent.height * max(0, min(1, $0)) } ?? extent.ramp))
         let blur = min(1, maxBlur / CGFloat(count).squareRoot())
         let power = max(0.1, spread)
         func place(_ step: Int) -> CGFloat { ramp * CGFloat(pow(Double(min(step, count)) / Double(count), Double(power))) }
@@ -180,19 +185,44 @@ struct HeaderFadeStyle: Equatable, Sendable {
 }
 
 extension HeaderFadeStyle {
-    /// What every tab uses: the app's vertical padding, and the numbers above.
-    static let standard = HeaderFadeStyle(padding: Theme.Spacing.underHeader)
+    /// What every tab and sheet uses: **Apple's soft scroll edge effect, matched**
+    /// (the owner, 2026-12-13: "Apple's built in blurry implementation on header looks so
+    /// much better… Can you match the look as much as possible in our custom header?";
+    /// then: "make Apple's blurriness the default value"). Measured side by side with
+    /// `scrollEdgeEffectStyle(.soft, for: .top)` under a `safeAreaBar`, the same rows under
+    /// the same header, dark and light: Apple dims most of the way at once just above the
+    /// bar's lower edge and on up to nearly the page's colour at the top, and blurs a
+    /// little more at every height, the most at the top. So: the dimming comes in over a
+    /// short ramp (`rampShare` 0.08 of the pinned height, and the reach under it) to half
+    /// (`tintAtFull` 0.5), then to 0.85 at the top; the blurs come in over the whole
+    /// height (`blurRampShare` 1), to 0.25 of the system's blur at the top
+    /// (`HeaderBlur.standard`, the middle of the Settings slider). Until 2026-12-13: the
+    /// blur fully on over the top two thirds, at 0.35, the dimming 0.2 to 0.5.
+    static let standard = HeaderFadeStyle(padding: Theme.Spacing.underHeader, rampShare: 0.08, blurRampShare: 1, tint: 0.85, tintAtFull: 0.5)
 }
 
 /// How strongly a header blurs what scrolls under it, as a setting: a value the rider
 /// moves along a slider. The range, the step, the default and how a stored value is
 /// brought back into range, in one place.
 enum HeaderBlur {
-    /// From barely blurred to nearly the system's own material.
-    static let range: ClosedRange<Double> = 0.15...0.70
+    /// Four steps sharper and four steps softer than Apple's look, which stands in the
+    /// middle (the owner, 2026-12-13: "make Apple's blurriness the default value and
+    /// settings can then change it where apple's current implementation is in the middle").
+    static let range: ClosedRange<Double> = 0.05...0.45
     static let step = 0.05
-    /// The owner's choice (2026-12-11), and where Restore defaults returns to.
-    static let standard = 0.35
+    /// Apple's soft edge effect, matched (`HeaderFadeStyle.standard`), and where Reset
+    /// and Restore defaults return to. 0.35 from 2026-12-11 to 2026-12-13, on another
+    /// shape of fade.
+    static let standard = 0.25
+    /// The default of the old scale (0.15 to 0.70, 2026-12-11 to 2026-12-13).
+    static let legacyStandard = 0.35
+
+    /// A value stored on the old scale, brought onto this one: as far from the new
+    /// default as it was from the old one, in range. The old default becomes the new.
+    static func migrated(legacy value: Double?) -> Double {
+        guard let value, value.isFinite else { return standard }
+        return clamped(standard + (value - legacyStandard))
+    }
     /// The words at the slider's two ends.
     static let lowerWord = "Sharper"
     static let upperWord = "Softer"

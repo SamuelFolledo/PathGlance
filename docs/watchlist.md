@@ -307,6 +307,11 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **The header looks like Apple's soft edge** (the owner, 2026-12-13). Our fade was matched to `.scrollEdgeEffectStyle(.soft)` in simulator pictures (`/tmp/pathglance-shots/v23/H-*`, the app in `I-*`): dimming strong right above a bar's edge and nearly the page's colour at the top, blur growing to the top. Header blur's default and Reset are now 25%, the middle of 5% to 45%; a phone that kept 35% now shows 25%. **A guess at what matters:** like Apple's, rows just under a pinned bar (the Trains column names, the preset strip's names) are only lightly blurred and can be read behind it, which the owner disliked once with the system's effect (2026-12-03).
+	- **Check:** scroll each tab and a sheet beside UsualSpots: say if the soft edge reads the same; look at rows passing behind the Trains column names and the preset strip; try Header blur's ends (5% and 45%).
+	- **Screenshot:**
+	- **Confirmed:**
+
 - [ ] **Swipes on its side feel like upright** (the owner, 2026-12-13): the tab pagers page by the system's paging, the preset strips coast at a pager's pace, and between their ends the strips' neighbours show equally up to both screen edges ("Equal on screen"). Measured from code (paging on, pages at whole widths, the fast pace); never swiped by a finger.
 	- **Check:** on its side both ways, swipe between Trains destinations, Issues lines and Widget shapes, and along each preset strip: each should snap as upright, not glide; the strips' peeks look the same at both edges.
 	- **Screenshot:**
@@ -322,7 +327,7 @@
 	- **Screenshot:**
 	- **Confirmed:**
 
-- [ ] **A header with no blur for a moment** (seen 2026-12-13 in two simulator pictures, not reported): just after a station change (a draft) with a sheet or Save pending, and at the first sheet opened after launch, the Trains header showed the rows through it unblurred about 0.9 s after; 3 s after a station change it was blurred as it should be. A guess: the new pager's fades are not held yet in that first second (a blur is held once it has a size on screen). Not looked into further.
+- [ ] **A header with no blur for a moment** (seen 2026-12-13 in two simulator pictures, not reported). **Looked into 2026-12-13, not reproduced as a gap:** a probe counted the header's blur layers and took pictures 50, 150, 300, 600, 900, 1,500 and 3,000 ms after the first sheet of a launch and after a station change (`/tmp/pathglance-shots/v23/G-*`, `G-log.txt`). After the first sheet all eight layers had their blur at every moment. After a station change, at 50 ms the new pager had no layers yet, and nothing to blur either: its lists were still "Loading trains" on the page's plain background; from 150 ms on all eight were there and the rows under the header were blurred. A station change or a sheet does not make the blurs new (`BlurRebuild` answers only a change of appearance and a return to the front); a new pager makes new ones, held within its first frames. Nothing changed. Found on the way and fixed: "Now" stood beside the tab bar for those first moments, because the old list's "away" was kept while the new ones loaded.
 	- **Check:** change station from the list, and open a train's stops right after launch: say if the header ever shows the rows sharp under it for more than a blink.
 	- **Screenshot:**
 	- **Confirmed:**

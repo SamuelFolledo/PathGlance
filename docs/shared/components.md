@@ -219,19 +219,22 @@ Exactly 500 is not a flick. With the numbers above: half way to half is 188.28; 
 
 ### The numbers
 
-`HeaderFadeStyle.standard`:
+**Apple's soft edge effect, matched** (decided 2026-12-13, the owner: "Apple's built in blurry implementation on header looks so much better (It has a smoother transition from less blurry to blurry. thats what we're using in UsualSpots in both TabViews and sheets. Can you match the look as much as possible in our custom header?)", then "make Apple's blurriness the default value and settings can then change it where apple's current implementation is in the middle"). UsualSpots gets it from the system: `.scrollEdgeEffectStyle(.soft, for: .top)` with its header in a `.safeAreaBar(edge: .top)` (`PinnedBarTopModifier`, `uiPinnedBarTop`; its sheets the same in `SheetView`). The system's effect was not taken here: it takes no strength, so it cannot stand in the middle of the Header blur slider, and it was tried on 2026-12-02 and 2026-12-03 and taken back (pages of a pager left unblurred, too little behind the Widget tab's dots, sheets whose drag broke, a header whose height fed the scrolling: [UI](ui.md)). Our fade was matched to it instead, side by side on the same rows under the same header, dark and light (`/tmp/pathglance-shots/v23/H-*`, crops in `crops/`): **Apple dims most of the way at once just above the bar's lower edge and on to nearly the page's colour at the top, and blurs a little more at every height, the most at the top; ours blurred fully over the top two thirds and dimmed little.** Matched: the dimming comes in over 8% of the pinned height and the reach under it, to half, then on to 0.85 at the top; the blurs come in over the whole height, to 0.25. How close: the same dimming at the edge and at the top, the same soft edge; Apple's top rows stay a little more legible than ours (its blur grows more slowly in the middle). **Not seen on a phone.**
+
+`HeaderFadeStyle.standard` (since 2026-12-13; the values before are in brackets):
 
 | Name | Value | Meaning |
 |---|---|---|
 | `padding` | 14 (`Theme.Spacing.underHeader`) | The room between the last pinned thing and the first content |
 | `reachShare` | 0.75 | How far under the pinned edge the fade ends, as a share of the padding (10.5) |
 | `clearShare` | 0.5 | The clear room between where the fade ends and the first content at rest, as a share of the padding (7). The first content starts `contentStart` = 10.5 + 7, rounded up, **18** under the pinned edge (decided 2026-12-13, the owner: "the top of the stop sheet's banner is getting blurred a little bit. Can you make sure there are always enough padding (whatever the global top padding is in FolledoUI or half of it…) between the blurs and the content"). Until then content started one padding, 14, under the edge, 3.5 inside the ramp's end; and a sheet's content started right under its header, 10.5 inside it |
-| `rampShare` | 1/3 | How much of the pinned height the ramp takes |
-| `maxBlur` | 0.35 | The blur where the fade is fully on, as a share of the system's blur. The owner's choice on the phone (2026-12-11), and a setting since: 0.15 to 0.70 (`HeaderBlur`). It was 0.5 from 2026-12-03 and 0.7 for part of 2026-12-11 |
+| `rampShare` | 0.08 (1/3) | How much of the pinned height the dimming's ramp takes |
+| `blurRampShare` | 1 (the ramp) | How much of the fade's whole height the blurs come in over |
+| `maxBlur` | 0.25 (0.35) | The blur at the top, as a share of the system's blur: Apple's look, the middle of the setting, 0.05 to 0.45 (`HeaderBlur`). It was 0.35 (the owner's choice on the phone, 2026-12-11) on the old shape, 0.5 from 2026-12-03 and 0.7 for part of 2026-12-11 |
 | `steps` | 8 | How many blurs are stacked along the ramp (4 until then) |
 | `spread` | 1 | Where along the ramp the blurs begin: 1 is at even distances |
-| `tint` | 0.5 | The page's colour over the blur at the top of the screen (0.62 for part of 2026-12-11) |
-| `tintAtFull` | 0.2 | The page's colour over the blur where the ramp ends (0.45 for part of 2026-12-11) |
+| `tint` | 0.85 (0.5) | The page's colour over the blur at the top of the screen (0.62 for part of 2026-12-11) |
+| `tintAtFull` | 0.5 (0.2) | The page's colour over the blur where the dimming's ramp ends (0.45 for part of 2026-12-11) |
 | `solidBelowEdge` | none | For a strip nothing may be read through: fully on down to this far under the pinned edge |
 | `tail` | 0 | Room at the end of a page's bar that shows nothing |
 

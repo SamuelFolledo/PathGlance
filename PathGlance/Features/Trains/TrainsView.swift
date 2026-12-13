@@ -163,6 +163,9 @@ struct TrainsView: View {
         }
         .onChange(of: origin) { _, station in
             chosen = TrainChoice.after(.station(station), current: chosen)
+            // The new station's lists start at the next train: "Now" is not offered for
+            // the old list while they load (seen in a probe, 2026-12-13).
+            isAway = false
         }
         .task(id: WaitKey(origin: origin, hidden: model.hiddenTargets, order: model.lineOrder, imported: model.schedule?.importedAt, now: now,
                           arrivalCount: arrivals.count, firstArrival: arrivals.first?.arrival)) {

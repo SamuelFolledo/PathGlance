@@ -142,7 +142,20 @@ final class AppModel: ObservableObject {
     @Published var headerBlur: Double {
         didSet { UserDefaults.standard.set(headerBlur, forKey: AppModel.headerBlurKey) }
     }
-    nonisolated static let headerBlurKey = "headerBlur"
+    nonisolated static let headerBlurKey = "headerBlurOnAppleScale"
+    /// Where the blur was kept on the old scale (0.15 to 0.70) until 2026-12-13.
+    nonisolated static let legacyHeaderBlurKey = "headerBlur"
+
+    /// The stored blur, or one kept on the old scale moved onto the new one (once: the
+    /// old key goes, and anything but the default is kept under the new one).
+    static func loadHeaderBlur(_ defaults: UserDefaults = .standard) -> Double {
+        if let current = defaults.object(forKey: headerBlurKey) as? Double { return HeaderBlur.clamped(current) }
+        guard defaults.object(forKey: legacyHeaderBlurKey) != nil else { return HeaderBlur.standard }
+        let moved = HeaderBlur.migrated(legacy: defaults.object(forKey: legacyHeaderBlurKey) as? Double)
+        defaults.removeObject(forKey: legacyHeaderBlurKey)
+        if HeaderBlur.isStandard(moved) { defaults.removeObject(forKey: headerBlurKey) } else { defaults.set(moved, forKey: headerBlurKey) }
+        return moved
+    }
 
     /// The station picked by hand as the app shows it; `nil` follows the nearest.
     var shownManualStation: Station? { StationPick.shown(saved: manualStation, draft: stationDraft) }
@@ -563,7 +576,9 @@ final class AppModel: ObservableObject {
         manualStation = SharedStore.manualStation
         mutedKinds = SharedStore.mutedKinds
         // The older absolute step ("textSizeStep") is dropped: the app now follows the phone.
-        headerBlur = HeaderBlur.clamped(UserDefaults.standard.object(forKey: AppModel.headerBlurKey) as? Double)
+        // A value on the scale before Apple's look became the middle (2026-12-13) moves
+        // onto the new one once, keeping its distance from the default.
+        headerBlur = AppModel.loadHeaderBlur()
         let offset = UserDefaults.standard.object(forKey: "textSizeOffset") as? Int ?? 0
         textSizeOffset = min(max(offset, AppModel.textSizeOffsets.lowerBound), AppModel.textSizeOffsets.upperBound)
         let desks = AppModel.loadDesks()
@@ -776,7 +791,7 @@ final class AppModel: ObservableObject {
     func restoreDefaults(keeping kept: Set<SharedStore.Kept> = []) {
         SharedStore.restoreDefaults(keeping: kept)
         Guide.showAllAgain()
-        var keys = [AppModel.headerBlurKey, "textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden", "locationOfferDeclined", TrainsLook.key, RememberedChoices.key]
+        var keys = [AppModel.headerBlurKey, AppModel.legacyHeaderBlurKey, "textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden", "locationOfferDeclined", TrainsLook.key, RememberedChoices.key]
         if !kept.contains(.presets) { keys += AppModel.presetKeys }
         if !kept.contains(.favoriteStops) { keys.append("hiddenColumns") }
         for key in keys {

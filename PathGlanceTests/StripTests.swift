@@ -238,13 +238,13 @@ struct StripFadeTests {
         #expect(extent.height - dotsLowerEdge == 10.5 && StripMetrics.fadeEnd == 10.5, "Three quarters of the padding: a row at rest, one padding down, is untouched")
     }
 
-    @Test func itIsTheLongRampTheOwnerChose() {
-        // 2026-12-11: the standard ramp, not the 14-point band under the dots.
+    @Test func itIsTheStandardFadeMeasuredFromTheDots() {
+        // 2026-12-11: the standard ramp, not the 14-point band under the dots; since 2026-12-13 the standard is Apple's look.
         #expect(StripMetrics.fade.solidBelowEdge == nil)
-        #expect(extent.ramp == dotsLowerEdge / 3 + 10.5, "The bottom third of all that is pinned, and the reach under it")
-        #expect(extent.height - extent.ramp == dotsLowerEdge * 2 / 3, "Fully on over the top two thirds")
-        #expect(extent.height - extent.ramp < dotsLowerEdge - 60, "So the ramp runs up across the dots, the names and into the cards: what scrolls shows through them")
-        #expect(StripMetrics.fade.layers(extent).count == HeaderFadeStyle.standard.steps)
+        #expect(abs(extent.ramp - (dotsLowerEdge * 0.08 + 10.5)) < 0.001, "The dimming comes in over the bottom 8% of all that is pinned, and the reach under it")
+        let layers = StripMetrics.fade.layers(extent)
+        #expect(layers.count == HeaderFadeStyle.standard.steps && layers.last?.fullAbove == extent.height,
+                "The blurs come in over the whole height: what scrolls shows, a little blurred, through the dots, the names and the cards")
     }
 
     @Test func theFirstRowStartsClearOfTheFadeUnderTheDots() {

@@ -264,18 +264,31 @@ extension StoredState {
 
     @Test func theHeaderBlurIsStoredBroughtIntoRangeAndRestored() {
         StoredState.fresh {
-            #expect(AppModel().headerBlur == 0.35, "Nothing stored: the owner's default")
+            #expect(AppModel().headerBlur == 0.25, "Nothing stored: Apple's look")
             let model = AppModel()
-            model.headerBlur = 0.6
-            #expect(AppModel().headerBlur == 0.6, "Stored")
-            UserDefaults.standard.set(4.0, forKey: "headerBlur")
-            #expect(AppModel().headerBlur == 0.7, "A stored value out of range is brought back in")
-            UserDefaults.standard.set("soft", forKey: "headerBlur")
-            #expect(AppModel().headerBlur == 0.35)
-            model.headerBlur = 0.2
+            model.headerBlur = 0.4
+            #expect(AppModel().headerBlur == 0.4, "Stored")
+            UserDefaults.standard.set(4.0, forKey: AppModel.headerBlurKey)
+            #expect(AppModel().headerBlur == 0.45, "A stored value out of range is brought back in")
+            UserDefaults.standard.set("soft", forKey: AppModel.headerBlurKey)
+            #expect(AppModel().headerBlur == 0.25)
+            model.headerBlur = 0.1
             model.restoreDefaults()
-            #expect(model.headerBlur == 0.35 && AppModel().headerBlur == 0.35, "Restore defaults returns it to 0.35")
-            #expect(UserDefaults.standard.object(forKey: "headerBlur") == nil)
+            #expect(model.headerBlur == 0.25 && AppModel().headerBlur == 0.25, "Restore defaults returns it to Apple's look")
+            #expect(UserDefaults.standard.object(forKey: AppModel.headerBlurKey) == nil)
+        }
+    }
+
+    /// A phone that kept a blur on the old scale (0.15 to 0.70) before 2026-12-13.
+    @Test func aBlurKeptOnTheOldScaleMovesOnceKeepingItsDistanceFromTheDefault() {
+        StoredState.fresh {
+            UserDefaults.standard.set(0.35, forKey: AppModel.legacyHeaderBlurKey)
+            #expect(AppModel().headerBlur == 0.25, "The old default is the new one")
+            #expect(UserDefaults.standard.object(forKey: AppModel.legacyHeaderBlurKey) == nil && UserDefaults.standard.object(forKey: AppModel.headerBlurKey) == nil)
+            UserDefaults.standard.set(0.5, forKey: AppModel.legacyHeaderBlurKey)
+            #expect(AppModel().headerBlur == 0.4, "Three steps softer stays three steps softer")
+            #expect(UserDefaults.standard.double(forKey: AppModel.headerBlurKey) == 0.4 && UserDefaults.standard.object(forKey: AppModel.legacyHeaderBlurKey) == nil)
+            #expect(AppModel().headerBlur == 0.4, "Moved once: read again, it stays")
         }
     }
 

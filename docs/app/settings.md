@@ -178,16 +178,17 @@ The app follows the phone's text size; this moves the app's text up to three ste
 `HeaderBlur` (`DesignSystem/UI/Header/HeaderFadeStyle.swift`), `AppModel.headerBlur`, `SliderRow` (the owner, 2026-12-11: "0.35 definitely looks good and my prefered look. In Settings, use a slider instead but 0.35 is default value").
 
 - A fold card under Text size, `settings-header-blur`, titled **"Header blur"** with the value beside it, **folded and open alike** ("35%"; `FoldCard.showsValueWhenOpen`, since the slider itself shows no number). The name is the owner's (2026-12-12; "Adjust header blur" until then) and a deliberate exception to labels that start with a verb.
-- One row: a slider (`headerBlurSlider`) with "Sharper" at its left end and "Softer" at its right. **Range 0.15 to 0.70 in steps of 0.05, default 0.35** (twelve stops). The value is how far into the system's blur the top of each tab's and each sheet's header goes ([Components](../shared/components.md#the-numbers)); the tint does not change.
+- One row: a slider (`headerBlurSlider`) with "Sharper" at its left end and "Softer" at its right. **Range 0.05 to 0.45 in steps of 0.05, default 0.25, Apple's look, in the middle** (nine stops, four each side; decided 2026-12-13, the owner: "make Apple's blurriness the default value and settings can then change it where apple's current implementation is in the middle"; until then 0.15 to 0.70, default 0.35, on another shape of fade). The value is how far into the system's blur the top of each tab's and each sheet's header goes ([Components](../shared/components.md#the-numbers)); the tint does not change.
 - **Both ends can be reached, and read 15% and 70%** (fixed 2026-12-12; `SliderSteps`). The owner: "I cant put it all the way to the right, theres a small gap". The system's slider was run on the values themselves, and 0.15 to 0.70 by 0.05 is not a whole number of steps as binary numbers (10.99…), so it stopped at 65%. It now runs on the stops, 0 to 11, and each stop is turned into its value.
-- **"Reset to default"** under the slider (`SliderReset`, `restoreHeaderBlur`; the owner, 2026-12-12): sets 35% at once. At 35% it is disabled and has no symbol, as Text size's reset is.
+- **"Reset to default"** under the slider (`SliderReset`, `restoreHeaderBlur`; the owner, 2026-12-12): sets 25% at once. At 25% it is disabled and has no symbol, as Text size's reset is.
 - **While the knob is dragged, only the knob and the "35%" beside the title move; the headers and the stored value change when the finger lifts** (decided 2026-12-12; since 2026-12-13 a parameter, `SliderRow(applies: .onRelease)`, set by this card alone; `SliderDraft`, [Components](../shared/components.md#slider-row)). A tap on the track or a VoiceOver step applies at once. Until then every stop the knob passed was stored and redrew every screen: `AppModel.headerBlur` is published to all three tabs and the whole sheet, the value was written to the preferences, and every header on every page set its eight blur layers up again, twelve times across the slider. That was the lag. The card is a view of its own now (`HeaderBlurCard`), so a drag redraws the card and nothing else.
 - It applies to every header of the three tabs, the Widget tab's strip included, and to every sheet's header (`EnvironmentValues.headerBlur`, set once at the root), and to any fade drawn behind the tab bar or a footer, which is off by default ([Components](../shared/components.md#behind-the-tab-bar)).
 - **Stored** in the app's own preferences under `headerBlur` (a decimal number). A stored value outside the range or off a step is brought to the nearest stop when read; anything that is not a number is 0.35 (`HeaderBlur.clamped`).
-- **Restore defaults returns it to 0.35** and removes the stored key.
+- **Restore defaults returns it to 0.25** and removes the stored key (the old one too).
+- **A value kept on the old scale moves once, keeping its distance from the default** (2026-12-13; `HeaderBlur.migrated`, `AppModel.loadHeaderBlur`): the old default 0.35 becomes 0.25, 0.50 becomes 0.40, anything past the new range its end. Taken over resetting everyone, so a choice made on the phone stays a choice. Tested: `aBlurKeptOnTheOldScaleMovesOnceKeepingItsDistanceFromTheDefault`.
 - No note under the row. A press and hold explains it: "How strongly the top of each tab and sheet blurs what scrolls under it. The headers change when you let go of the slider." / "Sharper lets more show through; softer hides it more. Reset to default brings it back to 35%."
-- VoiceOver: "Header blur", value "35%".
-- Tests: `HeaderFadeTests.theBlurIsASettingWithARangeAStepAndADefault`, `anotherBlurChangesNothingElseOfAStyle`, `AppModelTests.theHeaderBlurIsStoredBroughtIntoRangeAndRestored`, `SliderStepsTests.bothEndsOfTheHeaderBlurCanBeReachedAndReadFifteenAndSeventyPercent`. Seen in a picture of the sheet; the slider was never dragged by a finger.
+- VoiceOver: "Header blur", value "25%".
+- Tests: `HeaderFadeTests.theBlurIsASettingWithARangeAStepAndADefault`, `anotherBlurChangesNothingElseOfAStyle`, `AppModelTests.theHeaderBlurIsStoredBroughtIntoRangeAndRestored`, `SliderStepsTests.bothEndsOfTheHeaderBlurCanBeReachedAndAppleSLookIsTheMiddleStop`. Seen in a picture of the sheet; the slider was never dragged by a finger.
 - Until 2026-12-11 a debug-only card offered two blurs, 0.5 and 0.35, to compare; it is gone.
 
 ## Learned day types
@@ -351,7 +352,7 @@ On **Restore** (red), exactly this happens (`AppModel.restoreDefaults`, `SharedS
 | Muted issues | Elevator notices only | the second box |
 | All three widgets' looks, the chosen presets and their edits, the Round and Inline lines | The first built-in preset of each shape, no edits, no line of their own | the third box |
 | Text size | Phone size (0) | never kept |
-| The header's blur ([Header blur](#header-blur)) | 0.35, and the stored key is removed | never kept |
+| The header's blur ([Header blur](#header-blur)) | 0.25, and the stored key is removed | never kept |
 | A From station picked with location on and not saved | Dropped: the stored station shows | never kept |
 | Folded sections | All open but Lines preferred | never kept |
 | The Trains tab's look | The standard look | never kept |

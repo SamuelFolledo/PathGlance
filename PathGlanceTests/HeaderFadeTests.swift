@@ -163,7 +163,9 @@ struct PageSidesTests {
 
 @Suite("The header fade")
 struct HeaderFadeStyleTests {
-    let style = HeaderFadeStyle.standard
+    /// The shape's own rules, on its own defaults (the ramp a third of the pinned height,
+    /// the blurs along it). The app's look, Apple's matched, is `standard`, tested apart.
+    let style = HeaderFadeStyle(padding: Theme.Spacing.underHeader)
     typealias Extent = HeaderFadeStyle.Extent
 
     @Test func oneVerticalPaddingSetsItAndTheFadeEndsThreeQuartersOfItUnderTheHeader() {
@@ -256,11 +258,11 @@ struct HeaderFadeStyleTests {
     @Test func aFadeAtTheBottomTakesTheHeadersBlurUnlessItKeepsItsOwn() {
         // The owner, 2026-12-12: "I want the default to be yes so they match".
         var own = HeaderFadeStyle.standard
-        own.maxBlur = 0.2
-        #expect(own.bottom(headerBlur: 0.6, followsHeader: true).maxBlur == 0.6, "The setting, as the header draws with")
-        #expect(own.bottom(headerBlur: 0.6, followsHeader: true) == own.with(blur: 0.6), "And nothing else of the style changes")
-        #expect(own.bottom(headerBlur: 0.6, followsHeader: false) == own, "A caller that opts out keeps its own blur")
-        #expect(HeaderFadeStyle.standard.bottom(headerBlur: 9, followsHeader: true).maxBlur == 0.7, "Held to the setting's range")
+        own.maxBlur = 0.1
+        #expect(own.bottom(headerBlur: 0.4, followsHeader: true).maxBlur == 0.4, "The setting, as the header draws with")
+        #expect(own.bottom(headerBlur: 0.4, followsHeader: true) == own.with(blur: 0.4), "And nothing else of the style changes")
+        #expect(own.bottom(headerBlur: 0.4, followsHeader: false) == own, "A caller that opts out keeps its own blur")
+        #expect(HeaderFadeStyle.standard.bottom(headerBlur: 9, followsHeader: true).maxBlur == 0.45, "Held to the setting's range")
     }
 
     @Test func aStrongerSettingBlursMoreAndNoneBlursNothing() {
@@ -295,37 +297,55 @@ struct HeaderFadeStyleTests {
         #expect(style.tintStops(Extent(height: 60, ramp: 60)).last == 60 && style.tintStops(Extent(height: 0, ramp: 0)).isEmpty)
     }
 
-    @Test func theGlassIsTheOwnersChoice() {
-        // 2026-12-11, on the phone: blur 0.35, with the tint of 2026-12-03.
-        #expect(style.maxBlur == 0.35 && style.tint == 0.5 && style.tintAtFull == 0.2)
-        #expect(style.tintOpacity(up: 300, Extent(height: 300, ramp: 100)) <= 0.5, "At its strongest, half of what is under the header still shows")
+    @Test func theAppsLookIsNeverSolid() {
+        // Until 2026-12-13 the owner's glass of 2026-12-11 (blur 0.35, tint 0.2 to 0.5); now Apple's, matched.
+        #expect(style.tint == 0.5 && style.tintAtFull == 0.2, "The shape's own defaults")
+        #expect(HeaderFadeStyle.standard.tintOpacity(up: 300, Extent(height: 300, ramp: 100)) < 1, "At its strongest, what is under the header still shows")
+    }
+
+    /// The owner, 2026-12-13: Apple's look is the default and the middle; a value stored
+    /// on the old scale keeps its distance from the default.
+    @Test(arguments: [(0.35, 0.25), (0.5, 0.4), (0.7, 0.45), (0.15, 0.05), (0.2, 0.1), (0.45, 0.35)] as [(Double, Double)])
+    func aValueOnTheOldScaleKeepsItsDistanceFromTheDefault(old: Double, new: Double) {
+        #expect(HeaderBlur.migrated(legacy: old) == new)
+        #expect(HeaderBlur.migrated(legacy: nil) == 0.25 && HeaderBlur.migrated(legacy: .nan) == 0.25)
+    }
+
+    @Test func theStandardFadeIsApplesSoftEdgeMatched() {
+        let apple = HeaderFadeStyle.standard
+        #expect(apple.maxBlur == 0.25 && apple.blurRampShare == 1 && apple.rampShare == 0.08 && apple.tint == 0.85 && apple.tintAtFull == 0.5)
+        // The blurs come in over the whole fade, the dimming over its lower part only.
+        let extent = apple.extent(header: 140, headerPadding: 0, bar: 0)
+        #expect(extent.height == 150.5 && abs(extent.ramp - (0.08 * 140 + 10.5)) < 0.001)
+        #expect(apple.layers(extent).last.map { $0.fullAbove == 150.5 } == true, "The last blur is fully on only at the top")
+        #expect(apple.tintOpacity(up: extent.ramp, extent) == 0.5 && apple.tintOpacity(up: extent.height, extent) == 0.85)
     }
 
     @Test func theBlurIsASettingWithARangeAStepAndADefault() {
-        #expect(HeaderBlur.range == 0.15...0.70 && HeaderBlur.step == 0.05 && HeaderBlur.standard == 0.35)
-        #expect(HeaderBlur.clamped(nil) == 0.35 && HeaderBlur.clamped(.nan) == 0.35 && HeaderBlur.clamped(.infinity) == 0.35, "Nothing stored, or nonsense: the default")
-        #expect(HeaderBlur.clamped(0) == 0.15 && HeaderBlur.clamped(-3) == 0.15 && HeaderBlur.clamped(0.9) == 0.7 && HeaderBlur.clamped(7) == 0.7)
-        #expect(HeaderBlur.clamped(0.37) == 0.35 && HeaderBlur.clamped(0.38) == 0.4 && HeaderBlur.clamped(0.15) == 0.15 && HeaderBlur.clamped(0.7) == 0.7, "Onto a step")
+        #expect(HeaderBlur.range == 0.05...0.45 && HeaderBlur.step == 0.05 && HeaderBlur.standard == 0.25)
+        #expect(HeaderBlur.clamped(nil) == 0.25 && HeaderBlur.clamped(.nan) == 0.25 && HeaderBlur.clamped(.infinity) == 0.25, "Nothing stored, or nonsense: the default")
+        #expect(HeaderBlur.clamped(0) == 0.05 && HeaderBlur.clamped(-3) == 0.05 && HeaderBlur.clamped(0.9) == 0.45 && HeaderBlur.clamped(7) == 0.45)
+        #expect(HeaderBlur.clamped(0.27) == 0.25 && HeaderBlur.clamped(0.28) == 0.3 && HeaderBlur.clamped(0.05) == 0.05 && HeaderBlur.clamped(0.45) == 0.45, "Onto a step")
         // Every stop of the slider is a clean number.
-        let stops = stride(from: 0.15, through: 0.7001, by: 0.05).map(HeaderBlur.clamped)
-        #expect(stops == [0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7])
-        #expect(HeaderBlur.text(0.35) == "35%" && HeaderBlur.text(0.15) == "15%" && HeaderBlur.text(2) == "70%")
-        #expect(HeaderBlur.isStandard(0.35) && HeaderBlur.isStandard(0.36) && !HeaderBlur.isStandard(0.4))
+        let stops = stride(from: 0.05, through: 0.4501, by: 0.05).map(HeaderBlur.clamped)
+        #expect(stops == [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45])
+        #expect(HeaderBlur.text(0.25) == "25%" && HeaderBlur.text(0.05) == "5%" && HeaderBlur.text(2) == "45%")
+        #expect(HeaderBlur.isStandard(0.25) && HeaderBlur.isStandard(0.26) && !HeaderBlur.isStandard(0.3))
         #expect(HeaderBlur.lowerWord == "Sharper" && HeaderBlur.upperWord == "Softer")
     }
 
     @Test func anotherBlurChangesNothingElseOfAStyle() {
-        #expect(style.with(blur: 0.35) == style)
-        let soft = style.with(blur: 0.6)
-        #expect(soft.maxBlur == 0.6)
+        #expect(style.with(blur: HeaderBlur.standard) == style)
+        let soft = style.with(blur: 0.4)
+        #expect(soft.maxBlur == 0.4)
         var back = soft
         back.maxBlur = style.maxBlur
         #expect(back == style, "Tint, ramp and reach are the same")
-        #expect(style.with(blur: 9).maxBlur == 0.7 && style.with(blur: -1).maxBlur == 0.15, "Never outside the range")
+        #expect(style.with(blur: 9).maxBlur == 0.45 && style.with(blur: -1).maxBlur == 0.05, "Never outside the range")
         let extent = Extent(height: 219, ramp: 73)
         let total = soft.layers(extent).reduce(0.0) { $0 + Double($1.blur * $1.blur) }.squareRoot()
-        #expect(abs(total - 0.6) < 0.001, "The stacked blurs add up to it")
-        #expect(StripMetrics.fade.with(blur: 0.6).tail == StripMetrics.fade.tail, "The strip's own fade keeps its shape")
+        #expect(abs(total - 0.4) < 0.001, "The stacked blurs add up to it")
+        #expect(StripMetrics.fade.with(blur: 0.4).tail == StripMetrics.fade.tail, "The strip's own fade keeps its shape")
     }
 
     @Test func theRampHasNoEdgeAtEitherEnd() {

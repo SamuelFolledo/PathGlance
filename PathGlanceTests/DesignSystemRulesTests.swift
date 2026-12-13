@@ -240,14 +240,13 @@ struct SliderStepsTests {
     /// The owner, 2026-12-12: "I cant put it all the way to the right, theres a small
     /// gap". 0.15 to 0.70 by 0.05 is 10.99… steps as binary numbers, so a slider run on
     /// the values stops at 0.65.
-    @Test func bothEndsOfTheHeaderBlurCanBeReachedAndReadFifteenAndSeventyPercent() {
+    @Test func bothEndsOfTheHeaderBlurCanBeReachedAndAppleSLookIsTheMiddleStop() {
         let steps = SliderSteps(range: HeaderBlur.range, step: HeaderBlur.step)
-        #expect(steps.count == 11 && steps.indices == 0...11, "Twelve stops, eleven steps")
-        #expect(steps.value(at: 0) == 0.15 && steps.value(at: 11) == 0.70, "The ends are the range's own, exactly")
-        #expect(HeaderBlur.text(steps.value(at: 0)) == "15%" && HeaderBlur.text(steps.value(at: 11)) == "70%")
-        #expect((0...11).map { HeaderBlur.text(steps.value(at: Double($0))) } == ["15%", "20%", "25%", "30%", "35%", "40%", "45%", "50%", "55%", "60%", "65%", "70%"])
-        #expect((0...11).allSatisfy { steps.index(of: steps.value(at: Double($0))) == Double($0) }, "Every stop comes back as itself")
-        #expect(steps.index(of: 0.35) == 4 && steps.index(of: 0.7) == 11 && steps.index(of: 0.15) == 0)
+        #expect(steps.count == 8 && steps.indices == 0...8, "Nine stops, eight steps")
+        #expect(steps.value(at: 0) == 0.05 && steps.value(at: 8) == 0.45, "The ends are the range's own, exactly")
+        #expect((0...8).map { HeaderBlur.text(steps.value(at: Double($0))) } == ["5%", "10%", "15%", "20%", "25%", "30%", "35%", "40%", "45%"])
+        #expect((0...8).allSatisfy { steps.index(of: steps.value(at: Double($0))) == Double($0) }, "Every stop comes back as itself")
+        #expect(steps.index(of: HeaderBlur.standard) == 4, "Apple's look stands in the middle: four stops each way")
     }
 
     @Test(arguments: [(-3.0, 0.0), (0.02, 0.0), (0.37, 4.0), (0.38, 5.0), (0.9, 11.0), (.nan, 0.0)] as [(Double, Double)])
@@ -266,8 +265,8 @@ struct SliderStepsTests {
     @Test func theResetHasNothingToDoOnTheDefaultsOwnStop() {
         let steps = SliderSteps(range: HeaderBlur.range, step: HeaderBlur.step)
         let reset = SliderReset(title: "Reset to default", value: HeaderBlur.standard)
-        #expect(!reset.isNeeded(shown: 0.35, steps: steps) && !reset.isNeeded(shown: 0.36, steps: steps), "At 35%: disabled")
-        #expect(reset.isNeeded(shown: 0.40, steps: steps) && reset.isNeeded(shown: 0.15, steps: steps) && reset.isNeeded(shown: 0.70, steps: steps))
+        #expect(!reset.isNeeded(shown: 0.25, steps: steps) && !reset.isNeeded(shown: 0.26, steps: steps), "At 25%: disabled")
+        #expect(reset.isNeeded(shown: 0.30, steps: steps) && reset.isNeeded(shown: 0.05, steps: steps) && reset.isNeeded(shown: 0.45, steps: steps))
         #expect(reset.identifier == "sliderReset" && reset.title == "Reset to default")
         let size = SliderReset(title: "Reset to phone's text size", value: 0, identifier: "restoreTextSize")
         #expect(!size.isNeeded(shown: 0, steps: SliderSteps(range: -3...3, step: 1)) && size.isNeeded(shown: -1, steps: SliderSteps(range: -3...3, step: 1)))

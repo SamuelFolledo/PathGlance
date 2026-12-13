@@ -272,10 +272,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-101 decisions, in [`shared.md`](shared.md).
+102 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [The header fade matches Apple's soft scroll edge effect, and that look is the middle of the Header blur slider](shared.md#d-20261213-10) | built; unit-tested, matched in pictures, not on a phone |
 | 2026-12-13 | [The preset strips rest with equal peeks up to both screen edges and coast at a pager's pace; the debug card is gone](shared.md#d-20261213-09) | built; unit-tested, pace measured in a probe, not swiped by a finger |
 | 2026-12-13 | [The tab pagers page by the system's own paging, upright and on their side](shared.md#d-20261213-08) | built; pages measured in a probe, not swiped by a finger |
 | 2026-12-13 | [One top padding, the same in every orientation; the paddings near the top are shares of it](shared.md#d-20261213-07) | built; unit-tested, seen in pictures, not on a phone |
@@ -304,17 +305,17 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-12 | [The tab bar and the station button are the system's glass with nothing behind it](shared.md#d-20261212-01) | built; seen in pictures |
 | 2026-12-12 | [Recorded: the footer's two capsules stay, the blur slider keeps its card, the wider crops stay in history](shared.md#d-20261212-02) | decided |
 | 2026-12-11 | [Back to top rises by its real overlap with the footer, and only its height animates](shared.md#d-20261211-40) | replaced by [2026-12-13](shared.md#d-20261213-05) |
-| 2026-12-11 | [The header's blur is 0.35 by default and a slider in Settings, stored and restored](shared.md#d-20261211-41) | built; the slider never dragged |
+| 2026-12-11 | [The header's blur is 0.35 by default and a slider in Settings, stored and restored](shared.md#d-20261211-41) | the 0.35 and the range replaced by [2026-12-13](shared.md#d-20261213-10); the slider stays |
 | 2026-12-11 | [What the owner settled on 2026-12-11, with nothing to build](shared.md#d-20261211-39) | decided |
 | 2026-12-11 | [The Widget tab's preset strip has the standard long ramp](shared.md#d-20261211-38) | decided: the owner keeps it, knowing rows show through the dots |
 | 2026-12-11 | [Back to top always stands above a pinned footer](shared.md#d-20261211-33) | its rule replaced by [2026-12-11](shared.md#d-20261211-40) |
 | 2026-12-11 | [A debug choice between two header blurs, 0.5 and 0.35](shared.md#d-20261211-34) | closed by [2026-12-11](shared.md#d-20261211-41): 0.35, and a slider |
-| 2026-12-11 | [The header's glass is as light as it was approved: blur 0.5, tint 0.2 to 0.5](shared.md#d-20261211-30) | built; the blur replaced by [2026-12-11](shared.md#d-20261211-41) |
+| 2026-12-11 | [The header's glass is as light as it was approved: blur 0.5, tint 0.2 to 0.5](shared.md#d-20261211-30) | replaced by [2026-12-11](shared.md#d-20261211-41), then [2026-12-13](shared.md#d-20261213-10) |
 | 2026-12-11 | [Clear behind the tab bar and the pinned footer; the fade there is an opt-in](shared.md#d-20261211-31) | built |
 | 2026-12-11 | [One pinned footer for every tab, in the design system](shared.md#d-20261211-29) | built; FolledoUI design open (iOS-65) |
 | 2026-12-11 | [The header is glass at rest and while moving, on every tab; no solid cover](shared.md#d-20261211-25) | built |
 | 2026-12-11 | [Standing still, a header covers what is under it; moving, it shows through](shared.md#d-20261211-21) | replaced by [2026-12-11](shared.md#d-20261211-25) |
-| 2026-12-11 | [The header fade is a long gradient: top two thirds fully on, a ramp over the bottom third](shared.md#d-20261211-11) | built; its blur and tint replaced by [2026-12-11](shared.md#d-20261211-30) |
+| 2026-12-11 | [The header fade is a long gradient: top two thirds fully on, a ramp over the bottom third](shared.md#d-20261211-11) | replaced by [Apple's look, 2026-12-13](shared.md#d-20261213-10) |
 | 2026-12-11 | [One vertical padding, 14, between a header and the first content on every tab](shared.md#d-20261211-12) | built |
 | 2026-12-11 | [The same fade stands behind the tab bar, upside down](shared.md#d-20261211-13) | replaced by [2026-12-11](shared.md#d-20261211-31) |
 | 2026-12-11 | [The Widget tab's strip keeps its whole ramp in the 14 points under the dots](shared.md#d-20261211-14) | replaced by [2026-12-11](shared.md#d-20261211-38) |
