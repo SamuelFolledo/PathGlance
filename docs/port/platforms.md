@@ -109,7 +109,7 @@ The widget kinds are `PathBoard`, `PathRound` and `PathInline`. Everything they 
 2. **Eight backdrop blurs stacked**, all the same strength: each is the system's thinnest material held at about 0.12 of its full blur (the most, 0.35 by default, over the root of the count, 8). Blurs laid over each other add up like the sides of a right triangle, so eight make 0.35 where the fade is fully on. The most is the rider's to set, 0.15 to 0.70 in steps of 0.05 ([Settings](../app/settings.md#adjust-header-blur)). (Four blurs at 0.25, making 0.5, until 2026-12-11.)
 3. **Each is masked** by a gradient that is solid above, clear below, with an eased ramp between (`3t² − 2t³`). The blurs begin one after another at even distances along the ramp: layer i of 8 is clear at and below i/8 of the ramp and solid at and above (i+2)/8, so each begins before the one under it has finished and no step shows.
 4. **Over the blurs, the page's own colour**, on the same eased curve: clear at the lower edge, 0.2 strong where the ramp ends, rising in a straight line to 0.5 at the top of the screen. Never solid.
-5. **The lower edge** is `reach` points (10.5: three quarters of the 14-point padding) below the last pinned thing; the first content at rest starts 14 below it, so nothing at rest is blurred.
+5. **The lower edge** is `reach` points (10.5: three quarters of the 14-point padding) below the last pinned thing; the first content at rest starts half a padding (7) clear of that, 18 below the pinned thing (2026-12-13; 14 until then, inside the ramp's last 3.5 points), on tabs and in sheets and popups alike, so nothing at rest is blurred.
 6. **Under the Widget tab's preset strip** it is the same fade, measured from the strip's page dots: what scrolls shows, blurred, through the dots, the names and the lower part of the cards (the owner's choice, 2026-12-11; until then the fade was fully on from the dots upward so that nothing could be read across them) ([Widget](../app/widget.md#preview-and-presets)).
 7. **Behind the tab bar there is no fade**: the bar is the system's glass with nothing behind it.
 8. **With Reduce Transparency on**, the page's colour stands behind the header, solid.
@@ -117,6 +117,8 @@ The widget kinds are `PathBoard`, `PathRound` and `PathInline`. Everything they 
 The header's height must not follow the scrolling: pages are inset by it, and a height that changes with the scroll feeds the scroll back. A part of a header that has to come and go with the scrolling (the Trains banners, which follow the day scrolled to and, on a phone on its side, leave with the station title) keeps its resting room in the inset and gives what it does not use back to what is drawn only ([Components](../shared/components.md#header-fade), `HeaderRoom`).
 
 **Every pinned header is this glass**, a sheet's and a popup's too (2026-12-12): the same fade, in the card's own colour.
+
+**A blur built from part-way effects must be rebuilt on any trait change.** PathGlance's header blur is a system effect held part of the way by an animator that is then stopped. When the system works the effect out again (a change between light and dark, including the one it makes itself for the app switcher's pictures), a held layer can come back at the whole blur and stay there: the header read "more solid" (2026-12-12). The cure is to throw the layers away and make them new after every change of appearance and on return to the front, never to hold them again in place, and to stop a hold only after the layers' changes have been committed twice and a tenth of a second has passed. A port that builds a graded blur from part-way system effects needs the same; one that draws its blur with explicit radii (a render effect, `backdrop-filter`) does not.
 
 **A layer of blur must come out the same after the system changes appearance** (light and dark, and the pictures the system takes of an app that leaves the screen). On iOS a part-way blur does not survive that and is made new each time ([Components](../shared/components.md#a-blur-is-never-held-twice-it-is-made-new-2026-12-12)); a platform that can ask for a blur by its radius has no such trouble.
 
@@ -133,6 +135,10 @@ The header's height must not follow the scrolling: pages are inset by it, and a 
 ## The tab bar and glass buttons
 
 **What the rider sees** ([Components](../shared/components.md#tab-bar-and-station-button)): a floating capsule 250 by 54 points with three tabs, and a 54-point circle at its left with the station's short name, which opens the station list. The chosen tab is in the brand colour over a faint brand capsule. Sheets rise from under the bar, which stays in view and in reach. Tapping the tab already showing resets it. The bar does not grow with the text size.
+
+**What lies over what** (2026-12-13): the page; its footer (Cancel and Save) and floating buttons; sheets and popups; the tab bar. A sheet covers the footer; the bar stays over the sheet unless the theme puts it under (then it is hidden while a sheet is up). A port keeps the same order.
+
+**A pager keeps its selection across a change of size** (2026-12-13): after a rotation or a resize the pager is put back at the selected page without an animation and its reports are ignored meanwhile; a strip of cards changes its choice only after a finger's swipe. On Android and the web the same bug appears wherever a scroll position is kept in pixels across a width change.
 
 **A port** draws its own bar; the glass is the system's and need not be imitated. Two kinds of button are enough: a quiet translucent one (the round header buttons, Cancel) and a filled one (Save, the main button of a guide).
 

@@ -303,6 +303,10 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **A header with no blur for a moment** (seen 2026-12-13 in two simulator pictures, not reported): just after a station change (a draft) with a sheet or Save pending, and at the first sheet opened after launch, the Trains header showed the rows through it unblurred about 0.9 s after; 3 s after a station change it was blurred as it should be. A guess: the new pager's fades are not held yet in that first second (a blur is held once it has a size on screen). Not looked into further.
+	- **Check:** change station from the list, and open a train's stops right after launch: say if the header ever shows the rows sharp under it for more than a blink.
+	- **Screenshot:**
+	- **Confirmed:**
 - [ ] **A preset strip keeps its pick through a turn** (found 2026-12-13 by a probe, not reported): turned on its side and back, every strip handed its pick to its first or second preset (27 of 27 checks); now none. Not on a phone.
 	- **Check:** pick a middle preset on each shape, turn the phone on its side, then upright: the same preset stays picked, with no Cancel and Save appearing.
 	- **Screenshot:**
@@ -362,6 +366,7 @@
 	- **Screenshot:**
 	- **Confirmed:** 2026-12-13, by the owner on the phone: the landscape margins.
 - [ ] **On its side the room over a header's first line is a fifth of the upright one** (built 2026-12-12). **A guess at what was meant** by "1/5 of whatever top padding being used on portrait mode": taken as the status bar's inset plus the header's own 8, so 14 points on a 402-point phone where there were 8 (the owner thought there were none).
+	- **Measured 2026-12-13** (402 × 874, code and pictures `/tmp/pathglance-shots/v22/G-*`): upright the status bar's inset is 62 and the header row carries its own 8 (`TabTitle` and `TrainsView.top`, `.padding(.top, Theme.Spacing.sm)`; the round button is centred on that row, which is 32 high), so the button's frame starts 70 from the screen's top and its glass edge (about 45 across) 63; the island ends about 51 from the top (picture), so the frame is about 19 under it and the glass edge about 12, not 40. On its side the inset on top is 0: before round 21 the row's 8 was all (frame 8, glass edge about 1); now `HeaderTop.extra` adds 6 so the room is a fifth of the upright 62 + 8 = 70, 14 (frame 14, glass edge about 7).
 	- **Check:** on its side, look at the room over "From …", "Issues" and "Widget": say if it should be more or less.
 	- **Screenshot:**
 	- **Confirmed:**

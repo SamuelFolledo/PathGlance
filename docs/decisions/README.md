@@ -271,10 +271,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-95 decisions, in [`shared.md`](shared.md).
+96 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [The FolledoUI handoff records every bug seen in a piece the package will own](shared.md#d-20261213-04) | written |
 | 2026-12-13 | [Content at rest starts half a padding clear of the header's fade, on tabs and in sheets](shared.md#d-20261213-03) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [A pager or a strip turned or resized keeps its selection](shared.md#d-20261213-02) | built; unit-tested, reproduced and fixed in a probe, not on a phone |
 | 2026-12-13 | [A page's footer lies under its sheets, and the tab bar over them](shared.md#d-20261213-01) | built; seen in pictures, not on a phone |
