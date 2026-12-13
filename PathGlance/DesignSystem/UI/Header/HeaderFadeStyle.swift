@@ -229,6 +229,42 @@ struct PageSides: Equatable, Sendable {
     var bleed: (leading: CGFloat, trailing: CGFloat) { (-leading, -trailing) }
 }
 
+/// The room of a header that has a part which comes and goes as its page is scrolled
+/// (a banner that belongs to the day scrolled to, a banner that leaves with the title).
+///
+/// The pages under a header are inset by its height, and where a page stands decides
+/// what such a part shows. So if the inset followed the part, each would move the
+/// other: the part goes, the inset shrinks, the page's first row is another one, the
+/// part comes back, without end (seen as the train list thrown back, and the app
+/// hanging, where a day's banner ended, 2026-12-12). The rule that breaks the circle:
+/// **the inset is the header's height at rest, whatever is drawn**. The part that
+/// changes is laid out at its resting height (`rest`) and drawn at its own (`shown`);
+/// what it does not use is given back to the eye only: the page's pinned bar and the
+/// fade are drawn that much higher, and the scroll view is told nothing.
+// TODO: iOS-65 A FolledoUI rule of the header container: a header's inset for its pages never depends on how far a page is scrolled; a part that comes and goes with the scrolling gives its room back to what is drawn, not to the scroll view.
+struct HeaderRoom: Equatable, Sendable {
+    /// The changing part's height with the page at rest.
+    var rest: CGFloat
+    /// Its height as it is drawn now: less when it has left, more when it shows more.
+    var shown: CGFloat
+
+    init(rest: CGFloat, shown: CGFloat) {
+        self.rest = max(0, rest.rounded())
+        self.shown = max(0, shown.rounded())
+    }
+
+    /// How much of the header's resting height stands empty at its lower end. Below
+    /// zero when the part is taller now than at rest: it then runs on under the
+    /// header's own room, over the page.
+    var givesBack: CGFloat { rest - shown }
+
+    /// Where a header whose resting height ends `inset` below the top of the screen
+    /// ends as it is drawn now. Never above the top of the screen.
+    static func drawn(inset: CGFloat, givesBack: CGFloat) -> CGFloat {
+        max(0, inset - givesBack)
+    }
+}
+
 /// Whether a part pinned under a header stays pinned (the owner, 2026-12-12: "very
 /// tall headers on compact landscape on iPhone only … I want it to still be pinned on
 /// iPhone duo"). A part marked `tall` (a strip of previews) is released when the

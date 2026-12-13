@@ -218,7 +218,7 @@ Built: the importer writes each departure's line from its table's header, the Tr
 ## The Trains header on a phone's side (asked of the owner 2026-12-12)
 
 - [ ] On its side the Trains header (date, tabs, banner, column names) covers 228 of the screen's 402 points, and the tab bar lies over two of the four rows left. The rule "a tall pinned part is released in compact height" is built for the Widget tab's strip only. For Trains, choose: (a) column names stay pinned, banners are released (they would have to scroll with the list, which is carried by distance with rows of one height: the banner becomes a first row of its own height, a rework of `ListFrame`); (b) banners are not shown in the header in compact height and the tab's wait word ("Suspended", the sign) carries it, with the banner one tap away on the Issues tab: small to build; (c) leave it pinned as now. Leaning (b) as a first step, (a) if the owner wants the banner kept on screen (2026-12-12)
-- [ ] The owner's report that the list "keeps showing the same schedule" on its side was not reproduced ([watchlist](watchlist.md)); (b) above would also leave more of the list to touch (2026-12-12)
+- [x] The owner's report that the list "keeps showing the same schedule" on its side, then that it "goes back to the now" where today ends: reproduced where a day's own banner ends and fixed (the header's room for banners no longer follows the day scrolled to); to confirm on the phone ([watchlist](watchlist.md)) (2026-12-12)
 
 ## One full-width header fade (asked 2026-12-12, not built)
 

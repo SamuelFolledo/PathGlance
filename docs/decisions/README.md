@@ -9,10 +9,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-51 decisions, in [`trains.md`](trains.md).
+52 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-12 | [The Trains header's room for banners is today's, whatever day the list is scrolled to](trains.md#d-20261212-40) | built; seen fixed in the simulator, not on a phone |
 | 2026-12-12 | [A destination's page, and an Issues line's, comes to rest with its edge at the room's edge on its side too](trains.md#d-20261212-22) | built; seen in the simulator by tab taps, not swiped by a finger |
 | 2026-12-11 | [A From station that is not saved is let go when the Trains view truly goes away](trains.md#d-20261211-35) | built; unit-tested, not tried by touch |
 | 2026-12-11 | [One pager of lists for one station: a station change swaps it whole, at once](trains.md#d-20261211-32) | built; seen in a probe, not on a phone |

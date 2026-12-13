@@ -51,6 +51,18 @@ struct PageSidesTests {
         #expect(PageSides(leading: 62, trailing: 0) != PageSides(leading: 0, trailing: 62))
     }
 
+    /// The list's inset is the header at rest; only what is drawn follows a part that
+    /// comes and goes with the scrolling. (A banner of 80 leaving moved the inset by
+    /// 80, the list's first row with it, and the banner came back: 2026-12-12.)
+    @Test(arguments: [(80, 80, 228, 0, 228), (80, 0, 228, 80, 148), (80, 92, 228, -12, 240), (0, 80, 148, -80, 228), (0, 0, 148, 0, 148), (300, 0, 228, 300, 0)]
+          as [(CGFloat, CGFloat, CGFloat, CGFloat, CGFloat)])
+    func aPartThatFollowsTheScrollingGivesItsRoomBackToWhatIsDrawnAndNeverToTheInset(rest: CGFloat, shown: CGFloat, inset: CGFloat, back: CGFloat, drawn: CGFloat) {
+        let room = HeaderRoom(rest: rest, shown: shown)
+        #expect(room.givesBack == back)
+        #expect(HeaderRoom.drawn(inset: inset, givesBack: room.givesBack) == drawn, "Never above the top of the screen")
+        #expect(HeaderRoom(rest: -3, shown: 79.6) == HeaderRoom(rest: 0, shown: 80), "Whole points, never under zero")
+    }
+
     @Test(arguments: [(PinnedPart.regular, false, true), (.regular, true, true), (.tall, false, true), (.tall, true, false)] as [(PinnedPart, Bool, Bool)])
     func aTallPinnedPartIsReleasedInCompactHeightAndNothingElseIs(part: PinnedPart, compactHeight: Bool, pinned: Bool) {
         // The owner, 2026-12-12: not pinned "on landscape mode on compact iPhones only since

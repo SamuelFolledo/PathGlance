@@ -41,8 +41,14 @@ extension View {
     /// the pages run to the top of the screen. `bottomPadding` is the room kept under the
     /// header before a page's content or pinned bar begins. Put `underGlassHeader` on
     /// each page's scroll view.
-    func glassHeader<Header: View>(bottomPadding: CGFloat = 8, @ViewBuilder _ header: () -> Header) -> some View {
-        modifier(GlassHeaderModifier(header: header(), bottomPadding: bottomPadding))
+    ///
+    /// `givesBack` is for a header with a part that comes and goes as its page is
+    /// scrolled (`HeaderRoom`): the header keeps the height it has at rest, and says
+    /// here how much of that, at its lower end, stands empty now. The pages' scroll
+    /// views stay inset by the resting height; only what is drawn (a page's pinned
+    /// bar, the fade) moves up by what is given back.
+    func glassHeader<Header: View>(bottomPadding: CGFloat = 8, givesBack: CGFloat = 0, @ViewBuilder _ header: () -> Header) -> some View {
+        modifier(GlassHeaderModifier(header: header(), bottomPadding: bottomPadding, givesBack: givesBack))
     }
 
     /// For a page's scroll view inside a `glassHeader` screen: starts its content clear
@@ -104,6 +110,9 @@ extension EnvironmentValues {
     @Entry var glassHeaderInset: CGFloat = 0
     /// The room a `glassHeader` keeps under its last thing, which is part of the inset.
     @Entry var glassHeaderPadding: CGFloat = 0
+    /// How much of `glassHeaderInset`, at its lower end, the header is not using now
+    /// (`HeaderRoom`): what is pinned under it is drawn that much higher.
+    @Entry var glassHeaderGivesBack: CGFloat = 0
     /// The room at the two sides of a page under a `glassHeader` that words and
     /// controls keep clear of; the page itself runs across it.
     @Entry var pageSides = PageSides.none
@@ -114,6 +123,7 @@ extension EnvironmentValues {
 private struct GlassHeaderModifier<Header: View>: ViewModifier {
     let header: Header
     let bottomPadding: CGFloat
+    let givesBack: CGFloat
     @State private var inset: CGFloat = 0
     @State private var sides = PageSides.none
 
@@ -126,6 +136,7 @@ private struct GlassHeaderModifier<Header: View>: ViewModifier {
                 .ignoresSafeArea(.container, edges: [.top, .horizontal])
                 .environment(\.glassHeaderInset, inset)
                 .environment(\.glassHeaderPadding, bottomPadding)
+                .environment(\.glassHeaderGivesBack, givesBack)
                 .environment(\.pageSides, sides)
             header
                 .padding(.bottom, bottomPadding)
@@ -154,11 +165,16 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
     let style: HeaderFadeStyle
     @Environment(\.glassHeaderInset) private var inset
     @Environment(\.glassHeaderPadding) private var headerPadding
+    @Environment(\.glassHeaderGivesBack) private var givesBack
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.headerBlur) private var blur
     @State private var barHeight: CGFloat = 0
 
     func body(content: Content) -> some View {
+        // Where the header ends as it is drawn now. The scroll view's inset below is
+        // the header's resting height whatever is drawn: an inset that followed a part
+        // of the header that follows the scrolling would feed the scrolling back.
+        let drawn = HeaderRoom.drawn(inset: inset, givesBack: givesBack)
         content
             // Ours is the only softening: the system's is not drawn under it as well.
             .scrollEdgeEffectHidden(true, for: .top)
@@ -169,14 +185,17 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
                     bar
                         .insidePageSides()
                         .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { barHeight = $0 }
+                        // Drawn right under the header as it stands now; its room in
+                        // the inset stays where it is.
+                        .offset(y: drawn - inset)
                 }
                 .frame(maxWidth: .infinity)
                 .background(alignment: .top) {
                     if reduceTransparency {
                         // Nothing shows through: a plain color instead.
-                        color
+                        color.frame(height: drawn + barHeight, alignment: .top)
                     } else {
-                        let extent = style.extent(header: inset, headerPadding: headerPadding, bar: barHeight)
+                        let extent = style.extent(header: drawn, headerPadding: headerPadding, bar: barHeight)
                         HeaderFade(style: style.with(blur: blur), extent: extent, color: color)
                             // From the top of the screen to a little past the last pinned thing.
                             .frame(height: extent.height)

@@ -38,6 +38,8 @@ struct TrainsView: View {
     @State private var bottomCover: CGFloat = 0
     /// The menu of looks, at the header's top right.
     @State private var showsLooks = false
+    /// The banners' height at rest and as they show now, as measured (`HeaderRoom`).
+    @State private var bannerRoom = HeaderRoom(rest: 0, shown: 0)
 
     private enum Sheet: Identifiable {
         /// One train's stops, with the day's other trains to step through.
@@ -90,7 +92,7 @@ struct TrainsView: View {
                 // the screen, and show through. The header keeps one height however far
                 // the list is scrolled (`top`), so the lists' inset never moves with them.
                 pages(schedule)
-                    .glassHeader {
+                    .glassHeader(givesBack: bannerRoom.givesBack) {
                         VStack(spacing: Theme.Spacing.sm) {
                             top(shown)
                             tabs(schedule)
@@ -208,8 +210,8 @@ struct TrainsView: View {
                                    suspension: target.flatMap { TrainsBoard.suspension(origin: origin, target: $0, issues: relevant.map(\.issue)) })
     }
 
-    /// The issues, then the holiday note for the day on screen.
-    private func banners(target: Station?) -> [IssueBannerItem] {
+    /// The issues, then the holiday note for `day` (a day's `note` and its `yyyymmdd`).
+    private func banners(target: Station?, note: String?, day: Int) -> [IssueBannerItem] {
         let today = PathTime.ymd(of: now)
         let issues = issueBanners(target: target)
         return TrainBanners.items(
@@ -222,9 +224,19 @@ struct TrainsView: View {
                                                                            issues: model.relevantIssues(station: origin, target: target).map(\.issue)))
                 }
             },
-            note: shown.note.map { TrainBanners.dayNote($0, day: shown.day) },
+            note: note.map { TrainBanners.dayNote($0, day: day) },
             warning: model.scheduleWarning(now: now).map { TrainBanners.scheduleWarning($0, today: today) },
             isDismissed: { model.isBannerDismissed($0, now: now) })
+    }
+
+    /// The banners for the day on screen, and the ones the header has at rest, with
+    /// the list at the next train: today's. They differ only by a day's own note.
+    private func bannerSets(target: Station?) -> (shown: [IssueBannerItem], rest: [IssueBannerItem]) {
+        let today = PathTime.ymd(of: now)
+        let todayNote = dayTypes.resolution(forYMD: today)?.note
+        let rest = banners(target: target, note: todayNote, day: today)
+        if TrainBanners.isRest(note: shown.note, day: shown.day, todayNote: todayNote, today: today) { return (rest, rest) }
+        return (banners(target: target, note: shown.note, day: shown.day), rest)
     }
 
     /// A banner was tapped: its issue's details, or the note's.
@@ -451,15 +463,43 @@ struct TrainsView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("destinationPicker")
 
-            // The dots' room is kept under a single banner too: a line with one banner
-            // and a line with several then have the same header, and the column names
-            // and the list do not move when the destination changes.
-            IssueBannerStack(items: banners(target: current), onOpen: open, reservesDots: true) { item in
-                model.dismissBanner(item.id, now: now)
+            // The banners keep the room they have at rest (the hidden stack), whatever
+            // day the list is scrolled to: a day's own note coming or going must not
+            // move the lists' inset, which would move the list, which would change the
+            // day (`HeaderRoom`). The banners showing lie over that room, and what they
+            // do not use is given back to the column names and the fade.
+            let sets = bannerSets(target: current)
+            VStack(spacing: 0) {
+                bannerStack(sets.rest)
+                    .hidden()
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
             }
-            .padding(.horizontal, Theme.Spacing.contentSide)
-            .padding(.top, Theme.Spacing.sm)
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { bannerRoom.rest = $0 }
+            .overlay(alignment: .top) {
+                VStack(spacing: 0) {
+                    bannerStack(sets.shown)
+                }
+                .frame(maxWidth: .infinity)
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { height in
+                    withMotion(Theme.Motion.content) { bannerRoom.shown = height }
+                }
+            }
         }
+    }
+
+    /// The banners over the list, one a page.
+    private func bannerStack(_ items: [IssueBannerItem]) -> some View {
+        // The dots' room is kept under a single banner too: a line with one banner
+        // and a line with several then have the same header, and the column names
+        // and the list do not move when the destination changes.
+        IssueBannerStack(items: items, onOpen: open, reservesDots: true) { item in
+            model.dismissBanner(item.id, now: now)
+        }
+        .padding(.horizontal, Theme.Spacing.contentSide)
+        .padding(.top, Theme.Spacing.sm)
     }
 
     /// The lists, one page a destination, paging sideways under the header.

@@ -58,6 +58,14 @@ struct TrainsBoardTests {
         #expect(quiet.text == "4 min" && quiet.tone == .onTime, "No live trains is the app's guess: the schedule's wait stays")
     }
 
+    /// The header's banners at rest are today's; another day's differ only by a note of its own.
+    @Test(arguments: [(nil, 20261213, nil, true), (nil, 20261213, "Holiday: weekend schedule", false), ("Holiday: weekend schedule", 20261225, nil, false),
+                      ("Runs Sunday's schedule", 20261212, "Runs Sunday's schedule", true), ("Runs Sunday's schedule", 20261213, "Runs Sunday's schedule", false)]
+          as [(String?, Int, String?, Bool)])
+    func onlyADaysOwnNoteTellsItsBannersFromTheOnesAtRest(note: String?, day: Int, todayNote: String?, isRest: Bool) {
+        #expect(TrainBanners.isRest(note: note, day: day, todayNote: todayNote, today: 20261212) == isRest)
+    }
+
     @Test func anIssuesBannerIsRenamedInOnePlaceForTheTabAndTheStopsSheet() {
         let now = tuesday
         let suspension = Issue(id: "s1", kind: .suspension, title: "Service Suspended",

@@ -25,6 +25,14 @@ enum TrainBanners {
                                title: parts.first ?? note, subtitle: parts.count > 1 ? parts[1].prefix(1).uppercased() + parts[1].dropFirst() : "", time: "")
     }
 
+    /// Whether the banners for the day the list is scrolled to (`note`, on `day`) are
+    /// the ones the header has at rest, which are today's: only a day's own note tells
+    /// two days' banners apart.
+    static func isRest(note: String?, day: Int, todayNote: String?, today: Int) -> Bool {
+        guard let note else { return todayNote == nil }
+        return note == todayNote && day == today
+    }
+
     /// The schedule is old, or the last check for a new one failed.
     static func scheduleWarning(_ warning: String, today: Int) -> IssueBannerItem {
         IssueBannerItem(id: "schedule-old-\(today)", symbol: "clock.badge.exclamationmark", color: .orange,

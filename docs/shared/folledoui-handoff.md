@@ -51,7 +51,7 @@ What scrolls shows through the header, in one fade from the top of the screen to
 Rules:
 
 - **`glassHeader { }`** lays the header over the pages; **`underGlassHeader { bar }`** on each page insets it, pins the page's own bar and draws the fade behind both. The fade belongs to the page because it lies over the page's rows and under the page's bar.
-- **Keep the header's height independent of how far a page is scrolled**: the pages are inset by it.
+- **Keep the header's height independent of how far a page is scrolled**: the pages are inset by it. A part that must come and go with the scrolling keeps its resting room and gives the rest back to what is drawn only: `glassHeader(givesBack:)`, `HeaderRoom` (2026-12-12, after a banner that followed the scrolled day threw the Trains list back and hung the app). **Candidate rule of the header container** (`TODO: iOS-65` in `HeaderFadeStyle.swift`).
 - **Each blur is set up once**, when it first comes on screen, and again only on return from the background or a change between light and dark (`PartBlurView.isHeld`, 2026-12-12). Public API only: a `UIVisualEffectView` taken part-way by a property animator that is then stopped.
 - **Reduce Transparency:** no fade; the page's colour stands behind the header, solid.
 - **Not built, the owner's to decide:** one full-width fade drawn by the header itself; it needs the pages' bars to move into the header and change in place mid-swipe ([todos](../todos.md)).
