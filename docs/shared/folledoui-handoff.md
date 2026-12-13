@@ -31,7 +31,7 @@ The owner, 2026-12-12: "the header (and footer if needed…) should look and beh
 | **A tall pinned part is released in compact height** | A part marked tall (a strip of previews) scrolls away with the content when the vertical size class is compact (an iPhone on its side). In regular height (upright, iPad, a wide foldable) it stays pinned. Everything else stays pinned in every height | `PinnedPart.tall.isPinned(compactHeight:)` | `PageSidesTests.aTallPinnedPartIsReleasedInCompactHeightAndNothingElseIs` | built for the Widget tab's strip. **Candidate rule of the header container** (`TODO: iOS-65`) |
 | The Trains header on a phone's side | Its banners leave with the station title and come back with it, in compact height on a phone only (`BannerHiding`); the column names and the fade follow, the list's inset does not (`HeaderRoom`) | `IssueBannerStack(hiding:titleIsShown:)`, `glassHeader(givesBack:)` | `BannerPagingTests`, `PageSidesTests` | built 2026-12-12; pictures, not on a phone |
 | **One page a tab, on its side too** | A pager's page is exactly as wide as the screen, comes to rest with its edge at the screen's edge (`.viewAligned(limitBehavior: .always)`, not `.paging`), and the pager is clipped at its sides | `clippedSideways()` (`Tabs/BarGlass.swift`, `TODO: iOS-69`) | | built 2026-12-12; not on a phone |
-| **What floats moves only by its real overlap** | See [Back to top](#back-to-top-and-what-floats): no rule names an orientation | `PinnedFooterRules.lift` | `PinnedFooterRulesTests` | built 2026-12-11 |
+| **Tab bar accessories fit the bar's row or rise** | Each accessory stands in the bar's row where it fits and rises above the bar (and its footer) where it does not; an outer one keeps to the page's sides, so on its side it stands at the margin from the housing or the edge. No orientation is asked | `TabBarRowLayout`, `TabBarStack` | `TabBarAccessoryTests` | built 2026-12-13; pictures, not on a phone. **Default** (replaces "what floats moves only by its real overlap", 2026-12-11) |
 | A sheet has no half rest on a phone's side | Little height: it opens full | `SheetMetrics` | `SheetMetricsTests` | built |
 | A popup scrolls when the screen is too short for it | | `AppSheet` | | built 2026-12-12 |
 | iPad | iPadOS 26 runs the app in a window; a header's leading item is moved clear of the window's controls (`containerCornerOffset`, `TODO: iOS-65` in `WidgetView`). An iPad on its side was **not seen** | | | partly seen |
@@ -68,7 +68,7 @@ Code: `UI/Header/HeaderFade.swift`, `HeaderFadeStyle.swift` (`TODO: iOS-69` on b
 - **Clear by default** (the owner, 2026-12-11: "by default, especially for TabViews, the background should be clear"). The tab bar and a pinned footer float over the content with nothing behind them.
 - **The fade is an opt-in**: `underBarFade(fades: true)` draws the header's fade upside down, from the bottom edge to one padding above the bar. Nothing asks for it today.
 - **It follows the header's blur by default** (the owner, 2026-12-12: "I want the default to be yes so they match (unless the tabbar, footer or the header was set to be solid)"): `HeaderFadeStyle.bottom(headerBlur:followsHeader:)`; opt out with `followsHeaderBlur: false`. A solid bar (no fade, or Reduce Transparency) draws no blur.
-- **Tab bar and leading button glass**: the system's regular glass with nothing behind it, as UsualSpots' tab bar (`barGlass(in:)`, 2026-12-12); with Reduce Transparency the regular material stands behind it. PathGlance's own: a 250 × 54 pill centred, a 54-point round button at its leading side, 8 apart. → [Components: Tab bar](components.md#tab-bar-and-station-button)
+- **Tab bar and accessory glass**: the system's regular glass with nothing behind it, as UsualSpots' tab bar (`barGlass(in:)`, 2026-12-12); with Reduce Transparency the regular material stands behind it. PathGlance's own: a 250 × 54 pill centred, the 54-point station button 8 at its leading side and "Now" at the page's trailing side ([Tab bar accessories](#tab-bar-accessories)). → [Components: Tab bar](components.md#tab-bar-and-station-button)
 
 Code: `UI/Tabs/BarGlass.swift`, `UI/Header/HeaderFade.swift`, `App/ContentView.swift`. Tests: `HeaderFadeStyleTests.behindTheTabBarItIsTheSameFadeUpsideDown`, `aFadeAtTheBottomTakesTheHeadersBlurUnlessItKeepsItsOwn`.
 
@@ -77,24 +77,41 @@ Code: `UI/Tabs/BarGlass.swift`, `UI/Header/HeaderFade.swift`, `App/ContentView.s
 One piece for whatever a tab pins over its bottom edge (2026-12-11). → [Components: Pinned footer](components.md#pinned-footer)
 
 - **Two ways in:** `.pinnedFooter(id:isShown:buttons:)` with built-in buttons (`.cancel`, `.save`, or any title, symbol and role), or `.pinnedFooter(id:isShown:token:content:)` with any view.
-- **What lies over what — the default** (the owner, 2026-12-13): page → the page's footer and floating buttons → sheets and popups → the tab bar with its leading button. A sheet covers the footer; the tab bar stays over the sheet, in reach. **A parameter puts the bar under the sheets** (`ScreenLayers.barUnderSheets`; it is then hidden while a sheet is up). The footer is drawn by the page, under its sheets, and the root only hears of it (`ScreenLayers`, `ScreenLayersTests`; `TODO: iOS-65` in `ScreenLayers.swift`). **Candidate default.**
+- **What lies over what — the default** (the owner, 2026-12-13): page → the page's footer → sheets and popups → the tab bar and its accessories (the accessories hide while a sheet is up). A sheet covers the footer; the tab bar stays over the sheet, in reach. **A parameter puts the bar under the sheets** (`ScreenLayers.barUnderSheets`; it is then hidden while a sheet is up). The footer is drawn by the page, under its sheets, and the root only hears of it (`ScreenLayers`, `ScreenLayersTests`; `TODO: iOS-65` in `ScreenLayers.swift`). **Candidate default.**
 - **Where it stands:** keyboard down, 12 above the tab bar, sliding up from the bar and fading (0.3 s, `Theme.Motion.sheet`); keyboard up, in the tab bar's own place, riding the keypad, while the tab bar keeps its place unseen so the bottom edge keeps one height (`PinnedFooterRules.place`).
-- **The buttons:** glass capsules side by side, 8 apart, 40 high, the confirming one filled with the tint; no strip behind them (as UsualSpots' `uiPinnedBarBottom`).
+- **The buttons:** their words only (2026-12-13), glass capsules side by side, 8 apart, 40 high, **sharing the footer's width**, the confirming one filled with the tint; no strip behind them (as UsualSpots' `uiPinnedBarBottom`).
+- **The footer's width is [content width](components.md#content-width)** (`ContentWidth`, 2026-12-13): the page between its sides and margins, at most a sheet's width (560), at least the tab bar's row with a round accessory each side (374); centred like the bar. iOS gives a sheet the whole screen on a phone on its side, so the cap is the app's. **Candidate default**, for any content that spans a page (`TODO: iOS-65` in `ContentWidth.swift`).
 - **New here, not in UsualSpots:** a footer that belongs to a tab and moves over the keyboard (`TODO: iOS-65` in `PinnedFooter.swift`, with three ways the package could own it).
 
 Tests: `PinnedFooterRulesTests`, `CountEditSessionTests`.
 
-## Back to top, and what floats
+## Tab bar accessories
+
+→ [Components: Tab bar accessories](components.md#tab-bar-accessories). The owner, 2026-12-13: "This should be a FolledoUI rule as well. This is essentially a rule for tabbar's leading and trailing accessory at the bottom of the screen."
+
+| Rule | Default | Whose |
+|---|---|---|
+| A **leading** and a **trailing** accessory, each optional | UsualSpots uses the leading one (its checked-in spot button), PathGlance both | **default** |
+| **Placement** `.inner` (pinned to the bar, slides out from behind it) or `.outer` (pinned to the page's side, inside `PageSides` and the margin; slides in from that screen edge) | | **default** |
+| **The bar's height, level with it**; at least as wide as high | 54 in PathGlance | **default**; the height is the theme's |
+| **In the bar's row where it fits, else above the bar**: inner 8 beside the pill and 4 inside the screen's inset; outer 8 clear of the pill; judged one at a time | 402 upright: the leading one fits, a 54-wide trailing outer one rises (2 points short); 440 upright and every phone on its side: both fit | **default** |
+| **Stacking**, bottom up: the bar's row (with what fits), the footer 12 above it, what did not fit 12 above that | `TabBarStack` | **default** |
+| **Hidden while a sheet or popup is up**; `showsOverSheets` keeps one | both apps take the default | **default** |
+| **Visibility is the owner's value** (`isHidden`), not a binding: the bar never changes it | the way SwiftUI's own visibility modifiers take a value | **default** |
+| Slides: `Theme.Motion.row`; fades only with Reduce Motion | | PathGlance's durations |
+
+Code: `UI/Tabs/TabBarRow.swift`, `TabBarAccessoryRules.swift` (`TODO: iOS-65`, `TODO: iOS-69`). Tests: `TabBarAccessoryTests`.
+
+## Back to top
 
 → [Components: Back to top](components.md#back-to-top), [Train rules: Back to now](rules-trains.md#back-to-now)
 
+- **Since 2026-12-13 the way back is a trailing tab bar accessory** ("Now" in PathGlance, outer), not a floating button: [Tab bar accessories](#tab-bar-accessories). UsualSpots' counterpart is its list's scroll-to-top button.
 - **Shown when** the list's home is out of the visible room **and** the list stands **six rows, or three fifths of the room where that is less**, from it (`BackToTop`: `items` 6, `share` 3/5). The room is the scroll view less everything that lies over it. Nothing is remembered between answers.
-- **The button:** a glass capsule 36 high, 16 from the trailing edge, 12 above what it lies over; slides in from the side, fades with Reduce Motion.
-- **The overlap rule for anything floating** (the owner, 2026-12-11): it rises above a pinned footer **only where their horizontal extents overlap**, and by its real overlap plus 12 (`PinnedFooterRules.lift(of:over:gap:)`). Side by side (a phone on its side, a wide screen) nothing moves. No orientation is asked.
-- Two ways in: `.backToTop(…isShown:)` for a list that keeps its own place, `.backToTopWhenScrolled(…)` for a plain scroll view.
-- Not in UsualSpots (looked 2026-12-06): a candidate addition.
+- Until 2026-12-13: a floating glass capsule 36 high that rose over a pinned footer by its real overlap (`PinnedFooterRules.lift`); removed with the accessory, as nothing else floats.
+- UsualSpots has a scroll-to-top map button on its spot list (`UI.Button.map(.scrollToTop…)`), shown always, not by a rule (looked 2026-12-13): the rule is a candidate addition.
 
-Code: `UI/BackToTop/` (`TODO: iOS-65` in `BackToTopButton.swift`). Tests: `BackToTopTests`, `PinnedFooterRulesTests`.
+Code: `UI/BackToTop/` (the rule). Tests: `BackToTopTests`.
 
 ## Carousel
 
@@ -208,6 +225,8 @@ One entry per bug in a piece FolledoUI will own (the owner, 2026-12-13: record b
 | 14 | Sheet dragging broken by a glass header, twice (2026-12-02) | A sheet's drag moves the card only once its content is at its end, and content laid under the header changed where that end was | Taken back twice; built again 2026-12-12 with the scroll view inset by the header's height, so its end is where it was (`glassHeaderInContainer`) | A sheet's glass header insets its content by the header's height | `SheetMetricsTests`; the half-height scroll room measured the same; **never dragged by a finger** | 2026-12-02 ([decision](../decisions/shared.md#d-20261202-13)), 2026-12-12, `75c6745` ([decision](../decisions/shared.md#d-20261212-50)) |
 | 15 | **The top of a sheet's banner blurred** (the stop sheet, 2026-12-13) | A sheet's content started right under its header's frame, and the fade ran on 10.5 points below it; on tabs the content started 3.5 points inside the ramp's end | The first content starts half a padding clear of where the fade ends, 18 under the pinned edge, applied by the header container on tabs and in cards (`HeaderFadeStyle.contentStart`, `firstUnderGlassHeader`, `glassHeaderInContainer(bottomPadding:)`) | At rest no content lies in the fade's ramp | `HeaderFadeTests.contentAtRestStartsHalfAPaddingClearOfWhereTheFadeEnds`, `whateverIsPinnedTheFirstContentIsClearOfTheFade` | 2026-12-13, `99b2874` ([decision](../decisions/shared.md#d-20261213-03)); not on a phone |
 | 16 | **The Trains list going back to now on its side**, past today's last train (2026-12-12 and 2026-12-13) | **Not found.** Not reproduced by moves from code, nor by a finger's own sequence (the scroll view told it was tracking, dragging and decelerating; the delegate's whole sequence), on its side both ways and upright, in three looks. On its side the list's room between the header and the tab bar is 85 points | Nothing changed by guess. Debug builds log every move of the list made by code, with its reason and where it stood (`ListAimLog`, category `listAim`) | A list that keeps its own place logs why it moved, in debug builds | the log; [watchlist](../watchlist.md) | 2026-12-13, `a834883` ([decision](../decisions/trains.md#d-20261213-01)); open |
+
+| 17 | (found by a probe, 2026-12-13) **The station button stayed over the stops sheet**, which the accessories' rule hides | The root heard whether a sheet was up through a preference each sheet set with `.preference(key:value:)`, which replaces what the views inside it said: a page with two sheet modifiers (Trains: the stops sheet, then the calendar) reported the outer one's "closed" over the inner one's "open", and the root's own two sheets did the same over every tab's | Each sheet adds its word to what is under it (`transformPreference`: open if any is open) | A preference that tells a container whether anything inside is up must combine, never set | pictures `A-*-4-sheet` before and after | 2026-12-13, part A of this round; not on a phone |
 
 ### New defaults recorded with these fixes (2026-12-13)
 

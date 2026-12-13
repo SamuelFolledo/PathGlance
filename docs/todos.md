@@ -192,7 +192,7 @@ What has to be cut loose in this app before each piece can go up. Every place in
 	- `PopoverMenu` depends on `Theme` only. `StationMenu` and `StationChoice` sit in `DesignSystem/` but name `Station`, `AppModel` and `LocationService`: they are app code and move to `Features/` first (2026-12-11)
 	- `Guide`'s factories (`extension Guide`) name the app's settings and words: the view goes up, the factories stay (2026-12-11)
 	- `AppPopup` (a sheet more than one tab opens) already has UsualSpots' shape; with FolledoUI it becomes a case list for the package's router and host (2026-12-11)
-- [ ] The back-to-top button: `BackToTop`, `BackToTopButton`, `backToTop` / `backToTopWhenScrolled`, `ScrollRun`, `ScrollRunner` (2026-12-11)
+- [ ] The back-to-top rule and the tab bar accessories: `BackToTop`, `ScrollRun`, `ScrollRunner`, `TabBarRow`, `TabBarRowLayout`, `TabBarStack` (2026-12-11; the floating button became a tab bar accessory 2026-12-13)
 	- Names nothing of the app. Depends on `Theme.Spacing` and `Theme.Motion` and the glass button style. The Trains tab's use (`ListFrame.backToTop`, `ListWindow.bottomCover`) stays in the app (2026-12-11)
 - [ ] The header fade: `HeaderFade`, `HeaderFadeStyle`, `glassHeader`, `underGlassHeader` (2026-12-11)
 	- Names nothing of the app; goes up first, numbers unchanged (the owner approved them on the phone). `ListWindow` no longer reads its reach (2026-12-11)

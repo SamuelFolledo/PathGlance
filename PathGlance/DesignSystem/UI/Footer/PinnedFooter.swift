@@ -94,10 +94,12 @@ extension View {
     }
 
     /// For the root's pages (the area above its bottom bar): tells them whether a
-    /// keyboard is up, and tells what floats on them where the footer stands. Each page
-    /// draws its own footer (`pinnedFooter`), under its sheets.
-    func pinnedFooterArea(_ footer: PinnedFooterItem?, isKeyboardUp: Bool) -> some View {
-        modifier(PinnedFooterArea(footer: footer, isKeyboardUp: isKeyboardUp))
+    /// keyboard is up, and tells the root, through `onFrame`, where the footer a page
+    /// draws stands while it is above the bar (`nil` otherwise), for the tab bar's
+    /// accessories that rise over it (`TabBarStack`). Each page draws its own footer
+    /// (`pinnedFooter`), under its sheets.
+    func pinnedFooterArea(_ footer: PinnedFooterItem?, isKeyboardUp: Bool, onFrame: @escaping (CGRect?) -> Void = { _ in }) -> some View {
+        modifier(PinnedFooterArea(footer: footer, isKeyboardUp: isKeyboardUp, onFrame: onFrame))
     }
 
     /// For the root's bottom bar: while a keyboard is up the bar keeps its place, unseen,
@@ -109,18 +111,12 @@ extension View {
 }
 
 extension EnvironmentValues {
-    /// Where the page's pinned footer stands on screen just now (global coordinates),
-    /// or `nil` without one (`PinnedFooterRules.frame`). What floats at the bottom of
-    /// the page, as `BackToTopButton` does, rises by its own overlap with this frame
-    /// (`PinnedFooterRules.lift`), so it is above the footer wherever the two would
-    /// meet and stays put where they stand side by side.
-    @Entry var pinnedFooterFrame: CGRect?
     /// A keyboard is up: a page's footer then stands in the tab bar's place, drawn by
     /// the root, and not over the page.
     @Entry var pinnedFooterKeyboardUp = false
 }
 
-/// Where the footer a page draws stands on screen, for the root to tell what floats.
+/// Where the footer a page draws stands on screen, for the root's tab bar accessories.
 private struct PinnedFooterFrameKey: PreferenceKey {
     static let defaultValue: CGRect? = nil
     static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
@@ -145,9 +141,11 @@ private struct PinnedFooterHost: ViewModifier {
             .overlay(alignment: .bottom) {
                 ZStack {
                     if place == .aboveBar, let footer {
-                        PinnedFooterRow(footer: footer, place: .aboveBar)
-                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global).integral } action: { frame = $0 }
-                            .padding(.bottom, Theme.Spacing.md)
+                        FooterLane {
+                            PinnedFooterRow(footer: footer, place: .aboveBar)
+                                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global).integral } action: { frame = $0 }
+                        }
+                        .padding(.bottom, Theme.Spacing.md)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
@@ -162,6 +160,7 @@ private struct PinnedFooterHost: ViewModifier {
 private struct PinnedFooterArea: ViewModifier {
     let footer: PinnedFooterItem?
     let isKeyboardUp: Bool
+    let onFrame: (CGRect?) -> Void
     /// Where the footer a page draws rests on screen, as last measured.
     @State private var frame: CGRect?
 
@@ -172,10 +171,10 @@ private struct PinnedFooterArea: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onPreferenceChange(PinnedFooterFrameKey.self) { frame = $0 }
-            // The pages are told how high the footer stands, for what floats over
-            // their bottom to stand above it, and whether a keyboard is up.
-            .environment(\.pinnedFooterFrame, PinnedFooterRules.frame(place: place, footer: frame))
+            // The pages are told whether a keyboard is up.
             .environment(\.pinnedFooterKeyboardUp, isKeyboardUp)
+            // The root hears where the footer stands while it is above the bar.
+            .onChange(of: PinnedFooterRules.frame(place: place, footer: frame), initial: true) { _, shown in onFrame(shown) }
     }
 }
 
@@ -199,10 +198,12 @@ private struct PinnedFooterBar: ViewModifier {
             .overlay {
                 ZStack {
                     if place == .overKeyboard, let footer {
-                        PinnedFooterRow(footer: footer, place: .overKeyboard)
-                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { onFrame($0) }
-                            .onDisappear { onFrame(nil) }
-                            .transition(.opacity)
+                        FooterLane {
+                            PinnedFooterRow(footer: footer, place: .overKeyboard)
+                                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { onFrame($0) }
+                        }
+                        .onDisappear { onFrame(nil) }
+                        .transition(.opacity)
                     }
                 }
                 .animation(reduceMotion ? nil : Theme.Motion.mark, value: place)
@@ -211,7 +212,39 @@ private struct PinnedFooterBar: ViewModifier {
     }
 }
 
-/// A footer's content in a row: its buttons, side by side, or whatever the page gave.
+/// The footer's lane: as wide as `ContentWidth.footer` allows in the page (all of the
+/// page between its sides and margins upright; capped at a sheet's width on its side, and
+/// never under the tab bar's row), centred on the screen like the tab bar.
+private struct FooterLane<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.screenTurn) private var turn
+    @State private var room = LaneRoom()
+
+    var body: some View {
+        let housing = SensorHousing(turn: turn, left: room.left, right: room.right)
+        let sides = PageSides(left: room.left, right: room.right, housing: housing)
+        let rule = ContentWidth.footer
+        let width = rule.width(page: room.width, sides: sides, margin: Theme.Spacing.contentSide)
+        content
+            .frame(width: room.width > 0 ? width : nil)
+            .padding(.leading, room.width > 0 ? rule.minX(width: width, page: room.width, sides: sides, margin: Theme.Spacing.contentSide) : 0)
+            .frame(maxWidth: .infinity, alignment: room.width > 0 ? .leading : .center)
+            .onGeometryChange(for: LaneRoom.self) { proxy in
+                LaneRoom(width: proxy.size.width.rounded(), left: proxy.safeAreaInsets.leading.rounded(), right: proxy.safeAreaInsets.trailing.rounded())
+            } action: { room = $0 }
+            // From screen edge to screen edge: the lane keeps to the page's sides itself.
+            .ignoresSafeArea(.container, edges: .horizontal)
+    }
+}
+
+private struct LaneRoom: Equatable {
+    var width: CGFloat = 0
+    var left: CGFloat = 0
+    var right: CGFloat = 0
+}
+
+/// A footer's content in a row: its buttons, side by side and sharing its width, or
+/// whatever the page gave.
 private struct PinnedFooterRow: View {
     let footer: PinnedFooterItem
     let place: PinnedFooterRules.Place
@@ -229,16 +262,20 @@ private struct PinnedFooterRow: View {
     }
 }
 
-/// One built-in button: a glass capsule, the confirming one filled with the tint.
+/// One built-in button: a glass capsule with its word only, the confirming one filled
+/// with the tint; the buttons of a row share its width.
 private struct PinnedFooterButtonView: View {
     let button: PinnedFooterButton
     let identifier: String
 
     var body: some View {
-        let label = Label(button.title, systemImage: button.symbol)
+        let label = Group {
+            if let symbol = button.symbol { Label(button.title, systemImage: symbol) } else { Text(button.title) }
+        }
             .font(.headline)
-            .padding(.horizontal, button.role == .confirm ? Theme.Spacing.md : Theme.Spacing.sm)
-            .frame(height: 40)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity)
+            .frame(height: Theme.Size.footerButton)
         Group {
             if button.role == .confirm {
                 Button(action: button.action) { label }.buttonStyle(.glassProminent)
@@ -246,6 +283,7 @@ private struct PinnedFooterButtonView: View {
                 Button(action: button.action) { label }.buttonStyle(.glass)
             }
         }
+        .frame(maxWidth: .infinity)
         .accessibilityLabel(button.spoken ?? button.title)
         .accessibilityIdentifier(identifier)
     }

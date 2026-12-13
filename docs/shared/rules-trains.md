@@ -672,7 +672,7 @@ Tests: `TrainListPlaceTests.theFirstListGoesToWhereTheOthersStand`, `aListRestin
 
 ### Back to now
 
-`BackToTop` (`DesignSystem/UI/BackToTop/BackToTop.swift`), `ListFrame.backToTop(home:in:)`. (2026-12-06)
+`BackToTop` (`DesignSystem/UI/BackToTop/BackToTop.swift`), `ListFrame.backToTop(home:in:)`. (2026-12-06) Its answer shows "Now", the tab bar's trailing accessory (2026-12-13; until then a floating "Back to now" button); where an accessory stands is the [tab bar's rule](components.md#tab-bar-accessories).
 
 The rule is general: a list has a **home** (the content it rests at) and a **room** (the scroll view's height less everything that lies over it).
 

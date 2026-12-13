@@ -13,33 +13,7 @@ struct PinnedFooterRulesTests {
         #expect(PinnedFooterRules.place(hasFooter: true, isKeyboardUp: true) == .overKeyboard)
     }
 
-    @Test func whatFloatsOverThePageRisesByItsOverlapWithTheFooter() {
-        let gap: CGFloat = 12
-        // Portrait, 402 wide: the footer's pair is centered, the button at the right; they meet.
-        let footer = CGRect(x: 80, y: 720, width: 242, height: 40)
-        let button = CGRect(x: 236, y: 722, width: 150, height: 36)
-        #expect(PinnedFooterRules.lift(of: button, over: footer, gap: gap) == 50, "Its lower edge ends 12 above the footer's top: 758 + 12 - 720")
-        #expect(button.offsetBy(dx: 0, dy: -50).maxY + gap == footer.minY)
-        // A phone on its side, 874 wide: side by side, nothing moves.
-        let wideFooter = CGRect(x: 316, y: 300, width: 242, height: 40)
-        let wideButton = CGRect(x: 708, y: 302, width: 150, height: 36)
-        #expect(PinnedFooterRules.lift(of: wideButton, over: wideFooter, gap: gap) == 0)
-        // Touching edges are not meeting.
-        #expect(PinnedFooterRules.lift(of: CGRect(x: 322, y: 722, width: 60, height: 36), over: footer, gap: gap) == 0)
-        // A partial overlap sideways, even by a point, is one: the whole lift.
-        #expect(PinnedFooterRules.lift(of: CGRect(x: 321, y: 722, width: 60, height: 36), over: footer, gap: gap) == 50)
-        // No footer; a footer not yet measured; a button not yet measured.
-        #expect(PinnedFooterRules.lift(of: button, over: nil, gap: gap) == 0)
-        #expect(PinnedFooterRules.lift(of: button, over: .zero, gap: gap) == 0 && PinnedFooterRules.lift(of: .zero, over: footer, gap: gap) == 0)
-        // Already clear above it, or wholly under it: nothing.
-        #expect(PinnedFooterRules.lift(of: CGRect(x: 236, y: 600, width: 150, height: 36), over: footer, gap: gap) == 0)
-        #expect(PinnedFooterRules.lift(of: CGRect(x: 236, y: 780, width: 150, height: 36), over: footer, gap: gap) == 0)
-        // Closer than the gap without touching: up by what is missing.
-        #expect(PinnedFooterRules.lift(of: CGRect(x: 236, y: 680, width: 150, height: 36), over: footer, gap: gap) == 8)
-        #expect(PinnedFooterRules.lift(of: button, over: footer, gap: -4) == 38, "A gap is never negative")
-    }
-
-    @Test func theContainerTellsItsPagesTheFootersFrameOnlyAboveTheBar() {
+    @Test func theContainerTellsTheRootTheFootersFrameOnlyAboveTheBar() {
         let footer = CGRect(x: 80, y: 720, width: 242, height: 40)
         #expect(PinnedFooterRules.frame(place: .aboveBar, footer: footer) == footer)
         #expect(PinnedFooterRules.frame(place: .hidden, footer: footer) == nil && PinnedFooterRules.frame(place: .overKeyboard, footer: footer) == nil)
@@ -50,8 +24,8 @@ struct PinnedFooterRulesTests {
         var taps: [String] = []
         let cancel = PinnedFooterButton.cancel(id: "cancelLook", keyboardID: "countCancel") { taps.append("cancel") }
         let save = PinnedFooterButton.save(id: "saveLook", keyboardID: "countSave") { taps.append("save") }
-        #expect(cancel.title == "Cancel" && cancel.role == .cancel && cancel.spoken == "Cancel changes" && cancel.symbol == "arrow.uturn.backward")
-        #expect(save.title == "Save" && save.role == .confirm && save.spoken == nil && save.symbol == "checkmark")
+        #expect(cancel.title == "Cancel" && cancel.role == .cancel && cancel.spoken == "Cancel changes" && cancel.symbol == nil, "Its word only")
+        #expect(save.title == "Save" && save.role == .confirm && save.spoken == nil && save.symbol == nil)
         cancel.action()
         save.action()
         #expect(taps == ["cancel", "save"])

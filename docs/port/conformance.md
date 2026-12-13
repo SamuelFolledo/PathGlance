@@ -89,7 +89,7 @@ Not ported as numbers: `TrainLookCostTests` (time limits measured on one Mac).
 | What an issue does and to whom: the answer for a rider from S to D, stretches, a suspended stretch, stop statuses, every stored alert of PATH's read and kept | `IssueEffectTests` / `IssueEffectTests` / all; `RealAlerts.swift` and `RealAlertReadings.swift` are the fixtures to carry over |
 | A closure with a date: its window, the year, when nothing is read | `ClosureDatesTests` / `ClosureDatesTests` / all |
 | A From station picked by hand: stored at once or a draft; what lets a draft go | `PinnedFooterTests` / `StationPickTests`, `StationDraftModelTests` / all |
-| What floats over a page rises by its overlap with the pinned footer | `PinnedFooterTests` / `PinnedFooterRulesTests` / `whatFloatsOverThePageRisesByItsOverlapWithTheFooter` |
+| The tab bar's accessories: in the bar's row where they fit, else above the bar and its footer; hidden under sheets | `TabBarAccessoryTests` / "The tab bar's accessories" / all |
 | The header blur's range, step, default and clamping | `HeaderFadeTests` / "The header fade" / `theBlurIsASettingWithARangeAStepAndADefault` |
 | A delay the app measured itself | `CorrectnessTests` / `StoredLogTests` / `aMeasuredDelayIsOneIssueWithItsLatestReading`, `aMeasuredDelayIsOnlyClosedByALookAtItsLine`, `aMeasuredDelayNobodyConfirmsEndsByItself` |
 | A suspended line; a line with no live trains | `TrainsTabTests` / `TrainsBoardTests` / `aLineIsSuspendedOnlyWhileNoLiveTrainSaysOtherwise`; `TimeFormatTests` / `LineStatusTests` / all; `TimeFormatTests` / `LiveGapTests` / all |

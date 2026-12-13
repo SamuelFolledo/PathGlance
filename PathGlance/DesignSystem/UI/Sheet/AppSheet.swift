@@ -93,9 +93,12 @@ private struct AppSheetModifier<Item: Identifiable, SheetContent: View>: ViewMod
                 .allowsHitTesting(item != nil)
                 .animation(reduceMotion ? nil : Theme.Motion.sheet, value: item != nil)
             }
-            // The screen's root hears that a sheet is up, for a tab bar put under the
-            // sheets (`ScreenLayers.barUnderSheets`).
-            .preference(key: SheetUpKey.self, value: item != nil)
+            // The screen's root hears that a sheet is up, for the tab bar's accessories
+            // (hidden under sheets) and a tab bar put under the sheets
+            // (`ScreenLayers.barUnderSheets`). Added to what the sheets inside say, never
+            // put over it: a plain `preference` here let the last sheet modifier of a
+            // page (closed) speak for the one open inside it (2026-12-13).
+            .transformPreference(SheetUpKey.self) { $0 = $0 || item != nil }
     }
 
     private func close() {
@@ -209,7 +212,7 @@ private struct AppSheetCard<Content: View>: View {
             header
                 .gesture(headerDrag(full: full, halfRest: halfRest))
         }
-        .frame(maxWidth: 560)
+        .frame(maxWidth: Theme.Size.readableWidth)
         .frame(height: full, alignment: .top)
         .background(AppSheetCard.surface)
         // The fade and what scrolls under the header end at the card's corners.

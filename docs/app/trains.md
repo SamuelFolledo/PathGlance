@@ -26,7 +26,7 @@
 | 6 | "Hidden" line | Only while a column is hidden | [Column names](#column-names) |
 | 7 | Column names | Pinned over the list | [Column names](#column-names) |
 | 8 | The list | A page per destination, turned sideways; 22 days of trains, scrolled up and down | [Train rows](#train-rows) |
-| 9 | Back to now | Floating button at the bottom right, only when far from the present | [Back to now](#back-to-now) |
+| 9 | Now | The tab bar's trailing accessory, at the page's right side, only when far from the present | [Now](#back-to-now) |
 | 10 | Tab bar | The station button and the three tabs, shared by every tab | [UI](../shared/ui.md) |
 
 Pieces 1 to 5 are the header and 6 to 7 the pinned bar: both lie over the list, which scrolls up under them ([Glass headers](../shared/ui.md#glass-headers)). Over the tab: the stops sheet, an issue's sheet, the note sheet, the calendar popup, the station list and the look menu (popovers).
@@ -47,7 +47,7 @@ Pieces 1 to 5 are the header and 6 to 7 the pinned bar: both lie over the list, 
 | Live feed did not answer | | No dots, no late marks: the list is the schedule alone. Nothing says so on this tab |
 | Line suspended, or no live trains | See [A suspended or quiet line](#a-suspended-or-quiet-line) | One banner first among the banners; scheduled rows at 45% |
 | Scrolled on | The top of the list is past the next train | The station title leaves; the date takes its size |
-| Far from now | The next train is out of view and the list stands six rows or three fifths of the visible list from it | "Back to now" slides in at the bottom right |
+| Far from now | The next train is out of view and the list stands six rows or three fifths of the visible list from it | "Now" slides in from the right edge, level with the tab bar or above it |
 
 The words of the empty states are in `TrainsView.emptyState` and `TrainListPage`; the banners' in `TrainBanners` and `AppModel.scheduleWarning`.
 
@@ -206,15 +206,17 @@ One row per train (`TrainRows`), 22 days one after another. The list draws five 
 
 ### Back to now
 
+**"Now", the tab bar's trailing accessory** (decided 2026-12-13, the owner: "PathGlance's 'Back to now' (renamed to just 'Now') button should be an outer trailing accessory… on landscape it should be pinned at the edge of the phone and slide in and out based on when I scroll… vertically aligned with tabbar and have the same height"). The list says when it is offered (`AppModel.nowIsOffered`, from `isAway`) and hears the tap (`AppModel.requestNow`, `nowRequests`); the tab bar draws it ([Tab bar accessories](../shared/components.md#tab-bar-accessories)). It replaced the floating "Back to now" button the same day.
 
 - **A list told to go where it already stands has arrived** (fixed 2026-12-12; `ListSettle.keepsLayout`). A second tap on the Trains tab, or Back to now, with the list already at the next train left it waiting for a scroll that never came; the next scroll no finger made (the screen reader's, a scroll from code) was then undone and the list put back at the next train. A finger's scroll was never affected: it ends any waiting. Found by a probe, not reported. Test: `whereTheListStandsStillHoldsWhenOnlyWhereItIsToldToGoHasChanged`.
-`BackToTop`, `BackToTopButton` (`DesignSystem/UI/BackToTop/`); `ListFrame.backToTop` (`Data/TrainListFrame.swift`). The shared [back-to-top button](../shared/components.md#back-to-top), with the next train as its home. (decided 2026-12-06)
+`BackToTop` (`DesignSystem/UI/BackToTop/`); `ListFrame.backToTop` (`Data/TrainListFrame.swift`). The shared [back-to-top rule](../shared/components.md#back-to-top), with the next train as its home. (decided 2026-12-06)
 
 - **When it shows:** the next train is no longer in what can be seen of the list **and** the list on screen stands at least six rows of the look in use from it, or three fifths of what can be seen where that is less. What can be seen is the screen less the header, the banner, the column names and the tab bar. It goes again as soon as the list is back inside that distance.
 	- On an iPhone 17 Pro with one banner showing, what can be seen is 467 points: the button comes 264 points on in Default (six rows of 44), 180 in Compact (six of 30) and 280 in Cards (three fifths of 467, under four rows of 72).
 	- Scrolled back into the past, the next train goes down the screen and is in view for as long as the room is high, so the button comes only once the list is a whole room back.
 	- The rule is asked again with every point scrolled and after anything that moves the list or changes its rows: a jump to a date, another look, another text size, a banner coming or going, another destination's list coming on screen.
-- **What it looks like:** a glass button at the bottom right, 16 points from the side and 12 above the tab bar: "Back to now" with the symbol `clock.arrow.trianglehead.counterclockwise.rotate.90`, 36 points high. It slides in from the right edge and out again (`Theme.Motion.row`, 0.25 s); with Reduce Motion it fades.
+- **What it looks like:** "Now" in a glass capsule as high as the tab bar (54), at least as wide (54 on this text), at the page's right side: 16 points from the screen's edge, or from the sensor housing's inset when the housing is at that side. **Level with the tab bar where the row has room for it**, and otherwise 12 above the bar, or 12 above Cancel and Save while they show. On a 402-point phone held upright it rises (it would start at 332, two points short of the pill's end plus 8); on a 440-point phone upright and on any phone on its side it stands in the bar's row (`TabBarRowLayout`). It slides in from the right edge and out again (`Theme.Motion.row`, 0.25 s); with Reduce Motion it fades. It hides while a sheet or popup is up. Until 2026-12-13: "Back to now" with the symbol `clock.arrow.trianglehead.counterclockwise.rotate.90`, 36 high, floating 12 over the tab bar and rising over Cancel and Save by their overlap.
+- **VoiceOver:** "Now", with the hint "Takes the list back to the next train."; a press and hold explains it. Identifier `backToNow` (kept, so the UI tests find it).
 - **A tap** takes the mark off the marked train and scrolls every list to the next train. The list on screen is carried there a frame at a time, fast at first and slowing to rest, in 0.25 to 0.5 s by how far it goes (`ScrollRun`). From more than two screens away it is first put two screens short, at once, and scrolls the rest, so a way back across days reads as one scroll and no empty room passes by. With Reduce Motion the list is simply put there.
 - **Why it did not show before** (found 2026-12-06): the rule was a time, more than three hours from now, read from the place the lists were last left at. Three hours is 18 to 36 rows by day, several screens; it was only looked at when a scroll came to rest; and a list brought on screen by a sideways swipe did not report where it came to rest until its rows were next rebuilt, up to a minute later (its rows kept the "not on screen" they were first drawn with). The last was found by reading the code, not reproduced on the old build.
 
@@ -334,7 +336,7 @@ The owner saw the app lag after a change of look (2026-12-04) and asked that it 
 |---|---|---|
 | The station title leaving or returning (fade and slide from the top), the date growing | `Theme.Motion.several` | 0.35 |
 | A tab's underline | `Theme.Motion.mark` | 0.25 |
-| "Back to now" sliding in and out | `Theme.Motion.row` | 0.25 |
+| "Now" sliding in and out | `Theme.Motion.row` | 0.25 |
 | The page turning after a tap on a tab | `Theme.Motion.page` | 0.35 |
 | A column hidden or brought back | `Theme.Motion.several` | 0.35 |
 | A column's name refusing | `Theme.Motion.shake` | 0.4 |

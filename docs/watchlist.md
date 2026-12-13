@@ -241,7 +241,7 @@
 
 ### The app's own thresholds
 
-- [ ] **"Back to now"**: offered when the home row is out of view and the list stands six rows, or three fifths of what can be seen, away (`BackToTop.items`, `share`).
+- [ ] **"Now"** (until 2026-12-13 "Back to now"): offered when the home row is out of view and the list stands six rows, or three fifths of what can be seen, away (`BackToTop.items`, `share`).
 	- **Could be wrong:** it shows too early on the compact looks or too late on Cards.
 	- **Check:** scroll each of the seven looks slowly both ways and note where it appears.
 	- **Screenshot:**
@@ -303,38 +303,48 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **Cancel and Save as words filling the footer** (the owner, 2026-12-13). Upright they share the page's width less the margins; on its side the pair is 560 wide, centred over the tab bar. Seen in pictures (`/tmp/pathglance-shots/v23/B-*`).
+	- **Check:** pick a station by hand (location on) and edit a preset: the pair fills the width upright; on its side it is centred and does not reach the screen's edges; type a count: the same over the keypad. Say if 560 looks too wide or too narrow on its side.
+	- **Screenshot:**
+	- **Confirmed:**
+
+- [ ] **"Now" as the tab bar's trailing accessory** (the owner, 2026-12-13). On a 402-point phone upright it stands 12 above the tab bar at the right margin (it is two points too wide for the bar's row), and 12 above Cancel and Save while they show; on a 440-point phone upright and on any phone on its side it stands level with the bar, at the page's right side (16 from the edge, or from the housing). It slides in from the right edge; it and the station button hide while a sheet is up. Seen in pictures (`/tmp/pathglance-shots/v23/A-*`), the tap made from code.
+	- **Check:** on the phone (440 points) scroll the Trains list away: "Now" slides in level with the tab bar at the right; tap it. Pick a station by hand (location on) so Cancel and Save show, scroll away again: "Now" stays in the bar's row. Open a train's stops: both round buttons go; close: they come back. On its side both ways: "Now" at the right, clear of the housing.
+	- **Screenshot:**
+	- **Confirmed:**
+
 - [ ] **A header with no blur for a moment** (seen 2026-12-13 in two simulator pictures, not reported): just after a station change (a draft) with a sheet or Save pending, and at the first sheet opened after launch, the Trains header showed the rows through it unblurred about 0.9 s after; 3 s after a station change it was blurred as it should be. A guess: the new pager's fades are not held yet in that first second (a blur is held once it has a size on screen). Not looked into further.
 	- **Check:** change station from the list, and open a train's stops right after launch: say if the header ever shows the rows sharp under it for more than a blink.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **A preset strip keeps its pick through a turn** (found 2026-12-13 by a probe, not reported): turned on its side and back, every strip handed its pick to its first or second preset (27 of 27 checks); now none. Not on a phone.
+- [x] **A preset strip keeps its pick through a turn** (found 2026-12-13 by a probe, not reported): turned on its side and back, every strip handed its pick to its first or second preset (27 of 27 checks); now none. Not on a phone.
 	- **Check:** pick a middle preset on each shape, turn the phone on its side, then upright: the same preset stays picked, with no Cancel and Save appearing.
 	- **Screenshot:**
-	- **Confirmed:**
+	- **Confirmed:** 2026-12-13, by the owner on the phone: the preset strips in landscape behave.
 - [ ] **Preset strip peek (debug)**, a Settings card in debug builds (the owner's request, 2026-12-13). Seen in pictures (`/tmp/pathglance-shots/v22/F-*`); the choice is the owner's.
 	- **Check:** on its side on the Widget tab at a middle preset, try each of the three in Settings and say which to keep.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **Content clear of the header's fade at rest** (the owner, 2026-12-13: the stop sheet's banner blurred at its top). The first content of every tab but Trains, and of every sheet and popup, now starts half a padding (7) under where the fade ends. Seen in pictures of every sheet and tab, dark and light (`/tmp/pathglance-shots/v22/E-half-*`; a whole padding for comparison, `E-full-*`); not on a phone.
+- [x] **Content clear of the header's fade at rest** (the owner, 2026-12-13: the stop sheet's banner blurred at its top). The first content of every tab but Trains, and of every sheet and popup, now starts half a padding (7) under where the fade ends. Seen in pictures of every sheet and tab, dark and light (`/tmp/pathglance-shots/v22/E-half-*`; a whole padding for comparison, `E-full-*`); not on a phone.
 	- **Check:** open a train's stops with a banner showing: its top edge should be sharp. Settings, an issue, the welcome note, the Issues and Widget tabs at rest: nothing at the top blurred. Say if the room under the headers now looks too large.
 	- **Screenshot:**
-	- **Confirmed:**
-- [ ] **A tab's Cancel and Save over the Settings sheet** (the owner, 2026-12-13). Now a page's footer lies under its sheets and popups and the tab bar over them (`ScreenLayers`). Seen in pictures (`/tmp/pathglance-shots/v22/B-*`): Settings over the Widget tab with a preset edited, upright and on its side; a train's stops and an issue over Trains with a station picked; the welcome note over that; the keypad with Cancel and Save over it. Not on a phone.
+	- **Confirmed:** 2026-12-13, by the owner on the phone: the stops sheet's banner is sharp with the new padding under the glass.
+- [x] **A tab's Cancel and Save over the Settings sheet** (the owner, 2026-12-13). Now a page's footer lies under its sheets and popups and the tab bar over them (`ScreenLayers`). Seen in pictures (`/tmp/pathglance-shots/v22/B-*`): Settings over the Widget tab with a preset edited, upright and on its side; a train's stops and an issue over Trains with a station picked; the welcome note over that; the keypad with Cancel and Save over it. Not on a phone.
 	- **Check:** edit a preset on the Widget tab so Cancel and Save show, open Settings: they should be hidden by the sheet while the tab bar stays over it; close it: they are back. The same on Trains with a station picked by hand (location on) and a train's stops open. Type a count: Cancel and Save ride on the keypad.
 	- **Screenshot:**
-	- **Confirmed:**
+	- **Confirmed:** 2026-12-13, by the owner on the phone: the footer is under sheets and the tab bar over them.
 - [x] **The header blur slider lagged under the finger, and could not reach its right end** (owner's reports, 2026-12-12). The knob and the percentage follow the finger and the headers change on release; the slider now runs on its twelve stops, so 15% and 70% are both reachable; "Reset to default" under it sets 35%. Unit-tested; the slider was never dragged by a finger, and whether a tap on the track reports a begin and an end of editing on the phone was not seen (either way the value is applied).
 	- **Check:** Settings, Header blur: drag the knob to the right end (70%) and the left end (15%); it should keep up with the finger and the percentage change as it moves; the headers change when you let go. Tap Reset to default: 35%, and the row greys.
 	- **Screenshot:**
 	- **Confirmed:** 2026-12-13, by the owner on the phone: the slider reaches both ends (15% and 70%) and Reset to default is under it.
-- [ ] **Text size changes as the knob moves again** (the owner, 2026-12-13: it caused no lag; from 2026-12-12 to then it changed on release). Header blur still changes on release. Unit-tested; never dragged by a finger.
+- [x] **Text size changes as the knob moves again** (the owner, 2026-12-13: it caused no lag; from 2026-12-12 to then it changed on release). Header blur still changes on release. Unit-tested; never dragged by a finger.
 	- **Check:** Settings, Text size: drag across the stops; the app's text should change at each stop under the finger and the slider stay under it. Header blur: the headers change only when you let go.
 	- **Screenshot:**
-	- **Confirmed:**
-- [ ] **A turn keeps the page that is underlined** (the owner, 2026-12-13: Inline underlined, Rectangle showing, after dragging on its side and turning upright). Reproduced and fixed in a probe on every page of Trains, Issues and Widget, turning at rest, after a drag let go and in the middle of a drag (`/tmp/pathglance-shots/v22/C-log.txt`: 18 of 45 wrong before, none after); the preset strips have the same rule, seen only in pictures.
+	- **Confirmed:** 2026-12-13, by the owner on the phone: Text size is live.
+- [x] **A turn keeps the page that is underlined** (the owner, 2026-12-13: Inline underlined, Rectangle showing, after dragging on its side and turning upright). Reproduced and fixed in a probe on every page of Trains, Issues and Widget, turning at rest, after a drag let go and in the middle of a drag (`/tmp/pathglance-shots/v22/C-log.txt`: 18 of 45 wrong before, none after); the preset strips have the same rule, seen only in pictures.
 	- **Check:** on the Widget tab pick Inline, turn the phone on its side, drag the page a little and let go, turn it upright: Inline is both underlined and showing. Do it again turning while your finger still holds the page. The same on Round, on Issues' lines and on Trains' destinations, and with a preset strip moved to its middle.
 	- **Screenshot:**
-	- **Confirmed:**
+	- **Confirmed:** 2026-12-13, by the owner on the phone: the pager keeps its selection after a turn.
 - [ ] **The Trains list thrown back to now where today ends** (owner's reports, 2026-12-12: on its side "keeps showing the same schedule", then "right when showing the last train for today, it goes back to the now"). Reproduced in the simulator where a day's own banner ends (driven from inside the app to Dec 25 and scrolled into Dec 26): the app hung, upright and on its side, because the banners followed the day, the lists' inset followed the banners and the day followed the inset. Fixed the same day: the inset is the header at rest (`HeaderRoom`). Seen fixed in the simulator (pictures `/tmp/pathglance-shots/v21/A2-*`, the inset 228 on its side and 290 upright at every step). **A guess that this is what the phone met**: it needs today to carry a note of its own (the app learned today runs another schedule), which was not seen; scrolling from today into tomorrow with no such banner never failed in the simulator, by moves told to the scroll view, never by a finger.
 	- **2026-12-13, the owner: still there on its side**, with no day's own banner involved. **Not reproduced** by a finger's own sequence either: a probe gave the list's scroll view a finger (it said it was tracking, dragging and decelerating, and its delegate heard begin dragging, 12-point steps, end dragging with a velocity and a target, deceleration steps and end decelerating), 240-point drags with 360-point flings, 2,400-point flings, drags let go with no fling and short flicks, on its side both ways and upright, in Default, Timeline and Cards, from now past today's last train well into tomorrow: the list never went back (`/tmp/pathglance-shots/v22/A-*`, `A2-*`). The scroll phases it saw were the real ones (interacting, decelerating, idle). Measured on its side: the room the list has between the header (235) and the tab bar is **85 points**, less than two rows, and Back to now and the tab bar lie over most of the list. **Debug builds now log every move of the list made by code** (category `listAim`, below), and every Back to now and second tap on the Trains tab.
 	- **How to read the log:** connect the phone to the Mac, open Console.app, pick the phone, press Start, and type `listAim` in the search field (or `subsystem:com.samuelfolledo.PathGlance category:listAim`). Reproduce the jump, then copy the lines from just before it. Each says why the list moved (`page move (rebuilt)`, `settle go/stay/shift`, `go`, `again`, `keepTop`, `Back to now tapped`, `tab Trains tapped again`), with the offset, the insets, the room, the row and the row the list was on.

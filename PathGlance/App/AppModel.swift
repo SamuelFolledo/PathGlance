@@ -121,6 +121,12 @@ final class AppModel: ObservableObject {
     @Published private(set) var jumpCount = 0
     /// Goes up when the station list, where stops are starred, should open.
     @Published private(set) var favoritesRequests = 0
+    /// The Trains list on screen stands far enough from the next train for "Now" to be
+    /// offered (`BackToTop`), as that list says. The tab bar's trailing accessory reads it.
+    @Published var nowIsOffered = false
+    /// Goes up when "Now" beside the tab bar is tapped: the Trains tab takes its list back
+    /// to the next train.
+    @Published private(set) var nowRequests = 0
 
     // MARK: Preferences
 
@@ -688,6 +694,11 @@ final class AppModel: ObservableObject {
     func editFavorites() {
         show(.trains)
         favoritesRequests += 1
+    }
+
+    /// "Now" beside the tab bar was tapped: the Trains list goes back to the next train.
+    func requestNow() {
+        nowRequests += 1
     }
 
     /// Open issues that count towards the Issues badge: the ones whose kind is not muted.

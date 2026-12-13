@@ -271,10 +271,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-96 decisions, in [`shared.md`](shared.md).
+98 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [Cancel and Save are words only and fill the footer's width; the footer's width is one rule](shared.md#d-20261213-06) | built; unit-tested, seen in pictures, not on a phone |
+| 2026-12-13 | [The tab bar has a leading and a trailing accessory, each inner or outer; "Back to now" is "Now", the outer trailing one](shared.md#d-20261213-05) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [The FolledoUI handoff records every bug seen in a piece the package will own](shared.md#d-20261213-04) | written |
 | 2026-12-13 | [Content at rest starts half a padding clear of the header's fade, on tabs and in sheets](shared.md#d-20261213-03) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [A pager or a strip turned or resized keeps its selection](shared.md#d-20261213-02) | built; unit-tested, reproduced and fixed in a probe, not on a phone |
@@ -297,7 +299,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-12 | [The docs are checked against the code by a script](shared.md#d-20261212-05) | built |
 | 2026-12-12 | [The tab bar and the station button are the system's glass with nothing behind it](shared.md#d-20261212-01) | built; seen in pictures |
 | 2026-12-12 | [Recorded: the footer's two capsules stay, the blur slider keeps its card, the wider crops stay in history](shared.md#d-20261212-02) | decided |
-| 2026-12-11 | [Back to top rises by its real overlap with the footer, and only its height animates](shared.md#d-20261211-40) | built; seen in pictures, upright and on its side |
+| 2026-12-11 | [Back to top rises by its real overlap with the footer, and only its height animates](shared.md#d-20261211-40) | replaced by [2026-12-13](shared.md#d-20261213-05) |
 | 2026-12-11 | [The header's blur is 0.35 by default and a slider in Settings, stored and restored](shared.md#d-20261211-41) | built; the slider never dragged |
 | 2026-12-11 | [What the owner settled on 2026-12-11, with nothing to build](shared.md#d-20261211-39) | decided |
 | 2026-12-11 | [The Widget tab's preset strip has the standard long ramp](shared.md#d-20261211-38) | decided: the owner keeps it, knowing rows show through the dots |

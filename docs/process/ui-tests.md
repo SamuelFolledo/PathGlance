@@ -255,6 +255,15 @@ Unit tests: 344 of 344. UI tests: no clean full run on the final code. Three ful
 - **The tests, fixed:** `FakeNet` was written to from two threads and crashed the unit run, which left `skipWelcome` on in the simulator.
 - **Not known:** `testSettingsShowAboutAndSupport` failed in all three full runs at `revealInSettings` ("donate-coffee" not found after sixteen drags) and passed when run with one other test. `testLinesPreferredReordersTheTabsAndExplainsHiding` failed the same way in run 3 and passed in a run of three tests, taking 445 seconds, far longer than usual. Both scroll the Settings sheet by its margin. Whether the sheet scrolls differently now, the app is slower with a real PATH issue open (there was one all evening), or the helper is fragile was not worked out; the pass was stopped here. Nothing in this pass changed the Settings rows.
 
+## The twenty-third round (2026-12-13): what was seen, and how
+
+No UI test was run (the owner's rule). The same kind of probe, driving the app from inside a unit test (not in the repo); pictures in `/tmp/pathglance-shots/v23`, not kept.
+
+- `A-<portrait|left|right>-1…5`: the tab bar's accessories: "Now" hidden at the next train, shown away from it (risen on a 402-point phone upright, in the bar's row on its side), with Cancel and Save, a train's stops open (both accessories hidden), after "Now" (asked from code, not tapped).
+- `W-log.txt`: how wide iOS makes a system sheet, upright and on its side both ways.
+
+**UI tests to run:** `testBackToNowComesSixRowsOnAndGoesInsideThat`, `testEveryLookOfTheTrainList`, `testDateJumpAndBackToNow`, the new `testTheTabBarsAccessoriesHideUnderASheet`, `testStationButtonChangesTheStation`, `testLandscapeKeepsTheList`.
+
 ## The eleventh round (2026-12-11): what was seen, and how
 
 No UI test was run (the owner's instruction). The app was driven from inside by a probe test that is not in the repo (it hosts `ContentView` with a model of its own, changes the model, turns pages by their scroll views and makes a count's field take the keyboard), while a shell loop took `xcrun simctl io … screenshot`. Pictures are in `/tmp/pathglance-shots/v11`, not kept:

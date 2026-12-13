@@ -438,7 +438,7 @@ final class PathGlanceUITests: XCTestCase {
         }
     }
 
-    /// "Back to now" comes when the next train is out of view and the list is six rows
+    /// "Now" (beside the tab bar) comes when the next train is out of view and the list is six rows
     /// on (or three fifths of what can be seen of it), and goes inside that.
     func testBackToNowComesSixRowsOnAndGoesInsideThat() {
         launch(extra: ["-sampleBanners", "NO"])
@@ -467,6 +467,30 @@ final class PathGlanceUITests: XCTestCase {
         back.tap()
         XCTAssertTrue(back.waitForNonExistence(timeout: 5), "Back at the next train it goes")
         XCTAssertTrue(app.buttons["dayBar"].label.hasPrefix("Today"))
+    }
+
+    /// "Now" and the station button are the tab bar's accessories: both hide while a sheet
+    /// is up and come back when it closes; the tab bar itself stays (2026-12-13).
+    func testTheTabBarsAccessoriesHideUnderASheet() {
+        launch(extra: ["-sampleBanners", "NO"])
+        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        let back = app.buttons["backToNow"], station = app.buttons["stationButton"].firstMatch
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        start.press(forDuration: 0.3, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -400)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertTrue(back.waitForExistence(timeout: 3), "Far from the next train, Now is offered")
+        XCTAssertTrue(station.exists)
+        let trains = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Departs'"))
+        trains.allElementsBoundByIndex.first(where: \.isHittable)?.tap()
+        XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 5), "A train's stops are open")
+        XCTAssertTrue(back.waitForNonExistence(timeout: 3), "Now hides under the sheet")
+        XCTAssertFalse(station.exists, "and so does the station button")
+        XCTAssertTrue(app.buttons["tab-trains"].isHittable, "The tab bar stays over the sheet")
+        shot("H3-accessories-hidden-under-a-sheet")
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(station.waitForExistence(timeout: 3), "Closed: the station button is back")
+        XCTAssertTrue(back.exists, "and Now, the list still away")
+        back.tap()
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5))
     }
 
     /// The menu at the Trains header's top right chooses one of seven looks for the list.
@@ -571,7 +595,7 @@ final class PathGlanceUITests: XCTestCase {
     }
 
     /// Where one day ends and the next begins, in each look: the last trains of the night,
-    /// the day's heading, the first trains of the morning, and "Back to now" over them.
+    /// the day's heading, the first trains of the morning, and "Now" beside the tab bar.
     func testEveryLookWhereADayBegins() {
         launch(extra: ["-sampleBanners", "NO"])
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
@@ -608,7 +632,7 @@ final class PathGlanceUITests: XCTestCase {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 230)))
             pause(1.2)
-            XCTAssertTrue(app.buttons["backToNow"].exists, "\(look): Back to now is offered a day away")
+            XCTAssertTrue(app.buttons["backToNow"].exists, "\(look): Now is offered a day away")
             shot("G\(number + 1)-\(look)-where-a-day-begins")
             start.withOffset(CGVector(dx: 0, dy: 230)).press(forDuration: 0.05, thenDragTo: start)
             pause(1.2)

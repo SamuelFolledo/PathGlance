@@ -16,6 +16,8 @@ struct ContentView: View {
     @State private var footer: PinnedFooterItem?
     /// A sheet or popup is up on some tab, or over all of them.
     @State private var isSheetUp = false
+    /// Where the tab's footer stands while it is above the tab bar.
+    @State private var footerFrame: CGRect?
 
     var body: some View {
         ZStack {
@@ -28,7 +30,7 @@ struct ContentView: View {
         // above the tab bar, under its own sheets (`ScreenLayers`); the root draws them
         // in the bar's place over the keypad while a count is typed.
         .onPinnedFooterChange { footer = $0 }
-        .pinnedFooterArea(footer, isKeyboardUp: counts.isEditing)
+        .pinnedFooterArea(footer, isKeyboardUp: counts.isEditing) { footerFrame = $0 }
         // The sheets more than one tab opens, over whichever tab or sheet asked.
         .appSheet(item: $model.popup, isCovered: model.guide != nil, title: \.title) { popup in
             AppPopupContentView(popup: popup)
@@ -42,7 +44,7 @@ struct ContentView: View {
         // puts it under them (`ScreenLayers`, the owner, 2026-12-13).
         .safeAreaInset(edge: .bottom, spacing: 0) {
             let showsBar = Theme.Layers.screen.showsBar(isSheetUp: isSheetUp)
-            BottomBar(counts: counts, footer: footer)
+            BottomBar(counts: counts, footer: footer, footerHeight: footerFrame?.height, isSheetUp: isSheetUp)
                 .opacity(showsBar ? 1 : 0)
                 .allowsHitTesting(showsBar)
                 .accessibilityHidden(!showsBar)
@@ -90,9 +92,11 @@ struct ContentView: View {
 private struct BottomBar: View {
     @ObservedObject var counts: CountEditSession
     let footer: PinnedFooterItem?
+    let footerHeight: CGFloat?
+    let isSheetUp: Bool
 
     var body: some View {
-        AppTabBar()
+        AppTabBar(footerHeight: footerHeight, isSheetUp: isSheetUp)
             .pinnedFooterBar(footer, isKeyboardUp: counts.isEditing) { counts.barFrame = $0 }
             // Clear behind the tab bar: it floats over the rows. (The same container can
             // be asked for the header's fade, `fades: true`; nothing asks today.)
@@ -100,13 +104,22 @@ private struct BottomBar: View {
     }
 }
 
-/// The tabs in a pill centered on the screen, and the station button at its left: the
-/// same height, the same look as a tab at rest, and the look of the picked tab while its
-/// list is open. Tapping the tab already showing resets it.
+/// The tabs in a pill centered on the screen, with two accessories of the same height
+/// (`TabBarRow`): the station button pinned at the pill's left (inner, leading), with the
+/// look of a tab at rest and of the picked tab while its list is open; and "Now" pinned at
+/// the page's right side (outer, trailing), offered while the Trains list stands away from
+/// the next train. Where the row has no room for one, it stands above the bar and above
+/// Cancel and Save. Both hide while a sheet is up. Tapping the tab already showing resets it.
 struct AppTabBar: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var location: LocationService
     @State private var showsStations = false
+    /// The height of the tab's footer while it stands above the bar.
+    var footerHeight: CGFloat?
+    var isSheetUp = false
+
+    /// The pill's width: three tabs.
+    static let pillWidth = Theme.Size.tabBarPill
 
     struct Item {
         let tab: AppTab
@@ -123,25 +136,46 @@ struct AppTabBar: View {
     ]
 
     var body: some View {
-        // The station button sits right at the pill's left edge, portrait or landscape.
-        // An empty space of its size on the other side keeps the pill in the middle;
-        // on a screen too narrow for that, the pair is centered instead.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Theme.Spacing.sm) {
-                stationButton
-                pill
-                Color.clear.frame(width: Theme.Size.tabBar, height: Theme.Size.tabBar)
-            }
-            HStack(spacing: Theme.Spacing.sm) {
-                stationButton
-                pill
-            }
+        TabBarRow(barWidth: Self.pillWidth, height: Theme.Size.tabBar,
+                  leading: TabBarAccessory(.inner) { stationButton },
+                  trailing: TabBarAccessory(.outer, isHidden: !showsNow) { nowButton },
+                  isSheetUp: isSheetUp, footerHeight: footerHeight) {
+            pill
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, Theme.Spacing.xs)
         .padding(.top, 6)
         .padding(.bottom, 2)
     }
+
+    /// "Now" is offered on the Trains tab while its list stands away from the next train.
+    private var showsNow: Bool {
+        model.tab == .trains && model.schedule != nil && model.nowIsOffered
+    }
+
+    /// "Now": takes the Trains list back to the next train. As high as the bar, in the
+    /// bar's glass, its word at the bar's fixed size.
+    private var nowButton: some View {
+        HoldSafeButton {
+            model.requestNow()
+        } label: {
+            Text(AppTabBar.nowTitle)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .padding(.horizontal, Theme.Spacing.md)
+                .frame(minWidth: Theme.Size.tabBar, minHeight: Theme.Size.tabBar)
+                .barGlass(in: .capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .dynamicTypeSize(.large)
+        .accessibilityLabel(AppTabBar.nowTitle)
+        .accessibilityHint(AppTabBar.nowHint)
+        .accessibilityIdentifier("backToNow")
+        .infoPopover(AppTabBar.nowTitle, AppTabBar.nowHint, "It shows once the list has moved some way from the next train.")
+    }
+
+    /// The word on the button that takes the list back to the next train.
+    static let nowTitle = "Now"
+    static let nowHint = "Takes the list back to the next train."
 
     private var pill: some View {
         HStack(spacing: 0) {
@@ -150,7 +184,7 @@ struct AppTabBar: View {
             }
         }
         .padding(Theme.Spacing.xs)
-        .frame(width: 250, height: Theme.Size.tabBar)
+        .frame(width: Self.pillWidth, height: Theme.Size.tabBar)
         // The system's own glass and nothing under it, as UsualSpots' tab bar has: rows
         // passing beneath show through, bent and blurred (`barGlass`).
         .barGlass(in: .capsule)

@@ -30,8 +30,8 @@ struct TrainsView: View {
     /// Goes up each time the stops sheet opens on a train or turns to another: the list
     /// then puts that train's row first, under the column names.
     @State private var leads = 0
-    /// The list on screen stands far enough from the next train for "Back to now" to be
-    /// offered, as that list says (`BackToTop`).
+    /// The list on screen stands far enough from the next train for "Now" to be offered
+    /// beside the tab bar, as that list says (`BackToTop`).
     @State private var isAway = false
     /// The height of what lies over the bottom of the lists: the tab bar and the room
     /// under it. The lists run on under it, so their scroll views do not know of it.
@@ -115,10 +115,10 @@ struct TrainsView: View {
             .cancel(id: "cancelStation", spoken: "Cancel the station change") { model.cancelStation() },
             .save(id: "saveStation") { model.saveStation() },
         ])
-        .backToTop("Back to now", symbol: "clock.arrow.trianglehead.counterclockwise.rotate.90", identifier: "backToNow",
-                   isShown: isAway && model.schedule != nil) {
-            backToNow()
-        }
+        // "Now" is the tab bar's trailing accessory (`AppTabBar`): this list says when it
+        // is offered and hears when it is tapped.
+        .onChange(of: isAway, initial: true) { _, away in model.nowIsOffered = away }
+        .onChange(of: model.nowRequests) { backToNow() }
         .appSheet(item: $sheet, isCovered: model.popup != nil, title: sheetTitle) { sheet in
             switch sheet {
             case .stops(let train, let target, let trains):
@@ -299,7 +299,7 @@ struct TrainsView: View {
     }
 
     private func backToNow() {
-        ListAimLog.note("Back to now tapped")
+        ListAimLog.note("Now tapped")
         chosen = TrainChoice.after(.backToNow, current: chosen)
         now = Date()
         model.jump(to: now)

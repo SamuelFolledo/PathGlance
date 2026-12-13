@@ -193,8 +193,10 @@ Numbers written where they are used (not in `Theme`): 2 between a title and the 
 
 | Name | Points | What |
 |---|---|---|
-| `Theme.Size.tabBar` | 54 | The height of the tab bar's pill, and the station button's width and height |
-| (in place) | 250 | The pill's width |
+| `Theme.Size.tabBar` | 54 | The height of the tab bar's pill and of its accessories (the station button, "Now"), and their least width |
+| `Theme.Size.tabBarPill` | 250 | The pill's width (three tabs) |
+| `Theme.Size.readableWidth` | 560 | The widest a sheet's card, and content that spans a page (a footer's buttons), may be (`ContentWidth`, 2026-12-13) |
+| `Theme.Size.footerButton` | 40 | A pinned footer's buttons |
 | `Theme.Size.roundButton` | 32 | A `RoundButton`'s symbol frame, and the least height of a tab's title row |
 | `Theme.Size.dot` | 8 | A `StatusDot` with no mark; 18 with one |
 | `PageDotMetrics.dot`, `spacing` | 6, 6 | A page dot and the gap between two |
@@ -219,8 +221,8 @@ Every animation is one of these (`Theme.Motion`). How long depends on how much c
 
 | Token | Curve | Seconds | Used for |
 |---|---|---|---|
-| `mark` | ease out | 0.25 | A check or radio filling in; a tab's underline sliding to another tab; the back-to-top button fading in and out with Reduce Motion; a preset strip's peeking cards fading as it scrolls; Cancel and Save fading in over the keypad |
-| `row` | ease in and out | 0.25 | One row moving: the back-to-top button ("Back to now") sliding in from the right edge and out; a line dragged in Lines preferred taking its new place and settling when dropped; a count row scrolled into view while typed into; any change to a widget's look that did not ask for longer |
+| `mark` | ease out | 0.25 | A check or radio filling in; a tab's underline sliding to another tab; a tab bar accessory fading in and out with Reduce Motion; a preset strip's peeking cards fading as it scrolls; Cancel and Save fading in over the keypad |
+| `row` | ease in and out | 0.25 | One row moving: a tab bar accessory ("Now") sliding in from its edge or from behind the bar and out; a line dragged in Lines preferred taking its new place and settling when dropped; a count row scrolled into view while typed into; any change to a widget's look that did not ask for longer |
 | `rows(n)` | ease in and out | 0.25 + 0.05 × (n − 1), at most 0.5 | A known number of rows. One use: `rows(2)` = 0.30 for the screen reader's Move up and Move down in Lines preferred |
 | `several` | ease in and out | 0.35 (`rows(3)`) | Several rows, number not known: hiding or showing a column of the train list, the legend closing, a stored schedule or a learned day opening in place, the station title giving way to the date |
 | `section` | ease in and out | 0.5 | A `FoldCard` folding or unfolding; Muted issues opening in place; a whole look changing (a preset chosen, Cancel, Restore preset) |
@@ -298,8 +300,7 @@ Every icon is an SF Symbol, drawn by the system in the text's colour unless a co
 | `star`, `star.fill` | A station's row in the station list | Not a favorite stop, a favorite stop (yellow) |
 | `star.slash` | "Clear favorite stops"; "Unfavorite" in a train's menu | Remove favorites |
 | `location` | "Use my location" in the station list | Ask for location |
-| `arrow.uturn.backward` | Cancel beside Save; a slider's reset row ("Reset to default", "Reset to phone's text size") | Put back |
-| `checkmark` | Save | Keep |
+| `arrow.uturn.backward` | A slider's reset row ("Reset to default", "Reset to phone's text size") | Put back |
 
 ### Settings
 
@@ -328,7 +329,6 @@ Listed so the set is complete; what each does is in its tab's doc.
 
 | Symbol | Where |
 |---|---|
-| `clock.arrow.trianglehead.counterclockwise.rotate.90` | "Back to now" on Trains |
 | `clock.arrow.circlepath` | "Back to now" in the calendar popup |
 | `chevron.left`, `chevron.right` | Earlier train, later train in a train's sheet |
 | `clock` | Show or hide AM and PM, in a train's menu |

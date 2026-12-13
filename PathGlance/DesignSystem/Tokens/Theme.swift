@@ -40,8 +40,16 @@ enum Theme {
     }
 
     enum Size {
-        /// The tab bar and the station button beside it.
+        /// The tab bar and the accessories beside it (the station button, "Now").
         static let tabBar: CGFloat = 54
+        /// The tab bar's pill: three tabs.
+        static let tabBarPill: CGFloat = 250
+        /// The widest a sheet's card, and content that spans a page (a footer's buttons),
+        /// may be (`ContentWidth`). iOS gives a sheet the whole screen on a phone on its
+        /// side (measured 2026-12-13: 874 of 874), so this is the app's own cap.
+        static let readableWidth: CGFloat = 560
+        /// A pinned footer's buttons.
+        static let footerButton: CGFloat = 40
         static let roundButton: CGFloat = 32
         static let dot: CGFloat = 8
     }
