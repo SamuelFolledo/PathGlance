@@ -58,6 +58,8 @@ struct ContentView: View {
         .environmentObject(counts)
         // The header blur chosen in Settings, for every header.
         .environment(\.headerBlur, model.headerBlur)
+        // Debug builds compare ways of showing a strip's peeks (`StripPeek`).
+        .environment(\.stripPeek, model.stripPeek)
         // Which way up the interface stands, for every page's sides.
         .readsScreenTurn()
         // Another tab came forward: like a touch anywhere else, the keypad goes and the

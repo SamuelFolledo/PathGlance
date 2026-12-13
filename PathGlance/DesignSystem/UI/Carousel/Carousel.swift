@@ -109,6 +109,8 @@ struct Carousel<Item: Identifiable, Card: View>: View {
     @State private var turn = PagerTurn()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.pageSides) private var sides
+    /// How the peeks show beside the housing: a debug comparison (`StripPeek`).
+    @Environment(\.stripPeek) private var peekMode
 
     private var index: Int {
         items.firstIndex { $0.id == selection } ?? 0
@@ -119,7 +121,7 @@ struct Carousel<Item: Identifiable, Card: View>: View {
     private var rest: StripRest? {
         guard sides.leading != sides.trailing, width > 0 else { return nil }
         return StripRest(width: width, leading: sides.leading + margin, trailing: sides.trailing + margin, itemWidth: metrics.itemWidth,
-                         baseSpacing: metrics.spacing, basePeek: max(metrics.sideMargin - metrics.spacing, 0), count: items.count)
+                         baseSpacing: metrics.spacing, basePeek: max(metrics.sideMargin - metrics.spacing, 0), count: items.count, peekMode: peekMode)
     }
 
     var body: some View {
@@ -152,6 +154,8 @@ struct Carousel<Item: Identifiable, Card: View>: View {
             .scrollTargetBehavior(rest.map { AnyScrollTargetBehavior(StripRestBehavior(rest: $0)) } ?? AnyScrollTargetBehavior(.viewAligned))
             .scrollPosition($position)
             .scrollIndicators(.hidden)
+            // Debug comparison only: the wider side's peek faded down to the other's.
+            .mask { StripPeekMask(hidden: rest?.hidden ?? (0, 0)) }
             // Every card fits: there is nothing to scroll to.
             .scrollDisabled(rest?.fitsAll == true)
             .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded() } action: { old, new in
@@ -176,9 +180,9 @@ struct Carousel<Item: Identifiable, Card: View>: View {
                 if cards != whole { withAnimation(reduceMotion ? nil : Theme.Motion.mark) { whole = cards } }
             }
             .onScrollPhaseChange { _, phase in
-                turn.swiping(phase != .idle)
+                turn.phase(isFinger: phase == .interacting || phase == .tracking, isMoving: phase != .idle)
                 guard phase == .idle else { return }
-                if turn.needsRealign { realignIfDue() } else { settle() }
+                if turn.needsRealign { realignIfDue() } else if turn.choosesOnRest() { settle() }
             }
 
             // A dot goes to its card and chooses it, as a tap on the card does. Under the
@@ -187,7 +191,14 @@ struct Carousel<Item: Identifiable, Card: View>: View {
                 if items.indices.contains(place), place != index { choose(place) }
             }
         }
-        .onAppear { show(index, animated: false) }
+        .onAppear {
+            show(index, animated: false)
+            // Drawn anew (on its side the Widget tab's strip moves from the header into
+            // the page): its scroll view may not take that first place, so it is put at
+            // the chosen card again once laid out, and nothing chooses meanwhile.
+            turn.sizeChanged()
+            DispatchQueue.main.asyncAfter(deadline: .now() + PagerTurn.settleDelay) { realignIfDue() }
+        }
         .onChange(of: selection) { show(index, animated: true) }
         // Turned on its side, to the other side or back: the strip takes its rest for
         // the room there is, with the chosen card whole.
@@ -252,6 +263,40 @@ struct Carousel<Item: Identifiable, Card: View>: View {
         }
         if let chosen = metrics.handover(current: index, first: first, count: items.count) { selection = items[chosen].id }
     }
+}
+
+/// What of a strip shows at its screen edges: all of it, unless a side is to be hidden
+/// (`StripRest.hidden`), which then fades out over a short distance.
+private struct StripPeekMask: View {
+    let hidden: (leading: CGFloat, trailing: CGFloat)
+    /// The fade at a hidden side.
+    static let fade: CGFloat = 12
+
+    var body: some View {
+        HStack(spacing: 0) {
+            side(hidden.leading, from: .clear, to: .black)
+            Color.black
+            side(hidden.trailing, from: .black, to: .clear)
+        }
+    }
+
+    @ViewBuilder
+    private func side(_ hide: CGFloat, from: Color, to: Color) -> some View {
+        if hide > 0 {
+            let fade = min(StripPeekMask.fade, hide)
+            HStack(spacing: 0) {
+                if from == .clear { Color.clear.frame(width: hide - fade) }
+                LinearGradient(colors: [from, to], startPoint: .leading, endPoint: .trailing).frame(width: fade)
+                if to == .clear { Color.clear.frame(width: hide - fade) }
+            }
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// How a strip beside the sensor housing shows its peeks (`StripPeek`): a debug
+    /// comparison set at the app's root, `asBuilt` otherwise.
+    @Entry var stripPeek = StripPeek.asBuilt
 }
 
 /// How far a strip is scrolled, kept beside its view without drawing it again.

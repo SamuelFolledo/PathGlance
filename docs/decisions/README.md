@@ -99,10 +99,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Widget
 
-136 decisions, in [`widget.md`](widget.md).
+137 decisions, in [`widget.md`](widget.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [A preset strip changes its pick only after a finger's swipe](widget.md#d-20261213-01) | built; unit-tested, reproduced and fixed in a probe |
 | 2026-12-12 | [The Widget tab's shapes come to rest at the screen's edge, on its side too](widget.md#d-20261212-30) | built; upright seen, not swiped sideways |
 | 2026-12-12 | [On an iPad the Live switch stands clear of the window's controls](widget.md#d-20261212-31) | built; seen in the simulator |
 | 2026-12-11 | [The Round widget's warning sign leads the top row, and stands alone only when nothing is there](widget.md#d-20261211-19) | built |
@@ -242,10 +243,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Settings
 
-20 decisions, in [`settings.md`](settings.md).
+21 decisions, in [`settings.md`](settings.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [A debug-only Settings card compares three ways to show a preset strip's peeks](settings.md#d-20261213-02) | built; unit-tested, seen in pictures |
 | 2026-12-13 | [Text size changes as the knob moves; a slider applies as it moves by default](settings.md#d-20261213-01) | built; unit-tested, not dragged by a finger |
 | 2026-12-12 | ["Header blur", both ends of its slider, and a reset under it](settings.md#d-20261212-42) | built; unit-tested, seen in a picture, never dragged by a finger |
 | 2026-12-12 | [Text size has the same stepped slider, and its text changes when the finger lifts](settings.md#d-20261212-43) | replaced in part by [2026-12-13](settings.md#d-20261213-01) |

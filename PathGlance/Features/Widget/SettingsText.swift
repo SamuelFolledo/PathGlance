@@ -4,6 +4,15 @@ import Foundation
 /// What the Settings sheet says and asks, away from its view: the line under each row,
 /// the guides it opens, and the next step in asking for location.
 enum SettingsText {
+    /// The words of a way to show the preset strips' peeks, in debug builds' Settings.
+    static func peekName(_ mode: StripPeek) -> String {
+        switch mode {
+        case .asBuilt: return "As built"
+        case .fadeAtHousing: return "Fade at the island"
+        case .equalOnScreen: return "Equal on screen"
+        }
+    }
+
     /// Where the station comes from, and what the phone last found nearest. `shown` is
     /// the station the app is showing.
     static func stationDetail(nearest: String?, isFarFromPath: Bool, isManual: Bool, shown: String) -> String {

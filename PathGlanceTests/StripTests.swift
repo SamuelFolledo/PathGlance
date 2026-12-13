@@ -295,6 +295,33 @@ struct StripRestTests {
         #expect(rest.wholeCards(at: end) == 13..<17 && rest.isPeek(12, at: end))
     }
 
+    /// Debug builds compare three ways to show the peeks beside the island (the owner,
+    /// 2026-12-13: "I want to know how symmetric would look like").
+    @Test func theThreeWaysToShowThePeeksBesideTheIsland() {
+        var rest = StripRestTests.rectangles()
+        // As built: equal inside the usable area, so 62 more shows on the island's side.
+        #expect(rest.peekMode == .asBuilt && rest.shift == 0 && rest.hidden == (0, 0))
+        #expect(abs(rest.onScreenPeeks.leading - (17 + 78)) < 0.01 && abs(rest.onScreenPeeks.trailing - (17 + 16)) < 0.01)
+        let built = rest.offsets
+        // Fade at the island: the strip is hidden up to the content edge less the other side's margin.
+        rest.peekMode = .fadeAtHousing
+        #expect(rest.hidden == (62, 0) && rest.offsets == built, "Only a fade; the rests do not move")
+        #expect(abs(rest.onScreenPeeks.leading - rest.onScreenPeeks.trailing) < 0.01)
+        // Equal on screen: the rests between the ends move 31 towards the island.
+        rest.peekMode = .equalOnScreen
+        #expect(rest.shift == 31 && rest.hidden == (0, 0))
+        #expect(abs(rest.onScreenPeeks.leading - rest.onScreenPeeks.trailing) < 0.01 && abs(rest.onScreenPeeks.leading - 64) < 0.01)
+        #expect(rest.offsets.first == 0 && rest.offsets.last == rest.farthest, "The two ends stay clear of the island and of the edge")
+        #expect(zip(rest.offsets.dropFirst().dropLast(), built.dropFirst().dropLast()).allSatisfy { abs($0 - $1 - 31) < 0.01 })
+        for offset in rest.offsets { #expect(rest.wholeCards(at: offset).count >= 4, "Moved, the whole cards still count as whole at \(offset)") }
+        // The island at the right: everything the other way.
+        var right = StripRest(width: 874, leading: 16, trailing: 78, itemWidth: 160, baseSpacing: 16, basePeek: 17, count: 17, peekMode: .equalOnScreen)
+        #expect(right.shift == -31 && abs(right.onScreenPeeks.leading - right.onScreenPeeks.trailing) < 0.01)
+        right.peekMode = .fadeAtHousing
+        #expect(right.hidden == (0, 62))
+        #expect(StripPeek.allCases.map(SettingsText.peekName) == ["As built", "Fade at the island", "Equal on screen"])
+    }
+
     /// The owner, 2026-12-12: "visually better if the left and right peeking items
     /// shows the same amount of peek", measured inside the usable area.
     @Test func betweenTheEndsTheNeighboursPeekInByTheSameAmountAtBothSides() {

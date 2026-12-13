@@ -6,6 +6,8 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 ## 2026-12-13
 
+- <a id="d-20261213-02"></a>**A debug-only Settings card compares three ways to show a preset strip's peeks.** The owner: "I want to know how symmetric would look like. Can you add a settings item for me to see the other options?" "Preset strip peek (debug)": As built, Fade at the island, Equal on screen, applied at once and never stored (`StripPeek`, `StripRest.hidden`, `StripRest.shift`). → [Settings](../app/settings.md#preset-strip-peek-debug-builds-only)
+
 - <a id="d-20261213-01"></a>**Text size changes as the knob moves; a slider applies as it moves by default.** The owner: "font changes was not causing any UI issues or lag, so leave it as is (and since this is Apple's default behavior, we'll also make it FolledoUI's default behavior with a param that applies it at the end)". `SliderRow` writes at every stop by default (`SliderApply.whileDragging`); Header blur asks for `.onRelease`. Replaces [Text size changing on release](settings.md#d-20261212-43) (2026-12-12), in that part. → [Settings](../app/settings.md#text-size)
 
 ## 2026-12-12

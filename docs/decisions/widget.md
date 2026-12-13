@@ -4,6 +4,10 @@ Decisions about the lock screen widgets and the Widget tab: shapes, presets, pre
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-13
+
+- <a id="d-20261213-01"></a>**A preset strip changes its pick only after a finger's swipe.** Found by a probe while fixing the turn (2026-12-13): drawn anew on a turn, every strip came to rest at its start and handed its pick to its first or second preset. Only a finger's swipe that comes to rest hands the pick on now, and a turn puts the strip back at its pick (`PagerTurn`). → [Components](../shared/components.md#carousel)
+
 ## 2026-12-12
 
 - <a id="d-20261212-30"></a>**The Widget tab's shapes come to rest with a page's edge at the screen's edge, one page a swipe, on its side too**, as the Trains and Issues pages do ([d-20261212-22](trains.md#d-20261212-22)): `.scrollTargetBehavior(.viewAligned(limitBehavior: .always))` in place of `.paging`, whose fixed step left the Round page 16 points left and the Inline card showing at its right with the phone on its side. Built; upright seen unchanged in the simulator, not swiped sideways by a finger.

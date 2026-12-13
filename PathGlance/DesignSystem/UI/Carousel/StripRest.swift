@@ -27,6 +27,23 @@ import Foundation
 ///   only then is it drawn faded. A card that is whole and not chosen looks like any
 ///   other that is not chosen.
 // TODO: iOS-65 FolledoUI's carousel rests inside the page's usable area and may draw past it; its items keep their size by default (confirmed by the owner, 2026-12-12) and stretching to fill is the caller's opt-in, which nothing here does.
+/// How a strip beside the sensor housing shows its peeks: a choice in debug builds only,
+/// for the owner to compare (2026-12-13: "I want to know how symmetric would look like.
+/// Can you add a settings item for me to see the other options?"). Never stored.
+enum StripPeek: String, CaseIterable, Identifiable, Equatable, Sendable {
+    /// Equal peeks inside the usable area; the strip runs on to the screen's edges, so
+    /// more of the neighbour shows on the housing's side.
+    case asBuilt
+    /// The same, with the strip faded out at the housing's side where the content edge
+    /// is, so the same amount shows past the usable area at both sides.
+    case fadeAtHousing
+    /// The rests between the two ends moved towards the housing by half the difference
+    /// of the two sides, so the neighbours show by the same amount up to both screen edges.
+    case equalOnScreen
+
+    var id: String { rawValue }
+}
+
 struct StripRest: Equatable, Sendable {
     /// The strip's whole width: the screen's.
     var width: CGFloat
@@ -41,6 +58,8 @@ struct StripRest: Equatable, Sendable {
     /// How much of a neighbour shows at an edge upright.
     var basePeek: CGFloat
     var count: Int
+    /// How the peeks show (debug builds compare; `asBuilt` otherwise).
+    var peekMode = StripPeek.asBuilt
 
     /// A peek narrower than this does not read as a card.
     static let leastPeek: CGFloat = 12
@@ -86,6 +105,28 @@ struct StripRest: Equatable, Sendable {
         fitsAll ? 0 : max(0, (spare - CGFloat(whole + 1) * spacing) / 2)
     }
 
+    /// How far the rests between the two ends are moved on (towards the leading side)
+    /// for the neighbours to show equally up to both screen edges: half the difference
+    /// of the two sides. Zero unless asked (`equalOnScreen`).
+    var shift: CGFloat {
+        peekMode == .equalOnScreen ? (leading - trailing) / 2 : 0
+    }
+
+    /// How much of the strip is hidden at each screen edge, under a fade: past the
+    /// usable area, the wider side keeps only as much as the narrower one shows. Zero
+    /// unless asked (`fadeAtHousing`).
+    var hidden: (leading: CGFloat, trailing: CGFloat) {
+        guard peekMode == .fadeAtHousing else { return (0, 0) }
+        return (max(0, leading - trailing), max(0, trailing - leading))
+    }
+
+    /// How much of the neighbour before and of the one after shows on screen at a rest
+    /// between the two ends, from the screen's edges (with what a fade hides taken off).
+    var onScreenPeeks: (leading: CGFloat, trailing: CGFloat) {
+        let hide = hidden
+        return (peek + leading - shift - hide.leading, peek + trailing + shift - hide.trailing)
+    }
+
     /// From one card's leading edge to the next one's.
     var pitch: CGFloat { itemWidth + spacing }
 
@@ -103,7 +144,7 @@ struct StripRest: Equatable, Sendable {
         var all: [CGFloat] = [0]
         var lead = 1
         while lead + whole < count {
-            let offset = CGFloat(lead) * pitch - peek - spacing
+            let offset = CGFloat(lead) * pitch - peek - spacing + shift
             if offset > (all.last ?? 0) + StripRest.slack, offset < farthest - StripRest.slack { all.append(offset) }
             lead += 1
         }
@@ -130,10 +171,11 @@ struct StripRest: Equatable, Sendable {
         return min(max((min(span.upperBound, usable) - max(span.lowerBound, 0)) / itemWidth, 0), 1)
     }
 
-    /// Whether card `index` only peeks in: any of it is outside the usable area.
+    /// Whether card `index` only peeks in: any of it is outside the usable area (which
+    /// reaches `shift` further on the leading side when the rests are moved that way).
     func isPeek(_ index: Int, at offset: CGFloat) -> Bool {
         let span = span(of: index, at: offset)
-        return span.lowerBound < -StripRest.slack || span.upperBound > usable + StripRest.slack
+        return span.lowerBound < -max(shift, 0) - StripRest.slack || span.upperBound > usable + max(-shift, 0) + StripRest.slack
     }
 
     /// The cards that are whole inside the usable area while the strip is scrolled by

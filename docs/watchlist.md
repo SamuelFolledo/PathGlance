@@ -303,6 +303,14 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **A preset strip keeps its pick through a turn** (found 2026-12-13 by a probe, not reported): turned on its side and back, every strip handed its pick to its first or second preset (27 of 27 checks); now none. Not on a phone.
+	- **Check:** pick a middle preset on each shape, turn the phone on its side, then upright: the same preset stays picked, with no Cancel and Save appearing.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **Preset strip peek (debug)**, a Settings card in debug builds (the owner's request, 2026-12-13). Seen in pictures (`/tmp/pathglance-shots/v22/F-*`); the choice is the owner's.
+	- **Check:** on its side on the Widget tab at a middle preset, try each of the three in Settings and say which to keep.
+	- **Screenshot:**
+	- **Confirmed:**
 - [ ] **Content clear of the header's fade at rest** (the owner, 2026-12-13: the stop sheet's banner blurred at its top). The first content of every tab but Trains, and of every sheet and popup, now starts half a padding (7) under where the fade ends. Seen in pictures of every sheet and tab, dark and light (`/tmp/pathglance-shots/v22/E-half-*`; a whole padding for comparison, `E-full-*`); not on a phone.
 	- **Check:** open a train's stops with a banner showing: its top edge should be sharp. Settings, an issue, the welcome note, the Issues and Widget tabs at rest: nothing at the top blurred. Say if the room under the headers now looks too large.
 	- **Screenshot:**

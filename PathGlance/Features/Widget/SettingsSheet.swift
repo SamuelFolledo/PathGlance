@@ -123,6 +123,22 @@ struct SettingsSheet: View {
             }
 
             #if DEBUG
+            // Debug builds only: three ways for the preset strips to show their peeks
+            // beside the island, applied at once and never stored (the owner, 2026-12-13).
+            FoldCard(id: "settings-debug-peek", title: "Preset strip peek (debug)", value: SettingsText.peekName(model.stripPeek)) {
+                ForEach(StripPeek.allCases) { mode in
+                    RadioRow(isSelected: model.stripPeek == mode) {
+                        model.stripPeek = mode
+                    } label: {
+                        Text(SettingsText.peekName(mode))
+                    }
+                    .accessibilityIdentifier("debugPeek-\(mode.rawValue)")
+                }
+            }
+            .infoPopover("Preset strip peek (debug)", "With the phone on its side: how the Widget tab's preset strips show the presets beside the one in view.",
+                         "As built: the same peek inside the page's sides. Fade at the island: the strip fades out at the island's side. Equal on screen: the same peek up to both screen edges.",
+                         "Shown in debug builds only, and not kept.")
+
             // Debug builds only: what each lock screen widget last measured for its room.
             FoldCard(id: "settings-debug-room", title: "Widget room (debug)", value: "\(Int(InlineRoom.screenWidth)) pt screen") {
                 ForEach(WidgetShape.allCases) { shape in

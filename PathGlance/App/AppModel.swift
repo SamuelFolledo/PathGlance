@@ -486,6 +486,11 @@ final class AppModel: ObservableObject {
     /// Opens the stops of the next train on the list showing. A debug hook for pictures.
     func showNextStops() { stopsRequests += 1 }
 
+    /// How the preset strips show their peeks beside the sensor housing: a comparison
+    /// offered in debug builds' Settings only (`StripPeek`). Never stored: every launch
+    /// starts as built.
+    @Published var stripPeek = StripPeek.asBuilt
+
     /// Goes up when the Settings sheet should open over the Widget tab, for pictures.
     @Published private(set) var settingsRequests = 0
 

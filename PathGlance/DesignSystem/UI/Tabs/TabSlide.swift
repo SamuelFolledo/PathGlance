@@ -70,6 +70,25 @@ struct PagerTurn: Equatable, Sendable {
     /// The pager stands at its selection again.
     mutating func realigned() { needsRealign = false }
 
+    /// A finger moved the pages since they last came to rest: only then may where they
+    /// rest choose (a strip that came to rest after a scroll made by code, or a strip
+    /// drawn anew, chooses nothing).
+    private(set) var fingerMoved = false
+
+    /// The scroll view's phase changed: `isFinger` while a finger has the pages,
+    /// `isMoving` while anything moves them.
+    mutating func phase(isFinger: Bool, isMoving: Bool) {
+        if isFinger { fingerMoved = true }
+        if isSwiping != isMoving { isSwiping = isMoving }
+    }
+
+    /// Whether a strip that came to rest may hand its choice on: a finger moved it,
+    /// and its size is not changing. Asked once a rest: it forgets the finger.
+    mutating func choosesOnRest() -> Bool {
+        defer { fingerMoved = false }
+        return fingerMoved && !needsRealign
+    }
+
     /// Whether what the pager says of where it is means nothing just now.
     var ignoresPlace: Bool { needsRealign }
 

@@ -44,4 +44,26 @@ struct PagerTurnTests {
         progress.reset()
         #expect(!progress.turn.isSwiping)
     }
+
+    @Test func aStripChoosesWhereItRestsOnlyAfterAFingerMovedIt() {
+        // Found 2026-12-13: drawn anew on a turn, a strip came to rest at its start and
+        // handed the choice to the first card (every shape, every pick).
+        var turn = PagerTurn()
+        turn.phase(isFinger: false, isMoving: true)
+        turn.phase(isFinger: false, isMoving: false)
+        var chooses = turn.choosesOnRest()
+        #expect(!chooses, "Moved by code: the choice stays")
+        turn.phase(isFinger: true, isMoving: true)
+        turn.phase(isFinger: false, isMoving: true)
+        turn.phase(isFinger: false, isMoving: false)
+        chooses = turn.choosesOnRest()
+        #expect(chooses, "A finger's swipe that came to rest")
+        chooses = turn.choosesOnRest()
+        #expect(!chooses, "Once a rest")
+        turn.phase(isFinger: true, isMoving: true)
+        turn.sizeChanged()
+        turn.phase(isFinger: false, isMoving: false)
+        chooses = turn.choosesOnRest()
+        #expect(!chooses, "Its size changed under it: put back, not chosen")
+    }
 }

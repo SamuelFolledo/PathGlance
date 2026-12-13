@@ -250,6 +250,16 @@ Whether the group shows depends on where this copy of the app was installed from
 
 **Tested:** `AppInfoTests.swift`, `theStoreIsAskedOnceAndOnlyByAReleaseCopyOnAPhone` and the tests beside it; `linksPointAtTheSiteAndEveryDonationIsSecure`.
 
+## Preset strip peek (debug builds only)
+
+`StripPeek`, `StripRest`, `SettingsText.peekName` (decided 2026-12-13, the owner: "I want to know how symmetric would look like. Can you add a settings item for me to see the other options?"). A fold card above Widget room, in debug builds only (`settings-debug-peek`), titled **"Preset strip peek (debug)"** with the choice beside it, and three radio rows (`debugPeek-asBuilt`, `debugPeek-fadeAtHousing`, `debugPeek-equalOnScreen`). It changes how the Widget tab's preset strips show the presets beside the one in view **with the phone on its side**, at once; upright nothing changes. **Not stored**: every launch starts as built (`AppModel.stripPeek`).
+
+- **As built**: equal peeks inside the page's sides; the strip runs on to the screen's edges, so about 62 points more of the neighbour shows on the island's side (on a 402-point phone).
+- **Fade at the island**: the same rests, with the strip faded out, over 12 points, where the island's side has more than the other (`StripRest.hidden`: the difference of the two sides, 62), so the same amount shows past the page's sides at both ends.
+- **Equal on screen**: the rests between the two ends move towards the island by half the difference of the two sides (`StripRest.shift`, 31), so the neighbours show by the same amount up to both screen edges (64 with Rectangle). The first and last rests stay where they are, clear of the island and of the edge.
+- Press and hold explains it, and says it is shown in debug builds only and not kept.
+- Tests: `StripRestTests.theThreeWaysToShowThePeeksBesideTheIsland`. Pictures: `/tmp/pathglance-shots/v22/F-*` (both ways round, Rectangle and Inline at a middle preset).
+
 ## Widget room (debug builds only)
 
 `SettingsText.roomRow`, `LockScreenRoom.report` (2026-12-11). A card above About, in debug builds only (`settings-debug-room`, rows `debugRoom-rectangle`, `debugRoom-round`): for the Rectangle and the Round, what the widget last measured for its room, the screen width that measurement is tagged with, and whether it was believed or the slot's share is used. "Measured 156 × 60 on a 440-point screen. Believed: the previews use it (slot 172 × 76)." / "… Not believed for this screen's slot 160 × 72: the previews use the share, 145 × 57." / "Nothing measured yet: the widget has not been drawn on this phone. …" Inline has no slot of its own and no row. Not seen on screen: the probe cannot open the Settings sheet.

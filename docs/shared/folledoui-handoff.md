@@ -104,6 +104,8 @@ Code: `UI/BackToTop/` (`TODO: iOS-65` in `BackToTopButton.swift`). Tests: `BackT
 - **Items keep their size: the default, confirmed by the owner (2026-12-12).** Stretching items to fill is the caller's opt-in ("not distorting the horizontally scrolling items does not have to be the default… since Apple defaults to distorting"; then confirmed: keep-their-size is the default). Not built here: PathGlance's previews are the lock screen's own sizes (`TODO: iOS-65` in `Carousel.swift`, `StripRest.swift`).
 - **Beside a sensor housing it rests inside the page's usable area** and is drawn past it (`StripRest`): see the orientation table above.
 - **A peek is the only faded card**: whole and not chosen looks enabled and unselected.
+- **Only a finger chooses where a strip rests** (2026-12-13): a strip drawn anew or moved by code keeps its choice; turned or resized it is put back at its choice (`PagerTurn`). **Candidate default.**
+- **Peeks beside a housing, three ways, for the owner to choose** (2026-12-13, debug builds' Settings): as built (equal inside the usable area), faded at the housing's side, or equal on screen (`StripPeek`). Not decided: the default the package takes waits on the owner's look.
 
 Tests: `StripMetricsTests`, `StripRestTests`.
 
