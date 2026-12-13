@@ -175,6 +175,7 @@ struct AppTabBar: View {
         let isSelected = model.tab == item.tab
         let badge = TabBadge.count(tab: item.tab, issues: model.badgeIssues.count)
         return Button {
+            if isSelected { ListAimLog.note("tab \(item.title) tapped again: back to now on Trains") }
             model.select(item.tab)
         } label: {
             VStack(spacing: 2) {

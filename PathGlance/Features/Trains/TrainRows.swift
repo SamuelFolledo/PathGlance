@@ -1,4 +1,7 @@
 import SwiftUI
+#if DEBUG
+import os
+#endif
 
 /// What the list on screen last reported about itself, for working out whether a row is
 /// in view (`ListWindow`) and which rows to draw (`ListFrame`). A plain box, not view
@@ -130,6 +133,7 @@ struct TrainRows: View, Equatable {
         .id(look)
         .onScrollPhaseChange { _, phase in
             window.isMoving = phase != .idle
+            ListAimLog.note("phase \(phase)", window: window.window, frame: frame, home: home)
             if phase == .interacting {
                 // A finger has the list: wherever it was being put no longer matters.
                 runner.stop()
@@ -152,11 +156,15 @@ struct TrainRows: View, Equatable {
         } action: { old, new in
             window.window = new.window
             window.rowHeight = height
+            if abs(new.window.offset - old.window.offset) > 150 || new.window.height != old.window.height || new.window.topInset != old.window.topInset {
+                ListAimLog.note("seen offset \(old.window.offset)->\(new.window.offset) height \(old.window.height)->\(new.window.height) content=\(new.contentHeight) aimed=\(aim != nil)", window: new.window, frame: frame, home: home)
+            }
             window.contentHeight = new.contentHeight
             // What is drawn may have changed under the list (another look's heights):
             // then where it stands says nothing until it has been put in its place.
             if settle(place, slots: slots, frame: frame, home: home, isFresh: true) { return }
             if aim == nil, !window.isMoving, let top = new.window.keepingTop(of: old.window) {
+                ListAimLog.note("keepTop inset \(old.window.topInset)->\(new.window.topInset) to=\(top)", window: new.window, frame: frame, home: home)
                 position.scrollTo(y: top)
             } else {
                 track(new.window, slots: slots, frame: frame, home: home)
@@ -213,6 +221,7 @@ struct TrainRows: View, Equatable {
     @discardableResult
     private func settle(_ place: ListPlace, slots: [TrainList.Slot], frame: ListFrame, home: Int?, isFresh: Bool = false) -> Bool {
         guard let step = ListSettle.after(window.place, place, top: topID, isAimed: aim != nil) else { return false }
+        ListAimLog.note("settle \(step) moving=\(window.isMoving) running=\(runner.isRunning)", window: window.window, frame: frame, home: home)
         // Where the list stands is known when its scroll view has just said so, or when
         // nothing but where it is told to go has changed.
         let isFresh = isFresh || (ListSettle.keepsLayout(window.place, place) && !window.isMoving && !runner.isRunning)
@@ -237,6 +246,7 @@ struct TrainRows: View, Equatable {
     /// Puts child `index` at the top of the list, with `part` of it scrolled past.
     private func go(to index: Int, part: CGFloat = 0, animated: Bool, slots: [TrainList.Slot], frame: ListFrame, home: Int?, isFresh: Bool) {
         let top = frame.place(top: index, part: part, in: window.window)
+        ListAimLog.note("go index=\(index) part=\(part) animated=\(animated) fresh=\(isFresh) to=\(top)", window: window.window, frame: frame, home: home)
         // Already on its way there by a run: the rows were rebuilt under it (a new
         // minute began as "Back to now" was tapped) and it is told the same place
         // again. The run goes on; putting the list there now would cut it short.
@@ -278,6 +288,7 @@ struct TrainRows: View, Equatable {
                 watch(place, frame: frame, home: home)
                 return
             case .again(let top):
+                ListAimLog.note("again try=\(pending.tries + 1) index=\(pending.index) to=\(top)", window: place, frame: frame, home: home)
                 aim?.tries += 1
                 position.scrollTo(y: top)
                 return
@@ -306,4 +317,31 @@ struct TrainRows: View, Equatable {
     static let cardGap: CGFloat = 8
     /// How strong the brand color lies behind the marked row.
     static let chosenTint = 0.2
+}
+
+/// DEBUG builds only: every time the list is put somewhere by code, with why and where
+/// it stood, so a jump seen on a phone can be read back (`log stream --predicate
+/// 'category == "listAim"'`, or Console.app with the phone attached). The owner's report
+/// of the list going back to now in landscape (2026-12-13) is what it is for.
+enum ListAimLog {
+    #if DEBUG
+    private static let log = Logger(subsystem: "com.samuelfolledo.PathGlance", category: "listAim")
+    #endif
+
+    /// A move asked for from outside the list, with nothing of the list's own to add.
+    static func note(_ reason: @autoclosure () -> String) {
+        #if DEBUG
+        let text = reason()
+        log.notice("\(text, privacy: .public)")
+        #endif
+    }
+
+    static func note(_ reason: @autoclosure () -> String, window: ListWindow, frame: ListFrame, home: Int?) {
+        #if DEBUG
+        let text = reason()
+        let room = window.height - window.topInset - max(window.bottomInset, window.bottomCover)
+        let line = "\(text) | offset=\(window.offset) top=\(window.top) inset=\(window.topInset)/\(window.bottomInset) height=\(window.height) room=\(room) count=\(frame.count) row=\(frame.rowHeight) home=\(home ?? -1) topIndex=\(frame.topIndex(window))"
+        log.notice("\(line, privacy: .public)")
+        #endif
+    }
 }

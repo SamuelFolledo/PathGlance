@@ -9,10 +9,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-54 decisions, in [`trains.md`](trains.md).
+55 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [Debug builds log every move of the train list made by code](trains.md#d-20261213-01) | built; read in the simulator's log, not on a phone |
 | 2026-12-12 | [A list told to go where it already stands has arrived](trains.md#d-20261212-51) | built; unit-tested, seen in a probe |
 | 2026-12-12 | [On a phone on its side the Trains banners leave with the station title](trains.md#d-20261212-46) | built; seen in pictures, not on a phone |
 | 2026-12-12 | [The Trains header's room for banners is today's, whatever day the list is scrolled to](trains.md#d-20261212-40) | built; seen fixed in the simulator, not on a phone |

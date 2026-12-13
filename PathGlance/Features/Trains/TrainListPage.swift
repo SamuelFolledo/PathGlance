@@ -156,7 +156,7 @@ struct TrainListPage: View {
             // to go is `TrainList.move`.
             list = built
             if let time = TrainList.move(from: old, to: built, top: topID, anchor: model.listAnchor, now: now, byHour: look.groupsByHour) {
-                move(to: time, in: built)
+                move(to: time, in: built, reason: "rebuilt")
             }
         }
         .onAppear {
@@ -169,10 +169,10 @@ struct TrainListPage: View {
         }
         .onChange(of: model.listAnchor) { _, anchor in
             // The list on screen was scrolled: the others follow it, each when it is seen.
-            if !isSelected, standby.value.moved(isActive: isActive) { move(to: anchor, in: list) }
+            if !isSelected, standby.value.moved(isActive: isActive) { move(to: anchor, in: list, reason: "followed the list on screen") }
         }
         .onChange(of: model.jumpCount) {
-            if standby.value.moved(isActive: isActive) { move(to: model.listAnchor, in: list, animated: isSelected) }
+            if standby.value.moved(isActive: isActive) { move(to: model.listAnchor, in: list, animated: isSelected, reason: "jump") }
         }
         .onChange(of: leads) {
             if isSelected { leadChosen() }
@@ -181,7 +181,7 @@ struct TrainListPage: View {
 
     /// The list came on screen: it goes to where the lists were moved while it was away.
     private func catchUp() {
-        if standby.value.cameOnScreen() { move(to: model.listAnchor, in: list) }
+        if standby.value.cameOnScreen() { move(to: model.listAnchor, in: list, reason: "came on screen") }
     }
 
     /// The stops sheet shows the marked train: its row goes to the top of the list,
@@ -195,8 +195,9 @@ struct TrainListPage: View {
 
     /// Puts the first train at or after `time` at the top. The list on screen scrolls
     /// there; the others just take the position.
-    private func move(to time: Date, in list: TrainList?, animated: Bool = false) {
+    private func move(to time: Date, in list: TrainList?, animated: Bool = false, reason: String) {
         guard let id = list?.rowID(for: time) else { return }
+        ListAimLog.note("page move (\(reason)) \(target.rawValue) to \(time) from topID=\(topID ?? -1) selected=\(isSelected)", window: window.window, frame: ListFrame(count: 0, rowHeight: window.rowHeight), home: nil)
         topID = id
         place = place.next(to: id, animated: animated && !UIAccessibility.isReduceMotionEnabled)
     }

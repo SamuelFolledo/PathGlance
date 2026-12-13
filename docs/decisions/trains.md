@@ -4,6 +4,10 @@ Decisions about the Trains tab: its header, banners, train list and rows, the st
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-13
+
+- <a id="d-20261213-01"></a>**Debug builds log every move of the train list made by code.** The owner saw the list go back to now again and again on its side, scrolling past today's last train (2026-12-13). A probe that scrolls the way a finger does (the scroll view's tracking, dragging and decelerating, and its delegate's whole sequence) did not reproduce it on its side either way, upright, in three looks. So nothing was changed by guess: `ListAimLog` (category `listAim`) logs each move with its reason and the offset, insets, room and row, and Back to now and a second tap on the Trains tab, in Debug builds only. → [Trains](../app/trains.md), [watchlist](../watchlist.md)
+
 ## 2026-12-12
 
 - <a id="d-20261212-51"></a>**A list told to go where it already stands has arrived.** Found while taking pictures: told to go to the next train while standing at it, the list kept waiting for a scroll, and undid the next scroll that no finger made. Now, when only where the list is told to go has changed and it is there, it is done (`ListSettle.keepsLayout`). → [Trains](../app/trains.md#back-to-now)

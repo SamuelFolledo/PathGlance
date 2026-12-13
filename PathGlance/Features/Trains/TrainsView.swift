@@ -150,6 +150,7 @@ struct TrainsView: View {
         .appSheet(item: $datePicker, style: .popup, title: { _ in "Go to date" }) { _ in
             DateJumpView(now: now, viewing: model.listAnchor, onStay: { datePicker = nil }) { date in
                 datePicker = nil
+                ListAimLog.note("calendar picked \(date)")
                 now = Date()
                 chosen = TrainChoice.after(.wentToDate, current: chosen)
                 model.jump(to: date)
@@ -298,6 +299,7 @@ struct TrainsView: View {
     }
 
     private func backToNow() {
+        ListAimLog.note("Back to now tapped")
         chosen = TrainChoice.after(.backToNow, current: chosen)
         now = Date()
         model.jump(to: now)
