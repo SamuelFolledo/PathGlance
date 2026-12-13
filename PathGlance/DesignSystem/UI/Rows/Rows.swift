@@ -76,10 +76,10 @@ private struct InfoPopoverModifier: ViewModifier {
                 // it into less room: the title and the last line were cut off.
                 .frame(width: 288, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Theme.Spacing.contentSide)
                 // More above and below than at the sides: the popover's corners are
                 // round enough to crowd a first or last line set any closer.
-                .padding(.vertical, 22)
+                .padding(.vertical, Theme.Spacing.popoverEnds)
                 .presentationCompactAdaptation(.popover)
             }
             .accessibilityHint(tips.joined(separator: " "))
@@ -219,8 +219,8 @@ private struct EffectPreview: View {
         }
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.horizontal, Theme.Spacing.md)
+        .padding(.vertical, Theme.Spacing.compactRow)
         .background(
             LinearGradient(colors: [Color(red: 0.10, green: 0.14, blue: 0.28), Color(red: 0.04, green: 0.05, blue: 0.12)], startPoint: .top, endPoint: .bottom),
             in: .rect(cornerRadius: 12)
@@ -279,7 +279,7 @@ private struct ChoiceRow<Label: View>: View {
                 label
                 Spacer(minLength: 0)
             }
-            .padding(.vertical, 11)
+            .padding(.vertical, Theme.Spacing.row)
             // Greyed as a disabled control is, but not `.disabled`: a press and hold
             // must still explain the row.
             .opacity(looksDisabled ? 0.4 : 1)
@@ -391,7 +391,6 @@ struct TabTitle<Accessory: View>: View {
             .frame(minHeight: Theme.Size.roundButton)
             .overlay(alignment: .trailing) { accessory }
             .padding(.horizontal, Theme.Spacing.contentSide)
-            .padding(.top, Theme.Spacing.sm)
     }
 }
 

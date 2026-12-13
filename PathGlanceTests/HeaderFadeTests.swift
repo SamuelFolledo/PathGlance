@@ -95,13 +95,20 @@ struct PageSidesTests {
         #expect(screen.slack(inside: .none) == .none, "Never further in")
     }
 
-    /// The owner, 2026-12-12: on its side the header's top padding is a fifth of the
-    /// upright one. Upright that is the housing's 62 and the header's own 8.
-    @Test(arguments: [(true, 0, 62, 8, 6), (false, 62, 0, 8, 0), (true, 24, 0, 8, 0), (true, 0, 0, 8, 0), (true, 0, 47, 8, 3), (false, 0, 62, 8, 0), (true, 0, 62, 20, 0)]
-          as [(Bool, CGFloat, CGFloat, CGFloat, CGFloat)])
-    func onItsSideAHeadersTopPaddingIsAFifthOfTheUprightOne(compactHeight: Bool, topInset: CGFloat, housing: CGFloat, own: CGFloat, extra: CGFloat) {
-        #expect(HeaderTop.extra(compactHeight: compactHeight, topInset: topInset, housingDepth: housing, own: own) == extra)
-        #expect(HeaderTop.compact(upright: 70) == 14 && HeaderTop.compact(upright: -5) == 0 && HeaderTop.compactShare == 0.2)
+    /// The owner, 2026-12-13: one top padding, the same in every orientation, and the
+    /// paddings near the top worked out from it as shares a client sets.
+    @Test func oneTopPaddingAndThePaddingsNearTheTopAreSharesOfIt() {
+        let theme = Theme.Spacing.top
+        #expect(theme.base == 12 && theme.content == 12, "Over a full-screen page's first content")
+        #expect(theme.header == 12, "All of it over a header's first row, upright and on its side")
+        #expect(theme.underHeader == 14, "Seven sixths of 12 under a header")
+        #expect(Theme.Spacing.headerTop == theme.header && Theme.Spacing.underHeader == theme.underHeader)
+        #expect(HeaderFadeStyle.standard.padding == theme.underHeader, "The fade is measured from it")
+        // A client that sets another base moves every derived padding with it.
+        let larger = TopPadding(base: 18, headerShare: 2.0 / 3, underHeaderShare: 7.0 / 6)
+        #expect(TopPadding(base: 12, headerShare: 2.0 / 3, underHeaderShare: 1).header == 8, "The owner's example: two thirds of 12")
+        #expect(larger.header == 12 && larger.underHeader == 21 && larger.content == 18)
+        #expect(TopPadding(base: 10, headerShare: 0.5, underHeaderShare: 1).header == 5, "Decimal shares")
     }
 
     /// The list's inset is the header at rest; only what is drawn follows a part that

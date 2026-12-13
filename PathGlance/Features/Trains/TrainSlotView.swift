@@ -178,7 +178,7 @@ struct TrainSlotView: View, Equatable {
             .lineLimit(1)
             .padding(.leading, look.leading)
             .padding(.trailing, look.trailing)
-            .padding(.bottom, 5)
+            .padding(.bottom, Theme.Spacing.badgeSide)
         }
         .overlay(alignment: .bottom) { Divider().padding(.leading, look.leading) }
         .accessibilityElement(children: .combine)

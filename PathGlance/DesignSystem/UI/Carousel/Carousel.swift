@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // TODO: iOS-69 Carousel, PageDots, PageDotMetrics and StripMetrics move to FolledoUI. They depend on Theme only; the VoiceOver noun ("Preset", "Notice") is already a parameter. Carousel asks Identifiable of its items today; ask only Hashable, as the pager will.
 /// The row of dots under something that pages: one per page, the current one solid.
@@ -109,8 +110,6 @@ struct Carousel<Item: Identifiable, Card: View>: View {
     @State private var turn = PagerTurn()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.pageSides) private var sides
-    /// How the peeks show beside the housing: a debug comparison (`StripPeek`).
-    @Environment(\.stripPeek) private var peekMode
 
     private var index: Int {
         items.firstIndex { $0.id == selection } ?? 0
@@ -121,7 +120,7 @@ struct Carousel<Item: Identifiable, Card: View>: View {
     private var rest: StripRest? {
         guard sides.leading != sides.trailing, width > 0 else { return nil }
         return StripRest(width: width, leading: sides.leading + margin, trailing: sides.trailing + margin, itemWidth: metrics.itemWidth,
-                         baseSpacing: metrics.spacing, basePeek: max(metrics.sideMargin - metrics.spacing, 0), count: items.count, peekMode: peekMode)
+                         baseSpacing: metrics.spacing, basePeek: max(metrics.sideMargin - metrics.spacing, 0), count: items.count)
     }
 
     var body: some View {
@@ -148,14 +147,16 @@ struct Carousel<Item: Identifiable, Card: View>: View {
                 // the one target and every swipe snaps back to the start.
                 .scrollTargetLayout()
                 .padding(.vertical, overflow)
+                // A swipe coasts to its rest at the pace of a system pager, on its side
+                // too, where the strip's own rests (`StripRestBehavior`) would otherwise
+                // leave the scroll view's normal, slower pace (2026-12-13).
+                .background { FastDeceleration(rest: rest).accessibilityHidden(true) }
             }
             .contentMargins(.leading, rest?.leading ?? metrics.sideMargin, for: .scrollContent)
             .contentMargins(.trailing, rest?.trailing ?? metrics.sideMargin, for: .scrollContent)
             .scrollTargetBehavior(rest.map { AnyScrollTargetBehavior(StripRestBehavior(rest: $0)) } ?? AnyScrollTargetBehavior(.viewAligned))
             .scrollPosition($position)
             .scrollIndicators(.hidden)
-            // Debug comparison only: the wider side's peek faded down to the other's.
-            .mask { StripPeekMask(hidden: rest?.hidden ?? (0, 0)) }
             // Every card fits: there is nothing to scroll to.
             .scrollDisabled(rest?.fitsAll == true)
             .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded() } action: { old, new in
@@ -265,38 +266,44 @@ struct Carousel<Item: Identifiable, Card: View>: View {
     }
 }
 
-/// What of a strip shows at its screen edges: all of it, unless a side is to be hidden
-/// (`StripRest.hidden`), which then fades out over a short distance.
-private struct StripPeekMask: View {
-    let hidden: (leading: CGFloat, trailing: CGFloat)
-    /// The fade at a hidden side.
-    static let fade: CGFloat = 12
+/// Draws nothing: sets the scroll view it is inside to the fast pace a system pager or a
+/// view-aligned strip coasts at (`UIScrollView.DecelerationRate.fast`). Public API only.
+// TODO: iOS-65 FolledoUI's carousel coasts at the fast pace whatever its rests; SwiftUI has no modifier for the pace of a custom scroll target behaviour.
+private struct FastDeceleration: UIViewRepresentable {
+    /// The strip's rests: SwiftUI sets the pace again when its scroll target behaviour
+    /// changes (a turn from one side to the other), so the pace is set again after it.
+    let rest: StripRest?
 
-    var body: some View {
-        HStack(spacing: 0) {
-            side(hidden.leading, from: .clear, to: .black)
-            Color.black
-            side(hidden.trailing, from: .black, to: .clear)
-        }
+    func makeUIView(context: Context) -> PaceView {
+        let view = PaceView()
+        view.isUserInteractionEnabled = false
+        return view
     }
 
-    @ViewBuilder
-    private func side(_ hide: CGFloat, from: Color, to: Color) -> some View {
-        if hide > 0 {
-            let fade = min(StripPeekMask.fade, hide)
-            HStack(spacing: 0) {
-                if from == .clear { Color.clear.frame(width: hide - fade) }
-                LinearGradient(colors: [from, to], startPoint: .leading, endPoint: .trailing).frame(width: fade)
-                if to == .clear { Color.clear.frame(width: hide - fade) }
-            }
+    func updateUIView(_ view: PaceView, context: Context) {
+        view.apply()
+        // After SwiftUI has applied the new behaviour, and once more after the turn settles.
+        DispatchQueue.main.async { view.apply() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + PagerTurn.settleDelay) { view.apply() }
+    }
+
+    final class PaceView: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            apply()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            apply()
+        }
+
+        func apply() {
+            var up = superview
+            while let view = up, !(view is UIScrollView) { up = view.superview }
+            if let scroll = up as? UIScrollView, scroll.decelerationRate != .fast { scroll.decelerationRate = .fast }
         }
     }
-}
-
-extension EnvironmentValues {
-    /// How a strip beside the sensor housing shows its peeks (`StripPeek`): a debug
-    /// comparison set at the app's root, `asBuilt` otherwise.
-    @Entry var stripPeek = StripPeek.asBuilt
 }
 
 /// How far a strip is scrolled, kept beside its view without drawing it again.

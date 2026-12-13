@@ -71,7 +71,7 @@ struct ScheduleContentView: View {
                 Text(day.name)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.secondary)
-                    .padding(.top, 4)
+                    .padding(.top, Theme.Spacing.xs)
                 ForEach(ScheduleSummary.lines(schedule, day: day)) { line in
                     VStack(alignment: .leading, spacing: 1) {
                         Text(line.title).font(.caption.weight(.semibold))

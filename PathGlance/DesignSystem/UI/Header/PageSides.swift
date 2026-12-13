@@ -98,32 +98,3 @@ struct PageSides: Equatable, Sendable {
         PageSides(leading: max(0, inner.leading - leading), trailing: max(0, inner.trailing - trailing))
     }
 }
-
-/// The room over a header's first line with the phone on its side (the owner,
-/// 2026-12-12: "have a top padding (I think it currently has 0, but make it like 1/5 of
-/// whatever top padding being used on portrait mode)").
-///
-/// Upright, the header's first line stands under the status bar and the housing: that
-/// inset and the header's own padding. On its side there is no status bar and only the
-/// header's own padding was left. The rule: on its side the room is a fifth of what it
-/// is upright. The upright inset is not to be had with the phone on its side, so the
-/// depth of the housing at the side stands in for it; they are the same room of the
-/// same housing (62 points both ways on a 402-point phone).
-// TODO: iOS-65 FolledoUI's header container: in compact height its top padding is a fifth of the regular one.
-enum HeaderTop {
-    /// The share of the upright room kept on its side.
-    static let compactShare: CGFloat = 1.0 / 5
-
-    /// The room over the header's first line on its side, when upright it is `upright`.
-    static func compact(upright: CGFloat) -> CGFloat {
-        (max(0, upright) * compactShare).rounded()
-    }
-
-    /// What a header container adds over a header that brings `own` points of padding
-    /// itself. Nothing upright, on an iPad, or wherever the screen keeps its top clear
-    /// (`topInset`): only in compact height with nothing kept clear on top.
-    static func extra(compactHeight: Bool, topInset: CGFloat, housingDepth: CGFloat, own: CGFloat) -> CGFloat {
-        guard compactHeight, topInset < 1 else { return 0 }
-        return max(0, compact(upright: housingDepth + own) - own)
-    }
-}

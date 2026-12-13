@@ -14,8 +14,12 @@ import Foundation
 /// - **At the first card** the strip rests with that card's leading edge at the usable
 ///   area's leading edge, whole and clear of the housing; **at the last**, with its
 ///   trailing edge at the trailing edge.
-/// - **In between** the whole cards are centred in the usable area and the card before
-///   and the card after peek in by the same amount, measured inside the usable area.
+/// - **In between** the card before and the card after peek in **by the same amount up to
+///   both screen edges** (`shift`; the owner chose "Equal on screen", 2026-12-13): the
+///   rests are moved towards the housing by half the difference of the two sides, so the
+///   whole cards stand a little off the usable area's centre and the neighbour beside
+///   the housing shows as much as the one at the open edge. Until 2026-12-13 the peeks
+///   were equal inside the usable area, and more of the neighbour showed by the housing.
 /// - **The gap between cards may grow** to make that peek the one the strip has upright
 ///   (`basePeek`), to twice the upright gap by choice and two and a half times at the
 ///   most (`preferredGrowth`, `mostGrowth`; the owner: "dont grow the spacing more than
@@ -27,23 +31,6 @@ import Foundation
 ///   only then is it drawn faded. A card that is whole and not chosen looks like any
 ///   other that is not chosen.
 // TODO: iOS-65 FolledoUI's carousel rests inside the page's usable area and may draw past it; its items keep their size by default (confirmed by the owner, 2026-12-12) and stretching to fill is the caller's opt-in, which nothing here does.
-/// How a strip beside the sensor housing shows its peeks: a choice in debug builds only,
-/// for the owner to compare (2026-12-13: "I want to know how symmetric would look like.
-/// Can you add a settings item for me to see the other options?"). Never stored.
-enum StripPeek: String, CaseIterable, Identifiable, Equatable, Sendable {
-    /// Equal peeks inside the usable area; the strip runs on to the screen's edges, so
-    /// more of the neighbour shows on the housing's side.
-    case asBuilt
-    /// The same, with the strip faded out at the housing's side where the content edge
-    /// is, so the same amount shows past the usable area at both sides.
-    case fadeAtHousing
-    /// The rests between the two ends moved towards the housing by half the difference
-    /// of the two sides, so the neighbours show by the same amount up to both screen edges.
-    case equalOnScreen
-
-    var id: String { rawValue }
-}
-
 struct StripRest: Equatable, Sendable {
     /// The strip's whole width: the screen's.
     var width: CGFloat
@@ -58,8 +45,6 @@ struct StripRest: Equatable, Sendable {
     /// How much of a neighbour shows at an edge upright.
     var basePeek: CGFloat
     var count: Int
-    /// How the peeks show (debug builds compare; `asBuilt` otherwise).
-    var peekMode = StripPeek.asBuilt
 
     /// A peek narrower than this does not read as a card.
     static let leastPeek: CGFloat = 12
@@ -99,32 +84,24 @@ struct StripRest: Equatable, Sendable {
         return wanted <= baseSpacing * StripRest.mostGrowth ? wanted : baseSpacing * StripRest.preferredGrowth
     }
 
-    /// How much of the card before and of the card after shows inside the usable area
-    /// at a rest between the two ends: the same at both sides.
+    /// How much of the card before and of the card after the usable area would show at a
+    /// rest between the two ends if the rests were not moved (`shift`).
     var peek: CGFloat {
         fitsAll ? 0 : max(0, (spare - CGFloat(whole + 1) * spacing) / 2)
     }
 
     /// How far the rests between the two ends are moved on (towards the leading side)
     /// for the neighbours to show equally up to both screen edges: half the difference
-    /// of the two sides. Zero unless asked (`equalOnScreen`).
+    /// of the two sides (negative when the housing is at the trailing side). Zero where
+    /// the two sides are alike.
     var shift: CGFloat {
-        peekMode == .equalOnScreen ? (leading - trailing) / 2 : 0
-    }
-
-    /// How much of the strip is hidden at each screen edge, under a fade: past the
-    /// usable area, the wider side keeps only as much as the narrower one shows. Zero
-    /// unless asked (`fadeAtHousing`).
-    var hidden: (leading: CGFloat, trailing: CGFloat) {
-        guard peekMode == .fadeAtHousing else { return (0, 0) }
-        return (max(0, leading - trailing), max(0, trailing - leading))
+        (leading - trailing) / 2
     }
 
     /// How much of the neighbour before and of the one after shows on screen at a rest
-    /// between the two ends, from the screen's edges (with what a fade hides taken off).
+    /// between the two ends, from the screen's edges: the same at both.
     var onScreenPeeks: (leading: CGFloat, trailing: CGFloat) {
-        let hide = hidden
-        return (peek + leading - shift - hide.leading, peek + trailing + shift - hide.trailing)
+        (peek + leading - shift, peek + trailing + shift)
     }
 
     /// From one card's leading edge to the next one's.

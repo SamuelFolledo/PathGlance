@@ -138,13 +138,13 @@ private struct RailRow: View {
                         Rectangle()
                             .fill(.quaternary)
                             .frame(width: 2)
-                            .padding(.top, isFirst ? 6 : 0)
+                            .padding(.top, isFirst ? Theme.Spacing.tight : 0)
                             .opacity(isFirst && isLast ? 0 : 1)
                         Circle()
                             .fill(isNewest ? AnyShapeStyle(Theme.Colors.brand) : AnyShapeStyle(Color(.secondarySystemGroupedBackground)))
                             .overlay { Circle().strokeBorder(isNewest ? AnyShapeStyle(Theme.Colors.brand) : AnyShapeStyle(.secondary), lineWidth: 2) }
                             .frame(width: 12, height: 12)
-                            .padding(.top, 3)
+                            .padding(.top, Theme.Spacing.nudge)
                     }
                     .frame(width: 12)
                     .frame(maxHeight: isLast ? 18 : .infinity, alignment: .top)

@@ -53,8 +53,8 @@ struct IssuesView: View {
             }
             .scrollTargetLayout()
         }
-        // A page's own edge at the room's edge, with the phone on its side too (see `TrainsView.pages`).
-        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
+        // The system's own paging, on its side too (see `TrainsView.pages`, 2026-12-13).
+        .scrollTargetBehavior(.paging)
         .scrollPosition(id: $page)
         .scrollIndicators(.hidden)
         // One page at a time, with the phone on its side too (see `TrainsView.pages`).
@@ -294,7 +294,7 @@ private struct IssueStopRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, 28)
+        .padding(.leading, Theme.Spacing.railIndent)
         .padding(.bottom, isLast ? 0 : (hasIssues ? Theme.Spacing.lg : Theme.Spacing.md))
         // The rail: the line in its map colour for the height of this stop, half and half
         // for the combined service, its marker at the top. A stop without an issue is a
@@ -304,18 +304,18 @@ private struct IssueStopRow: View {
         .overlay(alignment: .topLeading) {
             ZStack(alignment: .top) {
                 SplitRail(colors: lineColors, width: lineColors.count > 1 ? 4 : 3)
-                    .padding(.top, isFirst ? 8 : 0)
+                    .padding(.top, isFirst ? Theme.Spacing.sm : 0)
                     .opacity(isFirst && isLast ? 0 : 1)
                 if let markerColor {
                     Circle()
                         .fill(markerColor)
                         .overlay { Circle().strokeBorder(Color(.secondarySystemGroupedBackground), lineWidth: 2) }
                         .frame(width: 18, height: 18)
-                        .padding(.top, 1)
+                        .padding(.top, Theme.Spacing.hairline)
                 } else {
                     SplitRing(colors: lineColors, lineWidth: 2.5, fill: Color(.secondarySystemGroupedBackground))
                         .frame(width: 14, height: 14)
-                        .padding(.top, 3)
+                        .padding(.top, Theme.Spacing.nudge)
                 }
             }
             .frame(width: 18)

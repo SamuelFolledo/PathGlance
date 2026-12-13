@@ -25,8 +25,8 @@ struct Tag: View {
                 .foregroundStyle(isStrong ? AnyShapeStyle(color) : AnyShapeStyle(.primary))
         }
         .lineLimit(1)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 4)
+        .padding(.horizontal, Theme.Spacing.tagSide)
+        .padding(.vertical, Theme.Spacing.xs)
         .background(isStrong ? AnyShapeStyle(color.opacity(0.16)) : AnyShapeStyle(Color(.tertiarySystemFill)), in: .capsule)
         .accessibilityElement(children: .combine)
     }

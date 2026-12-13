@@ -17,7 +17,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-12 | [A list told to go where it already stands has arrived](trains.md#d-20261212-51) | built; unit-tested, seen in a probe |
 | 2026-12-12 | [On a phone on its side the Trains banners leave with the station title](trains.md#d-20261212-46) | built; seen in pictures, not on a phone |
 | 2026-12-12 | [The Trains header's room for banners is today's, whatever day the list is scrolled to](trains.md#d-20261212-40) | built; seen fixed in the simulator, not on a phone |
-| 2026-12-12 | [A destination's page, and an Issues line's, comes to rest with its edge at the room's edge on its side too](trains.md#d-20261212-22) | built; seen in the simulator by tab taps, not swiped by a finger |
+| 2026-12-12 | [A destination's page, and an Issues line's, comes to rest with its edge at the room's edge on its side too](trains.md#d-20261212-22) | replaced by [2026-12-13](shared.md#d-20261213-08) |
 | 2026-12-11 | [A From station that is not saved is let go when the Trains view truly goes away](trains.md#d-20261211-35) | built; unit-tested, not tried by touch |
 | 2026-12-11 | [One pager of lists for one station: a station change swaps it whole, at once](trains.md#d-20261211-32) | built; seen in a probe, not on a phone |
 | 2026-12-11 | [With location on, a station picked by hand is stored on Save](trains.md#d-20261211-28) | built; not tried by touch |
@@ -104,7 +104,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | Date | Decision | Status |
 |---|---|---|
 | 2026-12-13 | [A preset strip changes its pick only after a finger's swipe](widget.md#d-20261213-01) | built; unit-tested, reproduced and fixed in a probe |
-| 2026-12-12 | [The Widget tab's shapes come to rest at the screen's edge, on its side too](widget.md#d-20261212-30) | built; upright seen, not swiped sideways |
+| 2026-12-12 | [The Widget tab's shapes come to rest at the screen's edge, on its side too](widget.md#d-20261212-30) | replaced by [2026-12-13](shared.md#d-20261213-08) |
 | 2026-12-12 | [On an iPad the Live switch stands clear of the window's controls](widget.md#d-20261212-31) | built; seen in the simulator |
 | 2026-12-11 | [The Round widget's warning sign leads the top row, and stands alone only when nothing is there](widget.md#d-20261211-19) | built |
 | 2026-12-11 | [A debug-only card in Settings shows the room each widget last measured](widget.md#d-20261211-22) | built; not seen on screen |
@@ -247,7 +247,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 | Date | Decision | Status |
 |---|---|---|
-| 2026-12-13 | [A debug-only Settings card compares three ways to show a preset strip's peeks](settings.md#d-20261213-02) | built; unit-tested, seen in pictures |
+| 2026-12-13 | [A debug-only Settings card compares three ways to show a preset strip's peeks](settings.md#d-20261213-02) | replaced by [2026-12-13](shared.md#d-20261213-09) |
 | 2026-12-13 | [Text size changes as the knob moves; a slider applies as it moves by default](settings.md#d-20261213-01) | built; unit-tested, not dragged by a finger |
 | 2026-12-12 | ["Header blur", both ends of its slider, and a reset under it](settings.md#d-20261212-42) | built; unit-tested, seen in a picture, never dragged by a finger |
 | 2026-12-12 | [Text size has the same stepped slider, and its text changes when the finger lifts](settings.md#d-20261212-43) | replaced in part by [2026-12-13](settings.md#d-20261213-01) |
@@ -271,10 +271,13 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-98 decisions, in [`shared.md`](shared.md).
+101 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [The preset strips rest with equal peeks up to both screen edges and coast at a pager's pace; the debug card is gone](shared.md#d-20261213-09) | built; unit-tested, pace measured in a probe, not swiped by a finger |
+| 2026-12-13 | [The tab pagers page by the system's own paging, upright and on their side](shared.md#d-20261213-08) | built; pages measured in a probe, not swiped by a finger |
+| 2026-12-13 | [One top padding, the same in every orientation; the paddings near the top are shares of it](shared.md#d-20261213-07) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [Cancel and Save are words only and fill the footer's width; the footer's width is one rule](shared.md#d-20261213-06) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [The tab bar has a leading and a trailing accessory, each inner or outer; "Back to now" is "Now", the outer trailing one](shared.md#d-20261213-05) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [The FolledoUI handoff records every bug seen in a piece the package will own](shared.md#d-20261213-04) | written |
@@ -283,7 +286,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-13 | [A page's footer lies under its sheets, and the tab bar over them](shared.md#d-20261213-01) | built; seen in pictures, not on a phone |
 | 2026-12-12 | [Every pinned header over scrolling content is glass, a sheet's and a popup's too](shared.md#d-20261212-50) | built; seen in pictures, a sheet not dragged by a finger |
 | 2026-12-12 | [A strip that scrolls sideways rests inside the usable area beside the housing, with equal peeks; its cards keep their size](shared.md#d-20261212-49) | built; pictures and measured rests, never swiped |
-| 2026-12-12 | [On its side a header's top padding is a fifth of the upright one](shared.md#d-20261212-48) | built; which padding was meant is to be confirmed |
+| 2026-12-12 | [On its side a header's top padding is a fifth of the upright one](shared.md#d-20261212-48) | replaced by [2026-12-13](shared.md#d-20261213-07) |
 | 2026-12-12 | [A page's content begins a margin inside the sensor housing and ends a margin from the other edge; cards stay inside](shared.md#d-20261212-47) | built; pictures both ways round, not on a phone |
 | 2026-12-12 | [A header blur is never held twice: after a change of appearance it is made new](shared.md#d-20261212-41) | built; measured fixed in the simulator, not seen on a phone |
 | 2026-12-12 | [The underline of a row of tabs follows the swipe, and the name changes at half-way](shared.md#d-20261212-13) | built; unit-tested and seen held part-way, not verified by touch |

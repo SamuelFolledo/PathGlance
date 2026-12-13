@@ -31,7 +31,7 @@ This is the overview: the rules and why they are so. Two docs go deeper and are 
 
 ## Measurements
 
-`Theme` holds the app's one set of numbers: `Spacing` (xs 4, sm 8, md 12, lg 16, xl 24, `contentSide` 16, `row` 11, `underHeader` 14, `headerTop` 8), `Radius` (card 22, sheet 28, banner 14), `Size` (tabBar 54, roundButton 32, dot 8), `Motion` (see [Motion](#motion)). Screens use these names, never their own numbers. `.card()` is the grouped surface rows sit on. The tables, with where each is used, the type scale and the app's own text size: [Design tokens](tokens.md).
+`Theme` holds the app's one set of numbers: `Spacing` (the one top padding `top` 12 and its shares `headerTop` 12 and `underHeader` 14; xs 4, sm 8, md 12, lg 16, xl 24, `contentSide` 16, `row` 11, and the small named paddings), `Radius` (card 22, sheet 28, banner 14), `Size` (tabBar 54, roundButton 32, dot 8), `Motion` (see [Motion](#motion)). Screens use these names, never their own numbers. `.card()` is the grouped surface rows sit on. The tables, with where each is used, the type scale and the app's own text size: [Design tokens](tokens.md).
 
 ## Motion
 

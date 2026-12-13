@@ -8,23 +8,53 @@ import UIKit
 /// so padding, spacing and corners match everywhere.
 enum Theme {
     enum Spacing {
+        /// The screen's one top padding and the shares worked out from it (`TopPadding`,
+        /// the owner, 2026-12-13): 12 over a full-screen page's first content and over a
+        /// header's first row, seven sixths of it (14) under a header. Measured from the
+        /// top safe edge, or the screen's top where nothing is kept clear there: the same
+        /// in every orientation. (Two thirds, 8, over a header's row left the round
+        /// button's glass 1.5 points from the screen's top on a phone on its side.)
+        static let top = TopPadding(base: 12, headerShare: 1, underHeaderShare: 7.0 / 6)
+
+        static let hairline: CGFloat = 1
+        static let xxs: CGFloat = 2
+        /// A mark set down to sit level with the first line beside it.
+        static let nudge: CGFloat = 3
         static let xs: CGFloat = 4
+        /// Beside a small capsule's word: a tab's badge, under a train slot's line.
+        static let badgeSide: CGFloat = 5
+        /// Above and below a column name or a count field; the tab bar's room over the pill.
+        static let tight: CGFloat = 6
+        /// Beside a live wait's word in its capsule.
+        static let pillSide: CGFloat = 7
         static let sm: CGFloat = 8
         static let md: CGFloat = 12
         static let lg: CGFloat = 16
         static let xl: CGFloat = 24
+        /// Beside a tag's word.
+        static let tagSide: CGFloat = 9
+        /// Above and below a menu's row, a banner's words, a legend's line.
+        static let compactRow: CGFloat = 10
+        /// Above and below an explanation in its popover: the popover's round corners
+        /// crowd a first or last line set closer.
+        static let popoverEnds: CGFloat = 22
+        /// How far an Issues row's words stand in, clear of its rail and marker.
+        static let railIndent: CGFloat = 28
+        /// The room under a page's last content, clear of the tab bar and its footer.
+        static let clearOfTabBar: CGFloat = 80
         /// From the screen's edge to content, and from a card's edge to what is in it.
         static let contentSide: CGFloat = 16
         /// Above and below a row's content.
         static let row: CGFloat = 11
         /// The one vertical padding between a header (or a pinned bar, or the tab bar)
-        /// and the first content, on every tab. The header's fade is measured from it:
-        /// it ends three quarters of this under the header (`HeaderFadeStyle`).
-        static let underHeader: CGFloat = 14
-        /// Over a header's first line, under the status bar. On a phone on its side
-        /// the header container makes the room there a fifth of the upright one
-        /// (`HeaderTop`).
-        static let headerTop: CGFloat = 8
+        /// and the first content, on every tab: `top.underHeader`. The header's fade is
+        /// measured from it: it ends three quarters of this under the header
+        /// (`HeaderFadeStyle`).
+        static let underHeader = top.underHeader
+        /// Over a header's first row, from the top safe edge or the screen's top:
+        /// `top.header`, the same in every orientation. The header container adds it
+        /// (`glassHeader`); a header's own row has no top padding.
+        static let headerTop = top.header
     }
 
     /// The order a screen's parts stand in. PathGlance takes the default: the tab bar

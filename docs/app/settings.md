@@ -250,15 +250,9 @@ Whether the group shows depends on where this copy of the app was installed from
 
 **Tested:** `AppInfoTests.swift`, `theStoreIsAskedOnceAndOnlyByAReleaseCopyOnAPhone` and the tests beside it; `linksPointAtTheSiteAndEveryDonationIsSecure`.
 
-## Preset strip peek (debug builds only)
+## Preset strip peek (debug builds only): removed
 
-`StripPeek`, `StripRest`, `SettingsText.peekName` (decided 2026-12-13, the owner: "I want to know how symmetric would look like. Can you add a settings item for me to see the other options?"). A fold card above Widget room, in debug builds only (`settings-debug-peek`), titled **"Preset strip peek (debug)"** with the choice beside it, and three radio rows (`debugPeek-asBuilt`, `debugPeek-fadeAtHousing`, `debugPeek-equalOnScreen`). It changes how the Widget tab's preset strips show the presets beside the one in view **with the phone on its side**, at once; upright nothing changes. **Not stored**: every launch starts as built (`AppModel.stripPeek`).
-
-- **As built**: equal peeks inside the page's sides; the strip runs on to the screen's edges, so about 62 points more of the neighbour shows on the island's side (on a 402-point phone).
-- **Fade at the island**: the same rests, with the strip faded out, over 12 points, where the island's side has more than the other (`StripRest.hidden`: the difference of the two sides, 62), so the same amount shows past the page's sides at both ends.
-- **Equal on screen**: the rests between the two ends move towards the island by half the difference of the two sides (`StripRest.shift`, 31), so the neighbours show by the same amount up to both screen edges (64 with Rectangle). The first and last rests stay where they are, clear of the island and of the edge.
-- Press and hold explains it, and says it is shown in debug builds only and not kept.
-- Tests: `StripRestTests.theThreeWaysToShowThePeeksBesideTheIsland`. Pictures: `/tmp/pathglance-shots/v22/F-*` (both ways round, Rectangle and Inline at a middle preset).
+From 2026-12-13 to the same day's evening a debug card compared three ways for the preset strips to show their peeks beside the island ("As built", "Fade at the island", "Equal on screen"). The owner chose **Equal on screen**, which is now how the strips rest ([Components: Carousel](../shared/components.md#carousel)); the card and the other two ways were removed (decided 2026-12-13).
 
 ## Widget room (debug builds only)
 

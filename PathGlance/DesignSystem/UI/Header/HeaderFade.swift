@@ -48,12 +48,15 @@ extension View {
     /// views stay inset by the resting height; only what is drawn (a page's pinned
     /// bar, the fade) moves up by what is given back.
     ///
-    /// `topPadding` is the padding the header itself has over its first line. Upright
-    /// nothing is added to it; with a phone on its side the container adds what makes
-    /// the room over the header a fifth of the upright one (`HeaderTop`).
+    /// `topPadding` is the room the container keeps over the header's first row, from
+    /// the top safe edge (or the screen's top where nothing is kept clear there): the
+    /// theme's (`Theme.Spacing.headerTop`, a share of the one top padding), the same in
+    /// every orientation. A header's own row brings none. (Until 2026-12-13 the header
+    /// brought 8 itself and on a phone's side the container added up to a fifth of the
+    /// upright room, `HeaderTop`.)
     func glassHeader<Header: View>(bottomPadding: CGFloat = 8, topPadding: CGFloat = Theme.Spacing.headerTop, givesBack: CGFloat = 0,
                                    @ViewBuilder _ header: () -> Header) -> some View {
-        modifier(GlassHeaderModifier(header: header(), bottomPadding: bottomPadding, givesBack: givesBack, ownTop: topPadding))
+        modifier(GlassHeaderModifier(header: header(), bottomPadding: bottomPadding, givesBack: givesBack, top: topPadding))
     }
 
     /// The same header for something that is not the whole screen: a sheet's card, a
@@ -163,13 +166,12 @@ private struct GlassHeaderModifier<Header: View>: ViewModifier {
     let header: Header
     let bottomPadding: CGFloat
     let givesBack: CGFloat
-    /// The padding the header brings over its own first line (`HeaderTop`).
-    let ownTop: CGFloat
+    /// The room over the header's first row.
+    let top: CGFloat
     @State private var inset: CGFloat = 0
     /// What the screen keeps clear at its two sides and on top.
     @State private var screen = ScreenRoom()
     @Environment(\.screenTurn) private var turn
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
@@ -187,9 +189,8 @@ private struct GlassHeaderModifier<Header: View>: ViewModifier {
                 .environment(\.glassHeaderGivesBack, givesBack)
                 .environment(\.pageSides, sides)
             header
-                // On its side, a fifth of the room there is over it upright.
-                .padding(.top, HeaderTop.extra(compactHeight: verticalSizeClass == .compact, topInset: screen.top,
-                                               housingDepth: max(screen.sides.leading, screen.sides.trailing), own: ownTop))
+                // The theme's room over the first row, in every orientation.
+                .padding(.top, top)
                 .padding(.bottom, bottomPadding)
                 .frame(maxWidth: .infinity)
                 // The header's own row keeps both of the screen's insets; what of it

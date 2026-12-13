@@ -87,7 +87,7 @@ struct CountRow: View {
             }
             .fixedSize()
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, Theme.Spacing.tight)
         .overlay(alignment: .bottom) { Divider() }
         .accessibilityElement(children: .contain)
         .accessibilityValue(entry.editing(shown))

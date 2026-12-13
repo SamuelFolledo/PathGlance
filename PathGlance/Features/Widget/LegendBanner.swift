@@ -51,7 +51,7 @@ struct LegendBanner: View {
                 }
             }
             .padding(.leading, Theme.Spacing.md)
-            .padding(.vertical, 10)
+            .padding(.vertical, Theme.Spacing.compactRow)
 
             Button(action: dismiss) {
                 Image(systemName: "xmark")

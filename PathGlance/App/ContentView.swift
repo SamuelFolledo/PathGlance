@@ -60,8 +60,6 @@ struct ContentView: View {
         .environmentObject(counts)
         // The header blur chosen in Settings, for every header.
         .environment(\.headerBlur, model.headerBlur)
-        // Debug builds compare ways of showing a strip's peeks (`StripPeek`).
-        .environment(\.stripPeek, model.stripPeek)
         // Which way up the interface stands, for every page's sides.
         .readsScreenTurn()
         // Another tab came forward: like a touch anywhere else, the keypad goes and the
@@ -142,8 +140,8 @@ struct AppTabBar: View {
                   isSheetUp: isSheetUp, footerHeight: footerHeight) {
             pill
         }
-        .padding(.top, 6)
-        .padding(.bottom, 2)
+        .padding(.top, Theme.Spacing.tight)
+        .padding(.bottom, Theme.Spacing.xxs)
     }
 
     /// "Now" is offered on the Trains tab while its list stands away from the next train.
@@ -232,8 +230,8 @@ struct AppTabBar: View {
                             Text("\(badge)")
                                 .font(.caption2.weight(.bold))
                                 .foregroundStyle(.white)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1)
+                                .padding(.horizontal, Theme.Spacing.badgeSide)
+                                .padding(.vertical, Theme.Spacing.hairline)
                                 .background(.red, in: .capsule)
                                 .offset(x: 12, y: -6)
                         }

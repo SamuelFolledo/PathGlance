@@ -303,6 +303,11 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **Swipes on its side feel like upright** (the owner, 2026-12-13): the tab pagers page by the system's paging, the preset strips coast at a pager's pace, and between their ends the strips' neighbours show equally up to both screen edges ("Equal on screen"). Measured from code (paging on, pages at whole widths, the fast pace); never swiped by a finger.
+	- **Check:** on its side both ways, swipe between Trains destinations, Issues lines and Widget shapes, and along each preset strip: each should snap as upright, not glide; the strips' peeks look the same at both edges.
+	- **Screenshot:**
+	- **Confirmed:**
+
 - [ ] **Cancel and Save as words filling the footer** (the owner, 2026-12-13). Upright they share the page's width less the margins; on its side the pair is 560 wide, centred over the tab bar. Seen in pictures (`/tmp/pathglance-shots/v23/B-*`).
 	- **Check:** pick a station by hand (location on) and edit a preset: the pair fills the width upright; on its side it is centred and does not reach the screen's edges; type a count: the same over the keypad. Say if 560 looks too wide or too narrow on its side.
 	- **Screenshot:**
@@ -375,9 +380,8 @@
 	- **Check:** turn the phone on its side with the island at the left: cards, rows and the banner should begin a little right of the island and run to 16 points from the right edge; turn it the other way: the mirror image. If the wide margin is on the side away from the island, the mapping is the wrong way round. Turn straight from one side to the other: the sides should change places smoothly. Upright nothing should have changed.
 	- **Screenshot:**
 	- **Confirmed:** 2026-12-13, by the owner on the phone: the landscape margins.
-- [ ] **On its side the room over a header's first line is a fifth of the upright one** (built 2026-12-12). **A guess at what was meant** by "1/5 of whatever top padding being used on portrait mode": taken as the status bar's inset plus the header's own 8, so 14 points on a 402-point phone where there were 8 (the owner thought there were none).
-	- **Measured 2026-12-13** (402 × 874, code and pictures `/tmp/pathglance-shots/v22/G-*`): upright the status bar's inset is 62 and the header row carries its own 8 (`TabTitle` and `TrainsView.top`, `.padding(.top, Theme.Spacing.sm)`; the round button is centred on that row, which is 32 high), so the button's frame starts 70 from the screen's top and its glass edge (about 45 across) 63; the island ends about 51 from the top (picture), so the frame is about 19 under it and the glass edge about 12, not 40. On its side the inset on top is 0: before round 21 the row's 8 was all (frame 8, glass edge about 1); now `HeaderTop.extra` adds 6 so the room is a fifth of the upright 62 + 8 = 70, 14 (frame 14, glass edge about 7).
-	- **Check:** on its side, look at the room over "From …", "Issues" and "Widget": say if it should be more or less.
+- [ ] **One top padding in every orientation** (the owner, 2026-12-13; it replaces the fifth rule of 2026-12-12). The header's first row now starts 12 under the top safe edge upright (it was 8) and 12 under the screen's top on its side (it was 14): the round button's glass about 16 under the island upright and 5.5 under the top on its side. Pictures `/tmp/pathglance-shots/v23/C-after-*` (12) and `C-eight-*` (8, which left the glass 1.5 from the top on its side).
+	- **Check:** upright and on its side, look at the room over "From …", "Issues" and "Widget" and their round buttons: say if 12 should be more or less (one number, `Theme.Spacing.top`).
 	- **Screenshot:**
 	- **Confirmed:**
 - [x] **On its side the preset strips rest clear of the island, with the same peek at both sides** (the owner's request, built 2026-12-12). Seen in pictures at the first, a middle and the last preset of each shape, both ways round, and where it rests after a tap was measured; **never swiped by a finger**, so where a swipe comes to rest (the rule's rests, by a custom scroll target) was not seen. The strip is drawn under the island's side, so more of the neighbour shows there than at the other side though the peeks inside the usable area are equal.

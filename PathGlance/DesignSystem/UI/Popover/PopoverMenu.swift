@@ -72,7 +72,7 @@ struct PopoverRadioRow: View {
                 }
                 .padding(.leading, Theme.Spacing.contentSide)
                 .padding(.trailing, accessory == nil ? Theme.Spacing.contentSide : Theme.Spacing.xs)
-                .padding(.vertical, 10)
+                .padding(.vertical, Theme.Spacing.compactRow)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -111,7 +111,7 @@ struct PopoverActionRow: View {
             }
             .foregroundStyle(isDestructive ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
             .padding(.horizontal, Theme.Spacing.contentSide)
-            .padding(.vertical, 10)
+            .padding(.vertical, Theme.Spacing.compactRow)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

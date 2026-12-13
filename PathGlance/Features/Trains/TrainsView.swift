@@ -102,7 +102,7 @@ struct TrainsView: View {
                 VStack(spacing: Theme.Spacing.sm) {
                     title
                         .padding(.horizontal, Theme.Spacing.contentSide)
-                        .padding(.top, Theme.Spacing.sm)
+                        .padding(.top, Theme.Spacing.headerTop)
                     emptyState
                 }
             }
@@ -372,7 +372,6 @@ struct TrainsView: View {
                 .overlay(alignment: .trailing) { lookButton.fixedSize() }
         }
         .padding(.horizontal, Theme.Spacing.contentSide)
-        .padding(.top, Theme.Spacing.sm)
         .animation(reduceMotion ? nil : Theme.Motion.several, value: state.isAhead)
     }
 
@@ -546,10 +545,12 @@ struct TrainsView: View {
             }
             .scrollTargetLayout()
         }
-        // Each page comes to rest with its own edge at the room's edge. `.paging` pages by
-        // a step that, with the phone on its side, is not a page's width: the second page
-        // stood 14 points to the left and the third page showed at the right (2026-12-12).
-        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
+        // The system's own paging, upright and on its side alike (2026-12-13): a page is
+        // exactly the scroll view's width (874 of 874 on its side, measured), so a step
+        // is a page. From 2026-12-12 to 2026-12-13 pages were aligned (`.viewAligned`),
+        // which coasts to rest at the scroll view's normal pace: on its side, a whole
+        // 874 points, it slowed down gently where upright it seemed to snap.
+        .scrollTargetBehavior(.paging)
         .scrollPosition(id: $page)
         .scrollIndicators(.hidden)
         // One list at a time: with the phone on its side a page is as wide as the room
@@ -623,7 +624,7 @@ struct TrainsView: View {
             .buttonStyle(.glassProminent)
             .disabled(model.isImporting)
         }
-        .padding(24)
+        .padding(Theme.Spacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

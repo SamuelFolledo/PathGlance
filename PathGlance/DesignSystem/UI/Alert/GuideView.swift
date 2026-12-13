@@ -88,7 +88,7 @@ struct GuideView: View {
                     guide.confirmed(dontShowAgain: dontShowAgain, chosen: chosen)
                 }
             }
-            .padding(.top, 4)
+            .padding(.top, Theme.Spacing.xs)
         }
     }
 }

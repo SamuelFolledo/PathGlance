@@ -261,8 +261,8 @@ struct TrainListPage: View {
                         } label: {
                             Text(stop.shortName)
                                 .strikethrough()
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 4)
+                                .padding(.horizontal, Theme.Spacing.tagSide)
+                                .padding(.vertical, Theme.Spacing.xs)
                                 .background(Color(.tertiarySystemFill), in: .capsule)
                                 .contentShape(.capsule)
                         }
@@ -273,12 +273,12 @@ struct TrainListPage: View {
                 }
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-                .padding(.top, 4)
+                .padding(.top, Theme.Spacing.xs)
             }
             HStack(spacing: 0) {
                 TrainColumn(header: origin.shortName, sample: sampleTime, place: .first, font: look.firstTimeFont) {
                     Text(origin.shortName)
-                        .padding(.vertical, 6)
+                        .padding(.vertical, Theme.Spacing.tight)
                 }
                 ForEach(columns) { stop in
                     Spacer(minLength: 4)
@@ -291,7 +291,7 @@ struct TrainListPage: View {
                             }
                         } label: {
                             Text(stop.shortName)
-                                .padding(.vertical, 6)
+                                .padding(.vertical, Theme.Spacing.tight)
                                 .contentShape(.rect)
                                 .modifier(Shake(shakes: CGFloat(refusals[stop, default: 0])))
                         }
@@ -311,7 +311,7 @@ struct TrainListPage: View {
         // whichever look the rows are drawn in.
         .padding(.leading, look.margin + look.leading)
         .padding(.trailing, look.margin + look.trailing)
-        .padding(.top, 2)
+        .padding(.top, Theme.Spacing.xxs)
     }
 }
 

@@ -295,31 +295,21 @@ struct StripRestTests {
         #expect(rest.wholeCards(at: end) == 13..<17 && rest.isPeek(12, at: end))
     }
 
-    /// Debug builds compare three ways to show the peeks beside the island (the owner,
-    /// 2026-12-13: "I want to know how symmetric would look like").
-    @Test func theThreeWaysToShowThePeeksBesideTheIsland() {
-        var rest = StripRestTests.rectangles()
-        // As built: equal inside the usable area, so 62 more shows on the island's side.
-        #expect(rest.peekMode == .asBuilt && rest.shift == 0 && rest.hidden == (0, 0))
-        #expect(abs(rest.onScreenPeeks.leading - (17 + 78)) < 0.01 && abs(rest.onScreenPeeks.trailing - (17 + 16)) < 0.01)
-        let built = rest.offsets
-        // Fade at the island: the strip is hidden up to the content edge less the other side's margin.
-        rest.peekMode = .fadeAtHousing
-        #expect(rest.hidden == (62, 0) && rest.offsets == built, "Only a fade; the rests do not move")
-        #expect(abs(rest.onScreenPeeks.leading - rest.onScreenPeeks.trailing) < 0.01)
-        // Equal on screen: the rests between the ends move 31 towards the island.
-        rest.peekMode = .equalOnScreen
-        #expect(rest.shift == 31 && rest.hidden == (0, 0))
+    /// The owner chose "Equal on screen" (2026-12-13): between the ends the neighbours
+    /// show by the same amount up to both screen edges.
+    @Test func betweenTheEndsTheNeighboursShowEquallyUpToBothScreenEdges() {
+        let rest = StripRestTests.rectangles()
+        // Equal inside the usable area, 62 more would show on the island's side; the
+        // rests between the ends move 31 towards the island instead.
+        let unmoved = StripRest(width: 874, leading: 47, trailing: 47, itemWidth: 160, baseSpacing: 16, basePeek: 17, count: 17)
+        #expect(unmoved.shift == 0, "Sides alike: nothing moves")
+        #expect(rest.shift == 31)
         #expect(abs(rest.onScreenPeeks.leading - rest.onScreenPeeks.trailing) < 0.01 && abs(rest.onScreenPeeks.leading - 64) < 0.01)
         #expect(rest.offsets.first == 0 && rest.offsets.last == rest.farthest, "The two ends stay clear of the island and of the edge")
-        #expect(zip(rest.offsets.dropFirst().dropLast(), built.dropFirst().dropLast()).allSatisfy { abs($0 - $1 - 31) < 0.01 })
         for offset in rest.offsets { #expect(rest.wholeCards(at: offset).count >= 4, "Moved, the whole cards still count as whole at \(offset)") }
         // The island at the right: everything the other way.
-        var right = StripRest(width: 874, leading: 16, trailing: 78, itemWidth: 160, baseSpacing: 16, basePeek: 17, count: 17, peekMode: .equalOnScreen)
+        let right = StripRest(width: 874, leading: 16, trailing: 78, itemWidth: 160, baseSpacing: 16, basePeek: 17, count: 17)
         #expect(right.shift == -31 && abs(right.onScreenPeeks.leading - right.onScreenPeeks.trailing) < 0.01)
-        right.peekMode = .fadeAtHousing
-        #expect(right.hidden == (0, 62))
-        #expect(StripPeek.allCases.map(SettingsText.peekName) == ["As built", "Fade at the island", "Equal on screen"])
     }
 
     /// The owner, 2026-12-12: "visually better if the left and right peeking items
@@ -330,10 +320,13 @@ struct StripRestTests {
         for offset in rest.offsets.dropFirst().dropLast() {
             let cards = rest.wholeCards(at: offset)
             #expect(cards.count == 4)
-            let before = rest.visibleShare(of: cards.lowerBound - 1, at: offset) * 160, after = rest.visibleShare(of: cards.upperBound, at: offset) * 160
-            #expect(abs(before - after) < 0.01 && abs(before - rest.peek) < 0.01, "At \(offset): \(before) and \(after)")
-            let first = rest.span(of: cards.lowerBound, at: offset).lowerBound, last = rest.span(of: cards.upperBound - 1, at: offset).upperBound
-            #expect(abs(first - (780 - last)) < 0.01, "The whole cards are centred in the usable area")
+            // On screen, from the strip's own edges: the usable area starts 78 in.
+            func onScreen(_ index: Int) -> CGFloat {
+                let span = rest.span(of: index, at: offset)
+                return max(0, min(span.upperBound + rest.leading, rest.width) - max(span.lowerBound + rest.leading, 0))
+            }
+            let before = onScreen(cards.lowerBound - 1), after = onScreen(cards.upperBound)
+            #expect(abs(before - after) < 0.01 && abs(before - rest.onScreenPeeks.leading) < 0.01, "At \(offset): \(before) and \(after)")
         }
         #expect(rest.offsets.count == 14 && rest.offsets == rest.offsets.sorted(), "The start, twelve rests between, the end")
     }
@@ -376,9 +369,10 @@ struct StripRestTests {
         #expect(rest.isPeek(4, at: 0) && abs(rest.visibleShare(of: 4, at: 0) - (780 - 4 * 181.2) / 160) < 0.001, "At the start the fifth shows 55 of its 160")
         let next = rest.offsets[1]
         #expect(!rest.isPeek(4, at: next) && rest.visibleShare(of: 4, at: next) == 1, "Scrolled whole, it is a peek no longer")
-        #expect(rest.isPeek(0, at: next) && abs(rest.visibleShare(of: 0, at: next) * 160 - 17) < 0.01)
+        #expect(rest.isPeek(0, at: next) && rest.visibleShare(of: 0, at: next) == 0, "Moved 31 towards the island, it shows only past the usable area, beside the island")
         #expect(rest.visibleShare(of: 9, at: 0) == 0 && rest.isPeek(9, at: 0), "Out of sight altogether")
-        #expect(!rest.isPeek(0, at: 0.4) && rest.isPeek(0, at: 0.6), "Half a point is the same place")
+        // The usable area reaches 31 further on the island's side (`shift`); half a point is the same place.
+        #expect(!rest.isPeek(0, at: 31.4) && rest.isPeek(0, at: 31.6), "Half a point is the same place")
     }
 
     @Test func aTapBringsACardWholeByTheShortestWayAndAChosenCardThatLeftHandsOver() {
@@ -396,7 +390,10 @@ struct StripRestTests {
     @Test func theOtherWayRoundTheUsableAreaIsTheSameWidthFromTheOtherSide() {
         let left = StripRestTests.rectangles()
         let right = StripRest(width: 874, leading: 16, trailing: 78, itemWidth: 160, baseSpacing: 16, basePeek: 17, count: 17)
-        #expect(right.usable == left.usable && right.offsets == left.offsets && right.spacing == left.spacing && right.peek == left.peek)
+        #expect(right.usable == left.usable && right.spacing == left.spacing && right.peek == left.peek)
+        // The ends are the same; between them the rests move towards each one's island: 62 apart.
+        #expect(right.offsets.first == left.offsets.first && right.offsets.last == left.offsets.last && right.offsets.count == left.offsets.count)
+        #expect(zip(left.offsets.dropFirst().dropLast(), right.offsets.dropFirst().dropLast()).allSatisfy { abs($0 - $1 - 62) < 0.01 })
         let narrow = StripRest(width: 100, leading: 78, trailing: 60, itemWidth: 160, baseSpacing: 16, basePeek: 17, count: 3)
         #expect(narrow.usable == 0 && narrow.whole == 1 && narrow.peek == 0 && narrow.visibleShare(of: 0, at: 0) == 0)
         #expect(StripRest(width: 874, leading: 78, trailing: 16, itemWidth: 0, baseSpacing: 0, basePeek: 0, count: 3).visibleShare(of: 0, at: 0) == 0)

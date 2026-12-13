@@ -250,7 +250,7 @@ private struct AppSheetCard<Content: View>: View {
                 RoundButton(symbol: "xmark", label: "Close", action: close)
             }
             .padding(.horizontal, Theme.Spacing.contentSide)
-            .padding(.top, style == .popup ? 14 : 0)
+            .padding(.top, style == .popup ? Theme.Spacing.underHeader : 0)
             .padding(.bottom, AppSheetCard.headerBottom)
         }
         .contentShape(.rect)

@@ -81,7 +81,7 @@ struct IssueBanner: View {
                     }
                 }
                 .padding(.leading, Theme.Spacing.md)
-                .padding(.vertical, 10)
+                .padding(.vertical, Theme.Spacing.compactRow)
                 .contentShape(.rect)
     }
 }
