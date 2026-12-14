@@ -6,23 +6,31 @@ import Foundation
 /// in, which Apple does not.
 ///
 /// - **The slot** is Apple's table (Human Interface Guidelines, Widgets, Specifications,
-///   "iOS dimensions", read 2026-12-11), by the screen's size in points held upright. A
-///   screen the table does not list takes the row of the nearest width.
+///   "iOS dimensions", read 2026-12-11 and again 2026-12-14), by the screen's size in
+///   points held upright. A screen the table does not list (402 × 874, 420 × 912,
+///   440 × 956) takes the row of the nearest width.
 /// - **The room** is the slot less the margin iOS keeps inside it. Apple gives no number
-///   for accessory widgets ("widgets use smaller margins ... on the Lock Screen"; the
-///   margins "depend on the context" and are read at run time). So, in order:
+///   for accessory widgets ("widgets use smaller margins on the desktop on Mac and on the
+///   Lock Screen"; `contentMarginsDisabled()` only says the system "automatically adds"
+///   them "for each context"). So, in order:
 ///   1. what **the widget itself measured** on this phone the last time it was drawn
 ///      (`MeasuredRoom`, noted by the widget and handed over through the App Group);
-///   2. failing that, **the slot less the margins iOS keeps inside it**, as the widget
-///      measured them on the owner's iPhone 17 Pro Max (440 × 956, 2026-12-14): the
-///      Rectangle's 172 by 76 slot gave its view 158 by 60, 7 points at each side and 8
-///      above and below, and the Round's 76-point slot a 60-point circle, 8 at every side
-///      (`margins`, `circleMargin`). They are the system's content margins, not ours: the
-///      widget's view (`BoardView`, `RoundView`) lays its note of the room (`RoomNote`)
-///      at its root with no padding or frame of its own, and does not turn the system's
-///      margins off (`contentMarginsDisabled`). The same margins on other phones are an
-///      assumption nobody has measured. (Until 2026-12-14 the fallback was the slot's
-///      share from a photo, 156 of 172 by 60 of 76.)
+///   2. failing that, **the slot less the margins measured on a phone** (`measured`, one
+///      row: the owner's iPhone 17 Pro Max, 440 × 956, 2026-12-14: the Rectangle's view
+///      158 by 60, the Round's 60 by 60). Its slot, 172 by 76 and 76, is Apple's for
+///      the nearest listed screen (430), not measured, so its margins, 7 at each side
+///      and 8 above and below, are only as true as that slot. They are the system's,
+///      not ours: the widget's view lays its note of the room (`RoomNote`) at its root
+///      with no padding or frame of its own, and does not turn the margins off.
+///
+/// **Points or a share of the slot?** (2026-12-14, the owner asked whether iOS keeps a
+/// share rather than points.) One phone cannot tell: 158 of 172 and 60 of 76 are both 14
+/// and 16 points and a share. On every slot Apple lists the two rules differ by under 2
+/// points (`shareRoom`; the most, 1.7, on the 375 × 667 phone's 68-point slots), so the
+/// previews would differ by under a train's comma. **Points are kept** (`margins`,
+/// `circleMargin`), as SwiftUI states content margins in points. No other phone has been
+/// measured: no simulator draws a lock screen widget without someone placing it on the
+/// lock screen by hand, which no script here does.
 enum LockScreenRoom {
     /// One row of Apple's table: a screen in points, upright, and its two slots.
     struct Row: Equatable {
@@ -57,9 +65,34 @@ enum LockScreenRoom {
         } ?? table[0]
     }
 
-    /// The margins iOS keeps inside a Rectangle's slot, both sides together: 14 across, 16
-    /// down (measured on a 440 × 956 phone, 2026-12-14: 158 × 60 in 172 × 76).
-    static let margins = CGSize(width: 14, height: 16)
+    /// What a phone gave the widgets' views, as the widget noted it: the screen, the slot
+    /// taken for it (Apple's, or the nearest listed screen's) and the room.
+    struct Measurement: Equatable {
+        var screen: CGSize
+        var rectangleSlot: CGSize
+        var rectangleRoom: CGSize
+        var circleSlot: CGFloat
+        var circleRoom: CGFloat
+    }
+
+    /// Every phone measured (the owner's, from Settings › Widget room (debug), 2026-12-14).
+    static let measured: [Measurement] = [
+        Measurement(screen: CGSize(width: 440, height: 956), rectangleSlot: CGSize(width: 172, height: 76),
+                    rectangleRoom: CGSize(width: 158, height: 60), circleSlot: 76, circleRoom: 60),
+    ]
+
+    /// The margins iOS keeps inside a Rectangle's slot, both sides together, from the
+    /// measured phone: 14 across, 16 down (158 × 60 in 172 × 76).
+    static let margins = CGSize(width: measured[0].rectangleSlot.width - measured[0].rectangleRoom.width,
+                                height: measured[0].rectangleSlot.height - measured[0].rectangleRoom.height)
+
+    /// The room inside `slot` if iOS kept the measured phone's **share** of the slot
+    /// instead of its points: the other rule, kept to show how little it would change.
+    static func shareRoom(slot: CGSize) -> CGSize {
+        let phone = measured[0]
+        return CGSize(width: slot.width * phone.rectangleRoom.width / phone.rectangleSlot.width,
+                      height: slot.height * phone.rectangleRoom.height / phone.rectangleSlot.height)
+    }
 
     /// The room assumed inside `slot`: the slot less the system's margins.
     static func assumedRoom(slot: CGSize) -> CGSize {
@@ -79,9 +112,9 @@ enum LockScreenRoom {
         return max(slot - circleMargin, 0)
     }
 
-    /// The margin iOS keeps inside a Round's slot, both sides together: a 60-point circle
-    /// in a 76-point slot (measured on a 440 × 956 phone, 2026-12-14).
-    static let circleMargin: CGFloat = 16
+    /// The margin iOS keeps inside a Round's slot, both sides together, from the measured
+    /// phone: a 60-point circle in a 76-point slot.
+    static let circleMargin: CGFloat = measured[0].circleSlot - measured[0].circleRoom
 
     /// Where a shape's room comes from on this phone, for the debug row in Settings.
     enum Source: Equatable, Sendable {

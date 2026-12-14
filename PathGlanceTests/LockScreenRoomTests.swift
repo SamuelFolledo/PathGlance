@@ -17,7 +17,7 @@ struct LockScreenRoomTests {
     }
 
     @Test func aScreenAppleDoesNotListTakesTheNearestRow() {
-        // The phones newer than the table: 440 (measured: 172 by 76), 402 and 420 (assumed).
+        // The phones newer than the table: 440, 402 and 420 take the nearest listed row (440's slot is the 430 row's, not measured).
         #expect(LockScreenRoom.row(width: 440, height: 956).rectangle == CGSize(width: 172, height: 76))
         #expect(LockScreenRoom.row(width: 402, height: 874) == LockScreenRoom.row(width: 393, height: 852).with(screen: CGSize(width: 393, height: 852)))
         #expect(LockScreenRoom.row(width: 420, height: 912).screen == CGSize(width: 414, height: 896))
@@ -36,6 +36,24 @@ struct LockScreenRoomTests {
         #expect(LockScreenRoom.circleRoom(width: 440) == 60, "A 60-point circle in the 76-point slot, as measured")
         #expect(LockScreenRoom.circleRoom(width: 402) == 56 && LockScreenRoom.circleRoom(width: 375, height: 667) == 52)
         #expect(LockScreenRoom.circleRoom(width: 414) == 60, "A 76-point slot on a 414-point screen")
+    }
+
+    @Test func theMarginsComeFromTheOnePhoneMeasured() {
+        #expect(LockScreenRoom.measured.map(\.screen) == [CGSize(width: 440, height: 956)], "Only the owner's iPhone 17 Pro Max (2026-12-14)")
+        #expect(LockScreenRoom.margins == CGSize(width: 14, height: 16) && LockScreenRoom.circleMargin == 16)
+    }
+
+    /// The owner asked whether iOS keeps a share of the slot rather than points (2026-12-14).
+    /// One phone cannot tell them apart, and on Apple's slots they differ by under 2 points.
+    @Test func pointsOrAShareOfTheSlotDifferByUnderTwoPointsOnEveryListedSlot() {
+        #expect(LockScreenRoom.shareRoom(slot: CGSize(width: 172, height: 76)) == LockScreenRoom.assumedRoom(slot: CGSize(width: 172, height: 76)), "The same on the measured slot")
+        var most: CGFloat = 0
+        for row in LockScreenRoom.table {
+            let points = LockScreenRoom.assumedRoom(slot: row.rectangle), share = LockScreenRoom.shareRoom(slot: row.rectangle)
+            most = max(most, abs(points.width - share.width), abs(points.height - share.height))
+            #expect(share.width >= points.width && share.height >= points.height, "A share leaves a smaller slot a little more room")
+        }
+        #expect(most < 2 && most > 1.5, "1.7 on the 375 × 667 phone's 68-point slot: \(most)")
     }
 
     @Test func whatTheWidgetMeasuredOnThisPhoneWins() {

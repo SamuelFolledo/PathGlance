@@ -220,6 +220,11 @@
 	- **Check:** with the Rectangle on the lock screen (lock and wake the phone once so iOS draws it), open Settings › Widget room (debug), tap "Copy these numbers" and send them.
 	- **Screenshot:**
 	- **Confirmed:** 2026-12-14, by the owner's numbers from Settings › Widget room (debug) on an iPhone 17 Pro Max (440 × 956): Rectangle 158 × 60 in its 172 × 76 slot, Round 60 × 60 in 76 × 76, both believed. The 14 × 16 and 16 × 16 iOS keeps are its own content margins (nothing of ours pads the note); the previews now use the slot less those margins on every phone with no measurement ([rules](shared/rules-widgets.md#the-room)).
+- [ ] **The lock screen widgets' margins on any phone but the 440-point one** (2026-12-14, `LockScreenRoom.measured`): taken as the same 7 and 8 points measured there, and the 440 phone's slot as Apple's 430 row. A share of the slot would differ by under 2 points.
+	- **Could be wrong:** a phone with a 72-point slot (iPhone 17, 17 Pro) gives its widgets other margins, or the 440 phone's slot is not 172 × 76.
+	- **Check:** on an iPhone 17 or 17 Pro, put the Rectangle and the Round on the lock screen, lock and wake once, open Settings › Widget room (debug), tap "Copy these numbers" and send them.
+	- **Screenshot:**
+	- **Confirmed:**
 - [ ] **Inline's room** (Apple's width for the screen since 2026-12-14, 281 on 440 as seen; the screen's width less 28 points each side before; a 22.5-point font, the date in front not counted, a sign 27.5).
 	- **Could be wrong:** the real line holds one train more or fewer; large text sizes.
 	- **Check:** Inline's Three trains and Two lines presets on the lock screen against the preview.
