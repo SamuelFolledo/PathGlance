@@ -239,12 +239,12 @@ struct StripFadeTests {
     }
 
     @Test func itIsTheStandardFadeMeasuredFromTheDots() {
-        // 2026-12-11: the standard ramp, not the 14-point band under the dots; since 2026-12-13 the standard is Apple's look.
+        // 2026-12-11: the standard ramp, not the 14-point band under the dots; since 2026-12-14 the standard is Apple's soft edge as measured.
         #expect(StripMetrics.fade.solidBelowEdge == nil)
-        #expect(abs(extent.ramp - (dotsLowerEdge * 0.08 + 10.5)) < 0.001, "The dimming comes in over the bottom 8% of all that is pinned, and the reach under it")
+        #expect(abs(extent.ramp - (dotsLowerEdge * 0.14 + 10.5)) < 0.001, "The dimming and the blurs come in over the bottom 14% of all that is pinned, and the reach under it")
         let layers = StripMetrics.fade.layers(extent)
-        #expect(layers.count == HeaderFadeStyle.standard.steps && layers.last?.fullAbove == extent.height,
-                "The blurs come in over the whole height: what scrolls shows, a little blurred, through the dots, the names and the cards")
+        #expect(layers.count == HeaderFadeStyle.standard.steps && abs((layers.last?.fullAbove ?? 0) - extent.ramp) < 0.001,
+                "The blurs are fully on above the ramp: what scrolls shows, a little blurred, through the dots, the names and the cards, as under Apple's")
     }
 
     @Test func theFirstRowStartsClearOfTheFadeUnderTheDots() {

@@ -316,20 +316,37 @@ struct HeaderFadeStyleTests {
         #expect(HeaderFadeStyle.standard.tintOpacity(up: 300, Extent(height: 300, ramp: 100)) < 1, "At its strongest, what is under the header still shows")
     }
 
+    /// Measured against Apple's soft edge on 2026-12-14: the same blur and dimming at every
+    /// height above the pinned bar, coming in quickly from below.
     @Test func theStandardFadeIsApplesSoftEdgeMatched() {
         let apple = HeaderFadeStyle.standard
-        #expect(apple.maxBlur == 0.25 && apple.blurRampShare == 1 && apple.rampShare == 0.08 && apple.tint == 0.85 && apple.tintAtFull == 0.5)
-        // The blurs come in over the whole fade, the dimming over its lower part only.
-        let extent = apple.extent(header: 140, headerPadding: 0, bar: 0)
-        #expect(extent.height == 150.5 && abs(extent.ramp - (0.08 * 140 + 10.5)) < 0.001)
-        #expect(apple.layers(extent).last.map { $0.fullAbove == 150.5 } == true, "The last blur is fully on only at the top")
-        #expect(apple.tintOpacity(up: extent.ramp, extent) == 0.5 && apple.tintOpacity(up: extent.height, extent) == 0.85)
+        #expect(apple.maxBlur == 0.20 && apple.blurRampShare == nil && apple.rampShare == 0.14 && apple.tint == 0.85 && apple.tintAtFull == 0.85)
+        #expect(apple.tintCurve == .quick && apple.blurScale == 0.375)
+        let extent = apple.extent(header: 200, headerPadding: 0, bar: 0)
+        #expect(extent.height == 210.5 && abs(extent.ramp - (0.14 * 200 + 10.5)) < 0.001)
+        // The blurs are fully on where the ramp ends, and the same above it.
+        #expect(apple.layers(extent).allSatisfy { $0.fullAbove <= extent.ramp + 0.0001 })
+        let total = apple.layers(extent).reduce(0.0) { $0 + Double($1.blur * $1.blur) }.squareRoot()
+        #expect(abs(total - 0.075) < 0.0001, "0.375 of the softness: 0.075 of the system's blur, a 1.8-point blur as Apple's 1.7 to 2.0")
+        // The dimming: 0.85 over everything above the ramp, half of it about a fifth of the way up.
+        #expect(apple.tintOpacity(up: extent.ramp, extent) == 0.85 && apple.tintOpacity(up: extent.height, extent) == 0.85)
+        #expect(abs(apple.tintOpacity(up: extent.ramp * 0.3, extent) - 0.85 * 0.51) < 0.001, "Quick from the lower edge")
+    }
+
+    @Test func theQuickCurveRisesFastAndEndsSlow() {
+        #expect(HeaderFadeStyle.rise(0) == 0 && HeaderFadeStyle.rise(1) == 1 && HeaderFadeStyle.rise(0.5) == 0.75)
+        #expect(HeaderFadeStyle.rise(-1) == 0 && HeaderFadeStyle.rise(2) == 1)
+        #expect(HeaderFadeStyle.Curve.quick.value(0.3) > HeaderFadeStyle.Curve.smooth.value(0.3))
+        #expect(HeaderFadeStyle.Curve.smooth.value(0.5) == 0.5)
+        var unscaled = HeaderFadeStyle()
+        unscaled.blurScale = -1
+        #expect(unscaled.layers(Extent(height: 100, ramp: 40)).allSatisfy { $0.blur == 0 }, "A scale under zero blurs nothing")
     }
 
     @Test func theSoftnessIsTheThemesTwentyPercentWithNoSlider() {
         // The owner, 2026-12-14 (Q6c): FolledoUI's default for a client that sets none is 20%; PathGlance sets none.
         #expect(HeaderBlur.packageDefault == 0.20 && Theme.Header.softness == HeaderBlur.packageDefault && HeaderBlur.standard == 0.20)
-        #expect(HeaderBlur.range == 0.05...0.45 && HeaderBlur.apple == 0.25)
+        #expect(HeaderBlur.range == 0.05...0.45 && HeaderBlur.apple == 0.20, "Apple's look is the default since the shape was measured (0.25 on the shape of 2026-12-13)")
         #expect(HeaderBlur.clamped(nil) == 0.20 && HeaderBlur.clamped(.nan) == 0.20 && HeaderBlur.clamped(.infinity) == 0.20, "Nonsense: the default")
         #expect(HeaderBlur.clamped(0) == 0.05 && HeaderBlur.clamped(-3) == 0.05 && HeaderBlur.clamped(0.9) == 0.45 && HeaderBlur.clamped(0.27) == 0.27, "Into the range, not onto a step")
     }

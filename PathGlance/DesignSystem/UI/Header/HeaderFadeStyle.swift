@@ -37,9 +37,10 @@ struct HeaderFadeStyle: Equatable, Sendable {
     /// Room at the end of the page's bar that belongs to the bar but shows nothing (room
     /// for a touch): the pinned edge is that much above the bar's own lower edge.
     var tail: CGFloat = 0
-    /// The blur where the fade is fully on, from 0 (none) to 1 (the system's full blur).
-    /// Apple's look, 0.25 (`HeaderBlur.apple`), for a style used as it is; a header draws
-    /// it at the theme's softness or the rider's (`BlurSetting.style`, `with(blur:)`).
+    /// The softness: the blur where the fade is fully on, as a share of the system's full
+    /// blur once scaled by `blurScale`. Apple's look, 0.20 (`HeaderBlur.apple`), for a style
+    /// used as it is; a header draws it at the theme's softness (`BlurSetting.style`,
+    /// `with(blur:)`).
     /// 0.35 from 2026-12-11 ("0.35 definitely looks good and my prefered look"), 0.5 from
     /// 2026-12-03, and 0.7 for part of 2026-12-11.
     var maxBlur: CGFloat = CGFloat(HeaderBlur.apple)
@@ -60,6 +61,25 @@ struct HeaderFadeStyle: Equatable, Sendable {
     var tint: Double = 0.5
     /// How much of it lies over the blur where the ramp ends and the fade is fully on.
     var tintAtFull: Double = 0.2
+    /// How the tint comes in along the ramp, from the fade's outer edge.
+    var tintCurve: Curve = .smooth
+    /// How much of the system's blur one unit of `maxBlur` puts where the fade is fully
+    /// on. 1 for a style used as it is; the standard style's softness, 0.20, is Apple's
+    /// blur at 0.375 (2026-12-14).
+    var blurScale: CGFloat = 1
+
+    /// How a value comes in along a ramp, 0 to 1.
+    enum Curve: Equatable, Sendable {
+        /// Slow at both ends (`ease`).
+        case smooth
+        /// Quick from the outer edge, slow into the top (`rise`): Apple's soft edge
+        /// dims half of its most by the pinned edge (measured 2026-12-14).
+        case quick
+
+        func value(_ x: Double) -> Double {
+            self == .smooth ? HeaderFadeStyle.ease(x) : HeaderFadeStyle.rise(x)
+        }
+    }
 
     /// This style with another blur where the fade is fully on, and nothing else changed.
     func with(blur: Double) -> HeaderFadeStyle {
@@ -147,7 +167,7 @@ struct HeaderFadeStyle: Equatable, Sendable {
         let count = max(1, steps)
         guard extent.height > 0, maxBlur > 0 else { return [] }
         let ramp = min(extent.height, max(1, blurRampShare.map { extent.height * max(0, min(1, $0)) } ?? extent.ramp))
-        let blur = min(1, maxBlur / CGFloat(count).squareRoot())
+        let blur = min(1, maxBlur * max(0, blurScale) / CGFloat(count).squareRoot())
         let power = max(0.1, spread)
         func place(_ step: Int) -> CGFloat { ramp * CGFloat(pow(Double(min(step, count)) / Double(count), Double(power))) }
         return (0..<count).map { index in
@@ -161,7 +181,7 @@ struct HeaderFadeStyle: Equatable, Sendable {
     func tintOpacity(up: CGFloat, _ extent: Extent) -> Double {
         guard extent.height > 0, up > 0 else { return 0 }
         let ramp = min(extent.height, max(1, extent.ramp))
-        if up < ramp { return tintAtFull * HeaderFadeStyle.ease(Double(up / ramp)) }
+        if up < ramp { return tintAtFull * tintCurve.value(Double(up / ramp)) }
         guard extent.height > ramp else { return tintAtFull }
         let part = min(1, Double((up - ramp) / (extent.height - ramp)))
         return tintAtFull + (tint - tintAtFull) * part
@@ -183,36 +203,52 @@ struct HeaderFadeStyle: Equatable, Sendable {
         let t = min(1, max(0, x))
         return t * t * (3 - 2 * t)
     }
+
+    /// Quick at the start and slow into the end, 0 to 1: half way by about three tenths.
+    static func rise(_ x: Double) -> Double {
+        let t = min(1, max(0, x))
+        return 1 - (1 - t) * (1 - t)
+    }
 }
 
 extension HeaderFadeStyle {
-    /// What every tab and sheet uses: **Apple's soft scroll edge effect, matched**
-    /// (the owner, 2026-12-13: "Apple's built in blurry implementation on header looks so
-    /// much better… Can you match the look as much as possible in our custom header?";
-    /// then: "make Apple's blurriness the default value"). Measured side by side with
-    /// `scrollEdgeEffectStyle(.soft, for: .top)` under a `safeAreaBar`, the same rows under
-    /// the same header, dark and light: Apple dims most of the way at once just above the
-    /// bar's lower edge and on up to nearly the page's colour at the top, and blurs a
-    /// little more at every height, the most at the top. So: the dimming comes in over a
-    /// short ramp (`rampShare` 0.08 of the pinned height, and the reach under it) to half
-    /// (`tintAtFull` 0.5), then to 0.85 at the top; the blurs come in over the whole
-    /// height (`blurRampShare` 1), to 0.25 of the system's blur at the top
-    /// (`HeaderBlur.standard`, the middle of the Settings slider). Until 2026-12-13: the
-    /// blur fully on over the top two thirds, at 0.35, the dimming 0.2 to 0.5.
-    static let standard = HeaderFadeStyle(padding: Theme.Spacing.underHeader, rampShare: 0.08, blurRampShare: 1, tint: 0.85, tintAtFull: 0.5)
+    /// What every tab and sheet uses: **Apple's soft scroll edge effect, matched**, at the
+    /// theme's softness, 0.20 (the owner, 2026-12-14: "ours is too solid at the very top
+    /// compared with Apple's … mimic that transition").
+    ///
+    /// Measured side by side with `scrollEdgeEffectStyle(.soft, for: .top)` on the same
+    /// Trains rows, light and dark, by fitting each row under the header to a Gaussian blur
+    /// of the same row drawn with no fade, times a contrast, plus a lift: Apple's blurs every
+    /// height **the same**, a blur of 1.7 to 2.0 points, and keeps **0.14 to 0.15** of the
+    /// text's contrast, from the top of the screen down to the pinned bar; its dimming
+    /// comes in quickly from below, about half of its most at the pinned edge. So: the
+    /// blur is fully on over all but the ramp, at `blurScale` 0.375 of the softness (0.075
+    /// of the system's blur at 0.20); the tint is 0.85 over all of it (`tintAtFull` and
+    /// `tint`), coming in over a ramp of 14% of the pinned height and the reach under it
+    /// on the quick curve (`Curve.quick`), and the blurs over the same ramp. Measured:
+    /// the custom fade blurs by 1.8 points and keeps 0.14 of the contrast at every height
+    /// above the bar, where Apple's keeps 0.14 to 0.15 at 1.7 to 2.0.
+    ///
+    /// Until 2026-12-14 (Apple's look matched on 2026-12-13, as it was read then): the
+    /// blurs over the whole height growing to the top (`blurRampShare` 1), 3.5 points of
+    /// blur at the top and 2.2 near the bar at 0.20, the dimming 0.5 at the ramp's end to
+    /// 0.85 at the top, over 8% of the pinned height. Until 2026-12-13: the blur fully on
+    /// over the top two thirds, at 0.35, the dimming 0.2 to 0.5.
+    static let standard = HeaderFadeStyle(padding: Theme.Spacing.underHeader, rampShare: 0.14,
+                                          tint: 0.85, tintAtFull: 0.85, tintCurve: .quick, blurScale: 0.375)
 }
 
 // TODO: iOS-65 FolledoUI: the custom fade's softness is a theme value the client sets once (`t.header.fadeSoftness`);
 // unset, it is `HeaderBlur.packageDefault`, 0.20. The package has no slider for it.
 /// How softly the custom fade (`HeaderFade`) blurs what scrolls under a header: its
-/// **softness**, the strength of its blur, on one scale where 0.25 (`apple`) was Apple's
-/// soft scroll edge effect, matched, on 2026-12-13.
+/// **softness**, the strength of its blur, on one scale where 0.20 (`apple`) is Apple's
+/// soft scroll edge effect, matched (2026-12-14; 0.25 on the shape of 2026-12-13).
 ///
 /// - **The softness is the theme's and nobody else's** (the owner, 2026-12-14, Q6c: the
 ///   Header blur slider and its Reset leave Settings; Custom's softness is a theme value of
 ///   20%): `Theme.Header.softness`, which PathGlance leaves at the package's default,
-///   `packageDefault`, 0.20. From 2026-12-14 the fade's shape is tuned so that 0.20 reads
-///   like Apple's effect (`HeaderFadeStyle.standard`). Until earlier on 2026-12-14 the
+///   `packageDefault`, 0.20. The fade's shape is measured so that 0.20 reads like Apple's
+///   effect (`HeaderFadeStyle.standard`, 2026-12-14). Until earlier on 2026-12-14 the
 ///   default was 0.125 ("half as soft as Apple's") and a rider could move it in Settings
 ///   from 0.05 to 0.45.
 /// - **A value a rider kept with the slider is forgotten** at the next launch
@@ -221,8 +257,10 @@ enum HeaderBlur {
     /// The softness a theme may set, from a little over a third of Apple's look to
     /// nearly twice it; a value outside is brought in.
     static let range: ClosedRange<Double> = 0.05...0.45
-    /// Apple's soft edge effect, matched on 2026-12-13 on the scale the slider had.
-    static let apple = 0.25
+    /// The softness at which the custom fade reads like Apple's soft edge effect, as
+    /// measured on 2026-12-14 (`HeaderFadeStyle.standard`): the default. 0.25 on the shape
+    /// matched on 2026-12-13.
+    static let apple = 0.20
     /// FolledoUI's default softness, for a client that sets none: 20% (the owner,
     /// 2026-12-14). It replaces "half of Apple's", 0.125, of earlier that day.
     static let packageDefault = 0.20

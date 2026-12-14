@@ -450,8 +450,9 @@ private struct BarRoom: Equatable {
 ///   2026-12-14: our fade over Apple's built-in for PathGlance), and wherever Apple's
 ///   effect fails (a header with no controls over a pager; docs/shared/folledoui-handoff.md,
 ///   "Why HeaderFade exists"). FolledoUI's default is Apple's effect.
-/// - **How soft:** `style.maxBlur`, from the theme's softness (`Theme.Header.softness`,
-///   half of Apple's look unless a client sets its own) or the rider's slider.
+/// - **How soft:** `style.maxBlur`, the theme's softness (`Theme.Header.softness`, 0.20
+///   unless a client sets its own), at which the standard shape is drawn to Apple's soft
+///   edge as measured (`HeaderFadeStyle.standard`, 2026-12-14).
 /// - **Not:** drawn directly by a screen. A container draws it through `BlurView`.
 struct HeaderFade: View {
     var style: HeaderFadeStyle = .standard
