@@ -316,14 +316,6 @@ struct HeaderFadeStyleTests {
         #expect(HeaderFadeStyle.standard.tintOpacity(up: 300, Extent(height: 300, ramp: 100)) < 1, "At its strongest, what is under the header still shows")
     }
 
-    /// The owner, 2026-12-13: Apple's look was the default and is the middle; a value
-    /// stored on the old scale keeps its distance from it. Nothing stored is the default.
-    @Test(arguments: [(0.35, 0.25), (0.5, 0.4), (0.7, 0.45), (0.15, 0.05), (0.2, 0.1), (0.45, 0.35)] as [(Double, Double)])
-    func aValueOnTheOldScaleKeepsItsDistanceFromTheDefault(old: Double, new: Double) {
-        #expect(HeaderBlur.migrated(legacy: old) == new)
-        #expect(HeaderBlur.migrated(legacy: nil) == 0.125 && HeaderBlur.migrated(legacy: .nan) == 0.125)
-    }
-
     @Test func theStandardFadeIsApplesSoftEdgeMatched() {
         let apple = HeaderFadeStyle.standard
         #expect(apple.maxBlur == 0.25 && apple.blurRampShare == 1 && apple.rampShare == 0.08 && apple.tint == 0.85 && apple.tintAtFull == 0.5)
@@ -334,20 +326,12 @@ struct HeaderFadeStyleTests {
         #expect(apple.tintOpacity(up: extent.ramp, extent) == 0.5 && apple.tintOpacity(up: extent.height, extent) == 0.85)
     }
 
-    @Test func theBlurIsASettingWithARangeAStepAndADefault() {
-        #expect(HeaderBlur.range == 0.05...0.45 && HeaderBlur.step == 0.025 && HeaderBlur.apple == 0.25)
-        // FolledoUI's default for a client that sets none, half as soft as Apple's; PathGlance sets none (2026-12-14).
-        #expect(HeaderBlur.packageDefault == 0.125 && Theme.Header.softness == HeaderBlur.packageDefault && HeaderBlur.standard == 0.125)
-        #expect(HeaderBlur.clamped(nil) == 0.125 && HeaderBlur.clamped(.nan) == 0.125 && HeaderBlur.clamped(.infinity) == 0.125, "Nothing stored, or nonsense: the default")
-        #expect(HeaderBlur.clamped(0) == 0.05 && HeaderBlur.clamped(-3) == 0.05 && HeaderBlur.clamped(0.9) == 0.45 && HeaderBlur.clamped(7) == 0.45)
-        #expect(HeaderBlur.clamped(0.26) == 0.25 && HeaderBlur.clamped(0.27) == 0.275 && HeaderBlur.clamped(0.05) == 0.05 && HeaderBlur.clamped(0.45) == 0.45, "Onto a step")
-        // Every stop of the slider is a clean number.
-        let stops = stride(from: 0.05, through: 0.4501, by: 0.05).map(HeaderBlur.clamped)
-        #expect(stops == [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45])
-        #expect(HeaderBlur.clamped(0.125) == 0.125 && HeaderBlur.clamped(0.075) == 0.075 && HeaderBlur.clamped(0.425) == 0.425)
-        #expect(HeaderBlur.text(0.25) == "25%" && HeaderBlur.text(0.05) == "5%" && HeaderBlur.text(2) == "45%" && HeaderBlur.text(0.125) == "12.5%")
-        #expect(HeaderBlur.isStandard(0.125) && HeaderBlur.isStandard(0.13) && !HeaderBlur.isStandard(0.25))
-        #expect(HeaderBlur.lowerWord == "Sharper" && HeaderBlur.upperWord == "Softer")
+    @Test func theSoftnessIsTheThemesTwentyPercentWithNoSlider() {
+        // The owner, 2026-12-14 (Q6c): FolledoUI's default for a client that sets none is 20%; PathGlance sets none.
+        #expect(HeaderBlur.packageDefault == 0.20 && Theme.Header.softness == HeaderBlur.packageDefault && HeaderBlur.standard == 0.20)
+        #expect(HeaderBlur.range == 0.05...0.45 && HeaderBlur.apple == 0.25)
+        #expect(HeaderBlur.clamped(nil) == 0.20 && HeaderBlur.clamped(.nan) == 0.20 && HeaderBlur.clamped(.infinity) == 0.20, "Nonsense: the default")
+        #expect(HeaderBlur.clamped(0) == 0.05 && HeaderBlur.clamped(-3) == 0.05 && HeaderBlur.clamped(0.9) == 0.45 && HeaderBlur.clamped(0.27) == 0.27, "Into the range, not onto a step")
     }
 
     @Test func anotherBlurChangesNothingElseOfAStyle() {

@@ -353,8 +353,8 @@
 	- **Screenshot:**
 	- **Confirmed:**
 
-- [ ] **The header looks like Apple's soft edge** (the owner, 2026-12-13). Our fade was matched to `.scrollEdgeEffectStyle(.soft)` in simulator pictures (`/tmp/pathglance-shots/v23/H-*`, the app in `I-*`): dimming strong right above a bar's edge and nearly the page's colour at the top, blur growing to the top. Header blur's default and Reset are now 25%, the middle of 5% to 45%; a phone that kept 35% now shows 25%. **A guess at what matters:** like Apple's, rows just under a pinned bar (the Trains column names, the preset strip's names) are only lightly blurred and can be read behind it, which the owner disliked once with the system's effect (2026-12-03).
-	- **Check:** scroll each tab and a sheet beside UsualSpots: say if the soft edge reads the same; look at rows passing behind the Trains column names and the preset strip; try Header blur's ends (5% and 45%).
+- [ ] **The header looks like Apple's soft edge** (the owner, 2026-12-13). Our fade was matched to `.scrollEdgeEffectStyle(.soft)` in simulator pictures (`/tmp/pathglance-shots/v23/H-*`, the app in `I-*`): dimming strong right above a bar's edge and nearly the page's colour at the top, blur growing to the top. The softness is the theme's, 20%, with no slider since 2026-12-14; a phone that kept a value with the slider forgets it at the next launch. **A guess at what matters:** like Apple's, rows just under a pinned bar (the Trains column names, the preset strip's names) are only lightly blurred and can be read behind it, which the owner disliked once with the system's effect (2026-12-03).
+	- **Check:** scroll each tab and a sheet beside UsualSpots: say if the soft edge reads the same; look at rows passing behind the Trains column names and the preset strip.
 	- **Screenshot:**
 	- **Confirmed:**
 

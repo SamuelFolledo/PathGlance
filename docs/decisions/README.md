@@ -253,17 +253,18 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Settings
 
-23 decisions, in [`settings.md`](settings.md).
+24 decisions, in [`settings.md`](settings.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-14 | [The Header blur slider and its Reset leave Settings; the Header card keeps Apple's / Custom](settings.md#d-20261214-02) | built; unit-tested, seen in a simulator picture |
 | 2026-12-14 | [The Header card stays visible to everyone, and PathGlance's default stays Custom](settings.md#d-20261214-01) | built; seen in simulator pictures, not on a phone |
 | 2026-12-13 | [The Settings card "Header blur" is named "Header"](settings.md#d-20261213-03) | built; unit-tested |
 | 2026-12-13 | [A debug-only Settings card compares three ways to show a preset strip's peeks](settings.md#d-20261213-02) | replaced by [2026-12-13](shared.md#d-20261213-09) |
 | 2026-12-13 | [Text size changes as the knob moves; a slider applies as it moves by default](settings.md#d-20261213-01) | built; unit-tested, not dragged by a finger |
-| 2026-12-12 | ["Header blur", both ends of its slider, and a reset under it](settings.md#d-20261212-42) | the name replaced by ["Header", 2026-12-13](settings.md#d-20261213-03); built; unit-tested, seen in a picture, never dragged by a finger |
+| 2026-12-12 | ["Header blur", both ends of its slider, and a reset under it](settings.md#d-20261212-42) | the name replaced by ["Header", 2026-12-13](settings.md#d-20261213-03), the slider removed [2026-12-14](settings.md#d-20261214-02); unit-tested, seen in a picture, never dragged by a finger |
 | 2026-12-12 | [Text size has the same stepped slider, and its text changes when the finger lifts](settings.md#d-20261212-43) | replaced in part by [2026-12-13](settings.md#d-20261213-01) |
-| 2026-12-12 | [The header blur slider follows the finger and applies when it lifts](settings.md#d-20261212-11) | built; unit-tested, never dragged by a finger |
+| 2026-12-12 | [The header blur slider follows the finger and applies when it lifts](settings.md#d-20261212-11) | replaced by [the slider's removal](settings.md#d-20261214-02) (2026-12-14) |
 | 2026-12-03 | [Where a copy came from is asked of StoreKit, not the receipt's name](settings.md#d-20261203-05) | built |
 | 2026-11-30 | ["Support the app" shows in debug and TestFlight copies, not the App Store copy](settings.md#d-20261130-11) | replaced in part by [Where a copy came from is asked of StoreKit, not the receipt's name](settings.md#d-20261203-05) (2026-12-03) |
 | 2026-11-30 | ["Support the app" only outside the App Store copy is confirmed](settings.md#d-20261130-18) | built |
@@ -283,11 +284,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-109 decisions, in [`shared.md`](shared.md).
+110 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
-| 2026-12-14 | [Custom's softness is a theme value, half as soft as Apple's effect by default; FolledoUI has no softness slider](shared.md#d-20261214-02) | built in PathGlance's theme; FolledoUI not built |
+| 2026-12-14 | [Custom's softness is 20%, a theme value; FolledoUI's default is 20%](shared.md#d-20261214-03) | built in PathGlance's theme; FolledoUI not built |
+| 2026-12-14 | [Custom's softness is a theme value, half as soft as Apple's effect by default; FolledoUI has no softness slider](shared.md#d-20261214-02) | the default replaced by [20%](shared.md#d-20261214-03); FolledoUI not built |
 | 2026-12-14 | [A tab bar accessory is drawn once, so the station button opens its list again](shared.md#d-20261214-01) | built; seen in simulator pictures, not on a phone |
 | 2026-12-13 | [The owner's picks: Now may rise on narrow phones, the footer's cap on a phone's side is 560, the top padding is 12](shared.md#d-20261213-15) | decided by the owner; already built |
 | 2026-12-13 | [Upright on a phone an outer accessory follows the bar; on its side it stands at the edge, level with the header's buttons; lifted ones slide by the edge](shared.md#d-20261213-14) | built; unit-tested, seen in pictures, not on a phone |

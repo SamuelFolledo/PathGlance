@@ -218,7 +218,7 @@ Exactly 500 is not a flick. With the numbers above: half way to half is 188.28; 
 | A page's scroll view | `scrollEdgeEffectStyle(.soft, for: .top)`, the effect shown | the same style, the effect hidden | the effect hidden |
 | Its `safeAreaBar(edge: .top)` | the header's room (a clear spacer as tall as the inset) and the pinned bar; **in a card, the header itself** in place of the spacer, not laid over | the header's room and the pinned bar; the header over it | as `.custom` |
 | Behind the bar | nothing: the system draws | `HeaderFade` | the page's colour, as tall as the header and bar drawn |
-| The Header blur value | not used | `HeaderBlur` | not used |
+| The softness (`HeaderBlur`, the theme's) | not used | `Theme.Header.softness` | not used |
 
 - The inset, the pinned bar's place, `firstUnderGlassHeader`, `HeaderRoom` and the padding are the same under both. `HeaderRoom`'s given-back room moves the pinned bar under both, but only the custom fade follows it: the system's effect keeps the bar's resting height.
 - A tab's header over a pager stays an overlay under both: one header serves every page and cannot be in each page's bar. The system then draws only where the page's own bar has controls (the Trains column names, the preset strip), not on Issues.
@@ -367,9 +367,9 @@ The owner, 2026-12-12: the header "sometimes becomes more solid… I can reprodu
 - Public API only: `UIVisualEffectView`, `UIViewPropertyAnimator`, `registerForTraitChanges`, a run loop observer.
 - Tests: `PageSidesTests.theBlursAreMadeNewOnceATurnAndFromTheFirstThatIsToChange`, `aBlurIsHeldOnceItHasASizeOnScreenAndStoppedAfterTheSecondCommit`.
 
-### The blur is a setting
+### The blur is the theme's
 
-`HeaderBlur` (beside the style): `range` 0.15...0.70, `step` 0.05, `standard` 0.35, `clamped(_:)` (into the range, onto a step; not a number is the standard), `text(_:)` ("35%"), the words "Sharper" and "Softer". `HeaderFadeStyle.with(blur:)` changes `maxBlur` and nothing else. The root sets `EnvironmentValues.headerBlur` and every `underGlassHeader` draws with it. → [Settings](../app/settings.md#header-blur)
+`HeaderBlur` (beside the style): `packageDefault` 0.20, `standard` (the theme's, `Theme.Header.softness`), `range` 0.05...0.45 (what a theme may set), `clamped(_:)` (into the range; not a number is the standard), `forgottenKeys` (what the removed slider kept). `HeaderFadeStyle.with(blur:)` changes `maxBlur` and nothing else. The root sets `EnvironmentValues.headerBlur` to the theme's softness and every `underGlassHeader` draws with it. It was a Settings slider from 2026-12-11 to 2026-12-14 (decided 2026-12-14, Q6c: removed). → [Settings](../app/settings.md#header)
 
 ### Reduce Transparency
 

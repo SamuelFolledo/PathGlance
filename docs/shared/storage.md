@@ -88,9 +88,9 @@ Worked example, `SharedStoreTests.theStationFromLocationIsKeptWithWhenItWasFound
 
 | Key | Type | Default | Meaning | Code |
 |---|---|---|---|---|
-| `headerBlurOnAppleScale` | decimal number | absent (`0.25`) | how strongly every header blurs what scrolls under it, 0.05 to 0.45 in steps of 0.05, Apple's look in the middle (2026-12-13). Brought onto a stop when read (`AppModelTests.theHeaderBlurIsStoredBroughtIntoRangeAndRestored`) | `AppModel.headerBlur` |
+| `headerBlurOnAppleScale` | decimal number | absent | **no longer written** (2026-12-14): the Header blur slider's value from 2026-12-13, removed at launch since the slider left Settings (`AppModelTests.aSoftnessKeptByTheRemovedSliderIsForgottenAtLaunch`) | `AppModel.forgetHeaderBlur` |
 | `headerEffect` | string, `system` or `custom` | absent (`custom`, `Theme.Header.effect`) | what softens the content under every header: Apple's soft scroll edge effect or the custom fade (2026-12-13). A word that names neither reads as the default (`AppModelTests.theHeaderEffectIsStoredAndRestored`) | `AppModel.headerEffect` |
-| `headerBlur` | decimal number | absent | the same on the old scale (0.15 to 0.70, default 0.35), until 2026-12-13: read once, moved onto the new scale keeping its distance from the default, and removed | `AppModel.loadHeaderBlur` |
+| `headerBlur` | decimal number | absent | **no longer written**: the same on the scale before 2026-12-13 (0.15 to 0.70); removed at launch | `AppModel.forgetHeaderBlur` |
 | `textSizeOffset` | integer | `0` | steps added to the device's text size across the app. Brought into −3…3 when read (`AppModelTests.aStoredTextSizeOutOfRangeIsBroughtBackIn`) | `AppModel.textSizeOffset` |
 | `trainsLook` | string, a `TrainsLook` raw value | `standard` | how the Trains tab draws its lists. A value this build does not know reads as `standard`. Values: `standard`, `plain`, `timeline`, `countdown`, `compact`, `hourly`, `cards` (see [Trains](../app/trains.md#looks)) | `TrainsLook.key` |
 | `showsPeriod` | boolean | `true` | AM and PM after times in the train list | `AppModel.showsPeriod` |

@@ -203,63 +203,41 @@ extension HeaderFadeStyle {
 }
 
 // TODO: iOS-65 FolledoUI: the custom fade's softness is a theme value the client sets once (`t.header.fadeSoftness`);
-// unset, it is `HeaderBlur.packageDefault`, half as soft as Apple's effect. The package has no slider for it.
+// unset, it is `HeaderBlur.packageDefault`, 0.20. The package has no slider for it.
 /// How softly the custom fade (`HeaderFade`) blurs what scrolls under a header: its
-/// **softness**, the strength of its blur, on one scale where Apple's soft scroll edge
-/// effect, matched, is 0.25 (`apple`).
+/// **softness**, the strength of its blur, on one scale where 0.25 (`apple`) was Apple's
+/// soft scroll edge effect, matched, on 2026-12-13.
 ///
-/// - **The softness is the theme's** (the owner, 2026-12-14: "Custom's softness is a
-///   parameter the client sets once in its theme; if the client doesn't set it, the
-///   default is half as soft as Apple's built-in effect"): `Theme.Header.softness`, which
-///   PathGlance leaves at the package's default, `packageDefault`, 0.125. That is the
-///   default the headers draw at and where Reset and Restore defaults return to
-///   (`standard`). Until 2026-12-14 the default was Apple's look, 0.25.
-/// - **PathGlance's Settings slider** (the "Header" card) still lets a rider move it, in
-///   steps of 0.025 from 0.05 to 0.45; nothing of it goes to FolledoUI.
+/// - **The softness is the theme's and nobody else's** (the owner, 2026-12-14, Q6c: the
+///   Header blur slider and its Reset leave Settings; Custom's softness is a theme value of
+///   20%): `Theme.Header.softness`, which PathGlance leaves at the package's default,
+///   `packageDefault`, 0.20. From 2026-12-14 the fade's shape is tuned so that 0.20 reads
+///   like Apple's effect (`HeaderFadeStyle.standard`). Until earlier on 2026-12-14 the
+///   default was 0.125 ("half as soft as Apple's") and a rider could move it in Settings
+///   from 0.05 to 0.45.
+/// - **A value a rider kept with the slider is forgotten** at the next launch
+///   (`forgottenKeys`): the headers draw at the theme's softness for everyone.
 enum HeaderBlur {
-    /// From a little over a third as soft as Apple's look to nearly twice as soft.
+    /// The softness a theme may set, from a little over a third of Apple's look to
+    /// nearly twice it; a value outside is brought in.
     static let range: ClosedRange<Double> = 0.05...0.45
-    /// Fine enough that the default, half of Apple's, is a stop (0.05 until 2026-12-14).
-    static let step = 0.025
-    /// Apple's soft edge effect, matched (`HeaderFadeStyle.standard`): the custom fade at
-    /// this softness reads like Apple's.
+    /// Apple's soft edge effect, matched on 2026-12-13 on the scale the slider had.
     static let apple = 0.25
-    /// FolledoUI's default softness, for a client that sets none: half as soft as Apple's
-    /// effect, so less blurry (the owner, 2026-12-14).
-    static let packageDefault = apple / 2
-    /// The default the headers draw at, and where Reset and Restore defaults return to:
-    /// the theme's softness.
+    /// FolledoUI's default softness, for a client that sets none: 20% (the owner,
+    /// 2026-12-14). It replaces "half of Apple's", 0.125, of earlier that day.
+    static let packageDefault = 0.20
+    /// The softness the headers draw at: the theme's.
     static let standard = Theme.Header.softness
-    /// The default of the old scale (0.15 to 0.70, 2026-12-11 to 2026-12-13).
-    static let legacyStandard = 0.35
+    /// Where a rider's slider kept a softness: on the scale from 0.05 (`headerBlurOnAppleScale`,
+    /// 2026-12-13 to 2026-12-14) and on the scale before it (`headerBlur`, until 2026-12-13).
+    /// Both are removed at launch.
+    static let forgottenKeys = ["headerBlurOnAppleScale", "headerBlur"]
 
-    /// A value stored on the old scale, brought onto this one: as far from Apple's look as
-    /// it was from the old default, in range. The old default becomes Apple's look, which
-    /// was the default when this scale came in (2026-12-13).
-    static func migrated(legacy value: Double?) -> Double {
-        guard let value, value.isFinite else { return standard }
-        return clamped(apple + (value - legacyStandard))
-    }
-    /// The words at the slider's two ends.
-    static let lowerWord = "Sharper"
-    static let upperWord = "Softer"
-
-    /// `value` brought into the range and onto a step; anything that is not a number
-    /// (nothing stored, a stored word) is the standard.
+    /// `value` brought into the range; anything that is not a number is the standard.
     static func clamped(_ value: Double?) -> Double {
         guard let value, value.isFinite else { return standard }
-        let stepped = (value / step).rounded() * step
-        return (min(max(stepped, range.lowerBound), range.upperBound) * 1000).rounded() / 1000
+        return min(max(value, range.lowerBound), range.upperBound)
     }
-
-    /// "35%", or "12.5%" between two whole percents, for the row's value and VoiceOver.
-    static func text(_ value: Double) -> String {
-        let tenths = Int((clamped(value) * 1000).rounded())
-        return tenths % 10 == 0 ? "\(tenths / 10)%" : "\(tenths / 10).\(tenths % 10)%"
-    }
-
-    /// Whether `value` is the standard: Restore has nothing to do.
-    static func isStandard(_ value: Double) -> Bool { clamped(value) == standard }
 }
 
 /// When a fade's stacked blurs are made new. A blur is held part-way into the system's

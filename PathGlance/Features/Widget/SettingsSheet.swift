@@ -296,29 +296,24 @@ private struct TextSizeCard: View {
     }
 }
 
-/// "Header" (named "Header blur" until 2026-12-13): which effect softens the headers, Apple's or the custom fade, and under
-/// it the custom fade's slider, with the value beside the card's title following the
-/// finger (the owner, 2026-12-13: the choice and the slider in one card). A view of its
-/// own, so a drag draws this card again and nothing else: the headers and the stored
-/// value change when the finger lifts (`SliderRow`). With Apple's chosen the slider is
-/// dimmed and does nothing; the line under "Apple's" says so.
+/// "Header" (named "Header blur" until 2026-12-13): which effect softens the headers,
+/// Apple's or the custom fade, applied at once, with the chosen one's name beside the
+/// card's title.
 ///
 /// Shown to everyone, in every build (decided 2026-12-14). Custom is PathGlance's default
-/// (`Theme.Header.effect`); the slider starts at the theme's softness, half of Apple's look
-/// (`Theme.Header.softness`, 2026-12-14), and Reset brings it back there. FolledoUI keeps
-/// the choice of effect as a theme value and has no slider: its softness is the client's,
-/// set once (docs/shared/folledoui-handoff.md, "The header effect").
+/// (`Theme.Header.effect`). The Header blur slider and its Reset, under the choice from
+/// 2026-12-13, were removed on 2026-12-14 (the owner, Q6c): how soft Custom is, is the
+/// theme's (`Theme.Header.softness`, 20%), as in FolledoUI, which keeps the choice of
+/// effect as a theme value and has no slider (docs/shared/folledoui-handoff.md, "The
+/// header effect").
 private struct HeaderBlurCard: View {
     @EnvironmentObject private var model: AppModel
-    /// What the knob shows while it differs from the stored value.
-    @State private var shown: Double?
 
     var body: some View {
         // "Header", the owner's wording (2026-12-13; "Header blur" from 2026-12-12), a
-        // deliberate exception to labels starting with a verb: the card holds the effect
-        // and the blur. The slider inside keeps the name "Header blur".
+        // deliberate exception to labels starting with a verb: the card holds the effect.
         FoldCard(id: "settings-header-blur", title: SettingsText.headerCardTitle,
-                 value: SettingsText.headerCardValue(effect: model.headerEffect, blur: shown ?? model.headerBlur), showsValueWhenOpen: true) {
+                 value: SettingsText.headerCardValue(effect: model.headerEffect), showsValueWhenOpen: true) {
             ForEach(SettingsText.headerEffects, id: \.self) { effect in
                 RadioRow(isSelected: model.headerEffect == effect) {
                     model.headerEffect = effect
@@ -333,17 +328,6 @@ private struct HeaderBlurCard: View {
                 .infoPopover(SettingsText.headerEffectName(effect), SettingsText.headerEffectTips(effect))
                 .accessibilityIdentifier("headerEffect-\(effect.rawValue)")
             }
-            SliderRow(title: "Header blur", value: Binding(get: { model.headerBlur }, set: { model.headerBlur = HeaderBlur.clamped($0) }),
-                      range: HeaderBlur.range, step: HeaderBlur.step, valueText: HeaderBlur.text,
-                      lower: HeaderBlur.lowerWord, upper: HeaderBlur.upperWord, identifier: "headerBlurSlider",
-                      reset: SliderReset(title: "Reset to default", value: HeaderBlur.standard, identifier: "restoreHeaderBlur"),
-                      // Each step rebuilt every header's blurs: applied when the finger lifts.
-                      applies: .onRelease, onShown: { shown = $0 })
-                // Only the custom fade takes a strength: dimmed under Apple's.
-                .disabled(!model.headerEffect.takesBlur)
-                .infoPopover("Header blur",
-                             "How strongly the top of each tab and sheet blurs what scrolls under it, with Custom chosen. The headers change when you let go of the slider.",
-                             "Sharper lets more show through; softer hides it more. Reset to default brings it back to \(HeaderBlur.text(HeaderBlur.standard)).")
         }
     }
 }

@@ -124,15 +124,14 @@ struct ReorderDragTests {
 
 @Suite("What the Settings sheet says")
 struct SettingsTextTests {
-    @Test func theHeaderCardOffersApplesThenCustomAndSaysTheSliderIsForCustom() {
+    @Test func theHeaderCardOffersApplesThenCustomAndNoSlider() {
         #expect(SettingsText.headerCardTitle == "Header", "Named for the header, effect and blur both (2026-12-13)")
         #expect(SettingsText.headerEffects == [.system, .custom])
         #expect(SettingsText.headerEffects.map(SettingsText.headerEffectName) == ["Apple's", "Custom"])
-        #expect(SettingsText.headerEffectDetail(.system) == "Apple's soft edge. The slider is for Custom.")
-        #expect(SettingsText.headerEffectDetail(.custom) == "The app's own fade, set by the slider.")
-        #expect(SettingsText.headerEffectTips(.system).contains("no strength") && SettingsText.headerEffectTips(.custom).contains("slider"))
-        #expect(SettingsText.headerCardValue(effect: .custom, blur: 0.3) == "30%", "Custom: the strength")
-        #expect(SettingsText.headerCardValue(effect: .system, blur: 0.3) == "Apple's", "Apple's: no strength to show")
+        #expect(SettingsText.headerEffectDetail(.system) == "Apple's soft edge, as in Apple's own apps.")
+        #expect(SettingsText.headerEffectDetail(.custom) == "The app's own fade.")
+        #expect(!SettingsText.headerEffectTips(.system).contains("slider") && !SettingsText.headerEffectTips(.custom).contains("slider"), "No slider since 2026-12-14")
+        #expect(SettingsText.headerCardValue(effect: .custom) == "Custom" && SettingsText.headerCardValue(effect: .system) == "Apple's", "The effect's name, never a strength")
     }
 
     @Test func theStationRowSaysWhereTheStationComesFrom() {

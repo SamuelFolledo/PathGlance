@@ -86,8 +86,8 @@ struct ContentView: View {
         }
         .animation(reduceMotion ? nil : Theme.Motion.content, value: coveredByLoadingScreen)
         .environmentObject(counts)
-        // The header blur chosen in Settings, for every header.
-        .environment(\.headerBlur, model.headerBlur)
+        // The custom fade's softness, the theme's, for every header.
+        .environment(\.headerBlur, Theme.Header.softness)
         // Apple's scroll edge effect or the custom fade, chosen in Settings, for every header.
         .environment(\.headerEffect, model.headerEffect)
         // Which way up the interface stands, for every page's sides.

@@ -240,14 +240,12 @@ struct SliderStepsTests {
     /// The owner, 2026-12-12: "I cant put it all the way to the right, theres a small
     /// gap". 0.15 to 0.70 by 0.05 is 10.99… steps as binary numbers, so a slider run on
     /// the values stops at 0.65.
-    @Test func bothEndsOfTheHeaderBlurCanBeReachedAndTheDefaultAndApplesLookAreStops() {
-        let steps = SliderSteps(range: HeaderBlur.range, step: HeaderBlur.step)
-        #expect(steps.count == 16 && steps.indices == 0...16, "Seventeen stops, sixteen steps (2026-12-14; nine until then)")
+    @Test func bothEndsOfAFractionalRangeCanBeReached() {
+        // The Header blur slider's range and step (2026-12-14, before it left Settings the same day).
+        let steps = SliderSteps(range: 0.05...0.45, step: 0.025)
+        #expect(steps.count == 16 && steps.indices == 0...16, "Seventeen stops, sixteen steps")
         #expect(steps.value(at: 0) == 0.05 && steps.value(at: 16) == 0.45, "The ends are the range's own, exactly")
-        #expect((0...4).map { HeaderBlur.text(steps.value(at: Double($0))) } == ["5%", "7.5%", "10%", "12.5%", "15%"])
         #expect((0...16).allSatisfy { steps.index(of: steps.value(at: Double($0))) == Double($0) }, "Every stop comes back as itself")
-        #expect(steps.index(of: HeaderBlur.standard) == 3, "The default, half of Apple's look, is a stop")
-        #expect(steps.index(of: HeaderBlur.apple) == 8, "Apple's look stands in the middle: eight stops each way")
     }
 
     @Test(arguments: [(-3.0, 0.0), (0.02, 0.0), (0.37, 4.0), (0.38, 5.0), (0.9, 11.0), (.nan, 0.0)] as [(Double, Double)])
@@ -264,8 +262,8 @@ struct SliderStepsTests {
     }
 
     @Test func theResetHasNothingToDoOnTheDefaultsOwnStop() {
-        let steps = SliderSteps(range: HeaderBlur.range, step: HeaderBlur.step)
-        let reset = SliderReset(title: "Reset to default", value: HeaderBlur.standard)
+        let steps = SliderSteps(range: 0.05...0.45, step: 0.025)
+        let reset = SliderReset(title: "Reset to default", value: 0.125)
         #expect(!reset.isNeeded(shown: 0.125, steps: steps) && !reset.isNeeded(shown: 0.13, steps: steps), "At 12.5%: disabled")
         #expect(reset.isNeeded(shown: 0.25, steps: steps) && reset.isNeeded(shown: 0.05, steps: steps) && reset.isNeeded(shown: 0.45, steps: steps))
         #expect(reset.identifier == "sliderReset" && reset.title == "Reset to default")

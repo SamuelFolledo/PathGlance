@@ -137,12 +137,6 @@ final class AppModel: ObservableObject {
     /// A station picked by hand with location on, and not saved yet (`StationPick`): the
     /// app shows it, the stored station and the widgets wait for Save. Never stored.
     @Published private(set) var stationDraft: StationDraft?
-    /// How strongly every header blurs what scrolls under it ("Header blur" in
-    /// Settings; `HeaderBlur` has the range and the default). Stored.
-    @Published var headerBlur: Double {
-        didSet { UserDefaults.standard.set(headerBlur, forKey: AppModel.headerBlurKey) }
-    }
-    nonisolated static let headerBlurKey = "headerBlurOnAppleScale"
     /// What softens the content under every header: Apple's scroll edge effect or the
     /// custom fade ("Header blur" in Settings; `HeaderEffect`). Stored; the default is
     /// the theme's (`Theme.Header.effect`).
@@ -150,18 +144,11 @@ final class AppModel: ObservableObject {
         didSet { UserDefaults.standard.set(headerEffect.rawValue, forKey: AppModel.headerEffectKey) }
     }
     nonisolated static let headerEffectKey = "headerEffect"
-    /// Where the blur was kept on the old scale (0.15 to 0.70) until 2026-12-13.
-    nonisolated static let legacyHeaderBlurKey = "headerBlur"
-
-    /// The stored blur, or one kept on the old scale moved onto the new one (once: the
-    /// old key goes, and anything but the default is kept under the new one).
-    static func loadHeaderBlur(_ defaults: UserDefaults = .standard) -> Double {
-        if let current = defaults.object(forKey: headerBlurKey) as? Double { return HeaderBlur.clamped(current) }
-        guard defaults.object(forKey: legacyHeaderBlurKey) != nil else { return HeaderBlur.standard }
-        let moved = HeaderBlur.migrated(legacy: defaults.object(forKey: legacyHeaderBlurKey) as? Double)
-        defaults.removeObject(forKey: legacyHeaderBlurKey)
-        if HeaderBlur.isStandard(moved) { defaults.removeObject(forKey: headerBlurKey) } else { defaults.set(moved, forKey: headerBlurKey) }
-        return moved
+    /// Forgets a softness a rider kept with the Header blur slider, which left Settings on
+    /// 2026-12-14 (Q6c): the headers draw at the theme's softness for everyone, and
+    /// nothing of the old slider stays stored.
+    static func forgetHeaderBlur(_ defaults: UserDefaults = .standard) {
+        for key in HeaderBlur.forgottenKeys { defaults.removeObject(forKey: key) }
     }
 
     /// The station picked by hand as the app shows it; `nil` follows the nearest.
@@ -583,9 +570,8 @@ final class AppModel: ObservableObject {
         manualStation = SharedStore.manualStation
         mutedKinds = SharedStore.mutedKinds
         // The older absolute step ("textSizeStep") is dropped: the app now follows the phone.
-        // A value on the scale before Apple's look became the middle (2026-12-13) moves
-        // onto the new one once, keeping its distance from the default.
-        headerBlur = AppModel.loadHeaderBlur()
+        // The Header blur slider is gone (2026-12-14): what it kept is forgotten.
+        AppModel.forgetHeaderBlur()
         headerEffect = HeaderEffect.stored(UserDefaults.standard.string(forKey: AppModel.headerEffectKey), standard: Theme.Header.effect)
         let offset = UserDefaults.standard.object(forKey: "textSizeOffset") as? Int ?? 0
         textSizeOffset = min(max(offset, AppModel.textSizeOffsets.lowerBound), AppModel.textSizeOffsets.upperBound)
@@ -799,7 +785,7 @@ final class AppModel: ObservableObject {
     func restoreDefaults(keeping kept: Set<SharedStore.Kept> = []) {
         SharedStore.restoreDefaults(keeping: kept)
         Guide.showAllAgain()
-        var keys = [AppModel.headerBlurKey, AppModel.legacyHeaderBlurKey, AppModel.headerEffectKey, "textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden", "locationOfferDeclined", TrainsLook.key, RememberedChoices.key]
+        var keys = HeaderBlur.forgottenKeys + [AppModel.headerEffectKey, "textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden", "locationOfferDeclined", TrainsLook.key, RememberedChoices.key]
         if !kept.contains(.presets) { keys += AppModel.presetKeys }
         if !kept.contains(.favoriteStops) { keys.append("hiddenColumns") }
         for key in keys {
@@ -826,9 +812,6 @@ final class AppModel: ObservableObject {
         hiddenTargets = SharedStore.hiddenTargets
         lineOrder = SharedStore.lineOrder
         textSizeOffset = 0
-        headerBlur = HeaderBlur.standard
-        // Setting it stored it again: the key goes, so the default is not a stored value.
-        UserDefaults.standard.removeObject(forKey: AppModel.headerBlurKey)
         headerEffect = Theme.Header.effect
         UserDefaults.standard.removeObject(forKey: AppModel.headerEffectKey)
         visitingStation = nil

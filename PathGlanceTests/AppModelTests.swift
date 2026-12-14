@@ -262,20 +262,18 @@ extension StoredState {
 
     // MARK: Text size, sections, train list
 
-    @Test func theHeaderBlurIsStoredBroughtIntoRangeAndRestored() {
+    /// The owner, 2026-12-14 (Q6c): the Header blur slider left Settings; a softness it
+    /// kept, on either of its scales, is forgotten at launch and never read again.
+    @Test func aSoftnessKeptByTheRemovedSliderIsForgottenAtLaunch() {
         StoredState.fresh {
-            #expect(AppModel().headerBlur == 0.125, "Nothing stored: the theme's softness, half of Apple's look (2026-12-14)")
-            let model = AppModel()
-            model.headerBlur = 0.4
-            #expect(AppModel().headerBlur == 0.4, "Stored")
-            UserDefaults.standard.set(4.0, forKey: AppModel.headerBlurKey)
-            #expect(AppModel().headerBlur == 0.45, "A stored value out of range is brought back in")
-            UserDefaults.standard.set("soft", forKey: AppModel.headerBlurKey)
-            #expect(AppModel().headerBlur == 0.125)
-            model.headerBlur = 0.1
-            model.restoreDefaults()
-            #expect(model.headerBlur == 0.125 && AppModel().headerBlur == 0.125, "Restore defaults returns it to the theme's softness")
-            #expect(UserDefaults.standard.object(forKey: AppModel.headerBlurKey) == nil)
+            UserDefaults.standard.set(0.4, forKey: "headerBlurOnAppleScale")
+            UserDefaults.standard.set(0.5, forKey: "headerBlur")
+            _ = AppModel()
+            #expect(UserDefaults.standard.object(forKey: "headerBlurOnAppleScale") == nil && UserDefaults.standard.object(forKey: "headerBlur") == nil)
+            #expect(HeaderBlur.forgottenKeys == ["headerBlurOnAppleScale", "headerBlur"])
+            UserDefaults.standard.set(0.4, forKey: "headerBlurOnAppleScale")
+            AppModel().restoreDefaults()
+            #expect(UserDefaults.standard.object(forKey: "headerBlurOnAppleScale") == nil, "Restore defaults forgets it too")
         }
     }
 
@@ -289,30 +287,13 @@ extension StoredState {
             UserDefaults.standard.set("frosted", forKey: AppModel.headerEffectKey)
             #expect(AppModel().headerEffect == .custom, "A word that names no effect reads as the default")
             model.headerEffect = .system
-            model.headerBlur = 0.4
             model.restoreDefaults()
-            #expect(model.headerEffect == .custom && AppModel().headerEffect == .custom, "Restore defaults returns both parts of the card")
-            #expect(model.headerBlur == 0.125)
+            #expect(model.headerEffect == .custom && AppModel().headerEffect == .custom, "Restore defaults returns the card's choice")
             #expect(UserDefaults.standard.object(forKey: AppModel.headerEffectKey) == nil)
         }
     }
 
-    /// A phone that kept a blur on the old scale (0.15 to 0.70) before 2026-12-13.
-    @Test func aBlurKeptOnTheOldScaleMovesOnceKeepingItsDistanceFromTheDefault() {
-        StoredState.fresh {
-            UserDefaults.standard.set(0.35, forKey: AppModel.legacyHeaderBlurKey)
-            #expect(AppModel().headerBlur == 0.25, "The old default is Apple's look, the default when that scale came in")
-            // Apple's look is no longer the default (2026-12-14): it is kept as a choice.
-            #expect(UserDefaults.standard.object(forKey: AppModel.legacyHeaderBlurKey) == nil && UserDefaults.standard.double(forKey: AppModel.headerBlurKey) == 0.25)
-            UserDefaults.standard.removeObject(forKey: AppModel.headerBlurKey)
-            UserDefaults.standard.set(0.5, forKey: AppModel.legacyHeaderBlurKey)
-            #expect(AppModel().headerBlur == 0.4, "Three steps softer stays three steps softer")
-            #expect(UserDefaults.standard.double(forKey: AppModel.headerBlurKey) == 0.4 && UserDefaults.standard.object(forKey: AppModel.legacyHeaderBlurKey) == nil)
-            #expect(AppModel().headerBlur == 0.4, "Moved once: read again, it stays")
-        }
-    }
-
-        @Test func aStoredTextSizeOutOfRangeIsBroughtBackIn() {
+    @Test func aStoredTextSizeOutOfRangeIsBroughtBackIn() {
         StoredState.fresh {
             UserDefaults.standard.set(9, forKey: "textSizeOffset")
             #expect(AppModel().textSizeOffset == 3)
