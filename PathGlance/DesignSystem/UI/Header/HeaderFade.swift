@@ -181,7 +181,8 @@ extension EnvironmentValues {
     /// `glassHeaderInContainer`) instead of over it.
     @Entry var glassHeaderInBar: AnyView?
     /// What softens the content under every glass header, set once at the app's root:
-    /// the package's default is Apple's scroll edge effect (`HeaderEffect`).
+    /// the package's default is Apple's scroll edge effect (`HeaderEffect`); PathGlance
+    /// sets the rider's choice from Settings › Header, Custom unless changed.
     @Entry var headerEffect = HeaderEffect.packageDefault
 }
 
@@ -401,7 +402,9 @@ private struct FirstUnderHeaderModifier: ViewModifier {
 
 /// The footer container (named 2026-12-13, the owner: "FooterContainerView"): holds what
 /// stands at the bottom of a screen (the tab bar, a pinned footer) and draws the blur
-/// behind it, off by default (`BlurSetting.footer`).
+/// behind it, off by default (`BlurSetting.footer`): the header's `BlurView` upside down,
+/// with the header's effect and softness unless it is given its own. Use it once, at the
+/// root, around the bottom bar; a screen never draws a blur behind its own buttons.
 struct FooterContainerView<Content: View>: View {
     let content: Content
     let blurs: Bool
@@ -438,8 +441,18 @@ private struct BarRoom: Equatable {
     var below: CGFloat = 0
 }
 
-/// The fade itself: stacked blurs under a gradient of the page's color. It fills the
-/// frame it is given, top to bottom, and takes no touches.
+/// The custom fade, "Custom" in Settings › Header: stacked system blurs, each held part of
+/// the way into its effect and masked to come in over the fade's height, under a gradient
+/// of the page's colour that dims what passes. It fills the frame it is given, top to
+/// bottom (upside down when a footer draws it), and takes no touches.
+///
+/// - **When:** PathGlance's headers by default (`Theme.Header.effect`, the owner,
+///   2026-12-14: our fade over Apple's built-in for PathGlance), and wherever Apple's
+///   effect fails (a header with no controls over a pager; docs/shared/folledoui-handoff.md,
+///   "Why HeaderFade exists"). FolledoUI's default is Apple's effect.
+/// - **How soft:** `style.maxBlur`, from the theme's softness (`Theme.Header.softness`,
+///   half of Apple's look unless a client sets its own) or the rider's slider.
+/// - **Not:** drawn directly by a screen. A container draws it through `BlurView`.
 struct HeaderFade: View {
     var style: HeaderFadeStyle = .standard
     /// Its height and how much of it, from the lower edge, is the ramp.

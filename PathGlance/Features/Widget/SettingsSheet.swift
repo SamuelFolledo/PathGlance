@@ -302,6 +302,12 @@ private struct TextSizeCard: View {
 /// own, so a drag draws this card again and nothing else: the headers and the stored
 /// value change when the finger lifts (`SliderRow`). With Apple's chosen the slider is
 /// dimmed and does nothing; the line under "Apple's" says so.
+///
+/// Shown to everyone, in every build (decided 2026-12-14). Custom is PathGlance's default
+/// (`Theme.Header.effect`); the slider starts at the theme's softness, half of Apple's look
+/// (`Theme.Header.softness`, 2026-12-14), and Reset brings it back there. FolledoUI keeps
+/// the choice of effect as a theme value and has no slider: its softness is the client's,
+/// set once (docs/shared/folledoui-handoff.md, "The header effect").
 private struct HeaderBlurCard: View {
     @EnvironmentObject private var model: AppModel
     /// What the knob shows while it differs from the stored value.

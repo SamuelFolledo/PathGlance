@@ -12,7 +12,7 @@ The pictures are not files in this repo. They are on private claude.ai pages, op
 
 The separate wireframes page was merged into the design page on 2026-11-26.
 
-**The one set of pictures kept in this repo** is the owner's own phone screenshots, where they are the record of a bug: [`owner-phone-2026-12-11/`](owner-phone-2026-12-11/README.md) (nine pictures from the night of 2026-12-10, with what each showed and what answered it). Lock screen pictures are cropped to the widgets before they are kept.
+**The one set of pictures kept in this repo** is the owner's own phone screenshots, where they are the record of a bug: [`owner-phone-2026-12-11/`](owner-phone-2026-12-11/README.md) (nine pictures from the night of 2026-12-10, with what each showed and what answered it). Lock screen pictures are cropped to the widgets before they are kept. **And the header effects side by side**, Apple's and Custom in light and dark, for the doc that compares them: [`header-effects-2026-12-14/`](header-effects-2026-12-14/README.md) (simulator pictures, 2026-12-14).
 
 ## Rules
 

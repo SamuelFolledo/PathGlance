@@ -211,7 +211,7 @@ Exactly 500 is not a flick. With the numbers above: half way to half is 188.28; 
 
 ### Two effects, one switch (2026-12-13)
 
-`HeaderEffect` (`UI/Header/HeaderEffect.swift`, plain and tested in `HeaderFadeTests.oneSwitchPicksAppleSEdgeOrTheCustomFadeAndReduceTransparencyMakesEitherSolid`): `.system`, Apple's soft scroll edge effect, or `.custom`, the fade below. Read from the environment (`\.headerEffect`, default `.system`, the package's), set at the root from `AppModel.headerEffect` (default `Theme.Header.effect`, `.custom`), or given to one container (`glassHeader(effect:)`, `glassHeaderInContainer(effect:)`).
+`HeaderEffect` (`UI/Header/HeaderEffect.swift`, plain and tested in `HeaderFadeTests.oneSwitchPicksAppleSEdgeOrTheCustomFadeAndReduceTransparencyMakesEitherSolid`): `.system`, Apple's soft scroll edge effect, or `.custom`, the fade below. Read from the environment (`\.headerEffect`, default `.system`, the package's), set at the root from `AppModel.headerEffect` (default `Theme.Header.effect`, `.custom`, kept 2026-12-14; the switch in Settings stays visible to everyone), or given to one container (`glassHeader(effect:)`, `glassHeaderInContainer(effect:)`).
 
 | | `.system` | `.custom` | Reduce Transparency (either) |
 |---|---|---|---|

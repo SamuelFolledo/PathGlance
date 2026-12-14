@@ -4,6 +4,10 @@ Decisions about the Settings sheet: Preferences, Lines preferred, Text size, Sch
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-14
+
+- <a id="d-20261214-01"></a>**Settings › Header (Apple's or Custom) stays visible to everyone, and PathGlance's default stays Custom.** The owner: "Settings → Header switch (Apple's / Custom): it stays visible to everyone (decided). PathGlance's default stays Custom (the owner now prefers our HeaderView/HeaderFade over Apple's built-in for PathGlance)." Nothing in the code changed for it (`Theme.Header.effect` was already `.custom`); the doc comments of `HeaderEffect`, `HeaderFade`, `BlurView`, `HeaderContainerView`, `FooterContainerView` and the card say so, and [UI](../shared/ui.md#apples-and-custom-side-by-side) shows both side by side, light and dark. Ends the wait "until the owner has tried both on the phone". → [Settings](../app/settings.md#header), [UI](../shared/ui.md#glass-headers)
+
 ## 2026-12-13
 
 - <a id="d-20261213-03"></a>**The Settings card "Header blur" is named "Header".** The owner: "1h 2": the card holds the effect (Apple's or Custom) and the blur, so it is named for the header; the slider inside keeps the name "Header blur" and its identifiers (`settings-header-blur`, `headerBlurSlider`) are unchanged. Replaces the card's name in [2026-12-12](settings.md#d-20261212-42). → [Settings](../app/settings.md#header)

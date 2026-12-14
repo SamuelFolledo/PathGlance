@@ -10,9 +10,14 @@ import Foundation
 /// the Header blur setting).
 ///
 /// The owner, 2026-12-13: "let's default FolledoUI to use Apple's solution then my custom
-/// solution if needed". The package's default is `.system` with `.custom` as the fallback;
-/// PathGlance keeps `.custom` (`Theme.Header.effect`) until the owner has tried both on the
-/// phone, and a rider can switch in Settings ("Header effect").
+/// solution if needed". The package's default is `.system` with `.custom` as the fallback.
+/// **PathGlance's default stays `.custom`** (`Theme.Header.effect`; the owner, 2026-12-14,
+/// prefers our `HeaderFade` over Apple's built-in for PathGlance), and **the switch stays
+/// in Settings for everyone** ("Header": "Apple's" or "Custom", applied at once; decided
+/// 2026-12-14). How soft the custom fade is, is the theme's (`Theme.Header.softness`).
+///
+/// Use: set it once at the app's root (`.environment(\.headerEffect, …)`), or on one
+/// container (`glassHeader(effect:)`) where Apple's effect fails. Not: per screen to taste.
 enum HeaderEffect: String, CaseIterable, Identifiable, Sendable {
     /// Apple's soft scroll edge effect.
     case system

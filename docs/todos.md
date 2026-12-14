@@ -232,7 +232,7 @@ Built: the importer writes each departure's line from its table's header, the Tr
 
 ## Feedback of 2026-12-13, evening (round 25)
 
-- [ ] TODO: test which approach to keep: the owner tries Apple's scroll edge effect against the custom fade (`HeaderFade`, drawn by `BlurView`) on the phone and chooses which PathGlance keeps (2026-12-13)
+- [x] (2026-12-14: Custom kept, the switch stays visible to everyone; [decision](decisions/settings.md#d-20261214-01)) TODO: test which approach to keep: the owner tries Apple's scroll edge effect against the custom fade (`HeaderFade`, drawn by `BlurView`) on the phone and chooses which PathGlance keeps (2026-12-13)
 	- The switch is Settings › Header: "Apple's" or "Custom", applied at once; PathGlance ships Custom until then (`Theme.Header.effect`) (2026-12-13)
 	- The known failure of Apple's is the Issues tab: its pages have no pinned controls, so the rows stay sharp under the title and line tabs ([FolledoUI handoff](shared/folledoui-handoff.md#why-headerfade-exists)); also watch the Trains banners leaving on a phone's side (2026-12-13)
 	- FolledoUI's default is already decided, Apple's with `.custom` as a parameter; this choice is PathGlance's only (2026-12-13)

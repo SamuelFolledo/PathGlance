@@ -253,10 +253,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Settings
 
-22 decisions, in [`settings.md`](settings.md).
+23 decisions, in [`settings.md`](settings.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-14 | [The Header card stays visible to everyone, and PathGlance's default stays Custom](settings.md#d-20261214-01) | built; seen in simulator pictures, not on a phone |
 | 2026-12-13 | [The Settings card "Header blur" is named "Header"](settings.md#d-20261213-03) | built; unit-tested |
 | 2026-12-13 | [A debug-only Settings card compares three ways to show a preset strip's peeks](settings.md#d-20261213-02) | replaced by [2026-12-13](shared.md#d-20261213-09) |
 | 2026-12-13 | [Text size changes as the knob moves; a slider applies as it moves by default](settings.md#d-20261213-01) | built; unit-tested, not dragged by a finger |
