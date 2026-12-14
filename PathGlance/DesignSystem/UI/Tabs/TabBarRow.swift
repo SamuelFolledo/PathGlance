@@ -36,11 +36,17 @@ struct TabBarRow<Bar: View>: View {
     var isSheetUp = false
     /// The page's footer showing over the row, if any: its height.
     var footerHeight: CGFloat?
+    /// Told where the row and its lifted accessories stand on screen, for the room under
+    /// the pages' content (`BottomRoom`). A lifted accessory counts by its resting place,
+    /// shown or not.
+    var onFrames: (TabBarRowFrames) -> Void = { _ in }
     @ViewBuilder let bar: () -> Bar
 
     @Environment(\.screenTurn) private var turn
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var room = RowRoom()
+    /// The row's frame on screen.
+    @State private var rowFrame: CGRect = .zero
     @State private var widths: [TabBarAccessorySide: CGFloat] = [:]
 
     private var layout: TabBarRowLayout {
@@ -81,6 +87,8 @@ struct TabBarRow<Bar: View>: View {
             RowRoom(width: proxy.size.width.rounded(), left: proxy.safeAreaInsets.leading.rounded(),
                     right: proxy.safeAreaInsets.trailing.rounded())
         } action: { room = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global).integral } action: { rowFrame = $0 }
+        .onChange(of: frames(layout), initial: true) { _, frames in onFrames(frames) }
         .ignoresSafeArea(.container, edges: .horizontal)
         .background {
             // Never seen: each accessory at its own size, for the row's rule.
@@ -100,6 +108,14 @@ struct TabBarRow<Bar: View>: View {
             .accessibilityHidden(true)
             .allowsHitTesting(false)
         }
+    }
+
+    /// The row and the lifted accessories' resting places, on screen.
+    private func frames(_ layout: TabBarRowLayout) -> TabBarRowFrames {
+        let lifted = TabBarAccessorySide.allCases.compactMap { layout.spot($0) }.filter { !$0.isInRow }.map { spot in
+            CGRect(x: rowFrame.minX + spot.minX, y: rowFrame.minY - lift - height, width: spot.width, height: height)
+        }
+        return TabBarRowFrames(row: rowFrame, lifted: rowFrame == .zero ? [] : lifted)
     }
 
     @ViewBuilder
@@ -125,6 +141,12 @@ struct TabBarRow<Bar: View>: View {
             .animation(reduceMotion ? nil : Theme.Motion.sheet, value: lift)
             .animation(reduceMotion ? nil : Theme.Motion.sheet, value: spot.isInRow)
     }
+}
+
+/// Where a tab bar's row and its lifted accessories stand on screen.
+struct TabBarRowFrames: Equatable {
+    var row: CGRect
+    var lifted: [CGRect]
 }
 
 /// The row's width and the screen's own insets at its two sides.

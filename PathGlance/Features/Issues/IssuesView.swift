@@ -40,45 +40,10 @@ struct IssuesView: View {
         /* TODO: iOS-69 The second hand-made paging tab view (see TrainsView.pages for all three). Eager: HStack, ForEach over IssueTab
            (Identifiable), .id(tab), `chosen` and `page` kept in step by hand with UnderlineTabs. In FolledoUI this is the pager's default
            (eager); items need only be Hashable. */
-        ScrollView(.horizontal) {
-            HStack(spacing: 0) {
-                ForEach(tabs) { tab in
-                    IssueLinePage(tab: tab, issues: issues, station: station, muted: model.mutedKinds, asList: model.issuesAsList,
-                                  archivedCount: model.archivedIssues.count, resets: model.resetCount[.issues] ?? 0,
-                                  open: { model.present(.issue($0)) }, openArchive: { archive = ArchiveItem() },
-                                  refresh: { await model.refreshIssues() })
-                        .containerRelativeFrame(.horizontal)
-                        .id(tab)
-                }
-            }
-            .scrollTargetLayout()
-        }
-        // The system's own paging, on its side too (see `TrainsView.pages`, 2026-12-13).
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: $page)
-        .scrollIndicators(.hidden)
-        // One page at a time, with the phone on its side too (see `TrainsView.pages`).
-        .clippedSideways()
-        // The tabs' underline follows a swipe as it happens (`TabSlide`).
-        .pagerProgress(swipe, pages: tabs.count)
-        // Turned or resized, back to the line underlined (`PagerTurn`, 2026-12-13).
-        .pagerKeepsSelection(current, progress: swipe)
-        .onScrollPhaseChange { _, phase in
-            if phase == .idle, let landed = swipe.landed(page: page, selection: current) { chosen = landed }
-        }
-        // The line last looked at comes back at launch, and is remembered as it changes.
-        .onAppear {
-            if chosen == nil, let last = model.remembered.issueTab, tabs.contains(last) {
-                chosen = last
-                page = last
-            }
-        }
-        .onChange(of: chosen) { _, tab in
-            if let tab { model.remember(issueTab: tab) }
-        }
-        // The title and the line tabs are a bar over the pages: the issues scroll up
-        // under it and show through, softened.
-        .glassHeader {
+        // The tab's full screen (`FullScreenView`): its header over the pages, which bring
+        // their own scroll views (each takes the bottom room itself), on the page's colour.
+        // The title and the line tabs are a bar over the pages: the issues scroll up under it and show through.
+        FullScreenView(scrolls: false) {
             VStack(spacing: 0) {
                 TabTitle(title: "Issues") {
                     // The same symbol as the Trains tab's button: both change how their
@@ -98,8 +63,44 @@ struct IssuesView: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("issueTabs")
             }
+        } content: {
+            ScrollView(.horizontal) {
+                HStack(spacing: 0) {
+                    ForEach(tabs) { tab in
+                        IssueLinePage(tab: tab, issues: issues, station: station, muted: model.mutedKinds, asList: model.issuesAsList,
+                                      archivedCount: model.archivedIssues.count, resets: model.resetCount[.issues] ?? 0,
+                                      open: { model.present(.issue($0)) }, openArchive: { archive = ArchiveItem() },
+                                      refresh: { await model.refreshIssues() })
+                            .containerRelativeFrame(.horizontal)
+                            .id(tab)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            // The system's own paging, on its side too (see `TrainsView.pages`, 2026-12-13).
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $page)
+            .scrollIndicators(.hidden)
+            // One page at a time, with the phone on its side too (see `TrainsView.pages`).
+            .clippedSideways()
+            // The tabs' underline follows a swipe as it happens (`TabSlide`).
+            .pagerProgress(swipe, pages: tabs.count)
+            // Turned or resized, back to the line underlined (`PagerTurn`, 2026-12-13).
+            .pagerKeepsSelection(current, progress: swipe)
+            .onScrollPhaseChange { _, phase in
+                if phase == .idle, let landed = swipe.landed(page: page, selection: current) { chosen = landed }
+            }
+            // The line last looked at comes back at launch, and is remembered as it changes.
+            .onAppear {
+                if chosen == nil, let last = model.remembered.issueTab, tabs.contains(last) {
+                    chosen = last
+                    page = last
+                }
+            }
+            .onChange(of: chosen) { _, tab in
+                if let tab { model.remember(issueTab: tab) }
+            }
         }
-        .background(Color(.systemGroupedBackground))
         .onChange(of: model.resetCount[.issues]) {
             archive = nil
         }
@@ -179,10 +180,12 @@ private struct IssueLinePage: View {
                 .padding(.horizontal, Theme.Spacing.contentSide)
                 // One vertical padding under the line tabs, as under every header.
                 .firstUnderGlassHeader()
-                .padding(.bottom, Theme.Spacing.xl)
             }
             .refreshable { await refresh() }
             .underGlassHeader()
+            // The room under the last card: the top padding above the tab bar, or above
+            // whatever stands higher at the bottom (`BottomRoom`). 24 until 2026-12-13.
+            .bottomRoom()
             .onChange(of: resets) {
                 withMotion(Theme.Motion.scroll) { reader.scrollTo("top", anchor: .top) }
             }

@@ -76,40 +76,10 @@ struct WidgetView: View {
         /* TODO: iOS-69 The third hand-made paging tab view (see TrainsView.pages for all three). Eager: HStack over WidgetShape
            (Identifiable), .id(shape). Its tabs sit in a pinned strip with the previews, so the package pager must let the tabs be
            placed apart from the pages. Items need only be Hashable. */
-        ScrollView(.horizontal) {
-            HStack(spacing: 0) {
-                ForEach(WidgetShape.allCases) { shape in
-                    shapePage(shape)
-                        .containerRelativeFrame(.horizontal)
-                        .id(shape)
-                }
-            }
-            .scrollTargetLayout()
-        }
-        // The system's own paging, on its side too (as `TrainsView.pages`, 2026-12-13).
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: $page)
-        .scrollIndicators(.hidden)
-        // One page at a time, with the phone on its side too (see `TrainsView.pages`).
-        .clippedSideways()
-        // The tabs' underline follows a swipe as it happens (`TabSlide`).
-        .pagerProgress(swipe, pages: WidgetShape.allCases.count)
-        // Turned or resized, back to the shape underlined (`PagerTurn`, 2026-12-13).
-        .pagerKeepsSelection(shape, progress: swipe)
-        .onScrollPhaseChange { _, phase in
-            if phase == .idle, let landed = swipe.landed(page: page, selection: shape) { shape = landed }
-        }
-        // The shape last looked at comes back at launch, and is remembered as it changes.
-        .onAppear {
-            guard !restoredShape else { return }
-            restoredShape = true
-            shape = model.remembered.widgetShape
-            page = shape
-        }
-        .onChange(of: shape) { _, shape in model.remember(shape: shape) }
-        // The title and the shape tabs lie over the pages, not in a block above them:
-        // the options scroll up under them, and under the presets, and show through.
-        .glassHeader {
+        // The tab's full screen (`FullScreenView`): its header over the pages, which bring
+        // their own scroll views (each takes the bottom room itself), on the page's colour.
+        // The title and the shape tabs lie over the pages: the options scroll up under them, and the presets.
+        FullScreenView(scrolls: false) {
             VStack(spacing: 0) {
                 titleRow
                 UnderlineTabs(tabs: WidgetShape.allCases.map { UnderlineTab(id: $0, title: $0.name, spokenTitle: "\($0.name) widget") },
@@ -122,8 +92,39 @@ struct WidgetView: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("shapePicker")
             }
+        } content: {
+            ScrollView(.horizontal) {
+                HStack(spacing: 0) {
+                    ForEach(WidgetShape.allCases) { shape in
+                        shapePage(shape)
+                            .containerRelativeFrame(.horizontal)
+                            .id(shape)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            // The system's own paging, on its side too (as `TrainsView.pages`, 2026-12-13).
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $page)
+            .scrollIndicators(.hidden)
+            // One page at a time, with the phone on its side too (see `TrainsView.pages`).
+            .clippedSideways()
+            // The tabs' underline follows a swipe as it happens (`TabSlide`).
+            .pagerProgress(swipe, pages: WidgetShape.allCases.count)
+            // Turned or resized, back to the shape underlined (`PagerTurn`, 2026-12-13).
+            .pagerKeepsSelection(shape, progress: swipe)
+            .onScrollPhaseChange { _, phase in
+                if phase == .idle, let landed = swipe.landed(page: page, selection: shape) { shape = landed }
+            }
+            // The shape last looked at comes back at launch, and is remembered as it changes.
+            .onAppear {
+                guard !restoredShape else { return }
+                restoredShape = true
+                shape = model.remembered.widgetShape
+                page = shape
+            }
+            .onChange(of: shape) { _, shape in model.remember(shape: shape) }
         }
-        .background(Color(.systemGroupedBackground))
         .environmentObject(feed)
         .task(id: model.station(nearest: location.station)) { await feed.refresh() }
         .onChange(of: model.showsLiveData, initial: true) { _, live in feed.usesSample = !live }
@@ -184,7 +185,6 @@ struct WidgetView: View {
                 // strip ends with the room its dots' touch reaches down into, which the
                 // strip's style counts off (`StripMetrics.fade.tail`).
                 .firstUnderGlassHeader(style: pinsPreview ? StripMetrics.fade : .standard, hasBar: pinsPreview)
-                .padding(.bottom, Theme.Spacing.clearOfTabBar)
                 // Every row a setting adds or takes away slides, and the rows under it
                 // move to make room, whichever control made the change.
                 // One row takes the shortest time; a control that moves several says
@@ -208,6 +208,10 @@ struct WidgetView: View {
                         .padding(.top, Theme.Spacing.xs)
                 }
             }
+            // The room under the last option: the top padding above Cancel and Save, the
+            // tab bar or whatever stands highest at the bottom (`BottomRoom`). A fixed 80
+            // until 2026-12-13.
+            .bottomRoom()
             // A count is being typed: its row is brought, once, to the middle of the
             // room left between the pinned strip and the Cancel and Save bar over the
             // keypad. The scroll waits until the page has been told how high the keypad

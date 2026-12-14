@@ -273,10 +273,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-104 decisions, in [`shared.md`](shared.md).
+105 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [Every page's content ends the top padding above whatever is highest at the bottom; every tab is a FullScreenView](shared.md#d-20261213-13) | built; unit-tested, measured in a probe and seen in pictures, not on a phone |
 | 2026-12-13 | [The header and footer containers draw one BlurView; FolledoUI defaults both to Apple's effect with the custom fade as a parameter](shared.md#d-20261213-12) | built; unit-tested, the header seen unchanged in pictures, not on a phone |
 | 2026-12-13 | [Every glass header takes Apple's scroll edge effect or the custom fade, one switch; FolledoUI defaults to Apple's, PathGlance keeps the custom fade, Settings switches](shared.md#d-20261213-11) | built; unit-tested, probed in pictures, not on a phone |
 | 2026-12-13 | [The header fade matches Apple's soft scroll edge effect, and that look is the middle of the Header blur slider](shared.md#d-20261213-10) | built; unit-tested, matched in pictures, not on a phone |

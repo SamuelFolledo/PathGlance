@@ -40,8 +40,6 @@ enum Theme {
         static let popoverEnds: CGFloat = 22
         /// How far an Issues row's words stand in, clear of its rail and marker.
         static let railIndent: CGFloat = 28
-        /// The room under a page's last content, clear of the tab bar and its footer.
-        static let clearOfTabBar: CGFloat = 80
         /// From the screen's edge to content, and from a card's edge to what is in it.
         static let contentSide: CGFloat = 16
         /// Above and below a row's content.

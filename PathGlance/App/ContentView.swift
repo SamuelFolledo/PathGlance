@@ -18,6 +18,18 @@ struct ContentView: View {
     @State private var isSheetUp = false
     /// Where the tab's footer stands while it is above the tab bar.
     @State private var footerFrame: CGRect?
+    /// Where the tab bar's row and its lifted accessories stand.
+    @State private var barFrames: TabBarRowFrames?
+    /// The screen's bottom edge and its bottom safe edge (the home indicator).
+    @State private var screenBottom = ScreenBottom()
+
+    /// The room the pages' scrolling content keeps under it, from the screen's bottom edge:
+    /// the top padding above whatever is highest at the bottom (`BottomRoom`).
+    private var bottomRoom: CGFloat? {
+        guard screenBottom.edge > 0 else { return nil }
+        return BottomRoom(screenBottom: screenBottom.edge, safeBottom: screenBottom.safe, barRow: barFrames?.row,
+                          footer: footerFrame, lifted: barFrames?.lifted ?? []).inset(padding: Theme.Spacing.top.content)
+    }
 
     var body: some View {
         ZStack {
@@ -29,6 +41,9 @@ struct ContentView: View {
         // A tab's Cancel and Save, or whatever else it pins there: the tab draws them
         // above the tab bar, under its own sheets (`ScreenLayers`); the root draws them
         // in the bar's place over the keypad while a count is typed.
+        // Every page's scrolling content ends the top padding above the highest of the
+        // home indicator, the tab bar, the footer and the lifted accessories.
+        .environment(\.bottomRoom, bottomRoom)
         .onPinnedFooterChange { footer = $0 }
         .pinnedFooterArea(footer, isKeyboardUp: counts.isEditing) { footerFrame = $0 }
         // The sheets more than one tab opens, over whichever tab or sheet asked.
@@ -44,11 +59,14 @@ struct ContentView: View {
         // puts it under them (`ScreenLayers`, the owner, 2026-12-13).
         .safeAreaInset(edge: .bottom, spacing: 0) {
             let showsBar = Theme.Layers.screen.showsBar(isSheetUp: isSheetUp)
-            BottomBar(counts: counts, footer: footer, footerHeight: footerFrame?.height, isSheetUp: isSheetUp)
+            BottomBar(counts: counts, footer: footer, footerHeight: footerFrame?.height, isSheetUp: isSheetUp) { barFrames = $0 }
                 .opacity(showsBar ? 1 : 0)
                 .allowsHitTesting(showsBar)
                 .accessibilityHidden(!showsBar)
         }
+        .onGeometryChange(for: ScreenBottom.self) { proxy in
+            ScreenBottom(edge: (proxy.frame(in: .global).maxY + proxy.safeAreaInsets.bottom).rounded(), safe: proxy.safeAreaInsets.bottom.rounded())
+        } action: { screenBottom = $0 }
         // Under the loading screen nothing is there for VoiceOver or a UI test to find.
         .accessibilityHidden(coveredByLoadingScreen)
         .overlay {
@@ -85,6 +103,12 @@ struct ContentView: View {
     }
 }
 
+/// The screen's bottom edge on screen and the safe edge above it.
+private struct ScreenBottom: Equatable {
+    var edge: CGFloat = 0
+    var safe: CGFloat = 0
+}
+
 /// The screen's bottom edge, which the keyboard pushes up: the tab bar, and in its place
 /// while a count is typed the tab's pinned footer (Cancel and Save once the number has
 /// changed). The tab bar stays where it is, unseen, so the edge keeps one height and the
@@ -94,9 +118,10 @@ private struct BottomBar: View {
     let footer: PinnedFooterItem?
     let footerHeight: CGFloat?
     let isSheetUp: Bool
+    let onFrames: (TabBarRowFrames) -> Void
 
     var body: some View {
-        AppTabBar(footerHeight: footerHeight, isSheetUp: isSheetUp)
+        AppTabBar(footerHeight: footerHeight, isSheetUp: isSheetUp, onFrames: onFrames)
             .pinnedFooterBar(footer, isKeyboardUp: counts.isEditing) { counts.barFrame = $0 }
             // Clear behind the tab bar: it floats over the rows. (The same container can
             // be asked for the header's blur, `blurs: true`; nothing asks today.)
@@ -117,6 +142,8 @@ struct AppTabBar: View {
     /// The height of the tab's footer while it stands above the bar.
     var footerHeight: CGFloat?
     var isSheetUp = false
+    /// Told where the bar's row and its lifted accessories stand.
+    var onFrames: (TabBarRowFrames) -> Void = { _ in }
 
     /// The pill's width: three tabs.
     static let pillWidth = Theme.Size.tabBarPill
@@ -139,7 +166,7 @@ struct AppTabBar: View {
         TabBarRow(barWidth: Self.pillWidth, height: Theme.Size.tabBar,
                   leading: TabBarAccessory(.inner) { stationButton },
                   trailing: TabBarAccessory(.outer, isHidden: !showsNow) { nowButton },
-                  isSheetUp: isSheetUp, footerHeight: footerHeight) {
+                  isSheetUp: isSheetUp, footerHeight: footerHeight, onFrames: onFrames) {
             pill
         }
         .padding(.top, Theme.Spacing.tight)

@@ -123,6 +123,9 @@ struct TrainListPage: View {
                         .underGlassHeader {
                             columnNames(columns: fit.shown, canHide: fit.canHide)
                         }
+                        // The list's end rests the top padding above the tab bar, or above
+                        // whatever stands highest at the bottom (`BottomRoom`).
+                        .bottomRoom()
                 }
             } else {
                 ProgressView("Loading trains")

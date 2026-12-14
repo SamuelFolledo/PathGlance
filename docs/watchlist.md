@@ -313,6 +313,11 @@
 	- **Screenshot:**
 	- **Confirmed:**
 
+- [ ] **The room under every page's content** (2026-12-13, `BottomRoom`, `FullScreenView`): the last card, option or train rests 12 above the tab bar, Cancel and Save, or a lifted "Now", and nothing jumps when Cancel and Save come and go. Measured in a probe; not on a phone. **A guess:** a hidden "Now" that would rise above the bar still keeps its room (on a 402-point phone upright before part D of this round), which leaves a larger gap on Issues and Widget there. In the probe's first pass after it opened its own window the bar's frame was reported 214 points low and the custom fade was not drawn on Issues; both right from the first change of appearance on. Taken to be the probe's window; to be looked for on the phone at launch.
+	- **Check:** scroll Issues, each Widget shape and the Trains list to their ends; the last thing stands a little above the tab bar. On the Widget tab change a setting so Cancel and Save show: the end moves up above them. Right after launch, the Issues header is softened.
+	- **Screenshot:**
+	- **Confirmed:**
+
 - [ ] **Apple's header effect against the custom fade, on the phone** (the owner, 2026-12-13: "I still want to test again"). Settings, Header (named "Header blur" until 2026-12-13): "Apple's" or "Custom", applied at once. In the simulator under Apple's (`/tmp/pathglance-shots/v24/`): Trains and Widget blur under their headers, sheets too (their header now sits in the sheet's bar); **the Issues tab does not blur at all** (rows read through the title and line tabs); on a phone's side the Trains rows under the column names stay dimmed where the banners stood once they leave with the title. A sheet at half height still rises when pushed up. Pictures only, no finger. [FolledoUI handoff](shared/folledoui-handoff.md#why-headerfade-exists)
 	- **Check:** with Apple's: scroll each Issues line (expect sharp rows under the tabs), each Widget shape's settings under the strip and dots, each Trains destination; on its side scroll Trains until the banners leave; open a train's stops, push up and pull down; Settings itself. Switch light and dark, turn the phone, then switch to Custom and compare. Say which reads better where.
 	- **Screenshot:**

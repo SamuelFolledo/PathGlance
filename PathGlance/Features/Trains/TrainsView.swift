@@ -91,23 +91,27 @@ struct TrainsView: View {
                 // a block above them: the trains scroll up under all of it, to the top of
                 // the screen, and show through. The header keeps one height however far
                 // the list is scrolled (`top`), so the lists' inset never moves with them.
-                pages(schedule)
-                    .glassHeader(givesBack: bannerRoom.givesBack) {
-                        VStack(spacing: Theme.Spacing.sm) {
-                            top(shown)
-                            tabs(schedule)
-                        }
+                // The tab's full screen (`FullScreenView`); the lists bring their own scroll
+                // views, windowed, and each takes the bottom room itself.
+                FullScreenView(scrolls: false, givesBack: bannerRoom.givesBack) {
+                    VStack(spacing: Theme.Spacing.sm) {
+                        top(shown)
+                        tabs(schedule)
                     }
+                } content: {
+                    pages(schedule)
+                }
             } else {
-                VStack(spacing: Theme.Spacing.sm) {
+                // No schedule yet: the title as the header, and the state scrolling under it
+                // (2026-12-13; a plain stack until then).
+                FullScreenView {
                     title
                         .padding(.horizontal, Theme.Spacing.contentSide)
-                        .padding(.top, Theme.Spacing.headerTop)
+                } content: {
                     emptyState
                 }
             }
         }
-        .background(Color(.systemGroupedBackground))
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomCover = $0 }
         // A station picked by hand with location on waits for Save: Cancel and Save
         // slide up above the tab bar, as the Widget tab's do.
