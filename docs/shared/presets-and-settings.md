@@ -203,8 +203,8 @@ Ids are per shape: Round's `clock` and Inline's `minutes` are other presets and 
 | | Value |
 |---|---|
 | Station | Journal Square |
-| Moment | Monday 2026-06-15, 9:16 AM in New York |
-| Top row time | 9:16 AM |
+| Moment | in the previews, the present minute (`SampleBoard.moment`, 2026-12-14); in tests and the tables on this page, `SampleBoard.now`, Monday 2026-06-15, 9:16 AM in New York |
+| Top row time | that moment |
 | Signs, issues, delays | none |
 
 | Line | Label | Waits in minutes | Ride to the last stop |
@@ -213,7 +213,7 @@ Ids are per shape: Round's `clock` and Inline's `minutes` are other presets and 
 | World Trade Center | `WTC` | 7, 17, 27, 37, 47, 57, 67, 77, 87, 97, 107, 117, 127, 137, 147, 157 | 12 |
 | Newark | `NWK` | 9, 24, 39, 54, 69, 84, 99, 114, 129, 144, 159, 174, 189, 204, 219, 234 | 14 |
 
-Building the board for a style (`SampleBoard.board(style:)`):
+Building the board for a style at a moment (`SampleBoard.board(style:now:)`; every train is its wait after the moment, never written out):
 
 1. Take the first `lineCount` lines.
 2. With `skipNext`, drop each line's first wait.
@@ -223,7 +223,7 @@ Building the board for a style (`SampleBoard.board(style:)`):
 
 The sample does not fill free rows for a station with fewer lines than asked for: it always has three lines. Pinned by `SampleBoardTests` (`PreviewAndStyleTests.swift`).
 
-**The Live switch.** `AppModel.showsLiveData`, stored as `widgetPreviewLive` in the app's own defaults, off by default. Off, previews draw the sample at the sample's moment. On, they draw this phone's station, live times and issues at the present moment. The launch argument `-sampleWidgetData YES` forces it off whatever is stored. It changes only the in-app previews. Restore defaults turns it off. See [Live or sample trains](../app/widget.md#live-or-sample-trains).
+**The Live switch.** `AppModel.showsLiveData`, stored as `widgetPreviewLive` in the app's own defaults, off by default. Off, previews draw the sample counted from the present minute. On, they draw this phone's station, live times and issues at the present moment. The launch argument `-sampleWidgetData YES` forces it off whatever is stored. It changes only the in-app previews. Restore defaults turns it off. See [Live or sample trains](../app/widget.md#live-or-sample-trains).
 
 ## Settings
 

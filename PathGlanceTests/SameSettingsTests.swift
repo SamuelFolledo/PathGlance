@@ -1021,3 +1021,60 @@ struct StationAndLineIssueTests {
         #expect(round(board)?.sign == DelayLevel.none && inline(board)?.symbol == nil)
     }
 }
+
+/// The Inline preview on the sample and on this phone's trains takes its settings the
+/// same way: both boards go through `InlineFace.make` with the same look, and the sample's
+/// times are counted from a moment, not written out (the owner, 2026-12-14).
+@Suite("Inline: the sample and the live preview read alike")
+struct InlineSampleAndLiveTests {
+    /// A weekday morning, both boards counted from it.
+    private let now = SampleBoard.moment(Fixture.date("2026-11-24 09:16").addingTimeInterval(30))
+
+    /// The line's shape: every run of digits one mark, so two lines that differ only in
+    /// their times read the same.
+    private func shape(_ text: String) -> String {
+        text.replacingOccurrences(of: "[0-9]+", with: "#", options: .regularExpression)
+    }
+
+    private func faces(_ look: InlineLook) -> (sample: InlineFace?, live: InlineFace?) {
+        let sample = SampleBoard.board(style: look.boardStyle, now: now)
+        var plan = BoardPlan(station: .journalSquare, targets: [.thirtyThirdStreet, .worldTradeCenter], schedule: Fixture.schedule, now: now)
+        plan.style = look.boardStyle
+        let live = plan.board(at: now)
+        return (InlineFace.make(board: sample, look: look, line: nil, now: now), InlineFace.make(board: live, look: look, line: nil, now: now))
+    }
+
+    /// Each setting of the Inline widget, alone and with the others it goes with.
+    static let looks: [String: InlineLook] = {
+        var looks: [String: InlineLook] = ["default": InlineLook()]
+        var look = InlineLook(); look.showsMinutes = true; looks["minutes"] = look
+        look = InlineLook(); look.showsMinutes = true; look.showsUnits = false; looks["bare minutes"] = look
+        look = InlineLook(); look.showsMinutes = true; look.unitStyle = .short; looks["short units"] = look
+        look = InlineLook(); look.showsMinutes = true; look.showsRide = true; looks["ride"] = look
+        look = InlineLook(); look.showsPeriod = true; looks["AM and PM"] = look
+        look = InlineLook(); look.showArrival = true; looks["arrival"] = look
+        look = InlineLook(); look.timeFormat = .short; look.maxTrains = 4; looks["compact, four trains"] = look
+        look = InlineLook(); look.maxTrains = 1; looks["one train"] = look
+        look = InlineLook(); look.skipNext = true; looks["skip the next"] = look
+        look = InlineLook(); look.showsFrom = false; looks["no from"] = look
+        look = InlineLook(); look.lines = 2; looks["two lines"] = look
+        return looks
+    }()
+
+    @Test(arguments: InlineSampleAndLiveTests.looks.keys.sorted())
+    func bothPreviewsMakeTheSameShapeOfLineForTheSameSettings(name: String) throws {
+        let look = try #require(InlineSampleAndLiveTests.looks[name])
+        let (sample, live) = faces(look)
+        let made = try #require(sample), real = try #require(live)
+        #expect(made.candidates.map(shape) == real.candidates.map(shape), "\(name): \(made.candidates) against \(real.candidates)")
+        #expect(made.leading == real.leading)
+    }
+
+    @Test func theSamplesTimesAreCountedFromTheMomentItIsDrawnFor() {
+        let later = now.addingTimeInterval(3 * 3600)
+        let first = SampleBoard.board(style: InlineLook().boardStyle, now: now), second = SampleBoard.board(style: InlineLook().boardStyle, now: later)
+        #expect(first.rows[0].times[0] == now.addingTimeInterval(4 * 60), "The first train 4 minutes on")
+        #expect(second.rows[0].times[0] == later.addingTimeInterval(4 * 60))
+        #expect(SampleBoard.moment(Fixture.date("2026-11-24 09:16").addingTimeInterval(30)) == Fixture.date("2026-11-24 09:16"))
+    }
+}

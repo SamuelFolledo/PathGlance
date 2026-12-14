@@ -98,11 +98,12 @@ extension StoredState {
                 let model = AppModel()
                 let feed = PreviewFeed()
                 feed.usesSample = true
-                #expect(feed.now == SampleBoard.now)
-                #expect(feed.board(model: model, station: .hoboken, style: WidgetStyle()) == SampleBoard.board(style: WidgetStyle()),
+                let now = feed.now
+                #expect(now == SampleBoard.moment(now), "Counted from a whole minute")
+                #expect(feed.board(model: model, station: .hoboken, style: WidgetStyle()) == SampleBoard.board(style: WidgetStyle(), now: now),
                         "The sample is the same whatever the phone's station")
                 let rectangle = feed.lines(model: model, station: .journalSquare, look: WidgetLook())
-                #expect(rectangle == PreviewLines.rectangle(board: SampleBoard.board(style: WidgetStyle()), style: WidgetStyle(), now: SampleBoard.now))
+                #expect(rectangle == PreviewLines.rectangle(board: SampleBoard.board(style: WidgetStyle(), now: now), style: WidgetStyle(), now: now))
                 #expect(feed.lines(model: model, station: .journalSquare, look: RoundLook()).count == 1)
                 #expect(feed.lines(model: model, station: .journalSquare, look: InlineLook()).count == 1)
             }

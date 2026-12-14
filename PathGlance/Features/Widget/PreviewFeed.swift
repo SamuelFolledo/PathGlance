@@ -20,8 +20,9 @@ final class PreviewFeed: ObservableObject {
     /// How often the previews are redrawn for the present moment.
     nonisolated static let tickEvery: TimeInterval = 15
 
-    /// The moment every preview is drawn for: the present, or the sample's fixed morning.
-    var now: Date { usesSample ? SampleBoard.now : liveNow }
+    /// The moment every preview is drawn for: the present, or for the sample the present
+    /// minute, which its trains are counted from (2026-12-14; a fixed morning until then).
+    var now: Date { usesSample ? SampleBoard.moment(liveNow) : liveNow }
 
     /// Moves the live previews on to the present, and asks PATH again now and then.
     func tick(to date: Date = Date()) async {
@@ -47,7 +48,8 @@ final class PreviewFeed: ObservableObject {
 
     /// The board the widgets would draw right now from `station`.
     func board(model: AppModel, station: Station, style: WidgetStyle) -> Board? {
-        if usesSample { return SampleBoard.board(style: style) }
+        // The sample counted from the same moment, through the same board and faces.
+        if usesSample { return SampleBoard.board(style: style, now: now) }
         guard var schedule = model.schedule else { return nil }
         if !overrides.isEmpty { schedule.dayOverrides = overrides }
         let targets = BoardRules.widgetTargets(from: station, hidden: model.hiddenTargets, order: model.lineOrder,

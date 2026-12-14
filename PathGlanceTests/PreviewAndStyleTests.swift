@@ -83,7 +83,8 @@ struct SampleBoardTests {
         let feed = PreviewFeed()
         #expect(abs(feed.now.timeIntervalSinceNow) < 5)
         feed.usesSample = true
-        #expect(feed.now == SampleBoard.now)
+        // The sample is counted from the present minute (2026-12-14), not a fixed morning.
+        #expect(abs(feed.now.timeIntervalSinceNow) < 65 && feed.now.timeIntervalSince1970.truncatingRemainder(dividingBy: 60) == 0)
         feed.usesSample = false
         // The live clock moves on when told to: a preview left open is not stuck on "Now".
         #expect(!PreviewFeed.isDue(at: Date(timeIntervalSince1970: 100), since: Date(timeIntervalSince1970: 100 - PreviewFeed.refreshEvery + 1)))
