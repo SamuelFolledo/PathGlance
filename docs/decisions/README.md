@@ -244,13 +244,14 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Settings
 
-21 decisions, in [`settings.md`](settings.md).
+22 decisions, in [`settings.md`](settings.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [The Settings card "Header blur" is named "Header"](settings.md#d-20261213-03) | built; unit-tested |
 | 2026-12-13 | [A debug-only Settings card compares three ways to show a preset strip's peeks](settings.md#d-20261213-02) | replaced by [2026-12-13](shared.md#d-20261213-09) |
 | 2026-12-13 | [Text size changes as the knob moves; a slider applies as it moves by default](settings.md#d-20261213-01) | built; unit-tested, not dragged by a finger |
-| 2026-12-12 | ["Header blur", both ends of its slider, and a reset under it](settings.md#d-20261212-42) | built; unit-tested, seen in a picture, never dragged by a finger |
+| 2026-12-12 | ["Header blur", both ends of its slider, and a reset under it](settings.md#d-20261212-42) | the name replaced by ["Header", 2026-12-13](settings.md#d-20261213-03); built; unit-tested, seen in a picture, never dragged by a finger |
 | 2026-12-12 | [Text size has the same stepped slider, and its text changes when the finger lifts](settings.md#d-20261212-43) | replaced in part by [2026-12-13](settings.md#d-20261213-01) |
 | 2026-12-12 | [The header blur slider follows the finger and applies when it lifts](settings.md#d-20261212-11) | built; unit-tested, never dragged by a finger |
 | 2026-12-03 | [Where a copy came from is asked of StoreKit, not the receipt's name](settings.md#d-20261203-05) | built |
@@ -272,10 +273,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-103 decisions, in [`shared.md`](shared.md).
+104 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [The header and footer containers draw one BlurView; FolledoUI defaults both to Apple's effect with the custom fade as a parameter](shared.md#d-20261213-12) | built; unit-tested, the header seen unchanged in pictures, not on a phone |
 | 2026-12-13 | [Every glass header takes Apple's scroll edge effect or the custom fade, one switch; FolledoUI defaults to Apple's, PathGlance keeps the custom fade, Settings switches](shared.md#d-20261213-11) | built; unit-tested, probed in pictures, not on a phone |
 | 2026-12-13 | [The header fade matches Apple's soft scroll edge effect, and that look is the middle of the Header blur slider](shared.md#d-20261213-10) | built; unit-tested, matched in pictures, not on a phone |
 | 2026-12-13 | [The preset strips rest with equal peeks up to both screen edges and coast at a pager's pace; the debug card is gone](shared.md#d-20261213-09) | built; unit-tested, pace measured in a probe, not swiped by a finger |

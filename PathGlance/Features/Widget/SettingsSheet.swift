@@ -296,7 +296,7 @@ private struct TextSizeCard: View {
     }
 }
 
-/// "Header blur": which effect softens the headers, Apple's or the custom fade, and under
+/// "Header" (named "Header blur" until 2026-12-13): which effect softens the headers, Apple's or the custom fade, and under
 /// it the custom fade's slider, with the value beside the card's title following the
 /// finger (the owner, 2026-12-13: the choice and the slider in one card). A view of its
 /// own, so a drag draws this card again and nothing else: the headers and the stored
@@ -308,9 +308,10 @@ private struct HeaderBlurCard: View {
     @State private var shown: Double?
 
     var body: some View {
-        // "Header blur", not "Adjust header blur": the owner's wording (2026-12-12), a
-        // deliberate exception to labels starting with a verb.
-        FoldCard(id: "settings-header-blur", title: "Header blur",
+        // "Header", the owner's wording (2026-12-13; "Header blur" from 2026-12-12), a
+        // deliberate exception to labels starting with a verb: the card holds the effect
+        // and the blur. The slider inside keeps the name "Header blur".
+        FoldCard(id: "settings-header-blur", title: SettingsText.headerCardTitle,
                  value: SettingsText.headerCardValue(effect: model.headerEffect, blur: shown ?? model.headerBlur), showsValueWhenOpen: true) {
             ForEach(SettingsText.headerEffects, id: \.self) { effect in
                 RadioRow(isSelected: model.headerEffect == effect) {

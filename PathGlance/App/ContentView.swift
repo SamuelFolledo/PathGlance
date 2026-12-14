@@ -99,8 +99,8 @@ private struct BottomBar: View {
         AppTabBar(footerHeight: footerHeight, isSheetUp: isSheetUp)
             .pinnedFooterBar(footer, isKeyboardUp: counts.isEditing) { counts.barFrame = $0 }
             // Clear behind the tab bar: it floats over the rows. (The same container can
-            // be asked for the header's fade, `fades: true`; nothing asks today.)
-            .underBarFade()
+            // be asked for the header's blur, `blurs: true`; nothing asks today.)
+            .footerContainer()
     }
 }
 

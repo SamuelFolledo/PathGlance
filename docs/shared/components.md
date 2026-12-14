@@ -218,7 +218,16 @@ Exactly 500 is not a flick. With the numbers above: half way to half is 188.28; 
 
 - The inset, the pinned bar's place, `firstUnderGlassHeader`, `HeaderRoom` and the padding are the same under both. `HeaderRoom`'s given-back room moves the pinned bar under both, but only the custom fade follows it: the system's effect keeps the bar's resting height.
 - A tab's header over a pager stays an overlay under both: one header serves every page and cannot be in each page's bar. The system then draws only where the page's own bar has controls (the Trains column names, the preset strip), not on Issues.
-- The fade behind the tab bar (`underBarFade`, off by default) is the custom fade only.
+- The blur behind the tab bar (`footerContainer`, off by default) is the custom fade when it is on: the footer container lies in no scroll view's bar, so Apple's effect stands in as the custom fade there (`BlurSetting.drawing(reduceTransparency:inScrollBar:)`).
+
+### One BlurView for the header and footer containers (2026-12-13)
+
+The owner, 2026-12-13: "1h 2 (or HeaderContainerView). Then let's create a BlurView that is used by this HeaderContainerView and FooterContainerView (where the blur view is reversed and default to off, while header is default to be on that shows the blur view)"; then "make sure FolledoUI has this HeaderView and FooterView that uses Apple's blur view by default but can use this custom BlurView".
+
+- **`HeaderContainerView`** is the header container (`UI/Header/HeaderFade.swift`): `glassHeader { }` makes one over a whole screen's pages (`Place.screen`), `glassHeaderInContainer { }` over a sheet's or popup's scroll view (`Place.card`). Until 2026-12-13 two private modifiers had no names of their own.
+- **`FooterContainerView`** is the footer container: `footerContainer(blurs:effect:)` on what stands at the bottom (the root's tab bar and the footer over the keypad). It was renamed from `underBarFade(fades:)` the same day.
+- **`BlurView`** (`UI/Blur/BlurView.swift`) is the one blur both draw, from a plain `BlurSetting` (`UI/Blur/BlurRules.swift`): its **edge** (`BlurEdge.top` for a header; `.bottom` for a footer, the same fade upside down), whether it is **on** (a header's on by default, `BlurSetting.headerIsOnByDefault`; a footer's off, clear, `footerIsOnByDefault`), the **effect** (`HeaderEffect`) and the **strength** (the Header blur slider, the custom fade's only; a footer takes the header's unless it keeps its own). What it draws (`drawing(reduceTransparency:inScrollBar:)`): off, nothing; Reduce Transparency, the page's colour, solid; Apple's effect where the container lies in a scroll view's bar, which is a scroll view's own modifier (`blurEdgeEffect`) and not a view; otherwise the custom fade. Tests: `BlurViewTests`.
+- **FolledoUI's default is Apple's effect in both containers, with `effect: .custom` to draw BlurView's own fade** (decided by the owner 2026-12-13). PathGlance ships `.custom` until the owner has compared them on the phone ([todos](../todos.md)).
 
 ### The shape (2026-12-11)
 
@@ -281,9 +290,9 @@ Over the blurs, a vertical gradient of the page's own colour (`systemGroupedBack
 
 ### Behind the tab bar
 
-**Clear** (the owner, 2026-12-11: "by default, especially for TabViews, the background should be clear. I prefer the previous clear look"). The tab bar and a tab's pinned footer float over the content with nothing behind them, as before the eleventh round. The container keeps the fade as an opt-in: `underBarFade(fades: true)` draws the header's fade upside down behind a bar, from the bottom of the screen to one padding above it, its ramp the top third (`HeaderFadeStyle.bottomExtent`). Nothing asks for it today. It was on for part of 2026-12-11.
+**Clear** (the owner, 2026-12-11: "by default, especially for TabViews, the background should be clear. I prefer the previous clear look"). The tab bar and a tab's pinned footer float over the content with nothing behind them, as before the eleventh round. The container keeps the fade as an opt-in: `footerContainer(blurs: true)` (`FooterContainerView`; `underBarFade(fades: true)` until it was renamed 2026-12-13) draws the header's fade upside down behind a bar, from the bottom of the screen to one padding above it, its ramp the top third (`HeaderFadeStyle.bottomExtent`). Nothing asks for it today. It was on for part of 2026-12-11.
 
-**Any fade at the bottom blurs as the headers do** (decided 2026-12-12, the owner: "if I change the header blur in the settings, does it also update the footer's if needed? I want the default to be yes so they match (unless the tabbar, footer or the header was set to be solid)"). `underBarFade` draws with the header blur setting (`HeaderFadeStyle.bottom(headerBlur:followsHeader:)`, from `EnvironmentValues.headerBlur`); a caller keeps its own with `followsHeaderBlur: false`. A bar that is solid (no fade asked for, which is the default, or Reduce Transparency) draws no blur and is not changed by the setting. Test: `HeaderFadeStyleTests.aFadeAtTheBottomTakesTheHeadersBlurUnlessItKeepsItsOwn`. Not seen: nothing asks for the fade today.
+**Any fade at the bottom blurs as the headers do** (decided 2026-12-12, the owner: "if I change the header blur in the settings, does it also update the footer's if needed? I want the default to be yes so they match (unless the tabbar, footer or the header was set to be solid)"). The footer container draws with the header blur setting (`HeaderFadeStyle.bottom(headerBlur:followsHeader:)`, from `EnvironmentValues.headerBlur`); a caller keeps its own with `followsHeaderBlur: false`. A bar that is solid (no fade asked for, which is the default, or Reduce Transparency) draws no blur and is not changed by the setting. Test: `HeaderFadeStyleTests.aFadeAtTheBottomTakesTheHeadersBlurUnlessItKeepsItsOwn`. Not seen: nothing asks for the fade today.
 
 ### The Widget tab's strip
 

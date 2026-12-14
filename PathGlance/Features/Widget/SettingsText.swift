@@ -4,9 +4,13 @@ import Foundation
 /// What the Settings sheet says and asks, away from its view: the line under each row,
 /// the guides it opens, and the next step in asking for location.
 enum SettingsText {
-    // MARK: Header blur
+    // MARK: Header
 
-    /// The two effects in the "Header blur" card, Apple's first.
+    /// The card's title: "Header" (the owner, 2026-12-13), the effect and the blur in one
+    /// card. "Header blur" until then; the slider inside keeps that name.
+    static let headerCardTitle = "Header"
+
+    /// The two effects in the "Header" card, Apple's first.
     static let headerEffects: [HeaderEffect] = [.system, .custom]
 
     /// A header effect's name in the card.

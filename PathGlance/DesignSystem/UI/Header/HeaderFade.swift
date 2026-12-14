@@ -35,13 +35,13 @@ import UIKit
 //   the fade's lower edge to the most where the ramp ends, and stays there to the top;
 // - over them, the page's color, clear at the lower edge and `tint` strong at the top.
 //
-// `underBarFade` is the same fade upside down, for a bar at the bottom of the screen.
+// `footerContainer` draws the same fade upside down (`BlurView`), for a bar at the bottom of the screen.
 //
 // Keep the header's height independent of how far a page is scrolled: the pages are
 // inset by it, and a height that follows the scrolling feeds the scrolling back.
 // With Reduce Transparency on, the page's color stands behind the header, solid.
 
-// TODO: iOS-69 HeaderFade, glassHeader, underGlassHeader and underBarFade move to FolledoUI first (CLAUDE.md names them): nothing here names the app. The numbers are HeaderFadeStyle's (its own file); the call sites (.glassHeader { } on each tab, .underGlassHeader { } on each list) stay as they are.
+// TODO: iOS-69 HeaderFade, glassHeader, underGlassHeader and footerContainer move to FolledoUI first (CLAUDE.md names them): nothing here names the app. The numbers are HeaderFadeStyle's (its own file); the call sites (.glassHeader { } on each tab, .underGlassHeader { } on each list) stay as they are.
 extension View {
     /// Lays `header` over this view's pages instead of stacking it above them, and lets
     /// the pages run to the top of the screen. `bottomPadding` is the room kept under the
@@ -65,7 +65,7 @@ extension View {
     /// the one set above it (`\.headerEffect`, set once at the app's root).
     func glassHeader<Header: View>(bottomPadding: CGFloat = 8, topPadding: CGFloat = Theme.Spacing.headerTop, givesBack: CGFloat = 0,
                                    effect: HeaderEffect? = nil, @ViewBuilder _ header: () -> Header) -> some View {
-        modifier(GlassHeaderModifier(header: header(), bottomPadding: bottomPadding, givesBack: givesBack, top: topPadding, effect: effect))
+        HeaderContainerView(content: self, header: header(), place: .screen(top: topPadding, givesBack: givesBack), bottomPadding: bottomPadding, effect: effect)
     }
 
     /// The same header for something that is not the whole screen: a sheet's card, a
@@ -81,7 +81,7 @@ extension View {
     ///
     /// `effect`: as `glassHeader`'s.
     func glassHeaderInContainer<Header: View>(bottomPadding: CGFloat = 0, effect: HeaderEffect? = nil, @ViewBuilder _ header: () -> Header) -> some View {
-        modifier(ContainerGlassHeaderModifier(header: header(), bottomPadding: bottomPadding, effect: effect))
+        HeaderContainerView(content: self, header: header(), place: .card, bottomPadding: bottomPadding, effect: effect)
     }
 
     /// For a page's scroll view inside a `glassHeader` screen: starts its content clear
@@ -133,22 +133,23 @@ extension View {
         modifier(FirstUnderHeaderModifier(style: style, hasBar: hasBar))
     }
 
-    /// For a bar or a footer at the bottom of the screen. **Clear by default**: the bar
-    /// floats over the content with nothing behind it (the owner, 2026-12-11: "by
-    /// default, especially for TabViews, the background should be clear"). Asked to
-    /// (`fades: true`), it draws the header's fade upside down behind the bar, from the
-    /// bottom edge of the screen to one padding above the bar, so what scrolls passes
-    /// softly behind it.
+    /// The footer container (`FooterContainerView`) for a bar or a footer at the bottom of
+    /// the screen. **Clear by default**: the bar floats over the content with nothing behind
+    /// it (the owner, 2026-12-11: "by default, especially for TabViews, the background
+    /// should be clear"). Asked to (`blurs: true`), it draws the header's blur upside down
+    /// (`BlurView` at the bottom edge), from the bottom edge of the screen to one padding
+    /// above the bar, so what scrolls passes softly behind it.
     ///
-    /// The fade blurs as strongly as the headers do (the Settings slider), so top and
-    /// bottom match; `followsHeaderBlur: false` keeps `style`'s own blur. A solid bar
-    /// (`fades` false, or Reduce Transparency) has no fade and is not touched by it.
-    // TODO: iOS-65 The bottom container (tab bar, pinned footer) is clear by default in FolledoUI too; the fade behind it is
-    // an opt-in of the same HeaderFadeStyle, upside down, for a bar or footer that wants it. Any fade the bottom container
-    // draws takes the header's blur value by default (decided 2026-12-12), with an opt-out per caller; a solid bar takes none.
-    func underBarFade(fades: Bool = false, color: Color = Color(uiColor: .systemGroupedBackground), style: HeaderFadeStyle = .standard,
-                      followsHeaderBlur: Bool = true) -> some View {
-        modifier(UnderBarFadeModifier(color: color, style: style, isShown: fades, followsHeaderBlur: followsHeaderBlur))
+    /// The blur is as strong as the headers' (the Settings slider), so top and bottom
+    /// match; `followsHeaderBlur: false` keeps `style`'s own. `effect` `nil` takes the one
+    /// set above it; Apple's effect is a scroll view's own, and a footer over a whole
+    /// screen lies in no scroll view's bar, so there the custom fade stands in for it.
+    // TODO: iOS-65 FolledoUI's FooterContainerView: clear by default; its blur is BlurView at the bottom edge, Apple's effect by
+    // default with `.custom` as the parameter (the owner, 2026-12-13), taking the header's strength unless it keeps its own.
+    func footerContainer(blurs: Bool = BlurSetting.footerIsOnByDefault, effect: HeaderEffect? = nil,
+                         color: Color = Color(uiColor: .systemGroupedBackground), style: HeaderFadeStyle = .standard,
+                         followsHeaderBlur: Bool = true) -> some View {
+        FooterContainerView(content: self, blurs: blurs, effect: effect, color: color, style: style, followsHeaderBlur: followsHeaderBlur)
     }
 }
 
@@ -180,13 +181,49 @@ extension EnvironmentValues {
     @Entry var headerEffect = HeaderEffect.packageDefault
 }
 
-private struct GlassHeaderModifier<Header: View>: ViewModifier {
+/// The header container (named 2026-12-13, the owner: "HeaderContainerView"): lays a
+/// header over its content, a whole screen's pages (`.screen`, `glassHeader`) or a card's
+/// scroll view (`.card`, `glassHeaderInContainer`), measures where the header ends for
+/// the pages' inset, and hands its pages the blur they draw under it (`BlurView`, on by
+/// default). Apple's effect, FolledoUI's default, puts a card's header into its scroll
+/// view's bar, the only place the system draws it.
+// TODO: iOS-65 FolledoUI's HeaderContainerView: Apple's scroll edge effect by default, `effect: .custom` for BlurView's own fade
+// (the owner, 2026-12-13); a header with no controls over a pager (PathGlance's Issues) fails under Apple's and passes `.custom`.
+struct HeaderContainerView<Content: View, Header: View>: View {
+    /// Where the container stands.
+    enum Place: Equatable {
+        /// Over a whole screen's pages: `top` is the room over the header's first row,
+        /// `givesBack` what a part that comes and goes leaves empty (`HeaderRoom`).
+        case screen(top: CGFloat, givesBack: CGFloat)
+        /// Over a sheet's or a popup's scroll view.
+        case card
+    }
+
+    let content: Content
+    let header: Header
+    let place: Place
+    /// The room the header keeps under its last line.
+    let bottomPadding: CGFloat
+    /// This container's own effect, or `nil` for the one set above it.
+    let effect: HeaderEffect?
+
+    var body: some View {
+        switch place {
+        case .screen(let top, let givesBack):
+            ScreenHeaderBody(content: content, header: header, bottomPadding: bottomPadding, givesBack: givesBack, top: top, effect: effect)
+        case .card:
+            CardHeaderBody(content: content, header: header, bottomPadding: bottomPadding, effect: effect)
+        }
+    }
+}
+
+private struct ScreenHeaderBody<Content: View, Header: View>: View {
+    let content: Content
     let header: Header
     let bottomPadding: CGFloat
     let givesBack: CGFloat
     /// The room over the header's first row.
     let top: CGFloat
-    /// This container's own effect, or `nil` for the one set above it.
     let effect: HeaderEffect?
     @Environment(\.headerEffect) private var inherited
     @State private var inset: CGFloat = 0
@@ -195,7 +232,7 @@ private struct GlassHeaderModifier<Header: View>: ViewModifier {
     @Environment(\.screenTurn) private var turn
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    func body(content: Content) -> some View {
+    var body: some View {
         // The page's sides: the housing's inset on its side, nothing on the other.
         let housing = SensorHousing(turn: turn, left: screen.sides.leading, right: screen.sides.trailing)
         let sides = PageSides(left: screen.sides.leading, right: screen.sides.trailing, housing: housing)
@@ -230,7 +267,8 @@ private struct GlassHeaderModifier<Header: View>: ViewModifier {
     }
 }
 
-private struct ContainerGlassHeaderModifier<Header: View>: ViewModifier {
+private struct CardHeaderBody<Content: View, Header: View>: View {
+    let content: Content
     let header: Header
     let bottomPadding: CGFloat
     let effect: HeaderEffect?
@@ -238,7 +276,7 @@ private struct ContainerGlassHeaderModifier<Header: View>: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var inset: CGFloat = 0
 
-    func body(content: Content) -> some View {
+    var body: some View {
         let chosen = effect ?? inherited
         // Apple's effect is drawn only under a bar that holds controls the system can
         // see (seen 2026-12-03 and again 2026-12-13: under an empty bar it draws
@@ -309,13 +347,13 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
         // the header's resting height whatever is drawn: an inset that followed a part
         // of the header that follows the scrolling would feed the scrolling back.
         let drawn = HeaderRoom.drawn(inset: inset, givesBack: givesBack)
-        let drawing = effect.drawing(reduceTransparency: reduceTransparency)
+        // The header's blur (`BlurView`): on, at the top edge.
+        let setting = BlurSetting.header(effect: effect, strength: blur)
         content
             // One softening only: the system's soft edge (as UsualSpots draws it) or ours,
             // never both. The same modifiers either way, so a change of effect keeps the
             // scroll view and where it stands (a sheet's, the Settings sheet's own).
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .scrollEdgeEffectHidden(!drawing.systemEdge, for: .top)
+            .blurEdgeEffect(setting)
             // The header's room and the page's bar, as one bar: the system's effect lies
             // under all of it, from the top of the screen to the bar's lower edge.
             .safeAreaBar(edge: .top, spacing: 0) {
@@ -336,15 +374,10 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
                 }
                 .frame(maxWidth: .infinity)
                 .background(alignment: .top) {
-                    if drawing.solid {
-                        // Nothing shows through: a plain color instead.
-                        color.frame(height: drawn + barHeight, alignment: .top)
-                    } else if drawing.customFade {
-                        let extent = style.extent(header: drawn, headerPadding: headerPadding, bar: barHeight)
-                        HeaderFade(style: style.with(blur: blur), extent: extent, color: color)
-                            // From the top of the screen to a little past the last pinned thing.
-                            .frame(height: extent.height)
-                    }
+                    // From the top of the screen to a little past the last pinned thing;
+                    // with Reduce Transparency, the page's colour behind the header and bar.
+                    BlurView(setting: setting, extent: style.extent(header: drawn, headerPadding: headerPadding, bar: barHeight),
+                             solidHeight: drawn + barHeight, style: style, color: color)
                 }
             }
     }
@@ -362,38 +395,35 @@ private struct FirstUnderHeaderModifier: ViewModifier {
     }
 }
 
-private struct UnderBarFadeModifier: ViewModifier {
+/// The footer container (named 2026-12-13, the owner: "FooterContainerView"): holds what
+/// stands at the bottom of a screen (the tab bar, a pinned footer) and draws the blur
+/// behind it, off by default (`BlurSetting.footer`).
+struct FooterContainerView<Content: View>: View {
+    let content: Content
+    let blurs: Bool
+    let effect: HeaderEffect?
     let color: Color
     let style: HeaderFadeStyle
-    let isShown: Bool
     let followsHeaderBlur: Bool
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.headerBlur) private var blur
+    @Environment(\.headerBlur) private var headerBlur
+    @Environment(\.headerEffect) private var inherited
     /// The bar's own height, and the room under it to the very bottom of the screen.
     @State private var room = BarRoom()
 
-    func body(content: Content) -> some View {
+    var body: some View {
+        let setting = BlurSetting.footer(effect: effect ?? inherited, headerStrength: headerBlur, isOn: blurs,
+                                         ownStrength: followsHeaderBlur ? nil : Double(style.maxBlur))
         content
             .onGeometryChange(for: BarRoom.self) { proxy in
                 BarRoom(bar: proxy.size.height.rounded(), below: proxy.safeAreaInsets.bottom.rounded())
             } action: { room = $0 }
             .background(alignment: .bottom) {
-                if isShown, room.bar > 0 {
-                    let extent = style.bottomExtent(bar: room.bar + room.below)
-                    Group {
-                        if reduceTransparency {
-                            // Nothing shows through: a plain color behind the bar itself.
-                            color.frame(height: room.bar + room.below)
-                        } else {
-                            HeaderFade(style: style.bottom(headerBlur: blur, followsHeader: followsHeaderBlur), extent: extent, color: color)
-                                // The header's fade, upside down: fully on at the bottom edge.
-                                .scaleEffect(x: 1, y: -1)
-                                .frame(height: extent.height)
-                        }
-                    }
-                    // Down to the very bottom of the screen, under the home indicator.
-                    .offset(y: room.below)
-                    .allowsHitTesting(false)
+                if setting.isOn, room.bar > 0 {
+                    // The header's blur, upside down: fully on at the bottom edge.
+                    BlurView(setting: setting, extent: style.bottomExtent(bar: room.bar + room.below),
+                             solidHeight: room.bar + room.below, style: style, color: color, inScrollBar: false)
+                        // Down to the very bottom of the screen, under the home indicator.
+                        .offset(y: room.below)
                 }
             }
     }

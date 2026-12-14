@@ -308,7 +308,12 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
-- [ ] **Apple's header effect against the custom fade, on the phone** (the owner, 2026-12-13: "I still want to test again"). Settings, Header blur: "Apple's" or "Custom", applied at once. In the simulator under Apple's (`/tmp/pathglance-shots/v24/`): Trains and Widget blur under their headers, sheets too (their header now sits in the sheet's bar); **the Issues tab does not blur at all** (rows read through the title and line tabs); on a phone's side the Trains rows under the column names stay dimmed where the banners stood once they leave with the title. A sheet at half height still rises when pushed up. Pictures only, no finger. [FolledoUI handoff](shared/folledoui-handoff.md#why-headerfade-exists)
+- [ ] **The headers look the same after the containers were given one `BlurView`** (2026-12-13: `HeaderContainerView`, `FooterContainerView`, `BlurView`). Nothing was meant to change on screen; the tab bar stays clear. **A guess:** a footer asked for Apple's blur over the tab pages draws the custom fade, since it lies in no scroll view's bar; nothing asks for it today. Seen in simulator pictures only.
+	- **Check:** Settings › Header: switch Apple's and Custom and scroll each tab and a sheet; the headers look as yesterday, and nothing appears behind the tab bar.
+	- **Screenshot:**
+	- **Confirmed:**
+
+- [ ] **Apple's header effect against the custom fade, on the phone** (the owner, 2026-12-13: "I still want to test again"). Settings, Header (named "Header blur" until 2026-12-13): "Apple's" or "Custom", applied at once. In the simulator under Apple's (`/tmp/pathglance-shots/v24/`): Trains and Widget blur under their headers, sheets too (their header now sits in the sheet's bar); **the Issues tab does not blur at all** (rows read through the title and line tabs); on a phone's side the Trains rows under the column names stay dimmed where the banners stood once they leave with the title. A sheet at half height still rises when pushed up. Pictures only, no finger. [FolledoUI handoff](shared/folledoui-handoff.md#why-headerfade-exists)
 	- **Check:** with Apple's: scroll each Issues line (expect sharp rows under the tabs), each Widget shape's settings under the strip and dots, each Trains destination; on its side scroll Trains until the banners leave; open a train's stops, push up and pull down; Settings itself. Switch light and dark, turn the phone, then switch to Custom and compare. Say which reads better where.
 	- **Screenshot:**
 	- **Confirmed:**

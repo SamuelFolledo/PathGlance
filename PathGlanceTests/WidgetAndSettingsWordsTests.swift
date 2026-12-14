@@ -124,7 +124,8 @@ struct ReorderDragTests {
 
 @Suite("What the Settings sheet says")
 struct SettingsTextTests {
-    @Test func theHeaderBlurCardOffersApplesThenCustomAndSaysTheSliderIsForCustom() {
+    @Test func theHeaderCardOffersApplesThenCustomAndSaysTheSliderIsForCustom() {
+        #expect(SettingsText.headerCardTitle == "Header", "Named for the header, effect and blur both (2026-12-13)")
         #expect(SettingsText.headerEffects == [.system, .custom])
         #expect(SettingsText.headerEffects.map(SettingsText.headerEffectName) == ["Apple's", "Custom"])
         #expect(SettingsText.headerEffectDetail(.system) == "Apple's soft edge. The slider is for Custom.")
