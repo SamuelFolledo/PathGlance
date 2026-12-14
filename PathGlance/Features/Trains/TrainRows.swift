@@ -93,12 +93,23 @@ struct TrainRows: View, Equatable {
         var contentHeight: CGFloat
     }
 
+    /// The ids of the children that end a card and start one where a new date starts.
+    private func sectionEdges(_ slots: [TrainList.Slot]) -> (ends: Set<Double>, starts: Set<Double>) {
+        guard look.endsSectionAtNewDay else { return ([], []) }
+        let edges = look.sectionEdges(isDayHeading: slots.map { if case .dayDivider = $0.kind { return true } else { return false } })
+        return (Set(edges.ends.map { slots[$0].id }), Set(edges.starts.map { slots[$0].id }))
+    }
+
     var body: some View {
         let height = rowHeight
         let slots = memo.slots(of: list, byHour: look.groupsByHour)
         let frame = ListFrame(count: slots.count, rowHeight: height)
         let place = ListPlace(version: list.version, look: look, rowHeight: height, move: move)
         let first = slots.first?.id, last = slots.last?.id
+        // Where a new date starts, a look with a card ends it and starts the next after
+        // the day's heading (`TrainsLook.sectionEdges`, 2026-12-13): the ids of the
+        // children that carry those corners.
+        let edges = sectionEdges(slots)
         // The list's home: the next train, as the list was built.
         let home = list.rowID(for: list.now).map { TrainList.index(of: $0, in: slots) }
         // About to be put in its place (a new list, another look, a move): what will be
@@ -118,7 +129,8 @@ struct TrainRows: View, Equatable {
                         TrainBlock(slots: slots[range], version: list.version, columns: list.columns, now: list.now, origin: origin, target: target,
                                    look: look, rowHeight: height, skipped: skipped, hidesTarget: hidesTarget, showsPeriod: showsPeriod,
                                    hasHiddenColumns: hasHiddenColumns, dimsScheduled: dimsScheduled, chosenID: chosenID,
-                                   first: first, last: last, onSelectTrain: onSelectTrain, onMenu: onMenu)
+                                   first: first, last: last, sectionEnds: edges.ends, sectionStarts: edges.starts,
+                                   onSelectTrain: onSelectTrain, onMenu: onMenu)
                             .equatable()
                             // Said outright, so nothing about where the list lies is a guess.
                             .frame(height: piece.height(rowHeight: height), alignment: .top)

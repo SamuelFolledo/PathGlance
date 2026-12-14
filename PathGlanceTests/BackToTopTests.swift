@@ -118,7 +118,7 @@ struct BackToTopTests {
     @Test func aJumpToAnotherDayCountsLikeAScroll() throws {
         let list = list
         let slots = list.slots(byHour: false)
-        let frame = ListFrame(count: slots.count, look: .standard, scale: 100)
+        let frame = ListFrame(count: slots.count, look: .grouped, scale: 100)
         let home = TrainList.index(of: try #require(list.rowID(for: now)), in: slots)
         for days in [-7.0, -1, 1, 13] {
             let there = TrainList.index(of: try #require(list.rowID(for: now.addingTimeInterval(days * 86400))), in: slots)
@@ -140,8 +140,8 @@ struct BackToTopTests {
         }
         // Five rows on: 220 points in Default (under its 264), 150 in Compact (under its
         // 180), 360 in Cards, where three fifths of the room (349) is the threshold.
-        #expect(!shown(.standard, rowsOn: 5) && !shown(.compact, rowsOn: 5) && shown(.cards, rowsOn: 5))
-        #expect(shown(.standard, rowsOn: 6) && shown(.compact, rowsOn: 6) && shown(.cards, rowsOn: 6))
+        #expect(!shown(.grouped, rowsOn: 5) && !shown(.compact, rowsOn: 5) && shown(.cards, rowsOn: 5))
+        #expect(shown(.grouped, rowsOn: 6) && shown(.compact, rowsOn: 6) && shown(.cards, rowsOn: 6))
         #expect(shown(.countdown, rowsOn: 6) && !shown(.countdown, rowsOn: 5), "Six rows of 60 are 360: the room's share, 349, comes first")
         #expect(!shown(.cards, rowsOn: 4))
     }

@@ -69,7 +69,7 @@ struct TrainLookCostTests {
         /// Whether the rows say the way back to the next train is offered.
         var away = false
         var move: ListMove
-        var look = TrainsLook.standard
+        var look = TrainsLook.grouped
         var size = DynamicTypeSize.large
         private var controller: UIHostingController<AnyView>?
 
@@ -183,7 +183,7 @@ struct TrainLookCostTests {
             #expect(first < 170, "A list's first drawing at \(name): measured 40 to 80 ms (310 to 750 before), took \(first)")
             await host.rest()
             #expect(host.stands(at: place))
-            for look in [TrainsLook.countdown, .hourly, .cards, .compact, .plain, .standard] {
+            for look in [TrainsLook.countdown, .hourly, .cards, .compact, .plain, .grouped] {
                 host.look = look
                 let change = host.show()
                 #expect(change < 220, "To \(look.name) at \(name): measured 45 to 105 ms (260 to 630 before), took \(change)")
@@ -282,7 +282,7 @@ struct TrainLookCostTests {
     /// of the look on, or three fifths of the room where that is less, and not a point
     /// sooner; back inside that it is taken away again; and a change of look while the
     /// list is scrolled asks the question again with the new rows.
-    @Test(arguments: [TrainsLook.standard, .compact, .cards])
+    @Test(arguments: [TrainsLook.grouped, .compact, .cards])
     func theWayBackIsOfferedAtItsDistanceAndTakenAwayInsideIt(look: TrainsLook) async throws {
         let list = list
         let place = try #require(list.rowID(for: now))
@@ -317,7 +317,7 @@ struct TrainLookCostTests {
         // The same train leading the list in another look is as many rows on, and
         // another distance: five rows are not far enough where six rows are the
         // threshold, and are where three fifths of the room is less than five rows.
-        for (other, rows) in [(TrainsLook.standard, 5), (.compact, 5), (.cards, 5), (.cards, 6), (.compact, 6), (.standard, 3)] {
+        for (other, rows) in [(TrainsLook.grouped, 5), (.compact, 5), (.cards, 5), (.cards, 6), (.compact, 6), (.grouped, 3)] {
             let ahead = slots[index + rows].id
             host.look = other
             host.top = ahead

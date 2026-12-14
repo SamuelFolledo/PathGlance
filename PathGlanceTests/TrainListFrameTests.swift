@@ -305,7 +305,7 @@ struct ListPlaceTests {
     private func window(top: CGFloat, topInset: CGFloat = 208) -> ListWindow {
         ListWindow(offset: top - topInset, height: 874, topInset: topInset, bottomInset: 34)
     }
-    private func place(look: TrainsLook = .standard, rowHeight: CGFloat = 44, move: ListMove = ListMove(), version: UUID = ListPlaceTests.version) -> ListPlace {
+    private func place(look: TrainsLook = .grouped, rowHeight: CGFloat = 44, move: ListMove = ListMove(), version: UUID = ListPlaceTests.version) -> ListPlace {
         ListPlace(version: version, look: look, rowHeight: rowHeight, move: move)
     }
     private static let version = UUID()
@@ -453,7 +453,7 @@ struct ListStandbyTests {
 
     @Test func theListOnScreenTakesANewLookAtOnce() {
         var standby = ListStandby()
-        #expect(looks(&standby, [(.standard, true), (.cards, true)]) == [.standard, .cards])
+        #expect(looks(&standby, [(.grouped, true), (.cards, true)]) == [.grouped, .cards])
         #expect(standby.drawn == .cards)
     }
 
@@ -466,8 +466,8 @@ struct ListStandbyTests {
         var standby = ListStandby()
         // Two changes while off screen; then its tab is tapped, or a swipe brings it in;
         // off screen again, it keeps what it took.
-        let drawn = looks(&standby, [(.standard, false), (.cards, false), (.hourly, false), (.hourly, true), (.hourly, false)])
-        #expect(drawn == [.standard, .standard, .standard, .hourly, .hourly])
+        let drawn = looks(&standby, [(.grouped, false), (.cards, false), (.hourly, false), (.hourly, true), (.hourly, false)])
+        #expect(drawn == [.grouped, .grouped, .grouped, .hourly, .hourly])
     }
 
     @Test func aListOffScreenFollowsAMoveWhenItComesOnScreenAndOnlyOnce() {
@@ -497,7 +497,7 @@ struct ListStandbyTests {
     /// A list told to go where it stands has arrived: it must not wait for a scroll.
     @Test func whereTheListStandsStillHoldsWhenOnlyWhereItIsToldToGoHasChanged() {
         let version = UUID()
-        let place = ListPlace(version: version, look: .standard, rowHeight: 52, move: ListMove())
+        let place = ListPlace(version: version, look: .grouped, rowHeight: 52, move: ListMove())
         var moved = place
         moved.move = place.move.next(to: 1_797_000_000, animated: true)
         #expect(ListSettle.keepsLayout(place, moved), "Back to now, a date: the rows are where they were")

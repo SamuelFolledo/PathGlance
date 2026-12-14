@@ -23,6 +23,11 @@ struct TrainBlock: View, Equatable {
     /// The ids of the list's first and last children, which carry the card's corners.
     let first: Double?
     let last: Double?
+    /// The ids of the children that end a card, and that start one, where a new date
+    /// starts (`TrainsLook.sectionEdges`). Worked out from the slots and the look, which
+    /// the comparison below already holds.
+    var sectionEnds: Set<Double> = []
+    var sectionStarts: Set<Double> = []
     let onSelectTrain: (TrainTime) -> Void
     let onMenu: (TrainRowAction) -> Void
 
@@ -40,7 +45,8 @@ struct TrainBlock: View, Equatable {
                 TrainSlotView(slot: slot, columns: columns, now: now, origin: origin, target: target, look: look,
                               rowHeight: rowHeight, skipped: skipped, hidesTarget: hidesTarget, showsPeriod: showsPeriod,
                               hasHiddenColumns: hasHiddenColumns, dimsScheduled: dimsScheduled, chosenID: chosenID,
-                              isFirst: slot.id == first, isLast: slot.id == last,
+                              isFirst: slot.id == first || sectionStarts.contains(slot.id),
+                              isLast: slot.id == last || sectionEnds.contains(slot.id),
                               onSelectTrain: onSelectTrain, onMenu: onMenu)
                     .equatable()
             }
@@ -104,7 +110,7 @@ struct TrainSlotView: View, Equatable {
             // rows that passed its top edge were left on the page's own color.) Each
             // child draws its own stretch of it, and the page's margin with it, so every
             // child is as wide as the list.
-            .background(look.hasCard ? Color(.secondarySystemGroupedBackground) : Color.clear)
+            .background(hasCard ? Color(.secondarySystemGroupedBackground) : Color.clear)
             .clipShape(cardPart(isFirst: isFirst, isLast: isLast))
             .padding(.horizontal, look.margin)
             // All of it, the card too, stays inside the page's sides: on its side the
@@ -113,8 +119,17 @@ struct TrainSlotView: View, Equatable {
             .insidePageSides()
     }
 
+    /// This child lies on the card: in a look with a card, every child but a day's
+    /// heading where the look ends its card at a new date, which stands on the page
+    /// between two cards (2026-12-13).
+    private var hasCard: Bool {
+        guard look.hasCard else { return false }
+        if look.endsSectionAtNewDay, case .dayDivider = slot.kind { return false }
+        return true
+    }
+
     /// One child's stretch of the card: square, but for the list's first and last
-    /// children, which carry the card's rounded corners.
+    /// children, and those before and after a new date, which carry a card's rounded corners.
     private func cardPart(isFirst: Bool, isLast: Bool) -> UnevenRoundedRectangle {
         let radius = look.hasCard ? Theme.Radius.card : 0
         return UnevenRoundedRectangle(topLeadingRadius: isFirst ? radius : 0, bottomLeadingRadius: isLast ? radius : 0,
@@ -252,7 +267,8 @@ struct TrainSlotView: View, Equatable {
         }
         .buttonStyle(.plain)
         .overlay(alignment: .bottom) {
-            if look.hasDividers { Divider().padding(.leading, look.leading) }
+            // No line under the last train of a card.
+            if look.hasDividers, !(isLast && look.endsSectionAtNewDay) { Divider().padding(.leading, look.leading) }
         }
         .contextMenu { menu(train) }
         .accessibilityElement(children: .ignore)

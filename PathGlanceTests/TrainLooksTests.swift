@@ -72,14 +72,17 @@ struct TrainsLookTests {
     }
 
     @Test func sevenLooksWithTheirNamesDefaultFirst() {
-        #expect(TrainsLook.allCases.map(\.name) == ["Default", "Plain", "Timeline", "Countdown", "Compact", "By hour", "Cards"])
+        #expect(TrainsLook.allCases.map(\.name) == ["Default", "Grouped", "Timeline", "Countdown", "Compact", "By hour", "Cards"])
         #expect(Set(TrainsLook.allCases.map(\.rawValue)).count == 7 && Set(TrainsLook.allCases.map(\.detail)).count == 7)
-        #expect(TrainsLook.stored(nil) == .standard && TrainsLook.stored("no-such-look") == .standard)
+        #expect(TrainsLook.defaultLook == .plain, "The rows on the page are the default since 2026-12-13")
+        #expect(TrainsLook.stored(nil) == .plain && TrainsLook.stored("no-such-look") == .plain)
+        #expect(TrainsLook.stored("standard") == .grouped, "Chosen when it was the default, it is kept as Grouped")
+        #expect(TrainsLook.stored("plain") == .plain)
         #expect(TrainsLook.allCases.allSatisfy { TrainsLook.stored($0.rawValue) == $0 })
     }
 
-    @Test func defaultIsTheListAsItWasAndPlainOnlyDropsTheCard() {
-        let standard = TrainsLook.standard, plain = TrainsLook.plain
+    @Test func groupedPutsTheRowsOnCardsAndTheDefaultOnlyDropsTheCard() {
+        let standard = TrainsLook.grouped, plain = TrainsLook.plain
         #expect(standard.rowHeight == 44 && standard.hasCard && standard.margin == 16 && standard.leading == 16 && standard.trailing == 16)
         #expect(!standard.groupsByHour && !standard.keepsTimesOnOneLine && standard.hasDividers)
         #expect(plain.rowHeight == standard.rowHeight && !plain.hasCard && plain.hasDividers && !plain.groupsByHour)
@@ -87,6 +90,27 @@ struct TrainsLookTests {
         #expect(TrainsLook.allCases.filter(\.groupsByHour) == [.hourly])
         #expect(TrainsLook.compact.rowHeight < standard.rowHeight, "Compact shows more trains")
         #expect(TrainsLook.allCases.allSatisfy { $0.leading >= 16 }, "Every look keeps room for the live dot in the margin")
+    }
+
+    @Test func aNewDateEndsTheCardInEveryLookWithACardAndTheDefaultKeepsItsDivider() {
+        // The owner, 2026-12-13: Grouped, Timeline, Countdown, Compact and By hour end
+        // the section where a new date starts; the default (Plain) keeps its divider.
+        #expect(TrainsLook.allCases.filter(\.endsSectionAtNewDay) == [.grouped, .timeline, .countdown, .compact, .hourly])
+        // A day's heading first, trains, another day's heading, trains.
+        let kinds = [true, false, false, true, false, false]
+        let edges = TrainsLook.grouped.sectionEdges(isDayHeading: kinds)
+        #expect(edges.ends == [2], "The last train before the new date ends its card")
+        #expect(edges.starts == [1, 4], "The first train after each date's heading starts a card")
+        #expect(TrainsLook.plain.sectionEdges(isDayHeading: kinds).ends.isEmpty && TrainsLook.cards.sectionEdges(isDayHeading: kinds).starts.isEmpty)
+        // Two headings in a row (a day with no trains has its note, not a heading) and the ends.
+        let ragged = TrainsLook.timeline.sectionEdges(isDayHeading: [false, true, true, false])
+        #expect(ragged.ends == [0] && ragged.starts == [3])
+        // On the real list: every day's heading has a card's end before it and a start after it.
+        let slots = list().slots(byHour: true)
+        let heads = slots.map { if case .dayDivider = $0.kind { return true } else { return false } }
+        let real = TrainsLook.hourly.sectionEdges(isDayHeading: heads)
+        #expect(real.starts.count == heads.filter { $0 }.count, "A card starts under every day's heading")
+        #expect(real.ends.count == heads.filter { $0 }.count - (heads.first == true ? 1 : 0), "and ends over every one but a first")
     }
 
     @Test func everyLookDrawsEveryTrainOfTheList() {
@@ -215,18 +239,18 @@ extension StoredState {
         @Test func theLookIsRememberedAndRestoreDefaultsReturnsToDefault() {
             StoredState.fresh {
                 let model = AppModel()
-                #expect(model.trainsLook == .standard, "A fresh install shows the list as it has always been")
+                #expect(model.trainsLook == .plain, "A fresh install shows the default: the rows on the page (2026-12-13)")
                 model.trainsLook = .cards
                 #expect(AppModel().trainsLook == .cards, "The next launch has it")
                 model.restoreDefaults()
-                #expect(model.trainsLook == .standard && AppModel().trainsLook == .standard)
+                #expect(model.trainsLook == .plain && AppModel().trainsLook == .plain)
             }
         }
 
         @Test func aLookThisBuildDoesNotKnowIsTheDefault() {
             StoredState.fresh {
                 UserDefaults.standard.set("neon", forKey: TrainsLook.key)
-                #expect(AppModel().trainsLook == .standard)
+                #expect(AppModel().trainsLook == .plain)
             }
         }
     }

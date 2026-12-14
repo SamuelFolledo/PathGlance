@@ -19,7 +19,7 @@ extension TrainsLook {
     @ViewBuilder
     func row(_ context: TrainRowContext) -> some View {
         switch self {
-        case .standard, .plain, .hourly, .timeline, .compact: TrainTimesLine(context: context)
+        case .plain, .grouped, .hourly, .timeline, .compact: TrainTimesLine(context: context)
         case .countdown: CountdownTrainRow(context: context)
         case .cards: CardTrainRow(context: context)
         }

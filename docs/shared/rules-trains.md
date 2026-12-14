@@ -837,12 +837,12 @@ Tests: `ScheduleLineTests` (`aRecordedLineIsItsService`, `theRecordedLineDecides
 
 ## The seven looks
 
-`TrainsLook`. The choice is stored under the key `trainsLook` as the raw value; an unknown or missing value is `standard`. Restore defaults returns to `standard`.
+`TrainsLook`. The choice is stored under the key `trainsLook` as the raw value; an unknown or missing value is the default look, `plain` (`TrainsLook.defaultLook`). Restore defaults returns to `plain`. **Renamed 2026-12-13** (the owner: "make Plain the default look and rename the current plain to something else"): `plain` is now named "Default" and is the default; `standard`, "Default" until then, is named "Grouped" and keeps its stored word, so a rider who chose it keeps it. In the menu the default comes first.
 
 | Raw value | Name | Detail in the menu | Row height | On one card | Page margin | Leading | Groups by hour | Late times on one line | Dividers |
 |---|---|---|---|---|---|---|---|---|---|
-| `standard` | Default | as it was | 44 | yes | 16 | 16 | no | no | yes |
-| `plain` | Plain | no card | 44 | no | 4 | 16 | no | no | yes |
+| `plain` | Default | no card | 44 | no | 4 | 16 | no | no | yes |
+| `standard` | Grouped | a card a day | 44 | yes | 16 | 16 | no | no | yes |
 | `timeline` | Timeline | rail and dots | 44 | yes | 16 | 34 | no | no | yes |
 | `countdown` | Countdown | big times | 60 | yes | 16 | 16 | no | no | yes |
 | `compact` | Compact | more trains | 30 | yes | 16 | 16 | no | yes | yes |
@@ -851,7 +851,9 @@ Tests: `ScheduleLineTests` (`aRecordedLineIsItsService`, `theRecordedLineDecides
 
 `trailing` is 16 in every look. **Row height** is before the text size scales it: `rowHeight(scale) = round(rowHeight × scale / 100)`, where `scale` is 100 at the default text size and grows with it (on iOS, the body style's scaling). Every child of the list (train, day heading, hour heading, route note, "no trains" note) has this one height.
 
-Examples (`TrainListPlaceTests.aRowGrowsWithTheTextAndIsAWholeNumberOfPoints`): Default at 100: 44; at 135: 59; Compact at 100: 30; at 115: 35 (34.5 rounds up); Cards at 200: 144.
+**A new date ends the card** in every look with a card (Grouped, Timeline, Countdown, Compact, By hour; `endsSectionAtNewDay`; decided 2026-12-13, the owner: "if it's a new date … end the section so it is obvious that it is a new date"): the child just before a `dayDivider` carries the card's rounded bottom corners and no hairline under it, the `dayDivider` stands on the page's colour between two cards, and the child just after it carries the next card's rounded top corners (`TrainsLook.sectionEdges(isDayHeading:)`). **No row changes height**: the day's heading keeps its one height, and the gap between the cards is that row. The default (no card) keeps its divider; Cards are a card each already. Example (`TrainsLookTests.aNewDateEndsTheCardInEveryLookWithACardAndTheDefaultKeepsItsDivider`): headings at 0 and 3 of six children: a card ends at 2 and starts at 1 and 4.
+
+Examples (`TrainListPlaceTests.aRowGrowsWithTheTextAndIsAWholeNumberOfPoints`): Grouped at 100: 44; at 135: 59; Compact at 100: 30; at 115: 35 (34.5 rounds up); Cards at 200: 144.
 
 ### What each slot shows, by look
 
@@ -859,15 +861,15 @@ Every look shows, for a train: the departure time under the origin's column name
 
 | Look | A train's row | Extra |
 |---|---|---|
-| Default | One line of times, body size semibold. A late time has the schedule's time struck through above it (smaller, grey) and the live time under it in yellow. | Live dot in the left margin, centred in the 16-point leading. |
-| Plain | As Default. | No card behind the rows; the marked row is a rounded shape (radius 10); |
-| Timeline | As Default, 34 points in from the edge. | A vertical rail 17 points from the row's leading edge, behind every train row and `trainDivider` (not behind a `dayDivider` or an empty day's note), in the colours of the slot's `lines`: one colour 3 points wide, or two strips side by side, 4 points in all, for the combined service (grey when the service is not known). A train's dot on the rail (`TrainRowWords.railMark`): live: filled green or yellow, 12 points (this is the live dot; none in the margin); left: grey, 8 points; to come: a 13-point ring in the line's colour, its left half in the first colour and its right half in the second for the combined service. Live wins over left. |
+| Default (`plain`) | As Grouped. | No card behind the rows; the marked row is a rounded shape (radius 10); |
+| Grouped (`standard`) | One line of times, body size semibold. A late time has the schedule's time struck through above it (smaller, grey) and the live time under it in yellow. | Live dot in the left margin, centred in the 16-point leading. |
+| Timeline | As Grouped, 34 points in from the edge. | A vertical rail 17 points from the row's leading edge, behind every train row and `trainDivider` (not behind a `dayDivider` or an empty day's note), in the colours of the slot's `lines`: one colour 3 points wide, or two strips side by side, 4 points in all, for the combined service (grey when the service is not known). A train's dot on the rail (`TrainRowWords.railMark`): live: filled green or yellow, 12 points (this is the live dot; none in the margin); left: grey, 8 points; to come: a 13-point ring in the line's colour, its left half in the first colour and its right half in the second for the combined service. Live wins over left. |
 | Countdown | Departure at title-2 size, bold, yellow when late. Under it, one small line: when late, the schedule's time struck through; then the wait chip when there is one; with no wait and not late, `"To <route>"` (a single space when the route has no name). Under each arrival: when late, the schedule's arrival struck through; otherwise the ride from the departure to that arrival (`"23 min"`, a single space when there is none). | |
-| Compact | As Default at subheadline size. A late time has the struck schedule time **before** the live one on the same line, running over into the room beside the column. | |
-| By hour | As Default. | An hour heading slot: the title at the left (`"9 AM"`, bold footnote), the count at the right (`"6 trains"`), a hairline under it. |
+| Compact | As Grouped at subheadline size. A late time has the struck schedule time **before** the live one on the same line, running over into the room beside the column. | |
+| By hour | As Grouped. | An hour heading slot: the title at the left (`"9 AM"`, bold footnote), the count at the right (`"6 trains"`), a hairline under it. |
 | Cards | A card per train (radius 16, 8 points between cards). First line: the times as in Compact's one-line form at body size. Second line: the detail at the left and the wait chip at the right. | Detail (`TrainRowContext.cardDetail`): the parts that apply, joined by `" · "`: `"To <route>"` when the route has a name; `"<rideText> ride"` when there is a ride over 0; `"<delayText> late"` when late. The marked card has the brand colour at 20% and a 1.5-point outline at 70%. |
 
-Tests: `TrainsLookTests.sevenLooksWithTheirNamesDefaultFirst`, `defaultIsTheListAsItWasAndPlainOnlyDropsTheCard`, `StoredState` "The chosen look, stored" (`theLookIsRememberedAndRestoreDefaultsReturnsToDefault`, `aLookThisBuildDoesNotKnowIsTheDefault`); `TrainRowWordsTests.theCardsSecondLineJoinsWhatThereIsToSay` (`"To 33rd · 23 min ride"`; `"To 33rd via Hob · 23 min ride · +3m late"`; ride 0 and late: `"+3m late"`; ride 75: `"1 hr 15 min ride"`), `underTheLargeDepartureIsTheRouteUnlessThereIsAWaitOrADelay`, `underAnArrivalIsTheRideThere`, `theRailsDotSaysLiveGoneOrToCome`, `aColumnsNameAndPlaceComeFromTheContext`.
+Tests: `TrainsLookTests.sevenLooksWithTheirNamesDefaultFirst`, `groupedPutsTheRowsOnCardsAndTheDefaultOnlyDropsTheCard`, `aNewDateEndsTheCardInEveryLookWithACardAndTheDefaultKeepsItsDivider`, `StoredState` "The chosen look, stored" (`theLookIsRememberedAndRestoreDefaultsReturnsToDefault`, `aLookThisBuildDoesNotKnowIsTheDefault`); `TrainRowWordsTests.theCardsSecondLineJoinsWhatThereIsToSay` (`"To 33rd · 23 min ride"`; `"To 33rd via Hob · 23 min ride · +3m late"`; ride 0 and late: `"+3m late"`; ride 75: `"1 hr 15 min ride"`), `underTheLargeDepartureIsTheRouteUnlessThereIsAWaitOrADelay`, `underAnArrivalIsTheRideThere`, `theRailsDotSaysLiveGoneOrToCome`, `aColumnsNameAndPlaceComeFromTheContext`.
 
 ### Words every look shares
 

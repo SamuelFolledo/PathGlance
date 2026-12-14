@@ -9,10 +9,13 @@ import Foundation
 /// What a row shows is worked out once, in `TrainList` (`slots`, `waitText`, the ride and
 /// the route on each row), not in the looks.
 enum TrainsLook: String, CaseIterable, Identifiable, Sendable {
-    /// The list as it has always been: rows on one grey card.
-    case standard
-    /// The same rows straight on the page, with no card behind them.
+    /// **The default since 2026-12-13**, named "Default" (the owner: "make Plain the default
+    /// look"): the rows straight on the page, with no card behind them. "Plain" until then.
     case plain
+    /// The rows on grey cards, a card a day, named "Grouped": the list as it was until
+    /// 2026-12-13, when it was "Default". Stored as "standard", its word since 2026-12-04,
+    /// so a rider who chose it keeps it.
+    case grouped = "standard"
     /// A rail down the left with a dot for each train.
     case timeline
     /// The departure large, with the minutes left under it and each ride's length.
@@ -26,11 +29,14 @@ enum TrainsLook: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    /// The look of a new install, of a rider who never chose one, and of Restore defaults.
+    static let defaultLook = TrainsLook.plain
+
     /// The look in the menu.
     var name: String {
         switch self {
-        case .standard: return "Default"
-        case .plain: return "Plain"
+        case .plain: return "Default"
+        case .grouped: return "Grouped"
         case .timeline: return "Timeline"
         case .countdown: return "Countdown"
         case .compact: return "Compact"
@@ -42,8 +48,8 @@ enum TrainsLook: String, CaseIterable, Identifiable, Sendable {
     /// A few words beside the name.
     var detail: String {
         switch self {
-        case .standard: return "as it was"
         case .plain: return "no card"
+        case .grouped: return "a card a day"
         case .timeline: return "rail and dots"
         case .countdown: return "big times"
         case .compact: return "more trains"
@@ -56,7 +62,7 @@ enum TrainsLook: String, CaseIterable, Identifiable, Sendable {
     /// before the text size scales it. One height for all, as the lazy list needs.
     var rowHeight: CGFloat {
         switch self {
-        case .standard, .plain, .timeline, .hourly: return 44
+        case .plain, .grouped, .timeline, .hourly: return 44
         case .countdown: return 60
         case .compact: return 30
         case .cards: return 72
@@ -66,8 +72,15 @@ enum TrainsLook: String, CaseIterable, Identifiable, Sendable {
     /// The trains of each hour stand under a heading of their own.
     var groupsByHour: Bool { self == .hourly }
 
-    /// All the rows lie on one grey card.
+    /// The rows lie on grey cards.
     var hasCard: Bool { self != .plain && self != .cards }
+
+    /// Where a new date starts the card ends, and the next day's starts after its heading,
+    /// so the new date reads as a new section and not a line inside one card (the owner,
+    /// 2026-12-13: "if it's a new date (for … Timeline, Countdown, Compact, and By Hour),
+    /// end the section so it is obvious that it is a new date"). Every look with a card;
+    /// the default keeps its divider, and Cards are a card each already.
+    var endsSectionAtNewDay: Bool { hasCard }
 
     /// From the screen's edge to the rows.
     var margin: CGFloat { self == .plain ? 4 : 16 }
@@ -88,8 +101,23 @@ enum TrainsLook: String, CaseIterable, Identifiable, Sendable {
     /// The key the choice is kept under.
     static let key = "trainsLook"
 
-    /// The look a stored value stands for: one this build does not know is the default.
+    /// The look a stored value stands for: nothing stored, or one this build does not
+    /// know, is the default. "standard" is Grouped (chosen when it was the default).
     static func stored(_ raw: String?) -> TrainsLook {
-        raw.flatMap(TrainsLook.init(rawValue:)) ?? .standard
+        raw.flatMap(TrainsLook.init(rawValue:)) ?? defaultLook
+    }
+
+    /// Which of a list's children carry the ends of a card where a new date starts
+    /// (`endsSectionAtNewDay`): the child just before a day's heading ends a card, the one
+    /// just after starts one. `kinds` says, in order, whether each child is a day's
+    /// heading. Empty for a look that keeps one card.
+    func sectionEdges(isDayHeading kinds: [Bool]) -> (ends: Set<Int>, starts: Set<Int>) {
+        guard endsSectionAtNewDay else { return ([], []) }
+        var ends = Set<Int>(), starts = Set<Int>()
+        for (index, isDay) in kinds.enumerated() where isDay {
+            if index > 0, !kinds[index - 1] { ends.insert(index - 1) }
+            if index + 1 < kinds.count, !kinds[index + 1] { starts.insert(index + 1) }
+        }
+        return (ends, starts)
     }
 }

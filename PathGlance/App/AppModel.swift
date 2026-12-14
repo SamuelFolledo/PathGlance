@@ -818,7 +818,7 @@ final class AppModel: ObservableObject {
         showsLiveData = false
         if !kept.contains(.favoriteStops) { hiddenColumns = [] }
         showsPeriod = true
-        trainsLook = .standard
+        trainsLook = .defaultLook
         foldedSections = AppModel.defaultFoldedSections
         dismissedBanners = [:]
         issuesAsList = false

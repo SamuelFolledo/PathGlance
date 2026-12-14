@@ -306,7 +306,10 @@ struct TrainListPage: View {
                 }
             }
             .font(.footnote.weight(.semibold))
-            .foregroundStyle(.secondary)
+            // The primary label colour, white in dark and black in light, in every look:
+            // readable over what passes under the header (the owner, 2026-12-13: "make the
+            // column's title white instead of gray"). Secondary grey until then.
+            .foregroundStyle(.primary)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
         }

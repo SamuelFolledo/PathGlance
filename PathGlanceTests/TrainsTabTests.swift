@@ -417,7 +417,7 @@ struct DateJumpTests {
 struct ColumnFitTests {
     private let columns: [Station] = [.groveStreet, .newport, .christopherStreet, .thirtyThirdStreet]
 
-    private func fit(_ columns: [Station], hidesTarget: Bool = false, width: CGFloat, look: TrainsLook = .standard, columnWidth: CGFloat = 76) -> ColumnFit {
+    private func fit(_ columns: [Station], hidesTarget: Bool = false, width: CGFloat, look: TrainsLook = .grouped, columnWidth: CGFloat = 76) -> ColumnFit {
         ColumnFit(columns: columns, hidesTarget: hidesTarget, width: width, look: look, columnWidth: columnWidth)
     }
 
@@ -444,7 +444,7 @@ struct ColumnFitTests {
 
     @Test func aLookWithWiderMarginsHasLessRoom() {
         // The timeline keeps 34 points for its rail where the others keep 16.
-        #expect(fit(columns, width: 16 * 4 + 76 * 4, look: .standard).shown.count == 3)
+        #expect(fit(columns, width: 16 * 4 + 76 * 4, look: .grouped).shown.count == 3)
         #expect(fit(columns, width: 16 * 4 + 76 * 4, look: .timeline).shown.count == 2)
         #expect(fit(columns, width: 4 * 2 + 16 * 2 + 76 * 4, look: .plain).shown.count == 3, "Plain has the narrow page margin")
     }
@@ -580,7 +580,7 @@ struct TrainListPlaceTests {
         }
     }
 
-    @Test(arguments: [(TrainsLook.standard, 100.0, 44.0), (.standard, 135.0, 59.0), (.compact, 100.0, 30.0), (.compact, 115.0, 35.0), (.cards, 200.0, 144.0)] as [(TrainsLook, CGFloat, CGFloat)])
+    @Test(arguments: [(TrainsLook.grouped, 100.0, 44.0), (.grouped, 135.0, 59.0), (.compact, 100.0, 30.0), (.compact, 115.0, 35.0), (.cards, 200.0, 144.0)] as [(TrainsLook, CGFloat, CGFloat)])
     func aRowGrowsWithTheTextAndIsAWholeNumberOfPoints(look: TrainsLook, scale: CGFloat, height: CGFloat) {
         #expect(look.rowHeight(scale: scale) == height)
     }
