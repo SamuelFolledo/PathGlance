@@ -163,12 +163,13 @@ struct TrainSlotView: View, Equatable {
     }
 
     /// Where one day ends and the next begins: the day's words between two lines, the
-    /// same in every look. Neutral, and today's in the brand color.
+    /// same in every look. Words and lines are one colour: the primary label colour,
+    /// white in dark and black in light (the owner, 2026-12-14; grey words on separator
+    /// lines until then), and today's in the brand color.
     private func dayDivider(_ title: String, isToday: Bool) -> some View {
-        rowHigh(alignment: .center) {
-            LabelDivider(text: title, font: .subheadline.weight(.bold),
-                         textStyle: isToday ? AnyShapeStyle(Theme.Colors.brand) : AnyShapeStyle(.secondary),
-                         leading: isToday ? Theme.Colors.brand : Color(.separator), trailing: isToday ? Theme.Colors.brand : Color(.separator))
+        let color = isToday ? Theme.Colors.brand : Color.primary
+        return rowHigh(alignment: .center) {
+            LabelDivider(text: title, font: .subheadline.weight(.bold), textStyle: AnyShapeStyle(color), leading: color, trailing: color)
                 .padding(.leading, look.leading)
                 .padding(.trailing, look.trailing)
         }

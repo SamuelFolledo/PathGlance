@@ -9,10 +9,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-57 decisions, in [`trains.md`](trains.md).
+58 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-14 | [A date divider's words and lines are one colour, the primary label colour; today's stays the brand colour](trains.md#d-20261214-03) | built; seen in pictures, not on a phone |
 | 2026-12-13 | [Default is the rows on the page; the old Default is Grouped, a card a day; a new date ends the card in every look with one](trains.md#d-20261213-03) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [The Trains column names are in the primary label colour in every look](trains.md#d-20261213-02) | built; seen in pictures, not on a phone |
 | 2026-12-13 | [Debug builds log every move of the train list made by code](trains.md#d-20261213-01) | built; read in the simulator's log, not on a phone |

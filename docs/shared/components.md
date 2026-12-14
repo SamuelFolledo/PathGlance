@@ -734,7 +734,7 @@ The owner, 2026-12-13: "Let's make the top padding the same as bottom padding on
 
 `LabelDivider`, `SplitRail`, `SplitRing`, `Color(hex:)` (`DesignSystem/UI/Rows/LineMarks.swift`). They take colours and words and name nothing of the app. (2026-12-11)
 
-- **`LabelDivider`**: a few words between two capsule lines across the width it is given, 8 points between words and lines, each line at least 16 long. Parameters: the words, their font (semibold footnote) and style (secondary), the colour of the line before and of the line after (the separator colour), and the lines' thickness (1). Used for the train list's `dayDivider` (bold subheadline; neutral, or the brand colour for today) and `trainDivider` (primary words, lines 2 thick in the line colours).
+- **`LabelDivider`**: a few words between two capsule lines across the width it is given, 8 points between words and lines, each line at least 16 long. Parameters: the words, their font (semibold footnote) and style (secondary), the colour of the line before and of the line after (the separator colour), and the lines' thickness (1). Used for the train list's `dayDivider` (bold subheadline; words and lines both in the primary label colour, or both in the brand colour for today, 2026-12-14) and `trainDivider` (primary words, lines 2 thick in the line colours).
 - **`SplitRail`**: an upright rail of a given width, in one colour or in several side by side, sharing the width equally.
 - **`SplitRing`**: a ring in one colour, or with its left half in the first colour and its right half in the last; `fill` is what shows inside it.
 - Not in UsualSpots' design system, which has only the plain hairline (`DividerBaseView`); looked 2026-12-11.
