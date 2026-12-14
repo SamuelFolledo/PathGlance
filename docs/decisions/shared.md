@@ -4,6 +4,10 @@ Decisions that reach more than one screen: headers, motion, popovers, sheets, ro
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-14
+
+- <a id="d-20261214-01"></a>**A tab bar accessory is laid out once, and its width read from that copy: the station button opens the station list again, upright and on its side.** The owner: "the From-station button at the bottom left of the tab bar does nothing: it turns blue but no popover appears". Cause: `TabBarRow` laid out a second, hidden copy of each accessory to measure its width, and the station button carries its popover, so the one `showsStations` was asked of two popovers and none was shown. The width is now read from the accessory on screen. → [Components](../shared/components.md#tab-bar-accessories)
+
 ## 2026-12-13
 
 - <a id="d-20261213-15"></a>**The owner's picks of 8b to 8d are recorded: "Now" may rise above the bar on narrow phones, the footer's cap on a phone's side is 560, and the top padding is 12.** The owner: "8b-d lets go with your pick." 8b: on a 402-point phone held upright "Now" could stand above the bar where the row had no room (since the same day's [accessory rule](shared.md#d-20261213-14) it stands beside the bar there; it still rises where even that has no room). 8c: Cancel and Save are at most a sheet's width, 560 (`ContentWidth.footer`, `Theme.Size.readableWidth`), on a phone's side. 8d: one top padding of 12 (`Theme.Spacing.top`). Each was already built; this confirms them. → [Components](../shared/components.md#content-width), [Tokens](../shared/tokens.md)

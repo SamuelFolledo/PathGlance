@@ -313,6 +313,11 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **The station button opens the station list again** (2026-12-14, `TabBarRow`). It turned blue and nothing opened, upright and on its side: the accessory was laid out twice (once hidden, for its width) and its popover was asked of both. Now it is drawn once. Seen in the simulator by opening the list from code (`AppModel.editFavorites`) in a window upright (402 × 874) and on its side (874 × 402): a popover was presented both times and pictured; a finger's tap and a turned phone not tried.
+	- **Check:** Trains, upright and on its side: tap the round station button left of the tab bar. The station list opens above it; a tap on a station changes it; a second tap on the button closes the list.
+	- **Screenshot:**
+	- **Confirmed:**
+
 - [ ] **The Timeline look scrolls without lag, and its rail starts and stops with each day** (2026-12-14, `RailColumn`, `TimelineRail`). The rail is one drawing per block of 20 rows; measured in the simulator only (6.2 ms a step against 7.1 to 7.6 before). **A guess:** what the owner felt on the phone was the rail; the phone may lag for another reason the window probe does not see (the header's fade over the rows, ProMotion's shorter frame).
 	- **Check:** Trains in Timeline: fling through a few days, up and down. No stutter. At the last train of a day no line runs below its dot, at the first none above; at "From here: to 33rd via Hob" and back to one line, the two-colour rail runs down to the note's line.
 	- **Screenshot:**

@@ -278,10 +278,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-107 decisions, in [`shared.md`](shared.md).
+108 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-14 | [A tab bar accessory is drawn once, so the station button opens its list again](shared.md#d-20261214-01) | built; seen in simulator pictures, not on a phone |
 | 2026-12-13 | [The owner's picks: Now may rise on narrow phones, the footer's cap on a phone's side is 560, the top padding is 12](shared.md#d-20261213-15) | decided by the owner; already built |
 | 2026-12-13 | [Upright on a phone an outer accessory follows the bar; on its side it stands at the edge, level with the header's buttons; lifted ones slide by the edge](shared.md#d-20261213-14) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [Every page's content ends the top padding above whatever is highest at the bottom; every tab is a FullScreenView](shared.md#d-20261213-13) | built; unit-tested, measured in a probe and seen in pictures, not on a phone |

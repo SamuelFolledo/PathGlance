@@ -95,24 +95,6 @@ struct TabBarRow<Bar: View>: View {
         } action: { room = $0 }
         .onChange(of: layout.hasLifted ? lift + height : nil, initial: true) { _, reach in onLifted(reach) }
         .ignoresSafeArea(.container, edges: .horizontal)
-        .background {
-            // Never seen: each accessory at its own size, for the row's rule.
-            ZStack {
-                ForEach(TabBarAccessorySide.allCases, id: \.self) { side in
-                    if let accessory = side == .leading ? leading : trailing {
-                        accessory.content
-                            .fixedSize()
-                            .frame(minWidth: height)
-                            .frame(height: height)
-                            .fixedSize()
-                            .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded(.up) } action: { widths[side] = $0 }
-                    }
-                }
-            }
-            .hidden()
-            .accessibilityHidden(true)
-            .allowsHitTesting(false)
-        }
     }
 
     @ViewBuilder
@@ -123,6 +105,11 @@ struct TabBarRow<Bar: View>: View {
         accessory.content
             .fixedSize()
             .frame(minWidth: height)
+            // Its own width, for the row's rule, read from the one copy on screen. Until
+            // 2026-12-14 a second, hidden copy was laid out for it, and a popover the
+            // accessory carries (the station list) was asked of both copies and never
+            // appeared: the button turned blue and nothing opened.
+            .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded(.up) } action: { widths[side] = $0 }
             .frame(width: spot.width, height: height)
             .position(x: spot.minX + spot.width / 2, y: spot.isInRow ? height / 2 : -lift - height / 2)
             .offset(shows ? .zero : hidden)
