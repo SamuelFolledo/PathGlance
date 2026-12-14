@@ -11,8 +11,12 @@ import UIKit
 /// - a line 309 points long fit, and three trains were seen to fit where a fixed
 ///   320-point guess had room for two.
 ///
-/// The rule is one for every phone: the screen's width less a margin each side. Nothing
-/// documents the true limit, so the margin is an estimate; a wider line than this may fit.
+/// The rule is one for every phone: the screen's width less a margin each side. The margin
+/// is an estimate; a wider line than this may fit. Apple's Human Interface Guidelines give
+/// an inline widget's width by screen (257 at 430 points wide, 234 at 393, 225 at 375; 26
+/// high), but not for the 402- and 440-point phones, and do not say whether the date in
+/// front is counted (looked up 2026-12-13; docs/shared/rules-widgets.md, "The room, for a
+/// preview"). So the estimate stays, recorded as a guess in docs/watchlist.md.
 /// The lock screen's date was not seen to follow the phone's text size, so the text size
 /// changes nothing here yet: `fontSize(for:)` is the one place to teach it if it does.
 enum InlineRoom {
