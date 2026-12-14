@@ -38,10 +38,11 @@ struct HeaderFadeStyle: Equatable, Sendable {
     /// for a touch): the pinned edge is that much above the bar's own lower edge.
     var tail: CGFloat = 0
     /// The blur where the fade is fully on, from 0 (none) to 1 (the system's full blur).
-    /// 0.35, the owner's choice on the phone (2026-12-11: "0.35 definitely looks good
-    /// and my prefered look"), and the default of the Settings slider (`HeaderBlur`).
-    /// It was 0.5 from 2026-12-03, and 0.7 for part of 2026-12-11.
-    var maxBlur: CGFloat = CGFloat(HeaderBlur.standard)
+    /// Apple's look, 0.25 (`HeaderBlur.apple`), for a style used as it is; a header draws
+    /// it at the theme's softness or the rider's (`BlurSetting.style`, `with(blur:)`).
+    /// 0.35 from 2026-12-11 ("0.35 definitely looks good and my prefered look"), 0.5 from
+    /// 2026-12-03, and 0.7 for part of 2026-12-11.
+    var maxBlur: CGFloat = CGFloat(HeaderBlur.apple)
     /// How much of the fade's whole height, counted up from its lower edge, the blurs
     /// come in over; `nil` is the tint's ramp. Apple's soft edge effect blurs a little
     /// more at every height, all the way to the top, while it dims mostly near the
@@ -201,27 +202,43 @@ extension HeaderFadeStyle {
     static let standard = HeaderFadeStyle(padding: Theme.Spacing.underHeader, rampShare: 0.08, blurRampShare: 1, tint: 0.85, tintAtFull: 0.5)
 }
 
-/// How strongly a header blurs what scrolls under it, as a setting: a value the rider
-/// moves along a slider. The range, the step, the default and how a stored value is
-/// brought back into range, in one place.
+// TODO: iOS-65 FolledoUI: the custom fade's softness is a theme value the client sets once (`t.header.fadeSoftness`);
+// unset, it is `HeaderBlur.packageDefault`, half as soft as Apple's effect. The package has no slider for it.
+/// How softly the custom fade (`HeaderFade`) blurs what scrolls under a header: its
+/// **softness**, the strength of its blur, on one scale where Apple's soft scroll edge
+/// effect, matched, is 0.25 (`apple`).
+///
+/// - **The softness is the theme's** (the owner, 2026-12-14: "Custom's softness is a
+///   parameter the client sets once in its theme; if the client doesn't set it, the
+///   default is half as soft as Apple's built-in effect"): `Theme.Header.softness`, which
+///   PathGlance leaves at the package's default, `packageDefault`, 0.125. That is the
+///   default the headers draw at and where Reset and Restore defaults return to
+///   (`standard`). Until 2026-12-14 the default was Apple's look, 0.25.
+/// - **PathGlance's Settings slider** (the "Header" card) still lets a rider move it, in
+///   steps of 0.025 from 0.05 to 0.45; nothing of it goes to FolledoUI.
 enum HeaderBlur {
-    /// Four steps sharper and four steps softer than Apple's look, which stands in the
-    /// middle (the owner, 2026-12-13: "make Apple's blurriness the default value and
-    /// settings can then change it where apple's current implementation is in the middle").
+    /// From a little over a third as soft as Apple's look to nearly twice as soft.
     static let range: ClosedRange<Double> = 0.05...0.45
-    static let step = 0.05
-    /// Apple's soft edge effect, matched (`HeaderFadeStyle.standard`), and where Reset
-    /// and Restore defaults return to. 0.35 from 2026-12-11 to 2026-12-13, on another
-    /// shape of fade.
-    static let standard = 0.25
+    /// Fine enough that the default, half of Apple's, is a stop (0.05 until 2026-12-14).
+    static let step = 0.025
+    /// Apple's soft edge effect, matched (`HeaderFadeStyle.standard`): the custom fade at
+    /// this softness reads like Apple's.
+    static let apple = 0.25
+    /// FolledoUI's default softness, for a client that sets none: half as soft as Apple's
+    /// effect, so less blurry (the owner, 2026-12-14).
+    static let packageDefault = apple / 2
+    /// The default the headers draw at, and where Reset and Restore defaults return to:
+    /// the theme's softness.
+    static let standard = Theme.Header.softness
     /// The default of the old scale (0.15 to 0.70, 2026-12-11 to 2026-12-13).
     static let legacyStandard = 0.35
 
-    /// A value stored on the old scale, brought onto this one: as far from the new
-    /// default as it was from the old one, in range. The old default becomes the new.
+    /// A value stored on the old scale, brought onto this one: as far from Apple's look as
+    /// it was from the old default, in range. The old default becomes Apple's look, which
+    /// was the default when this scale came in (2026-12-13).
     static func migrated(legacy value: Double?) -> Double {
         guard let value, value.isFinite else { return standard }
-        return clamped(standard + (value - legacyStandard))
+        return clamped(apple + (value - legacyStandard))
     }
     /// The words at the slider's two ends.
     static let lowerWord = "Sharper"
@@ -232,12 +249,13 @@ enum HeaderBlur {
     static func clamped(_ value: Double?) -> Double {
         guard let value, value.isFinite else { return standard }
         let stepped = (value / step).rounded() * step
-        return (min(max(stepped, range.lowerBound), range.upperBound) * 100).rounded() / 100
+        return (min(max(stepped, range.lowerBound), range.upperBound) * 1000).rounded() / 1000
     }
 
-    /// "35%", for the row's value and VoiceOver.
+    /// "35%", or "12.5%" between two whole percents, for the row's value and VoiceOver.
     static func text(_ value: Double) -> String {
-        "\(Int((clamped(value) * 100).rounded()))%"
+        let tenths = Int((clamped(value) * 1000).rounded())
+        return tenths % 10 == 0 ? "\(tenths / 10)%" : "\(tenths / 10).\(tenths % 10)%"
     }
 
     /// Whether `value` is the standard: Restore has nothing to do.

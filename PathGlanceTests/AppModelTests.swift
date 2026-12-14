@@ -264,17 +264,17 @@ extension StoredState {
 
     @Test func theHeaderBlurIsStoredBroughtIntoRangeAndRestored() {
         StoredState.fresh {
-            #expect(AppModel().headerBlur == 0.25, "Nothing stored: Apple's look")
+            #expect(AppModel().headerBlur == 0.125, "Nothing stored: the theme's softness, half of Apple's look (2026-12-14)")
             let model = AppModel()
             model.headerBlur = 0.4
             #expect(AppModel().headerBlur == 0.4, "Stored")
             UserDefaults.standard.set(4.0, forKey: AppModel.headerBlurKey)
             #expect(AppModel().headerBlur == 0.45, "A stored value out of range is brought back in")
             UserDefaults.standard.set("soft", forKey: AppModel.headerBlurKey)
-            #expect(AppModel().headerBlur == 0.25)
+            #expect(AppModel().headerBlur == 0.125)
             model.headerBlur = 0.1
             model.restoreDefaults()
-            #expect(model.headerBlur == 0.25 && AppModel().headerBlur == 0.25, "Restore defaults returns it to Apple's look")
+            #expect(model.headerBlur == 0.125 && AppModel().headerBlur == 0.125, "Restore defaults returns it to the theme's softness")
             #expect(UserDefaults.standard.object(forKey: AppModel.headerBlurKey) == nil)
         }
     }
@@ -292,7 +292,7 @@ extension StoredState {
             model.headerBlur = 0.4
             model.restoreDefaults()
             #expect(model.headerEffect == .custom && AppModel().headerEffect == .custom, "Restore defaults returns both parts of the card")
-            #expect(model.headerBlur == 0.25)
+            #expect(model.headerBlur == 0.125)
             #expect(UserDefaults.standard.object(forKey: AppModel.headerEffectKey) == nil)
         }
     }
@@ -301,8 +301,10 @@ extension StoredState {
     @Test func aBlurKeptOnTheOldScaleMovesOnceKeepingItsDistanceFromTheDefault() {
         StoredState.fresh {
             UserDefaults.standard.set(0.35, forKey: AppModel.legacyHeaderBlurKey)
-            #expect(AppModel().headerBlur == 0.25, "The old default is the new one")
-            #expect(UserDefaults.standard.object(forKey: AppModel.legacyHeaderBlurKey) == nil && UserDefaults.standard.object(forKey: AppModel.headerBlurKey) == nil)
+            #expect(AppModel().headerBlur == 0.25, "The old default is Apple's look, the default when that scale came in")
+            // Apple's look is no longer the default (2026-12-14): it is kept as a choice.
+            #expect(UserDefaults.standard.object(forKey: AppModel.legacyHeaderBlurKey) == nil && UserDefaults.standard.double(forKey: AppModel.headerBlurKey) == 0.25)
+            UserDefaults.standard.removeObject(forKey: AppModel.headerBlurKey)
             UserDefaults.standard.set(0.5, forKey: AppModel.legacyHeaderBlurKey)
             #expect(AppModel().headerBlur == 0.4, "Three steps softer stays three steps softer")
             #expect(UserDefaults.standard.double(forKey: AppModel.headerBlurKey) == 0.4 && UserDefaults.standard.object(forKey: AppModel.legacyHeaderBlurKey) == nil)

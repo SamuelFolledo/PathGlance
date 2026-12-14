@@ -282,17 +282,18 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-108 decisions, in [`shared.md`](shared.md).
+109 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-14 | [Custom's softness is a theme value, half as soft as Apple's effect by default; FolledoUI has no softness slider](shared.md#d-20261214-02) | built in PathGlance's theme; FolledoUI not built |
 | 2026-12-14 | [A tab bar accessory is drawn once, so the station button opens its list again](shared.md#d-20261214-01) | built; seen in simulator pictures, not on a phone |
 | 2026-12-13 | [The owner's picks: Now may rise on narrow phones, the footer's cap on a phone's side is 560, the top padding is 12](shared.md#d-20261213-15) | decided by the owner; already built |
 | 2026-12-13 | [Upright on a phone an outer accessory follows the bar; on its side it stands at the edge, level with the header's buttons; lifted ones slide by the edge](shared.md#d-20261213-14) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [Every page's content ends the top padding above whatever is highest at the bottom; every tab is a FullScreenView](shared.md#d-20261213-13) | built; unit-tested, measured in a probe and seen in pictures, not on a phone |
 | 2026-12-13 | [The header and footer containers draw one BlurView; FolledoUI defaults both to Apple's effect with the custom fade as a parameter](shared.md#d-20261213-12) | built; unit-tested, the header seen unchanged in pictures, not on a phone |
 | 2026-12-13 | [Every glass header takes Apple's scroll edge effect or the custom fade, one switch; FolledoUI defaults to Apple's, PathGlance keeps the custom fade, Settings switches](shared.md#d-20261213-11) | built; unit-tested, probed in pictures, not on a phone |
-| 2026-12-13 | [The header fade matches Apple's soft scroll edge effect, and that look is the middle of the Header blur slider](shared.md#d-20261213-10) | built; unit-tested, matched in pictures, not on a phone |
+| 2026-12-13 | [The header fade matches Apple's soft scroll edge effect, and that look is the middle of the Header blur slider](shared.md#d-20261213-10) | built; the default replaced by [2026-12-14](shared.md#d-20261214-02) |
 | 2026-12-13 | [The preset strips rest with equal peeks up to both screen edges and coast at a pager's pace; the debug card is gone](shared.md#d-20261213-09) | built; unit-tested, pace measured in a probe, not swiped by a finger |
 | 2026-12-13 | [The tab pagers page by the system's own paging, upright and on their side](shared.md#d-20261213-08) | built; pages measured in a probe, not swiped by a finger |
 | 2026-12-13 | [One top padding, the same in every orientation; the paddings near the top are shares of it](shared.md#d-20261213-07) | built; unit-tested, seen in pictures, not on a phone |
