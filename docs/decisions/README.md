@@ -104,10 +104,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Widget
 
-142 decisions, in [`widget.md`](widget.md).
+143 decisions, in [`widget.md`](widget.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-14 | [The Inline preview draws the line as the owner's lock screen does: 22.5-point regular, 10.5 after the date, a small sign 4.5 before the text, 281 of room on 440](widget.md#d-20261214-04) | built; unit-tested, measured from the owner's pictures, seen in a simulator picture, not on a phone |
 | 2026-12-14 | [With nothing measured on a phone, a lock screen widget's room is its slot less the system's margins measured on the owner's phone: 158 × 60 and a 60 circle on 440 points](widget.md#d-20261214-03) | built; unit-tested, measured by the widget on the owner's phone |
 | 2026-12-14 | [The sample previews count their trains from the present minute and read through the same rows and faces as the live ones](widget.md#d-20261214-02) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-14 | [The Inline preview offers its text Apple's inline width for the screen, the nearest smaller listed screen's where Apple lists none](widget.md#d-20261214-01) | built; unit-tested, seen in pictures, not on a phone |

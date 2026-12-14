@@ -194,10 +194,12 @@ struct RoundPreviewCard: View {
 }
 
 /// The inline lock screen widget, drawn by the widget's own view the way a real lock
-/// screen was seen to draw it (2026-11-29): a short date first ("Sun 29"), then the
-/// widget's text, in the system font at regular weight, the two centered together as
-/// one line. Plain text with nothing behind it and no clock under it. How wide iOS lets
-/// the line run is estimated from the phone's screen: see `InlineRoom`.
+/// screen was measured to draw it (2026-12-14, `InlineRoom.Metrics`): a short date first
+/// ("Sun 29"), then the widget's text, in the system font at regular weight and the
+/// lock screen's size, the two centered together as one line, with the lock screen's
+/// gap between them; a leading sign at the small image scale and the lock screen's gap
+/// after it. Plain text with nothing behind it and no clock under it. How wide iOS lets
+/// the text run is by the phone's screen: see `InlineRoom`.
 struct InlinePreviewCard: View {
     let look: InlineLook
 
@@ -215,8 +217,8 @@ struct InlinePreviewCard: View {
     /// Where the whole line above the clock is placed, date included (`InlineRoom`); the
     /// text in it is offered Apple's inline width (`InlineRoom.textRoom`).
     static var lineWidth: CGFloat { InlineRoom.lineWidth(screenWidth: InlineRoom.screenWidth) }
-    static var fontSize: CGFloat { InlineRoom.fontSize() }
-    static let dateGap = InlineRoom.dateGap
+    /// The font, gaps and room of this phone's lock screen line.
+    static var metrics: InlineRoom.Metrics { InlineRoom.metrics(screenWidth: InlineRoom.screenWidth) }
 
     private func face(_ look: InlineLook) -> InlineFace? {
         feed.board(model: model, station: model.station(nearest: location.station), style: look.boardStyle)
@@ -231,10 +233,11 @@ struct InlinePreviewCard: View {
     var body: some View {
         let face = face(change.shown)
         let compared = compared
+        let metrics = InlinePreviewCard.metrics
         // The date and the text hug what they say and sit in the middle together, as
         // above the lock screen's clock. The text is offered the room left after the
         // date and takes the fullest line that fits it.
-        HStack(spacing: InlinePreviewCard.dateGap) {
+        HStack(spacing: metrics.dateGap) {
             Text(InlineRoom.datePrefix(feed.now))
                 .fixedSize()
                 .accessibilityHidden(true)
@@ -242,11 +245,18 @@ struct InlinePreviewCard: View {
                 { TextDiff.attributed($0, comparedTo: compared.text, color: compared.color) }
             }, slides: reduceMotion ? nil : PreviewMotion.swap)
                 .swapsOnChange(of: change.shown.styleKey)
-                // Offered Apple's width for an inline widget on this screen, and no
-                // more: the fullest line that fits it is the one drawn (2026-12-14).
-                .frame(maxWidth: InlineRoom.textRoom(date: feed.now))
+                // Offered the room for the text on this screen, and no more: the fullest
+                // line that fits it is the one drawn (2026-12-14). It keeps the width of
+                // what it draws, so the date's gap stays the lock screen's (a frame with
+                // a largest width took all of it and set the text in its middle, 22
+                // points further from the date than on the lock screen, until 2026-12-14).
+                .modifier(AtMostWide(width: metrics.textRoom))
         }
-        .font(.system(size: InlinePreviewCard.fontSize, weight: .regular))
+        .font(.system(size: metrics.fontSize, weight: .regular))
+        // The lock screen draws a sign at the small scale, as tall as a capital, and
+        // leaves its own gap after it (measured 2026-12-14).
+        .imageScale(.small)
+        .labelStyle(InlineSignLabelStyle(gap: metrics.signGap))
         .frame(width: InlinePreviewCard.lineWidth, height: 28, alignment: .center)
         .animation(reduceMotion ? nil : PreviewMotion.swap, value: face)
         .onChange(of: look) { _, new in
@@ -254,5 +264,41 @@ struct InlinePreviewCard: View {
                 PreviewLines.inlineLoses(old: self.face(old), new: self.face(new))
             }
         }
+    }
+}
+
+/// A label as the lock screen's line above the clock draws one: the sign, then the text,
+/// `gap` points apart, on one baseline.
+struct InlineSignLabelStyle: LabelStyle {
+    let gap: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: gap) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
+/// Offers its content at most `width`, and is as wide as the content then is: unlike a
+/// frame with a largest width, it never grows to that width around something narrower.
+struct AtMostWide: ViewModifier {
+    let width: CGFloat
+
+    func body(content: Content) -> some View {
+        AtMostWideLayout(width: width) { content }
+    }
+}
+
+private struct AtMostWideLayout: Layout {
+    let width: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let child = subviews.first else { return .zero }
+        return child.sizeThatFits(ProposedViewSize(width: min(proposal.width ?? width, width), height: proposal.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
     }
 }

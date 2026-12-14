@@ -1,40 +1,91 @@
 import UIKit
 
-/// How much room the lock screen gives the line above the clock, worked out from the
-/// phone's screen instead of assumed. The real widget needs none of this: it hands iOS
-/// the line with fewer and fewer trains and iOS draws the first that fits. This is only
-/// for the in-app preview and its "room for N" note, so they agree with the lock screen.
+/// How the lock screen draws the line above the clock, worked out from the phone's
+/// screen instead of assumed. The real widget needs none of this: it hands iOS the line
+/// with fewer and fewer trains and iOS draws the first that fits, in its own font. This
+/// is only for the in-app preview and its "room for N" note, so they agree with the
+/// lock screen.
 ///
-/// What it rests on (the owner's lock screen photo of 2026-11-29, a 440-point-wide phone):
-/// - the line is centered, in the system font at regular weight, about 22 points;
-/// - iOS keeps a short date in front ("Sun 29") with about 12 points before the widget's text;
-/// - a line 309 points long fit, and three trains were seen to fit where a fixed
-///   320-point guess had room for two.
+/// **Measured** (2026-12-14) on the owner's three lock screen pictures of 2026-12-10, a
+/// 440 × 956 iPhone 17 Pro Max at three pixels a point (`marketing/screens/2026-12-10`),
+/// each word's ink against the system font's own glyphs:
+/// - the text is the system font at **regular weight, 22.5 points** (the date's capitals
+///   16 points high; "33rd 1:59 → 2:30, 2:40, 3:20" 277.7 points of ink where 22.5-point
+///   regular draws 277.8; 22 points draws 271.7). Until 2026-12-14: 22;
+/// - the date ("Thu 10") and the widget's text are **10.5 points apart** (12.7 to 13 of
+///   clear space between their inks, less the glyphs' own side room), until 2026-12-14 12;
+/// - a leading sign is the symbol at the text's size and the **small** image scale (18
+///   by 16 points of ink for the warning triangle, as tall as a capital, standing on the
+///   baseline): until 2026-12-14 the preview drew it at the default, medium, 24 by 21,
+///   and so larger than the letters beside it. It is **4.5 points from the text** (7.7
+///   to 8 of clear space between the inks);
+/// - the line, date and text together, is centred on the screen.
 ///
-/// **The room for the widget's own text is Apple's** (the owner, 2026-12-14): the Human
-/// Interface Guidelines give an inline widget's width by screen, 26 points high, and the
-/// preview offers its text exactly that (`appleWidth`). Apple lists 430 and 428 (257),
-/// 414 (248), 393 and 390 (234), 375 and 360 (225); a screen it does not list takes the
-/// nearest smaller listed screen's width (440 takes 257, 402 takes 234), and one smaller
-/// than any takes the smallest. Read as the widget's own text after the date, which
-/// Apple does not say (docs/shared/rules-widgets.md, "The room, for a preview";
-/// docs/watchlist.md). Until 2026-12-14 the room was the app's own estimate: the
-/// screen's width less 28 points each side, less the date and its gap.
+/// **The room for the widget's own text** (`metrics(screenWidth:)`): Apple's inline width
+/// for the screen (HIG, Widgets, Specifications: 430 and 428 get 257, 414 248, 393 and 390
+/// 234, 375 and 360 225; a screen Apple does not list takes the nearest smaller listed
+/// screen's), **except where a phone was seen to give more**: the 440-point phone drew
+/// 280 points of the widget's text (that line above, whole) where Apple's 257 would
+/// have dropped a train, so 440 gets 281 (decided 2026-12-14). So Apple's width is not
+/// the text's limit there, and may not be anywhere (docs/shared/rules-widgets.md, "The
+/// room, for a preview"; docs/watchlist.md).
 ///
-/// The whole line, date included, is still drawn in the screen's width less a margin
-/// each side (`lineWidth`), which only places it.
-/// The lock screen's date was not seen to follow the phone's text size, so the text size
-/// changes nothing here yet: `fontSize(for:)` is the one place to teach it if it does.
+/// **Every other value on other screens is assumed**: Apple gives an inline widget the
+/// same height, 26 points, on every phone, so the font, gaps and sign are taken to be
+/// the same; nobody has measured them on another phone.
+///
+/// The whole line, date included, is drawn in the screen's width less a margin each side
+/// (`lineWidth`), which only places it. The lock screen's date was not seen to follow the
+/// phone's text size, so the text size changes nothing here yet: `fontSize(for:)` is the
+/// one place to teach it if it does.
 enum InlineRoom {
+    /// What the lock screen's line above the clock is drawn with on one screen.
+    struct Metrics: Equatable, Sendable {
+        /// The screen's width held upright, in points, that this row is for.
+        var screen: CGFloat
+        /// The size of the system font, at regular weight.
+        var fontSize: CGFloat
+        /// Between the date and the widget's content.
+        var dateGap: CGFloat
+        /// Between a leading sign and the text after it.
+        var signGap: CGFloat
+        /// The room for the widget's own text, after the date.
+        var textRoom: CGFloat
+        /// Whether these were measured on a phone of this width (else assumed).
+        var measured: Bool
+    }
+
+    /// The text's size, the two gaps, as measured on the 440-point phone (2026-12-14).
+    static let measuredFont: CGFloat = 22.5
+    static let measuredDateGap: CGFloat = 10.5
+    static let measuredSignGap: CGFloat = 4.5
+
+    /// Every screen's row, widest first: the measured 440, then Apple's listed widths
+    /// with the measured font and gaps assumed.
+    static let table: [Metrics] = [
+        Metrics(screen: 440, fontSize: measuredFont, dateGap: measuredDateGap, signGap: measuredSignGap, textRoom: 281, measured: true),
+    ] + appleTable.map {
+        Metrics(screen: $0.screen, fontSize: measuredFont, dateGap: measuredDateGap, signGap: measuredSignGap, textRoom: $0.width, measured: false)
+    }
+
+    /// The row for a screen `screenWidth` points wide: its own, or the nearest smaller
+    /// listed screen's, or the smallest when it is smaller than all of them.
+    static func metrics(screenWidth: CGFloat) -> Metrics {
+        let screen = screenWidth.rounded()
+        return table.first { $0.screen <= screen } ?? table[table.count - 1]
+    }
+
     /// Left clear at each side of the screen.
     static let sideMargin: CGFloat = 28
-    /// The space iOS leaves between the date and the widget's text.
-    static let dateGap: CGFloat = 12
-    /// Room a leading symbol (the warning triangle) and its gap take from the text.
-    static let symbolWidth: CGFloat = 30
+    /// The space iOS leaves between the date and the widget's text (the measured row's).
+    static let dateGap: CGFloat = measuredDateGap
+    /// Room a leading sign (the warning triangle, at the small scale) and its gap take
+    /// from the text: the symbol's frame, 23 points at 22.5, and the gap. 30 until
+    /// 2026-12-14, for the larger sign.
+    static let symbolWidth: CGFloat = 27.5
 
     /// The size iOS sets the line in.
-    static func fontSize(for textSize: UIContentSizeCategory = .large) -> CGFloat { 22 }
+    static func fontSize(for textSize: UIContentSizeCategory = .large) -> CGFloat { measuredFont }
 
     /// The whole line's room, date included, on a screen `screenWidth` points wide.
     static func lineWidth(screenWidth: CGFloat) -> CGFloat {
@@ -42,7 +93,7 @@ enum InlineRoom {
     }
 
     /// Apple's inline widget widths, by the screen's width held upright (HIG, Widgets,
-    /// Specifications, read 2026-12-13), widest first.
+    /// Specifications, read 2026-12-13 and again 2026-12-14), widest first.
     static let appleTable: [(screen: CGFloat, width: CGFloat)] = [
         (430, 257), (428, 257), (414, 248), (393, 234), (390, 234), (375, 225), (360, 225),
     ]
@@ -50,17 +101,16 @@ enum InlineRoom {
     /// Apple's height of an inline widget.
     static let appleHeight: CGFloat = 26
 
-    /// The room for the widget's own text on a screen `screenWidth` points wide: Apple's
-    /// width for that screen, or for the nearest smaller screen Apple lists, or the
-    /// smallest listed when the screen is smaller than all of them.
+    /// Apple's width for a screen `screenWidth` points wide, or for the nearest smaller
+    /// screen Apple lists, or the smallest listed when the screen is smaller than all.
     static func appleWidth(screenWidth: CGFloat) -> CGFloat {
         let screen = screenWidth.rounded()
         return (appleTable.first { $0.screen <= screen } ?? appleTable[appleTable.count - 1]).width
     }
 
-    /// What the widget's own text is offered after the date: Apple's width.
+    /// What the widget's own text is offered after the date (`metrics`).
     static func textRoom(screenWidth: CGFloat) -> CGFloat {
-        appleWidth(screenWidth: screenWidth)
+        metrics(screenWidth: screenWidth).textRoom
     }
 
     /// How many trains fit: `widths` are the line's widths from the fullest (the most

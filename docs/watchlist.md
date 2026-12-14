@@ -220,12 +220,12 @@
 	- **Check:** with the Rectangle on the lock screen (lock and wake the phone once so iOS draws it), open Settings › Widget room (debug), tap "Copy these numbers" and send them.
 	- **Screenshot:**
 	- **Confirmed:** 2026-12-14, by the owner's numbers from Settings › Widget room (debug) on an iPhone 17 Pro Max (440 × 956): Rectangle 158 × 60 in its 172 × 76 slot, Round 60 × 60 in 76 × 76, both believed. The 14 × 16 and 16 × 16 iOS keeps are its own content margins (nothing of ours pads the note); the previews now use the slot less those margins on every phone with no measurement ([rules](shared/rules-widgets.md#the-room)).
-- [ ] **Inline's room** (Apple's width for the screen since 2026-12-14, the screen's width less 28 points each side before; a 22-point font, the date in front not counted, a sign 30).
+- [ ] **Inline's room** (Apple's width for the screen since 2026-12-14, 281 on 440 as seen; the screen's width less 28 points each side before; a 22.5-point font, the date in front not counted, a sign 27.5).
 	- **Could be wrong:** the real line holds one train more or fewer; large text sizes.
 	- **Check:** Inline's Three trains and Two lines presets on the lock screen against the preview.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **Never seen on a real lock screen:** the Round and Inline widgets, three lines on the Rectangle, the Large size, the warning sign inside a line of text, a Rectangle counting minutes over an hour.
+- [ ] **Never seen on a real lock screen:** (the Round and Inline widgets, and Inline's leading warning sign, were seen in the owner's pictures of 2026-12-10, `marketing/screens/2026-12-10`) three lines on the Rectangle, the Large size, the warning sign inside a line of text, a Rectangle counting minutes over an hour.
 	- **Check:** add each once and look.
 	- **Screenshot:**
 	- **Confirmed:**
@@ -239,7 +239,12 @@
 	- **Check:** put Default and Next two on the lock screen with Live on and compare each line's trains and size with the Widget tab.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **The Inline preview's room is Apple's width** (2026-12-13; since 2026-12-14 the preview uses it: 257 at 440 and 430, 248 at 414, 234 at 402 and 393, 225 at 375; [rules](shared/rules-widgets.md#the-room-for-a-preview)). Apple lists no width for the 402- and 440-point phones (the nearest smaller listed screen's is used) and does not say whether the date is counted (read as not). **Could be wrong the other way now:** on 2026-11-29 the owner's 440-point lock screen showed three trains of "33rd → JSQ 11:01, 11:11, 11:20" where 257 offers two, so the preview may show a train fewer than the lock screen.
+- [ ] **The Inline preview against the lock screen, in font, sign and gaps** (2026-12-14): measured from the owner's pictures of 2026-12-10 on the 440-point phone, the preview now draws 22.5-point regular, a 10.5-point gap after the date, the sign at the small scale with 4.5 points after it, and offers the text 281 points ([rules](shared/rules-widgets.md#the-room-for-a-preview)). Checked against the pictures in a simulator picture of the preview on a 440-point iPhone 17 Pro Max simulator; **not on a phone**, and **assumed** on every other screen.
+	- **Could be wrong:** the lock screen of a smaller phone sets the line smaller or with other gaps; 440 gives more than 281, so the preview may still show a train fewer.
+	- **Check:** on any phone other than the 440-point one, take a picture of the lock screen with the Inline widget showing a warning sign and of the Widget tab's Inline preview, and send both.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **The Inline preview's room is Apple's width** (2026-12-13; on 440, 281 as seen since later on 2026-12-14; since 2026-12-14 the preview uses it: 257 at 440 and 430, 248 at 414, 234 at 402 and 393, 225 at 375; [rules](shared/rules-widgets.md#the-room-for-a-preview)). Apple lists no width for the 402- and 440-point phones (the nearest smaller listed screen's is used) and does not say whether the date is counted (read as not). **Could be wrong the other way now:** on 2026-11-29 the owner's 440-point lock screen showed three trains of "33rd → JSQ 11:01, 11:11, 11:20" where 257 offers two, so the preview may show a train fewer than the lock screen.
 	- **Check:** on the 440-point phone set the Inline widget to Three trains; note how many trains the lock screen shows and how many the preview's "room for" says. Then a long two-line look. Say if they differ.
 	- **Screenshot:**
 	- **Confirmed:**
