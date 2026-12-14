@@ -65,8 +65,8 @@ struct StripMetrics: Equatable {
     }
 
     /// The room the Rectangle widget's own view is laid out in: what the widget measured
-    /// on this phone when there is such a measurement, else its slot's share as on the
-    /// owner's lock screen, 156 by 60 points on the widest phones (`LockScreenRoom`).
+    /// on this phone when there is such a measurement, else its slot less the margins iOS
+    /// kept on the owner's lock screen, 158 by 60 points on the widest phones (`LockScreenRoom`).
     /// What fits in a line is decided in this width, in the preview as on the lock screen.
     static func rectangleContentSize(screenWidth: CGFloat, screenHeight: CGFloat? = nil, measured: MeasuredRoom? = nil) -> CGSize {
         LockScreenRoom.rectangleRoom(width: screenWidth, height: screenHeight, measured: measured)

@@ -104,10 +104,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Widget
 
-141 decisions, in [`widget.md`](widget.md).
+142 decisions, in [`widget.md`](widget.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-14 | [With nothing measured on a phone, a lock screen widget's room is its slot less the system's margins measured on the owner's phone: 158 × 60 and a 60 circle on 440 points](widget.md#d-20261214-03) | built; unit-tested, measured by the widget on the owner's phone |
 | 2026-12-14 | [The sample previews count their trains from the present minute and read through the same rows and faces as the live ones](widget.md#d-20261214-02) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-14 | [The Inline preview offers its text Apple's inline width for the screen, the nearest smaller listed screen's where Apple lists none](widget.md#d-20261214-01) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [The Inline preview's room stays the estimate; Apple's documented widths are recorded beside it](widget.md#d-20261213-03) | replaced by [2026-12-14](widget.md#d-20261214-01) |
@@ -117,7 +118,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-12 | [On an iPad the Live switch stands clear of the window's controls](widget.md#d-20261212-31) | built; seen in the simulator |
 | 2026-12-11 | [The Round widget's warning sign leads the top row, and stands alone only when nothing is there](widget.md#d-20261211-19) | built |
 | 2026-12-11 | [A debug-only card in Settings shows the room each widget last measured](widget.md#d-20261211-22) | built; not seen on screen |
-| 2026-12-11 | [A lock screen widget's room is Apple's slot less a margin measured on the phone, or the slot's share](widget.md#d-20261211-15) | built; the widget's measurement not seen on a phone |
+| 2026-12-11 | [A lock screen widget's room is Apple's slot less a margin measured on the phone, or the slot's share](widget.md#d-20261211-15) | built; the slot's share replaced by [2026-12-14](widget.md#d-20261214-03); the measurement seen on the owner's phone 2026-12-14 |
 | 2026-12-11 | [Every edit shows in its preset's preview at once; the widget changes only on Save](widget.md#d-20261211-07) | built |
 | 2026-12-11 | [Each preset keeps its own unsaved changes, and Cancel and Save act only on the preset being viewed](widget.md#d-20261211-08) | built; Cancel going back to the preset in use confirmed by the owner 2026-12-11 |
 | 2026-12-11 | [A preset with unsaved changes that is not being viewed has a dashed accent outline and reads "· Unsaved"](widget.md#d-20261211-09) | built; the mark's form confirmed by the owner 2026-12-11 |

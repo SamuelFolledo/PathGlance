@@ -204,7 +204,7 @@
 ### Widgets on a real lock screen
 
 - [ ] **The room on phones nobody has measured.**
-	- **Assumes:** Apple's published slot for the screen, and inside it the share measured on one 440-point phone (156/172 by 60/76; a 60-point circle in 76): 145 × 57 on 390 to 402-point phones, 142 × 57 on 375-point ones. Screens newer than Apple's table take the nearest row (402 the 393 row, 420 the 414 row).
+	- **Assumes:** Apple's published slot for the screen, and inside it the system's margins measured by the widget on one 440-point phone (2026-12-14: 7 at each side and 8 above and below a Rectangle, 8 around a Round): 146 × 56 on 390 to 402-point phones, 143 × 56 on 375-point ones, a 56-point circle in 72. Screens newer than Apple's table take the nearest row (402 the 393 row, 420 the 414 row).
 	- **Shows:** how many trains a line names in the previews against the real widget.
 	- **Could be wrong:** the preview names one train more or fewer than the lock screen.
 	- **Check:** on any phone that is not 430 or 440 points wide, put Default and Packed on the lock screen and count trains against the preview.
@@ -213,13 +213,13 @@
 - [x] **The widget's own measurement reaches the app.**
 	- **Assumes:** the widget's view can note the size iOS laid it out in (`SharedStore.noteRoom`), the app reads it, and a size from the widget gallery or another context is rejected (no larger than the slot, at least two thirds of it).
 	- **Could be wrong:** nothing is written from a widget's layout pass, or the gallery's size is taken for the lock screen's.
-	- **Check:** with a widget on the lock screen, open the Widget tab: nothing should change on the owner's phone (156 × 60 either way). On another phone, compare as above.
+	- **Check:** with a widget on the lock screen, open the Widget tab: nothing should change on the owner's phone (158 × 60 either way since 2026-12-14; 156 × 60 before). On another phone, compare as above.
 	- **Screenshot:**
 	- **Confirmed:** 2026-12-13, by the owner's report from the phone (440 points): the notes arrive. Round 60 × 60, believed; Rectangle 158 × 36, not believed, because it measured its content and not its room (fixed the same day: the next item).
-- [ ] **The Rectangle notes its whole room** (fixed 2026-12-13): it measured 158 × 36, the height of its two lines; the note is now a layer under the content that fills the room. Expected on the owner's phone: about 158 × 60, believed.
+- [x] **The Rectangle notes its whole room** (fixed 2026-12-13): it measured 158 × 36, the height of its two lines; the note is now a layer under the content that fills the room. Expected on the owner's phone: about 158 × 60, believed.
 	- **Check:** with the Rectangle on the lock screen (lock and wake the phone once so iOS draws it), open Settings › Widget room (debug), tap "Copy these numbers" and send them.
 	- **Screenshot:**
-	- **Confirmed:**
+	- **Confirmed:** 2026-12-14, by the owner's numbers from Settings › Widget room (debug) on an iPhone 17 Pro Max (440 × 956): Rectangle 158 × 60 in its 172 × 76 slot, Round 60 × 60 in 76 × 76, both believed. The 14 × 16 and 16 × 16 iOS keeps are its own content margins (nothing of ours pads the note); the previews now use the slot less those margins on every phone with no measurement ([rules](shared/rules-widgets.md#the-room)).
 - [ ] **Inline's room** (Apple's width for the screen since 2026-12-14, the screen's width less 28 points each side before; a 22-point font, the date in front not counted, a sign 30).
 	- **Could be wrong:** the real line holds one train more or fewer; large text sizes.
 	- **Check:** Inline's Three trains and Two lines presets on the lock screen against the preview.

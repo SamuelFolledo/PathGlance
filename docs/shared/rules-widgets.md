@@ -8,7 +8,7 @@ Companion pages: every preset and setting is in [Presets and settings](presets-a
 
 - **One plan, many frames.** Each widget builds one plan (station, lines, trains, signs) and draws it at a list of moments: exact for two hours, clock times only for two more, then "open the app".
 - **A line of text is a pure function** of the trains, the moment and the look. Every format has exact outputs in the tables below, each taken from a unit test.
-- **Rectangle: a train is dropped before text is cut, and text is never shrunk.** The widget tries the most trains per line first and draws the first block of lines whose width fits the room. The room is what the widget measured on the phone, else the slot's share from the owner's phone (`LockScreenRoom`, 2026-12-11): 156 by 60 points in a 172 by 76 slot (measured: 8 points at each side), 145 by 57 in a 160 by 72 slot (assumed; 144 by 56 until then).
+- **Rectangle: a train is dropped before text is cut, and text is never shrunk.** The widget tries the most trains per line first and draws the first block of lines whose width fits the room. The room is what the widget measured on the phone, else the slot less the system's margins measured on the owner's phone (`LockScreenRoom`, 2026-12-14): 158 by 60 points in a 172 by 76 slot (measured: 7 at each side, 8 above and below), 146 by 56 in a 160 by 72 slot (assumed; the slot's share, 145 by 57, from 2026-12-11).
 - **Round: one circle, 60 (or 57; 56 until 2026-12-11) points across, three small rows at most.** Settings compete for the rows in a fixed order of priority; text shrinks to the circle.
 - **Inline: one line of text that iOS draws.** The widget offers the line with fewer and fewer trains and the first that fits is drawn.
 - **One warning sign in two weights**, placed differently on each shape.
@@ -236,11 +236,13 @@ What every Rectangle preset reads on the sample trains is the `reads` column of 
 | | Widest phones (screen 430 points wide or more) | Other phones |
 |---|---|---|
 | Slot (the size iOS documents for the widget) | 172 × 76 | 160 × 72 |
-| Margin iOS keeps inside the slot, each side | 8 (measured) | the same share of the slot, about 7.5 (assumed, not measured) |
-| Room the widget's view is laid out in | 156 × 60 | 145 × 57 (assumed: the slot's share, `LockScreenRoom`; 144 × 56 until 2026-12-11; the widget's own measurement on the phone wins when there is one) |
+| Margin iOS keeps inside the slot | 7 at each side, 8 above and below (measured by the widget, 2026-12-14) | the same points (assumed, not measured) |
+| Room the widget's view is laid out in | 158 × 60 | 146 × 56 in 160 × 72, 143 × 56 in 157 × 72 (assumed: the slot less the same margins, `LockScreenRoom.margins`; the slot's share, 145 × 57, from 2026-12-11 to 2026-12-14; the widget's own measurement on the phone wins when there is one) |
 
-- The 156 × 60 is measured on the owner's lock screen. The widget does not ask iOS for the whole slot.
-- **The widget's own notes on the owner's phone (440 points, 2026-12-13):** Round 60 × 60, the 76 slot less 8 at each side, as the photo shows. Rectangle 158 wide (two more than the photo's 156); its height was the content's (36) until the note was made to fill the room the same day, so its height is not measured yet.
+- **Measured by the widget on the owner's iPhone 17 Pro Max** (440 × 956, copied from Settings › Widget room (debug) on 2026-12-14): "Rectangle room: Measured 158 × 60 on a 440-point screen. Believed: the previews use it (slot 172 × 76). Round room: Measured 60 × 60 on a 440-point screen. Believed: the previews use it (slot 76 × 76)." So 14 × 16 less than the Rectangle's slot and 16 × 16 less than the Round's.
+- **Those margins are the system's, not ours** (2026-12-14). The note of the room (`RoomNote`) stands at the root of each widget's view (`BoardView`, `RoundView`), in a `ZStack` with nothing of ours around it: no padding, no frame, and the container's background is clear (`containerBackground(.clear, for: .widget)`), which adds none. The widget does not turn off the system's content margins (`contentMarginsDisabled` is not used: the owner chose on 2026-12-04 to keep the margin iOS gives). What iOS leaves inside the slot is its own default content margin for lock screen widgets, 7 and 8 points here; Apple documents no number for it. With no measurement on a phone, the previews use the slot less these margins (`LockScreenRoom.assumedRoom`), which on a 440-point phone is exactly what was measured. Tests: `LockScreenRoomTests.withNoMeasurementTheRoomIsTheSlotLessTheSystemsMarginsMeasuredOnTheOwnersPhone`, `aMeasurementOnThisScreenIsBelievedAndUsed`.
+- The widget does not ask iOS for the whole slot.
+- **The widget's own notes on the owner's phone (440 points, 2026-12-13):** Round 60 × 60, the 76 slot less 8 at each side, as the photo shows. Rectangle 158 wide (two more than the photo's 156); its height was the content's (36) until the note was made to fill the room the same day. Its height, 60, was measured on 2026-12-14 (above).
 - **Width decides what fits. Height decides nothing:** nothing is dropped or shrunk for height. Text taller than the room runs into the margin and is cut only at the slot's edge. Every preset is at most 60 points tall in 156 points of width; Large, Next train and Next two are 57 points tall in 145 and in 142, exactly the 57 assumed for other phones since 2026-12-11 (one over the 56 assumed before) (`RectangleFitTests.everyPresetFitsTheRoomOnEveryPhone`). No font at any size with any option is taller than the slot (`noFontAtAnySizeIsCutWithEveryOptionThatAddsHeight`).
 
 ### The rows
@@ -396,7 +398,7 @@ One row, one line of text, in the top-row size:
 
 ### The room
 
-The slot is Apple's published size for the screen (76 points square on 414 to 440-point phones, 72 on 360 to 402, 68 on the 375 × 667 phone: `LockScreenRoom.table`); the circle the widget draws in is the widget's own measurement on that phone or else 60/76 of the slot, **60 points across in a 76-point slot (57 in 72, assumed)**. The 60 is measured; the 57 is the same share of a 72-point slot, assumed (56, the same 8 points, until 2026-12-11). The dim circle is iOS's own lock screen background (`AccessoryWidgetBackground`), drawn only while "Show a background" is on; off, the text stands on the wallpaper at the same size.
+The slot is Apple's published size for the screen (76 points square on 414 to 440-point phones, 72 on 360 to 402, 68 on the 375 × 667 phone: `LockScreenRoom.table`); the circle the widget draws in is the widget's own measurement on that phone or else the slot less 16 (`LockScreenRoom.circleMargin`), **60 points across in a 76-point slot (56 in 72, assumed)**. The 60 is measured (by the widget on a 440 × 956 phone, 2026-12-14, and in a photo before); the 56 is the same 8 points at every side taken from a 72-point slot, assumed (57, a share, from 2026-12-11 to 2026-12-14). The dim circle is iOS's own lock screen background (`AccessoryWidgetBackground`), drawn only while "Show a background" is on; off, the text stands on the wallpaper at the same size.
 
 ### What is drawn, against what is set
 

@@ -33,8 +33,8 @@
 
 | Shape | Family | Slot | Room the widget lays out in |
 |---|---|---|---|
-| Rectangle | `accessoryRectangular` | 172 by 76 points on screens 430 points wide or more, else 160 by 72 | 156 by 60 (measured: 8 points in at every side), else 145 by 57 (assumed: the same share of the slot; 144 by 56 until 2026-12-11). What the widget itself measures on the phone wins when there is one (`LockScreenRoom`) |
-| Round | `accessoryCircular` | 76, else 72 | a circle of 60, else 57 (56 until 2026-12-11) |
+| Rectangle | `accessoryRectangular` | 172 by 76 points on screens 430 points wide or more, else 160 by 72 | 158 by 60 (measured by the widget, 2026-12-14: 7 points in at each side, 8 above and below, the system's own margins), else the slot less the same margins, 146 by 56 (assumed; 145 by 57 from 2026-12-11). What the widget itself measures on the phone wins when there is one (`LockScreenRoom`) |
+| Round | `accessoryCircular` | 76, else 72 | a circle of 60, else 56 (the slot less 8 at every side; 57 from 2026-12-11 to 2026-12-14) |
 | Inline | `accessoryInline` | one line above the clock | what is left after the system's short date |
 
 The widget kinds are `PathBoard`, `PathRound` and `PathInline`. Everything they write and how it is fitted is in [Widget rules](../shared/rules-widgets.md); every preset and setting in [Presets and settings](../shared/presets-and-settings.md).

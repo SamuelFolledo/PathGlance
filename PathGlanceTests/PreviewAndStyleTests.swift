@@ -232,16 +232,16 @@ struct InlineRoomTests {
 /// size, options or phone, the rectangle's text has to stay inside the widget's frame.
 ///
 /// The widget's view is laid out in the room iOS leaves inside its slot (the owner's
-/// decision, 2026-12-04): 156 by 60 points on the widest phones, measured, and the same
-/// share of the slot on the others (assumed, 2026-12-11: 145 by 57 in a 160 by 72 slot,
-/// 142 by 57 in a 157 by 72 one). Text taller than the room runs into the margin and is
+/// decision, 2026-12-04): 158 by 60 points on the widest phones, measured by the widget
+/// (2026-12-14), and the slot less the same margins on the others (assumed: 146 by 56 in
+/// a 160 by 72 slot, 143 by 56 in a 157 by 72 one). Text taller than the room runs into the margin and is
 /// cut only at the slot's own edge.
 @MainActor @Suite("No rectangle look is taller than its widget")
 struct RectangleFitTests {
     /// Each phone's room for the view and the slot round it: most phones, and the widest.
-    private let rooms = [(room: CGSize(width: 142, height: 57), slot: CGSize(width: 157, height: 72)),
-                         (room: CGSize(width: 145, height: 57), slot: CGSize(width: 160, height: 72)),
-                         (room: CGSize(width: 156, height: 60), slot: CGSize(width: 172, height: 76))]
+    private let rooms = [(room: CGSize(width: 143, height: 56), slot: CGSize(width: 157, height: 72)),
+                         (room: CGSize(width: 146, height: 56), slot: CGSize(width: 160, height: 72)),
+                         (room: CGSize(width: 158, height: 60), slot: CGSize(width: 172, height: 76))]
 
     private func height(_ look: WidgetLook, width: CGFloat) -> CGFloat {
         let view = BoardWidgetView(board: SampleBoard.board(style: look.style), fetchedAt: SampleBoard.now, fontStyle: look.font, style: look.style,
@@ -250,10 +250,10 @@ struct RectangleFitTests {
         return UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: 1000)).height
     }
 
-    @Test func theRoomIsTheSlotsShareAsMeasuredOnTheOwnersPhone() {
-        #expect(StripMetrics.rectangleContentSize(screenWidth: 440) == CGSize(width: 156, height: 60), "As in the owner's lock screen photos")
-        #expect(StripMetrics.rectangleContentSize(screenWidth: 430) == CGSize(width: 156, height: 60))
-        #expect(StripMetrics.rectangleContentSize(screenWidth: 402) == CGSize(width: 145, height: 57), "The same share, assumed, on other phones")
+    @Test func theRoomIsTheSlotLessTheMarginsMeasuredOnTheOwnersPhone() {
+        #expect(StripMetrics.rectangleContentSize(screenWidth: 440) == CGSize(width: 158, height: 60), "As the widget measured it on the owner's phone")
+        #expect(StripMetrics.rectangleContentSize(screenWidth: 430) == CGSize(width: 158, height: 60))
+        #expect(StripMetrics.rectangleContentSize(screenWidth: 402) == CGSize(width: 146, height: 56), "The same margins, assumed, on other phones")
         for width in StripMetricsTests.widths {
             let slot = StripMetrics.rectangleSize(screenWidth: width), room = StripMetrics.rectangleContentSize(screenWidth: width)
             #expect(rooms.contains { $0.room == room && $0.slot == slot }, "\(width): \(room) in \(slot)")

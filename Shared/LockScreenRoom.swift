@@ -13,10 +13,16 @@ import Foundation
 ///   margins "depend on the context" and are read at run time). So, in order:
 ///   1. what **the widget itself measured** on this phone the last time it was drawn
 ///      (`MeasuredRoom`, noted by the widget and handed over through the App Group);
-///   2. failing that, **the slot's share** measured on the owner's 440-point phone: the
-///      Rectangle's 172 by 76 slot gave its view 156 by 60, and the Round's 76-point slot
-///      a 60-point circle. Other phones keep those shares (`roomShare`). That is an
-///      assumption on every phone nobody has measured.
+///   2. failing that, **the slot less the margins iOS keeps inside it**, as the widget
+///      measured them on the owner's iPhone 17 Pro Max (440 × 956, 2026-12-14): the
+///      Rectangle's 172 by 76 slot gave its view 158 by 60, 7 points at each side and 8
+///      above and below, and the Round's 76-point slot a 60-point circle, 8 at every side
+///      (`margins`, `circleMargin`). They are the system's content margins, not ours: the
+///      widget's view (`BoardView`, `RoundView`) lays its note of the room (`RoomNote`)
+///      at its root with no padding or frame of its own, and does not turn the system's
+///      margins off (`contentMarginsDisabled`). The same margins on other phones are an
+///      assumption nobody has measured. (Until 2026-12-14 the fallback was the slot's
+///      share from a photo, 156 of 172 by 60 of 76.)
 enum LockScreenRoom {
     /// One row of Apple's table: a screen in points, upright, and its two slots.
     struct Row: Equatable {
@@ -51,14 +57,13 @@ enum LockScreenRoom {
         } ?? table[0]
     }
 
-    /// How much of the slot the widget's view is given, each way: measured once, on the
-    /// owner's lock screen (156 of 172 points across, 60 of 76 down, and a 60-point
-    /// circle in a 76-point slot), which is 8 points of margin at every side there.
-    static let roomShare = CGSize(width: 156.0 / 172, height: 60.0 / 76)
+    /// The margins iOS keeps inside a Rectangle's slot, both sides together: 14 across, 16
+    /// down (measured on a 440 × 956 phone, 2026-12-14: 158 × 60 in 172 × 76).
+    static let margins = CGSize(width: 14, height: 16)
 
-    /// The room assumed inside `slot`: its share, to the whole point.
+    /// The room assumed inside `slot`: the slot less the system's margins.
     static func assumedRoom(slot: CGSize) -> CGSize {
-        CGSize(width: (slot.width * roomShare.width).rounded(), height: (slot.height * roomShare.height).rounded())
+        CGSize(width: max(slot.width - margins.width, 0), height: max(slot.height - margins.height, 0))
     }
 
     /// The room the Rectangle widget's view is laid out in.
@@ -67,24 +72,26 @@ enum LockScreenRoom {
         return measured?.room(inSlot: slot, screenWidth: width) ?? assumedRoom(slot: slot)
     }
 
-    /// The circle the Round widget draws in, across: measured, or the slot's share.
+    /// The circle the Round widget draws in, across: measured, or the slot less the margin.
     static func circleRoom(width: CGFloat, height: CGFloat? = nil, measured: MeasuredRoom? = nil) -> CGFloat {
         let slot = row(width: width, height: height).circle
         if let room = measured?.room(inSlot: CGSize(width: slot, height: slot), screenWidth: width) { return min(room.width, room.height) }
-        return (slot * circleShare).rounded()
+        return max(slot - circleMargin, 0)
     }
 
-    /// A 60-point circle in a 76-point slot, on the owner's lock screen.
-    static let circleShare: CGFloat = 60.0 / 76
+    /// The margin iOS keeps inside a Round's slot, both sides together: a 60-point circle
+    /// in a 76-point slot (measured on a 440 × 956 phone, 2026-12-14).
+    static let circleMargin: CGFloat = 16
 
     /// Where a shape's room comes from on this phone, for the debug row in Settings.
     enum Source: Equatable, Sendable {
         /// The widget's own measurement, believed.
         case measured
         /// A measurement is kept, but it was taken on another screen or cannot be the
-        /// lock screen's: the slot's share is used.
+        /// lock screen's: the slot less the system's margins is used.
         case notBelieved
-        /// The widget has not been drawn on this phone yet: the slot's share is used.
+        /// The widget has not been drawn on this phone yet: the slot less the system's
+        /// margins is used. (Named when that was a share of the slot.)
         case share
     }
 
