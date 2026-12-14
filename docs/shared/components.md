@@ -732,11 +732,12 @@ The owner, 2026-12-13: "Let's make the top padding the same as bottom padding on
 
 ### Label divider, split rail and split ring
 
-`LabelDivider`, `SplitRail`, `SplitRing`, `Color(hex:)` (`DesignSystem/UI/Rows/LineMarks.swift`). They take colours and words and name nothing of the app. (2026-12-11)
+`LabelDivider`, `SplitRail`, `SplitRing`, `RailColumn`, `Color(hex:)` (`DesignSystem/UI/Rows/LineMarks.swift`). They take colours and words and name nothing of the app. (2026-12-11)
 
 - **`LabelDivider`**: a few words between two capsule lines across the width it is given, 8 points between words and lines, each line at least 16 long. Parameters: the words, their font (semibold footnote) and style (secondary), the colour of the line before and of the line after (the separator colour), and the lines' thickness (1). Used for the train list's `dayDivider` (bold subheadline; words and lines both in the primary label colour, or both in the brand colour for today, 2026-12-14) and `trainDivider` (primary words, lines 2 thick in the line colours).
 - **`SplitRail`**: an upright rail of a given width, in one colour or in several side by side, sharing the width equally.
 - **`SplitRing`**: a ring in one colour, or with its left half in the first colour and its right half in the last; `fill` is what shows inside it.
+- **`RailColumn`** (2026-12-14): a rail down a column of equal rows with a mark in the middle of each, as one `Canvas`. Each row (`RailColumn.Stop`) has the colours from its top to its middle and from its middle to its bottom, either left out to start or stop the rail there, a mark (`.ring(colors, diameter, lineWidth)` or `.dot(color, diameter, border)`, cut out of the `cutout` colour) and an opacity. Widths as `SplitRail`: 3 for one colour, 4 split. The Trains Timeline look draws one per block of 20 rows; a stack of shapes per row made it lag.
 - Not in UsualSpots' design system, which has only the plain hairline (`DividerBaseView`); looked 2026-12-11.
 
 ## Tags

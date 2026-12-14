@@ -28,6 +28,9 @@ struct TrainBlock: View, Equatable {
     /// the comparison below already holds.
     var sectionEnds: Set<Double> = []
     var sectionStarts: Set<Double> = []
+    /// The Timeline look's rail beside each of `slots`, at the same indices; empty in
+    /// other looks. Worked out from the slots and the look, like the edges.
+    var rails: ArraySlice<TimelineRail> = []
     let onSelectTrain: (TrainTime) -> Void
     let onMenu: (TrainRowAction) -> Void
 
@@ -51,6 +54,55 @@ struct TrainBlock: View, Equatable {
                     .equatable()
             }
         }
+        // The Timeline look's rail, one drawing for the whole block over the rows'
+        // leading margin, where nothing else stands (2026-12-14: drawn row by row it
+        // made the Timeline the one look that lagged when scrolled).
+        .overlay(alignment: .topLeading) {
+            if look == .timeline, rails.count == slots.count {
+                RailColumn(stops: railStops, rowHeight: rowHeight, cutout: Color(.secondarySystemGroupedBackground))
+                    .frame(width: TrainBlock.railWidth, height: rowHeight * CGFloat(slots.count))
+                    .padding(.leading, TrainBlock.railX - TrainBlock.railWidth / 2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, look.margin)
+                    .insidePageSides()
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    // MARK: The timeline's rail
+
+    /// Where the rail runs, from a row's leading edge, and how wide its drawing is.
+    private static let railX: CGFloat = 17
+    private static let railWidth: CGFloat = 14
+
+    /// The Timeline look's rail beside each row of the block: a line down the left in
+    /// the colour of the train's line, half and half for the combined service, with a
+    /// mark where a train is. A train still to come is a ring in the line's colour (two
+    /// halves for the combined service); a live train is a filled dot, green or yellow
+    /// when late (it is the live dot: filled is live, a ring is the schedule); one that
+    /// has left is a small grey dot, and its stretch of rail is dimmed with the row.
+    /// Where the rail runs, and in which colours above and below a row's middle, is
+    /// `TimelineRail`'s to say: it starts at a day's first train and stops at its last,
+    /// and a route note's upper half keeps the service before it (2026-12-14).
+    private var railStops: [RailColumn.Stop] {
+        zip(slots, rails).map { slot, rail in
+            var stop = RailColumn.Stop(above: rail.above.map { TrainBlock.colors($0) }, below: rail.below.map { TrainBlock.colors($0) })
+            if case .train(let train, _, _, _) = slot.kind {
+                switch TrainRowWords.railMark(train: train, isPast: slot.isPast) {
+                case .live(let isLate): stop.mark = .dot(isLate ? .yellow : .green, diameter: 12, border: 2)
+                case .past: stop.mark = .dot(Color(.systemGray2), diameter: 8, border: 1)
+                case .upcoming: stop.mark = .ring(TrainBlock.colors(slot.lines), diameter: 13, lineWidth: 2.5)
+                }
+                if TrainRowWords.isDimmed(isPast: slot.isPast, dims: dimsScheduled, isLive: train.isLive) { stop.opacity = 0.45 }
+            }
+            return stop
+        }
+    }
+
+    /// A service's colours on the rail; grey for one with no line known.
+    private static func colors(_ lines: [PathLine]) -> [Color] {
+        lines.isEmpty ? [Color(.systemGray3)] : lines.map(\.color)
     }
 }
 
@@ -214,7 +266,6 @@ struct TrainSlotView: View, Equatable {
                 .padding(.leading, look.leading)
                 .padding(.trailing, look.trailing)
         }
-        .background(alignment: .leading) { rail(dot: nil, lines: lines) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(TrainRowWords.routeNote(name).spoken)
     }
@@ -251,7 +302,7 @@ struct TrainSlotView: View, Equatable {
                 .frame(height: rowHeight - (isCard ? TrainRows.cardGap : 0))
                 // The live dot sits in the margin, level with the middle of the row, so
                 // the times line up with the rows that have none. On the timeline it is
-                // the train's dot on the rail.
+                // the train's dot on the rail, which the block draws (`TrainBlock`).
                 .overlay(alignment: .leading) {
                     if train.isLive, look != .timeline {
                         // Green: a live time, on schedule. Yellow: a live time, running late.
@@ -259,7 +310,6 @@ struct TrainSlotView: View, Equatable {
                             .padding(.leading, (look.leading - Theme.Size.dot) / 2)
                     }
                 }
-                .background(alignment: .leading) { rail(dot: TrainRowWords.railMark(train: train, isPast: slot.isPast), lines: slot.lines, label: train.liveLabel) }
                 .contentShape(.rect)
                 // A train that has gone is still there to look at, a little greyed.
                 .opacity(TrainRowWords.isDimmed(isPast: slot.isPast, dims: dimsScheduled, isLive: train.isLive) ? 0.45 : 1)
@@ -301,48 +351,6 @@ struct TrainSlotView: View, Equatable {
             if isChosen {
                 Theme.Colors.brand.opacity(TrainRows.chosenTint)
             }
-        }
-    }
-
-    // MARK: The timeline's rail
-
-    /// Where the rail runs, from a row's leading edge.
-    private static let railX: CGFloat = 17
-
-    /// The Timeline look's rail: a line down the left of every row in the colour of
-    /// the train's line, half and half for the combined service, with a dot where a
-    /// train is. A train still to come is a ring in the line's colour (two halves for
-    /// the combined service); a live train is a filled dot, green or yellow when late
-    /// (it is the live dot: filled is live, a ring is the schedule); one that has
-    /// left is a small grey dot, and its row's rail is dimmed with the row.
-    @ViewBuilder
-    private func rail(dot: TrainRowWords.RailMark?, lines: [PathLine], label: String = "") -> some View {
-        if look == .timeline {
-            let colors = lines.isEmpty ? [Color(.systemGray3)] : lines.map(\.color)
-            ZStack {
-                SplitRail(colors: colors, width: colors.count > 1 ? 4 : 3)
-                switch dot {
-                case .live(let isLate):
-                    Circle()
-                        .fill(isLate ? Color.yellow : Color.green)
-                        .frame(width: 12, height: 12)
-                        .overlay { Circle().strokeBorder(Color(.secondarySystemGroupedBackground), lineWidth: 2) }
-                        .accessibilityLabel(label)
-                case .past:
-                    Circle()
-                        .fill(Color(.systemGray2))
-                        .frame(width: 8, height: 8)
-                        .overlay { Circle().strokeBorder(Color(.secondarySystemGroupedBackground), lineWidth: 1) }
-                case .upcoming:
-                    SplitRing(colors: colors, lineWidth: 2.5, fill: Color(.secondarySystemGroupedBackground))
-                        .frame(width: 13, height: 13)
-                case nil:
-                    EmptyView()
-                }
-            }
-            .frame(width: 14)
-            .frame(maxHeight: .infinity)
-            .padding(.leading, TrainSlotView.railX - 7)
         }
     }
 

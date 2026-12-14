@@ -668,3 +668,53 @@ struct TrainRowWordsTests {
         #expect(live.details == ["Train: Tue, Nov 24, 2026 7:13 AM from Journal Square to 33rd Street (live time)", "Schedule: unknown"])
     }
 }
+
+@Suite("The Timeline look's rail")
+struct TimelineRailTests {
+    private typealias Slot = TrainList.Slot
+    private let yellow: [PathLine] = [.journalSquare33], viaHoboken: [PathLine] = [.journalSquare33, .hoboken33]
+    private let green: [PathLine] = [.hobokenWorldTrade], red: [PathLine] = [.newarkWorldTrade]
+
+    private func day(_ id: Double) -> Slot { Slot(id: id, kind: .dayDivider(title: "Day", isToday: false)) }
+    private func run(_ id: Double, _ lines: [PathLine]) -> Slot {
+        Slot(id: id, kind: .train(train("2026-11-24 07:10"), cells: [], ride: nil, route: ""), lines: lines)
+    }
+    private func note(_ id: Double, _ lines: [PathLine]) -> Slot { Slot(id: id, kind: .trainDivider("33rd"), lines: lines) }
+
+    @Test func aDaysRailStartsAtItsFirstTrainAndStopsAtItsLast() {
+        let rails = TimelineRail.rails([day(0), run(1, yellow), run(2, yellow), run(3, yellow), day(4), run(5, yellow)])
+        #expect(rails == [.none, TimelineRail(above: nil, below: yellow), TimelineRail(above: yellow, below: yellow),
+                          TimelineRail(above: yellow, below: nil), .none, TimelineRail(above: nil, below: nil)],
+                "Nothing above the first train of a day, nothing below its last, and a day's only train is a dot alone")
+    }
+
+    @Test func aRouteNoteKeepsTheServiceBeforeItDownToItsLine() {
+        let rails = TimelineRail.rails([day(0), run(1, viaHoboken), note(2, yellow), run(3, yellow), run(4, yellow)])
+        #expect(rails[1] == TimelineRail(above: nil, below: viaHoboken))
+        #expect(rails[2] == TimelineRail(above: viaHoboken, below: yellow), "The half-and-half rail runs all the way to the note's line")
+        #expect(rails[3] == TimelineRail(above: yellow, below: yellow) && rails[4] == TimelineRail(above: yellow, below: nil))
+    }
+
+    @Test func withoutANoteEachTrainKeepsItsOwnColoursToItsRowsEdge() {
+        // Exchange Place: trains take turns between two lines, with no note between them.
+        let rails = TimelineRail.rails([day(0), run(1, green), run(2, red), run(3, green)])
+        #expect(rails[1] == TimelineRail(above: nil, below: green))
+        #expect(rails[2] == TimelineRail(above: red, below: red))
+        #expect(rails[3] == TimelineRail(above: green, below: nil))
+    }
+
+    @Test func aNoteThatStartsADayAndAnEmptyDayHaveNoRailAboveOrNone() {
+        let slots = [day(0), note(1, yellow), run(2, yellow), day(3), Slot(id: 3.5, kind: .noTrains)]
+        let rails = TimelineRail.rails(slots)
+        #expect(rails[1] == TimelineRail(above: nil, below: yellow))
+        #expect(rails[2] == TimelineRail(above: yellow, below: nil))
+        #expect(rails[4] == .none)
+    }
+
+    @Test func theTimelineLookAloneHasARailAndEveryLookWithACardItsEdges() {
+        let slots = [day(0), run(1, yellow), run(2, yellow), day(3), run(4, yellow)]
+        let timeline = SlotLayout(slots: slots, look: .timeline), plain = SlotLayout(slots: slots, look: .plain)
+        #expect(timeline.rails.count == slots.count && plain.rails.isEmpty)
+        #expect(timeline.sectionEnds == [2] && timeline.sectionStarts == [1, 4] && plain.sectionEnds.isEmpty)
+    }
+}

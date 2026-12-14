@@ -336,19 +336,55 @@ extension TrainList {
 }
 
 /// What a list draws, kept from one drawing to the next: the list is asked again only
-/// when it or the grouping has changed, not each time the drawn children move on.
+/// when it or the grouping has changed, not each time the drawn children move on. The
+/// same for what the look adds to the slots (`SlotLayout`): worked out once a list and a
+/// look, not at every block scrolled (2026-12-14: the card's edges were worked out over
+/// all 3,000 children each time the drawn blocks changed).
 final class SlotMemo {
     private var version: UUID?
     private var byHour = false
     private var slots: [TrainList.Slot] = []
+    private var layout: SlotLayout?
 
     func slots(of list: TrainList, byHour: Bool) -> [TrainList.Slot] {
         if version != list.version || self.byHour != byHour {
             slots = list.slots(byHour: byHour)
             version = list.version
             self.byHour = byHour
+            layout = nil
         }
         return slots
+    }
+
+    /// The slots of `list` in `look`, with what the look draws beside them.
+    func layout(of list: TrainList, look: TrainsLook) -> SlotLayout {
+        let slots = slots(of: list, byHour: look.groupsByHour)
+        if let layout, layout.look == look { return layout }
+        let made = SlotLayout(slots: slots, look: look)
+        layout = made
+        return made
+    }
+}
+
+/// A list's slots as one look draws them: the children that carry a card's ends where a
+/// new date starts (`TrainsLook.sectionEdges`) and the Timeline look's rail beside each
+/// (`TimelineRail`).
+struct SlotLayout {
+    let look: TrainsLook
+    let slots: [TrainList.Slot]
+    /// The ids of the children that end a card, and that start one.
+    let sectionEnds: Set<Double>
+    let sectionStarts: Set<Double>
+    /// The rail beside each slot, at the same index; empty in a look with no rail.
+    let rails: [TimelineRail]
+
+    init(slots: [TrainList.Slot], look: TrainsLook) {
+        self.look = look
+        self.slots = slots
+        let edges = look.sectionEdges(isDayHeading: slots.map { if case .dayDivider = $0.kind { return true } else { return false } })
+        sectionEnds = Set(edges.ends.map { slots[$0].id })
+        sectionStarts = Set(edges.starts.map { slots[$0].id })
+        rails = look == .timeline ? TimelineRail.rails(slots) : []
     }
 }
 

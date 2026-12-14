@@ -295,6 +295,20 @@ struct ListFrameTests {
         other.days.removeLast()
         #expect(memo.slots(of: other, byHour: false).count < first.count, "Another list is too")
     }
+
+    @Test func whatALookAddsToTheSlotsIsWorkedOutOnceForAListAndALook() {
+        let memo = SlotMemo()
+        let list = list
+        let timeline = memo.layout(of: list, look: .timeline)
+        #expect(timeline.look == .timeline && timeline.rails.count == timeline.slots.count && !timeline.sectionEnds.isEmpty)
+        #expect(memo.layout(of: list, look: .timeline).rails == timeline.rails, "Asked again, the same")
+        let hourly = memo.layout(of: list, look: .hourly)
+        #expect(hourly.look == .hourly && hourly.rails.isEmpty && hourly.slots.count > timeline.slots.count, "Another look is worked out afresh, with its own slots")
+        var other = list
+        other.version = UUID()
+        other.days.removeLast()
+        #expect(memo.layout(of: other, look: .hourly).slots.count < hourly.slots.count, "Another list is too")
+    }
 }
 
 /// Putting the list somewhere from code, and keeping it where it is when what is drawn
