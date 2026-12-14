@@ -168,6 +168,10 @@ extension EnvironmentValues {
     /// Inside a `glassHeader`'s header: how far the page's sides lie outside the
     /// screen's own insets, which the header keeps.
     @Entry var pageSideSlack = PageSides.none
+    /// What the screen keeps clear at its left and right, read at the app's root: for what
+    /// stands in a bottom inset, where the system reports no side insets (the tab bar's
+    /// row read 0 and 0 on a phone's side, 2026-12-13).
+    @Entry var screenSideInsets = PageSides.none
     /// Which way up the interface stands, read once at the app's root (`readsScreenTurn`).
     @Entry var screenTurn = ScreenTurn.upright
     /// How strongly every header's fade blurs (`HeaderBlur`), set once at the app's root.

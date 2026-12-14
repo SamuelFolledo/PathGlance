@@ -4,36 +4,30 @@ import Testing
 
 @Suite("The room under a screen's scrolling content")
 struct BottomRoomTests {
-    /// A 874-point screen with a 34-point home indicator area.
-    static let screen: CGFloat = 874
+    /// A phone with a 34-point home indicator area; PathGlance's bar: its row's top 56
+    /// above the safe edge (2 under it, 54 high), Cancel and Save 52 high standing 12 over
+    /// the bar's 62-point region, a lifted "Now" 66 over the row (12 and its 54).
     static let home: CGFloat = 34
-    static let bar = CGRect(x: 76, y: 780, width: 250, height: 54)
-    static let footer = CGRect(x: 16, y: 728, width: 370, height: 40)
-    static let lifted = CGRect(x: 332, y: 662, width: 54, height: 54)
+    static let row: CGFloat = 56
+    static let footer: CGFloat = 62 + 12 + 52
+    static let lifted: CGFloat = 56 + 66
 
     @Test(arguments: [
-        // Nothing but the home indicator: the padding over the safe edge.
-        (nil, nil, [], 874 - 34 - 12),
-        // The tab bar's row.
-        (bar, nil, [], 780 - 12),
-        // A footer over the bar.
-        (bar, footer, [], 728 - 12),
-        // Accessories lifted above the footer.
-        (bar, footer, [lifted], 662 - 12),
-        // A lifted accessory over the bar, no footer.
-        (bar, nil, [CGRect(x: 332, y: 714, width: 54, height: 54)], 714 - 12),
-    ] as [(CGRect?, CGRect?, [CGRect], CGFloat)])
-    func theContentEndsTheTopPaddingAboveWhateverIsHighestAtTheBottom(bar: CGRect?, footer: CGRect?, lifted: [CGRect], end: CGFloat) {
-        let room = BottomRoom(screenBottom: Self.screen, safeBottom: Self.home, barRow: bar, footer: footer, lifted: lifted)
-        #expect(room.contentEnd(padding: 12) == end)
-        #expect(room.inset(padding: 12) == Self.screen - end)
+        ([], 34 + 12),
+        ([row], 34 + 56 + 12),
+        ([row, footer], 34 + 126 + 12),
+        ([row, footer, lifted + 64], 34 + 186 + 12),
+        ([row, lifted], 34 + 122 + 12),
+    ] as [([CGFloat], CGFloat)])
+    func theContentEndsTheTopPaddingAboveWhateverIsHighestAtTheBottom(tops: [CGFloat], inset: CGFloat) {
+        // The home indicator alone; the tab bar's row; a footer over it; accessories
+        // lifted above the footer; an accessory lifted over the bar with no footer.
+        #expect(BottomRoom(safeBottom: Self.home, tops: tops).inset(padding: 12) == inset)
     }
 
     @Test func aPhoneWithAHomeButtonKeepsOnlyThePaddingOverTheScreensEdge() {
-        // No home indicator: the safe edge is the screen's edge.
-        let room = BottomRoom(screenBottom: 667, safeBottom: 0)
-        #expect(room.inset(padding: 12) == 12)
-        #expect(BottomRoom(screenBottom: 667, safeBottom: -5).inset(padding: -3) == 0, "Nothing below zero")
+        #expect(BottomRoom(safeBottom: 0).inset(padding: 12) == 12)
+        #expect(BottomRoom(safeBottom: -5, tops: [-3]).inset(padding: -3) == 0, "Nothing below zero")
     }
 
     @Test func aScrollViewAddsOnlyWhatTheSystemDoesNotAlreadyKeepClear() {
@@ -50,9 +44,9 @@ struct BottomRoomTests {
     @Test func theFooterShowingRaisesTheContentsEnd() {
         // (A lifted accessory counts by its resting place: `TabBarRow` reports it shown or
         // not, so "Now" appearing as a list moves never moves the list's end.)
-        var withFooter = BottomRoom(screenBottom: Self.screen, safeBottom: Self.home, barRow: Self.bar)
-        let before = withFooter.contentEnd(padding: 12)
-        withFooter.footer = Self.footer
-        #expect(withFooter.contentEnd(padding: 12) < before, "The footer showing raises the content's end")
+        var room = BottomRoom(safeBottom: Self.home, tops: [Self.row])
+        let before = room.inset(padding: 12)
+        room.tops.append(Self.footer)
+        #expect(room.inset(padding: 12) > before, "The footer showing raises the content's end")
     }
 }

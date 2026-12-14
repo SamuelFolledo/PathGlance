@@ -239,6 +239,11 @@
 	- **Check:** put Default and Next two on the lock screen with Live on and compare each line's trains and size with the Widget tab.
 	- **Screenshot:**
 	- **Confirmed:**
+- [ ] **The Inline preview's room against Apple's widths** (2026-12-13). Apple documents an inline widget's width by screen (257 at 430 wide, 234 at 393, 225 at 375; [rules](shared/rules-widgets.md#the-room-for-a-preview)) but not for the 402- and 440-point phones, nor whether the date is counted. The preview's estimate gives more: 257 of text at 393 where Apple says 234. **A guess:** Apple's width is the widget's own text after the date, and on a 440-point phone it is near 257 to 265, so the preview may promise a train more than the lock screen shows.
+	- **Check:** on the 440-point phone set the Inline widget to Three trains; note how many trains the lock screen shows and how many the preview's "room for" says. Then a long two-line look. Say if they differ.
+	- **Screenshot:**
+	- **Confirmed:**
+
 - [ ] **The Inline second line's own sign inside the text** ("33rd 9:20 · ⚠ WTC 9:25", 2026-12-12). An SF Symbol inside an inline widget's text: iOS may drop it or draw it as a box.
 	- **Check:** with an issue on the second line only, put Inline Packed or Two lines on the lock screen.
 	- **Screenshot:**
@@ -315,6 +320,21 @@
 
 - [ ] **The room under every page's content** (2026-12-13, `BottomRoom`, `FullScreenView`): the last card, option or train rests 12 above the tab bar, Cancel and Save, or a lifted "Now", and nothing jumps when Cancel and Save come and go. Measured in a probe; not on a phone. **A guess:** a hidden "Now" that would rise above the bar still keeps its room (on a 402-point phone upright before part D of this round), which leaves a larger gap on Issues and Widget there. In the probe's first pass after it opened its own window the bar's frame was reported 214 points low and the custom fade was not drawn on Issues; both right from the first change of appearance on. Taken to be the probe's window; to be looked for on the phone at launch.
 	- **Check:** scroll Issues, each Widget shape and the Trains list to their ends; the last thing stands a little above the tab bar. On the Widget tab change a setting so Cancel and Save show: the end moves up above them. Right after launch, the Issues header is softened.
+	- **Screenshot:**
+	- **Confirmed:**
+
+- [ ] **"Now" beside the tab bar upright, at the edge on its side** (2026-12-13, `TabBarRowLayout.outerFollowsBar`, `alignsWithHeader`). Upright it should stand beside the pill, symmetric with the station button, and slide out from behind the bar; on its side at the right edge level with the header's look button, sliding from the edge. **A guess:** "landscape" read as a compact height is what the owner means on every phone. Seen in simulator pictures (`/tmp/pathglance-shots/v25/D-*`); never turned by hand.
+	- **Check:** Trains upright: scroll away until "Now" shows; it comes out from behind the bar on the right. Turn the phone both ways: it stands at the right edge under the header's round button, and slides in from the edge. Tap it each time.
+	- **Screenshot:**
+	- **Confirmed:**
+
+- [ ] **A new date ends the card** (2026-12-13) in Grouped, Timeline, Countdown, Compact and By hour; Default (no card) keeps its divider, and is now the default look. Seen in simulator pictures (`/tmp/pathglance-shots/v25/G-*`), not on a phone; a rider who chose the old Default sees it as Grouped.
+	- **Check:** in each look scroll past midnight: the day's card ends with rounded corners, the date stands between two cards, the next day's card starts. Scroll fast through a few days: nothing jumps.
+	- **Screenshot:**
+	- **Confirmed:**
+
+- [ ] **The Trains column names are white in dark, black in light** (2026-12-13), in every look. Not seen on a phone.
+	- **Check:** read "J Sq", "33rd" over rows passing under them, with Apple's effect and with Custom.
 	- **Screenshot:**
 	- **Confirmed:**
 

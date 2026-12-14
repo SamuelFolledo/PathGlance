@@ -36,27 +36,33 @@ struct TabBarRow<Bar: View>: View {
     var isSheetUp = false
     /// The page's footer showing over the row, if any: its height.
     var footerHeight: CGFloat?
-    /// Told where the row and its lifted accessories stand on screen, for the room under
-    /// the pages' content (`BottomRoom`). A lifted accessory counts by its resting place,
-    /// shown or not.
-    var onFrames: (TabBarRowFrames) -> Void = { _ in }
+    /// Told how far above the row's top the lifted accessories reach (`nil` with none),
+    /// for the room under the pages' content (`BottomRoom`). Worked out from the layout,
+    /// not read from the screen, and counted shown or not: their resting place.
+    var onLifted: (CGFloat?) -> Void = { _ in }
     @ViewBuilder let bar: () -> Bar
 
     @Environment(\.screenTurn) private var turn
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.screenSideInsets) private var screenSides
+    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.verticalSizeClass) private var heightClass
     @State private var room = RowRoom()
-    /// The row's frame on screen.
-    @State private var rowFrame: CGRect = .zero
     @State private var widths: [TabBarAccessorySide: CGFloat] = [:]
 
     private var layout: TabBarRowLayout {
-        let housing = SensorHousing(turn: turn, left: room.left, right: room.right)
-        return TabBarRowLayout(width: room.width, safeLeft: room.left, safeRight: room.right,
-                               sides: PageSides(left: room.left, right: room.right, housing: housing),
+        // The screen's own side insets: the row's, or the root's where the row is told none.
+        let left = max(room.left, screenSides.leading), right = max(room.right, screenSides.trailing)
+        let housing = SensorHousing(turn: turn, left: left, right: right)
+        return TabBarRowLayout(width: room.width, safeLeft: left, safeRight: right,
+                               sides: PageSides(left: left, right: right, housing: housing),
                                margin: Theme.Spacing.contentSide, barWidth: barWidth, spacing: Theme.Spacing.sm,
                                edgeRoom: Theme.Spacing.xs,
                                leading: leading.map { .init(placement: $0.placement, width: widths[.leading] ?? height) },
-                               trailing: trailing.map { .init(placement: $0.placement, width: widths[.trailing] ?? height) })
+                               trailing: trailing.map { .init(placement: $0.placement, width: widths[.trailing] ?? height) },
+                               // Upright on a phone an outer one stands beside the bar too (2026-12-13).
+                               outerFollowsBar: TabBarRowLayout.outerFollowsBar(horizontalCompact: widthClass == .compact,
+                                                                                verticalCompact: heightClass == .compact))
     }
 
     /// How far above the row's top a lifted accessory's lower edge stands.
@@ -87,8 +93,7 @@ struct TabBarRow<Bar: View>: View {
             RowRoom(width: proxy.size.width.rounded(), left: proxy.safeAreaInsets.leading.rounded(),
                     right: proxy.safeAreaInsets.trailing.rounded())
         } action: { room = $0 }
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global).integral } action: { rowFrame = $0 }
-        .onChange(of: frames(layout), initial: true) { _, frames in onFrames(frames) }
+        .onChange(of: layout.hasLifted ? lift + height : nil, initial: true) { _, reach in onLifted(reach) }
         .ignoresSafeArea(.container, edges: .horizontal)
         .background {
             // Never seen: each accessory at its own size, for the row's rule.
@@ -110,20 +115,11 @@ struct TabBarRow<Bar: View>: View {
         }
     }
 
-    /// The row and the lifted accessories' resting places, on screen.
-    private func frames(_ layout: TabBarRowLayout) -> TabBarRowFrames {
-        let lifted = TabBarAccessorySide.allCases.compactMap { layout.spot($0) }.filter { !$0.isInRow }.map { spot in
-            CGRect(x: rowFrame.minX + spot.minX, y: rowFrame.minY - lift - height, width: spot.width, height: height)
-        }
-        return TabBarRowFrames(row: rowFrame, lifted: rowFrame == .zero ? [] : lifted)
-    }
-
     @ViewBuilder
     private func accessoryView(_ accessory: TabBarAccessory, side: TabBarAccessorySide, spot: TabBarRowLayout.Spot,
                                layout: TabBarRowLayout) -> some View {
         let shows = TabBarStack.showsAccessory(isHidden: accessory.isHidden, isSheetUp: isSheetUp, showsOverSheets: accessory.showsOverSheets)
-        let rise = spot.isInRow ? 0 : lift + height
-        let hidden = layout.hiddenOffset(side, rise: rise, reduceMotion: reduceMotion)
+        let hidden = layout.hiddenOffset(side, reduceMotion: reduceMotion)
         accessory.content
             .fixedSize()
             .frame(minWidth: height)
@@ -133,20 +129,16 @@ struct TabBarRow<Bar: View>: View {
             .opacity(shows ? 1 : 0)
             .allowsHitTesting(shows)
             .accessibilityHidden(!shows)
-            // An inner one slides out from behind the bar: the bar is over it.
-            .zIndex(accessory.placement == .inner ? -1 : 1)
+            // One that slides out from behind the bar: the bar is over it.
+            .zIndex(layout.placement(side) == .inner && spot.isInRow ? -1 : 1)
             .animation(reduceMotion ? Theme.Motion.mark : Theme.Motion.row, value: shows)
             // Rising over a footer and coming down again, and moving between the row
             // and above it as the screen turns.
             .animation(reduceMotion ? nil : Theme.Motion.sheet, value: lift)
             .animation(reduceMotion ? nil : Theme.Motion.sheet, value: spot.isInRow)
+            // From beside the bar to the screen's edge as the phone turns on its side.
+            .animation(reduceMotion ? nil : Theme.Motion.sheet, value: spot.minX)
     }
-}
-
-/// Where a tab bar's row and its lifted accessories stand on screen.
-struct TabBarRowFrames: Equatable {
-    var row: CGRect
-    var lifted: [CGRect]
 }
 
 /// The row's width and the screen's own insets at its two sides.

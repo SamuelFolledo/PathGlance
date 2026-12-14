@@ -9,10 +9,32 @@ struct TabBarAccessoryTests {
     /// PathGlance's row: a 250-point pill of three tabs, the 54-point station button
     /// inner at the leading side, a 54-point "Now" outer at the trailing side.
     static func row(width: CGFloat, left: CGFloat = 0, right: CGFloat = 0, housing: SensorHousing = .none,
-                    now: CGFloat = 54, nowPlacement: TabBarAccessoryPlacement = .outer) -> TabBarRowLayout {
+                    now: CGFloat = 54, nowPlacement: TabBarAccessoryPlacement = .outer, followsBar: Bool = false) -> TabBarRowLayout {
         TabBarRowLayout(width: width, safeLeft: left, safeRight: right, sides: PageSides(left: left, right: right, housing: housing),
                         margin: 16, barWidth: 250, spacing: 8, edgeRoom: 4,
-                        leading: .init(placement: .inner, width: 54), trailing: .init(placement: nowPlacement, width: now))
+                        leading: .init(placement: .inner, width: 54), trailing: .init(placement: nowPlacement, width: now),
+                        outerFollowsBar: followsBar)
+    }
+
+    @Test(arguments: [(true, false, true), (true, true, false), (false, true, false), (false, false, false)] as [(Bool, Bool, Bool)])
+    func anOuterAccessoryFollowsTheBarOnlyWithACompactWidthAndARegularHeight(compactWidth: Bool, compactHeight: Bool, follows: Bool) {
+        // Upright on a phone (compact, regular): beside the bar. On its side the height is
+        // compact on every phone, the Max's regular width or a smaller phone's compact one
+        // alike: at the screen's edge. An iPad (regular, regular): at the edge.
+        #expect(TabBarRowLayout.outerFollowsBar(horizontalCompact: compactWidth, verticalCompact: compactHeight) == follows)
+    }
+
+    @Test func uprightOnA402PointPhoneNowStandsBesideTheBarAndSlidesFromIt() {
+        let row = Self.row(width: 402, followsBar: true)
+        #expect(row.placement(.trailing) == .inner, "Outer, but upright it follows the bar")
+        #expect(row.spot(.trailing) == .init(minX: 334, width: 54, isInRow: true), "326 + 8; it ends at 388, 14 from the edge like the station button")
+        #expect(row.spot(.leading) == .init(minX: 14, width: 54, isInRow: true), "Symmetric with the station button")
+        #expect(!row.hasLifted)
+        #expect(row.hiddenOffset(.trailing) == CGSize(width: -62, height: 0), "Tucked behind the bar: its width and the gap")
+        // Too wide for the row beside the bar: it rises, and comes and goes by the screen's edge.
+        let wide = Self.row(width: 402, now: 80, followsBar: true)
+        #expect(wide.spot(.trailing) == .init(minX: 246, width: 80, isInRow: false), "Over the pill's trailing end: 326 - 80")
+        #expect(wide.hiddenOffset(.trailing) == CGSize(width: 156, height: 0), "402 - 246: out by the right edge, not into the bar")
     }
 
     @Test func uprightOnA402PointPhoneTheStationButtonFitsAndNowRisesAboveTheBar() {
@@ -38,9 +60,13 @@ struct TabBarAccessoryTests {
         let right = Self.row(width: 874, left: 62, right: 62, housing: .right)
         #expect(right.spot(.trailing) == .init(minX: 742, width: 54, isInRow: true), "874 - 62 - 16 - 54")
         #expect(right.spot(.leading) == .init(minX: 250, width: 54, isInRow: true), "Beside the pill, which starts at 312")
-        // The housing at the left: the right side has only the margin.
+        // The housing at the left: Now still stands where the header's right button does,
+        // inside the screen's own inset (2026-12-13; at 804, the page's side, until then).
         let left = Self.row(width: 874, left: 62, right: 62, housing: .left)
-        #expect(left.spot(.trailing) == .init(minX: 804, width: 54, isInRow: true), "874 - 16 - 54")
+        #expect(left.spot(.trailing) == .init(minX: 742, width: 54, isInRow: true), "874 - 62 - 16 - 54, level with the header's end button")
+        var pageSides = left
+        pageSides.alignsWithHeader = false
+        #expect(pageSides.spot(.trailing) == .init(minX: 804, width: 54, isInRow: true), "Off, it keeps to the page's side: 874 - 16 - 54")
     }
 
     @Test func anInnerAccessoryThatDoesNotFitRisesAboveTheBarsEnd() {
@@ -62,22 +88,23 @@ struct TabBarAccessoryTests {
         var row = Self.row(width: 402)
         row.trailing = nil
         #expect(row.spot(.trailing) == nil && !row.hasLifted)
-        #expect(row.hiddenOffset(.trailing, rise: 100) == .zero)
+        #expect(row.hiddenOffset(.trailing) == .zero)
     }
 
     @Test func hiddenAnInnerOneTucksBehindTheBarAndAnOuterOneLeavesByItsEdge() {
         let wide = Self.row(width: 874, left: 62, right: 62, housing: .left)
-        #expect(wide.hiddenOffset(.leading, rise: 0) == CGSize(width: 62, height: 0), "Its width and the gap, towards the pill")
-        #expect(wide.hiddenOffset(.trailing, rise: 0) == CGSize(width: 70, height: 0), "874 - 804: wholly past the right edge")
+        #expect(wide.hiddenOffset(.leading) == CGSize(width: 62, height: 0), "Its width and the gap, towards the pill")
+        #expect(wide.hiddenOffset(.trailing) == CGSize(width: 132, height: 0), "874 - 742: wholly past the right edge")
         var leadingOuter = wide
         leadingOuter.leading = .init(placement: .outer, width: 54)
-        #expect(leadingOuter.hiddenOffset(.leading, rise: 0) == CGSize(width: -132, height: 0), "62 + 16 + 54, the housing at the left: wholly past the left edge")
+        #expect(leadingOuter.hiddenOffset(.leading) == CGSize(width: -132, height: 0), "62 + 16 + 54: wholly past the left edge")
         let inner = Self.row(width: 874, nowPlacement: .inner)
-        #expect(inner.hiddenOffset(.trailing, rise: 0) == CGSize(width: -62, height: 0))
-        // Lifted, an inner one goes down into the bar.
-        #expect(Self.row(width: 300).hiddenOffset(.leading, rise: 66) == CGSize(width: 0, height: 66))
+        #expect(inner.hiddenOffset(.trailing) == CGSize(width: -62, height: 0))
+        // Lifted, even an inner one leaves by its edge of the screen (2026-12-13; it went
+        // down into the bar until then).
+        #expect(Self.row(width: 300).hiddenOffset(.leading) == CGSize(width: -79, height: 0), "25 + 54")
         // With Reduce Motion nothing moves: it fades.
-        #expect(wide.hiddenOffset(.trailing, rise: 0, reduceMotion: true) == .zero)
+        #expect(wide.hiddenOffset(.trailing, reduceMotion: true) == .zero)
     }
 
     @Test func fromTheBottomUpTheBarRowThenTheFooterThenWhatDidNotFit() {

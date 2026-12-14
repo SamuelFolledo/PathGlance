@@ -63,6 +63,31 @@ struct TabBarRowLayout: Equatable, Sendable {
     var edgeRoom: CGFloat
     var leading: Accessory?
     var trailing: Accessory?
+    /// An outer accessory stands beside the bar and slides from it, as an inner one does:
+    /// on a phone held upright (`outerFollowsBar(horizontalCompact:verticalCompact:)`).
+    var outerFollowsBar = false
+    /// An outer accessory at the screen's edge stands where the header's end buttons do:
+    /// the margin inside the screen's own inset on each side, the same at both sides (the
+    /// header's row keeps both insets). Off, it keeps to the page's sides (`PageSides`).
+    var alignsWithHeader = true
+
+    /// Whether an outer accessory follows the bar (the owner, 2026-12-13: "on a iphone
+    /// portrait mode with compact width, to make outer accessory … still be pinned to
+    /// tabbar … but on landscape … pinned … to the screen's edge … let's make this the
+    /// default behavior"): with a compact width and a regular height, which is a phone held
+    /// upright (and a narrow iPad window). A phone on its side has a compact height whatever
+    /// its width (the Max and Plus phones report a regular width there, the others a
+    /// compact one), so "landscape" is read from the height, not the width.
+    static func outerFollowsBar(horizontalCompact: Bool, verticalCompact: Bool) -> Bool {
+        horizontalCompact && !verticalCompact
+    }
+
+    /// Where the accessory at `side` is pinned now: an outer one is inner while it follows
+    /// the bar.
+    func placement(_ side: TabBarAccessorySide) -> TabBarAccessoryPlacement? {
+        guard let accessory = accessory(side) else { return nil }
+        return accessory.placement == .outer && outerFollowsBar ? .inner : accessory.placement
+    }
 
     /// The bar's left edge: centred on the screen.
     var barMinX: CGFloat { (width - barWidth) / 2 }
@@ -74,9 +99,12 @@ struct TabBarRowLayout: Equatable, Sendable {
 
     /// Where the accessory at `side` stands, or `nil` without one.
     func spot(_ side: TabBarAccessorySide) -> Spot? {
-        guard let accessory = accessory(side) else { return nil }
+        guard let accessory = accessory(side), let placement = placement(side) else { return nil }
         let w = max(0, accessory.width)
-        switch (side, accessory.placement) {
+        // An outer one at the header's edges, or at the page's sides.
+        let left = alignsWithHeader ? safeLeft : sides.leading
+        let right = alignsWithHeader ? safeRight : sides.trailing
+        switch (side, placement) {
         case (.leading, .inner):
             let x = barMinX - spacing - w
             return x >= safeLeft + edgeRoom ? Spot(minX: x, width: w, isInRow: true) : Spot(minX: barMinX, width: w, isInRow: false)
@@ -84,10 +112,10 @@ struct TabBarRowLayout: Equatable, Sendable {
             let x = barMaxX + spacing
             return x + w <= width - safeRight - edgeRoom ? Spot(minX: x, width: w, isInRow: true) : Spot(minX: barMaxX - w, width: w, isInRow: false)
         case (.leading, .outer):
-            let x = sides.leading + margin
+            let x = left + margin
             return Spot(minX: x, width: w, isInRow: x + w + spacing <= barMinX)
         case (.trailing, .outer):
-            let x = width - sides.trailing - margin - w
+            let x = width - right - margin - w
             return Spot(minX: x, width: w, isInRow: x >= barMaxX + spacing)
         }
     }
@@ -97,20 +125,19 @@ struct TabBarRowLayout: Equatable, Sendable {
         TabBarAccessorySide.allCases.contains { spot($0)?.isInRow == false }
     }
 
-    /// How far, sideways and down, an accessory stands while hidden, from where it is
-    /// shown: an inner one tucked behind the bar (beside it: by its width and the gap;
-    /// lifted: down by `rise`, into the bar); an outer one wholly past its edge of the
-    /// screen. With Reduce Motion nothing moves and it only fades.
-    func hiddenOffset(_ side: TabBarAccessorySide, rise: CGFloat, reduceMotion: Bool = false) -> CGSize {
-        guard !reduceMotion, let accessory = accessory(side), let spot = spot(side) else { return .zero }
-        switch accessory.placement {
-        case .inner:
-            guard spot.isInRow else { return CGSize(width: 0, height: max(0, rise)) }
+    /// How far sideways an accessory stands while hidden, from where it is shown: one
+    /// pinned to the bar and in its row tucked behind the bar (by its width and the gap);
+    /// every other one wholly past its edge of the screen, **a lifted one too, whatever it
+    /// is pinned to** (the owner, 2026-12-13: when they sit above the tab bar or the footer
+    /// "pin rules stay the same, but animate from and to from the screen's edge"). With
+    /// Reduce Motion nothing moves and it only fades.
+    func hiddenOffset(_ side: TabBarAccessorySide, reduceMotion: Bool = false) -> CGSize {
+        guard !reduceMotion, let placement = placement(side), let spot = spot(side) else { return .zero }
+        if placement == .inner, spot.isInRow {
             let dx = spot.width + spacing
             return CGSize(width: side == .leading ? dx : -dx, height: 0)
-        case .outer:
-            return CGSize(width: side == .leading ? -spot.maxX : width - spot.minX, height: 0)
         }
+        return CGSize(width: side == .leading ? -spot.maxX : width - spot.minX, height: 0)
     }
 }
 

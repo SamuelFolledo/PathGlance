@@ -9,10 +9,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-55 decisions, in [`trains.md`](trains.md).
+57 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [Default is the rows on the page; the old Default is Grouped, a card a day; a new date ends the card in every look with one](trains.md#d-20261213-03) | built; unit-tested, seen in pictures, not on a phone |
+| 2026-12-13 | [The Trains column names are in the primary label colour in every look](trains.md#d-20261213-02) | built; seen in pictures, not on a phone |
 | 2026-12-13 | [Debug builds log every move of the train list made by code](trains.md#d-20261213-01) | built; read in the simulator's log, not on a phone |
 | 2026-12-12 | [A list told to go where it already stands has arrived](trains.md#d-20261212-51) | built; unit-tested, seen in a probe |
 | 2026-12-12 | [On a phone on its side the Trains banners leave with the station title](trains.md#d-20261212-46) | built; seen in pictures, not on a phone |
@@ -39,7 +41,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-04 | [The lag after a change of look is found and measured, and not yet fixed](trains.md#d-20261204-26) | replaced by [2026-12-05](trains.md#d-20261205-01) |
 | 2026-12-04 | [The train whose stops were opened stays marked; the list moves only if it is out of view](trains.md#d-20261204-11) | replaced in part by [2026-12-11](trains.md#d-20261211-01) |
 | 2026-12-04 | [The mark stays until its list is left behind](trains.md#d-20261204-12) | built |
-| 2026-12-04 | [The list has seven looks, chosen from a button at the header's top right](trains.md#d-20261204-13) | built |
+| 2026-12-04 | [The list has seven looks, chosen from a button at the header's top right](trains.md#d-20261204-13) | built; the names and the default replaced in part by [2026-12-13](trains.md#d-20261213-03) |
 | 2026-12-04 | [A look is one case and one row view, drawing the same slots](trains.md#d-20261204-14) | built |
 | 2026-12-04 | [The train list's page hides its rows from accessibility while another tab shows](trains.md#d-20261204-15) | built |
 | 2026-12-03 | [The Trains card scrolls with its rows under the header's fade](trains.md#d-20261203-02) | built |
@@ -99,10 +101,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Widget
 
-138 decisions, in [`widget.md`](widget.md).
+139 decisions, in [`widget.md`](widget.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [The Inline preview's room stays the estimate; Apple's documented widths are recorded beside it](widget.md#d-20261213-03) | decided; looked up, not measured on a phone |
 | 2026-12-13 | [A lock screen widget notes its whole room; the debug card copies its numbers in one tap](widget.md#d-20261213-02) | built; not seen on a lock screen |
 | 2026-12-13 | [A preset strip changes its pick only after a finger's swipe](widget.md#d-20261213-01) | built; unit-tested, reproduced and fixed in a probe |
 | 2026-12-12 | [The Widget tab's shapes come to rest at the screen's edge, on its side too](widget.md#d-20261212-30) | replaced by [2026-12-13](shared.md#d-20261213-08) |
@@ -273,10 +276,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-105 decisions, in [`shared.md`](shared.md).
+107 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-13 | [The owner's picks: Now may rise on narrow phones, the footer's cap on a phone's side is 560, the top padding is 12](shared.md#d-20261213-15) | decided by the owner; already built |
+| 2026-12-13 | [Upright on a phone an outer accessory follows the bar; on its side it stands at the edge, level with the header's buttons; lifted ones slide by the edge](shared.md#d-20261213-14) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [Every page's content ends the top padding above whatever is highest at the bottom; every tab is a FullScreenView](shared.md#d-20261213-13) | built; unit-tested, measured in a probe and seen in pictures, not on a phone |
 | 2026-12-13 | [The header and footer containers draw one BlurView; FolledoUI defaults both to Apple's effect with the custom fade as a parameter](shared.md#d-20261213-12) | built; unit-tested, the header seen unchanged in pictures, not on a phone |
 | 2026-12-13 | [Every glass header takes Apple's scroll edge effect or the custom fade, one switch; FolledoUI defaults to Apple's, PathGlance keeps the custom fade, Settings switches](shared.md#d-20261213-11) | built; unit-tested, probed in pictures, not on a phone |
@@ -285,7 +290,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-13 | [The tab pagers page by the system's own paging, upright and on their side](shared.md#d-20261213-08) | built; pages measured in a probe, not swiped by a finger |
 | 2026-12-13 | [One top padding, the same in every orientation; the paddings near the top are shares of it](shared.md#d-20261213-07) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [Cancel and Save are words only and fill the footer's width; the footer's width is one rule](shared.md#d-20261213-06) | built; unit-tested, seen in pictures, not on a phone |
-| 2026-12-13 | [The tab bar has a leading and a trailing accessory, each inner or outer; "Back to now" is "Now", the outer trailing one](shared.md#d-20261213-05) | built; unit-tested, seen in pictures, not on a phone |
+| 2026-12-13 | [The tab bar has a leading and a trailing accessory, each inner or outer; "Back to now" is "Now", the outer trailing one](shared.md#d-20261213-05) | built; where an outer one stands replaced in part by [2026-12-13](shared.md#d-20261213-14); unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [The FolledoUI handoff records every bug seen in a piece the package will own](shared.md#d-20261213-04) | written |
 | 2026-12-13 | [Content at rest starts half a padding clear of the header's fade, on tabs and in sheets](shared.md#d-20261213-03) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [A pager or a strip turned or resized keeps its selection](shared.md#d-20261213-02) | built; unit-tested, reproduced and fixed in a probe, not on a phone |
