@@ -143,8 +143,11 @@ struct TrainListPage: View {
                 onSelectTrain(next, list.trains)
             }
         }
-        .onChange(of: header, initial: true) { _, header in
-            if let header { onHeader(header) }
+        .onChange(of: header, initial: true) { old, header in
+            if let header {
+                if old?.day != header.day { ListAimLog.note("header day \(old?.day ?? 0)->\(header.day) ahead=\(header.isAhead) top=\(topID ?? -1) offset=\(window.window.offset)") }
+                onHeader(header)
+            }
         }
         .onChange(of: away, initial: true) { _, away in
             if let away { onAway(away) }

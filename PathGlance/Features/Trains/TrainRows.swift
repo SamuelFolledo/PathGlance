@@ -162,7 +162,7 @@ struct TrainRows: View, Equatable {
             window.window = new.window
             window.rowHeight = height
             if abs(new.window.offset - old.window.offset) > 150 || new.window.height != old.window.height || new.window.topInset != old.window.topInset {
-                ListAimLog.note("seen offset \(old.window.offset)->\(new.window.offset) height \(old.window.height)->\(new.window.height) content=\(new.contentHeight) aimed=\(aim != nil)", window: new.window, frame: frame, home: home)
+                ListAimLog.note("seen offset \(old.window.offset)->\(new.window.offset) height \(old.window.height)->\(new.window.height) inset \(old.window.topInset)/\(old.window.bottomInset)->\(new.window.topInset)/\(new.window.bottomInset) content \(old.contentHeight)->\(new.contentHeight) drawn=\(shown.map { "\($0)" } ?? "none") moving=\(window.isMoving) aimed=\(aim != nil)", window: new.window, frame: frame, home: home)
             }
             window.contentHeight = new.contentHeight
             // What is drawn may have changed under the list (another look's heights):
@@ -315,7 +315,12 @@ struct TrainRows: View, Equatable {
     }
 
     private func show(_ rows: Range<Int>) {
-        if shown != rows { shown = rows }
+        guard shown != rows else { return }
+        // Which children are drawn changes once a block (`ListFrame.step`) is scrolled:
+        // logged with where the list stood, so a jump right after it can be told from one
+        // that follows the header's day (the owner's landscape report, 2026-12-14).
+        ListAimLog.note("drawn \(shown.map { "\($0)" } ?? "none")->\(rows) at offset \(window.window.offset)")
+        shown = rows
     }
 
     /// Between two cards of the Cards look.
