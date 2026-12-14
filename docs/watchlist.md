@@ -220,7 +220,7 @@
 	- **Check:** with the Rectangle on the lock screen (lock and wake the phone once so iOS draws it), open Settings › Widget room (debug), tap "Copy these numbers" and send them.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **Inline's room** (the screen's width less 28 points each side, a 22-point font, the date taking about 68 + 12 points, a sign 30).
+- [ ] **Inline's room** (Apple's width for the screen since 2026-12-14, the screen's width less 28 points each side before; a 22-point font, the date in front not counted, a sign 30).
 	- **Could be wrong:** the real line holds one train more or fewer; large text sizes.
 	- **Check:** Inline's Three trains and Two lines presets on the lock screen against the preview.
 	- **Screenshot:**
@@ -239,7 +239,7 @@
 	- **Check:** put Default and Next two on the lock screen with Live on and compare each line's trains and size with the Widget tab.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **The Inline preview's room against Apple's widths** (2026-12-13). Apple documents an inline widget's width by screen (257 at 430 wide, 234 at 393, 225 at 375; [rules](shared/rules-widgets.md#the-room-for-a-preview)) but not for the 402- and 440-point phones, nor whether the date is counted. The preview's estimate gives more: 257 of text at 393 where Apple says 234. **A guess:** Apple's width is the widget's own text after the date, and on a 440-point phone it is near 257 to 265, so the preview may promise a train more than the lock screen shows.
+- [ ] **The Inline preview's room is Apple's width** (2026-12-13; since 2026-12-14 the preview uses it: 257 at 440 and 430, 248 at 414, 234 at 402 and 393, 225 at 375; [rules](shared/rules-widgets.md#the-room-for-a-preview)). Apple lists no width for the 402- and 440-point phones (the nearest smaller listed screen's is used) and does not say whether the date is counted (read as not). **Could be wrong the other way now:** on 2026-11-29 the owner's 440-point lock screen showed three trains of "33rd → JSQ 11:01, 11:11, 11:20" where 257 offers two, so the preview may show a train fewer than the lock screen.
 	- **Check:** on the 440-point phone set the Inline widget to Three trains; note how many trains the lock screen shows and how many the preview's "room for" says. Then a long two-line look. Say if they differ.
 	- **Screenshot:**
 	- **Confirmed:**

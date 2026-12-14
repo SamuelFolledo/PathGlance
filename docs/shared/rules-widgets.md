@@ -549,30 +549,33 @@ Edges (`InlineEdgeTests`, `LogicGapTests.swift`): never more candidates than tra
 
 `InlineRoom`. The real widget measures nothing. The in-app preview, and any port that has to choose the candidate itself, uses this arithmetic:
 
+**The text's room is Apple's inline width** (decided 2026-12-14, the owner: "replace the app's estimate with Apple's HIG Inline widths … For screens Apple doesn't list (402, 440), use the nearest smaller listed screen's width"). Until then it was the app's own estimate, the screen less 28 points each side, less the date and its gap.
+
 | Quantity | Value |
 |---|---|
-| Whole line's room, date included | `max(screen width − 2 × 28, 200)` |
+| Room for the widget's text (`appleWidth`, `textRoom`) | Apple's width for the screen's width held upright: **257** at 430 and 428, **248** at 414, **234** at 393 and 390, **225** at 375 and 360. A screen Apple does not list takes the **nearest smaller** listed screen's width (**440 → 257**, **402 → 234**); one smaller than 360 takes 225 |
+| Height | 26 points (`appleHeight`, Apple's, every phone) |
 | Font | the system font, regular weight, 22 points, whatever the phone's text size |
-| Date in front | the weekday and day of the month in the phone's language with any comma removed: `Sun 29` |
+| Date in front | the weekday and day of the month in the phone's language with any comma removed: `Sun 29`; **not counted** in the text's room |
 | Gap after the date | 12 points |
-| Room for the widget's text | `max(line room − date width − 12, 0)` |
 | A leading sign | takes 30 points more from the text's room |
+| Where the whole line is placed (`lineWidth`) | `max(screen width − 2 × 28, 200)`, date included; it only centres the line |
 
 - Screen width is the phone's shorter side.
-- **Which candidate:** measure each candidate's width in that font; draw the first that is no wider than the room. When none fits, draw the last (one train) and let it be cut.
+- **Which candidate:** measure each candidate's width in that font; draw the first that is no wider than the room. When none fits, draw the last (one train) and let it be cut. The preview offers its text exactly the room (`.frame(maxWidth:)` on `InlineWidgetView`), so `ViewThatFits` picks as the arithmetic does.
 - **How many trains fit** (`fittedTrains(widths, room)`): with widths fullest first, the index of the first that fits (the last index when none does), counted from the end: `count − index`. With a two-line candidate in front: if it fits there is no count; otherwise the count is taken over the rest.
-- The preview draws the date, the 12-point gap and the text centered together in a row as wide as the line's room and 28 points high.
+- The preview draws the date, the 12-point gap and the text centered together in a row as wide as the line's place and 28 points high.
 
-Examples (`InlineRoomTests`, `PreviewAndStyleTests.swift`): line room 384 at 440 points wide, 346 at 402, 337 at 393, 200 at 100; text room 304 at 440 with a 68-point date; widths 300, 240, 180, 120 in a room of 250 give 3 trains, in 400 give 4; 300, 240 in 50 give 1; no widths give none. "Sun 29" is about 68 points wide and "JSQ 11:01 → 11:24, 11:11" about 229 in that font.
+Examples (`InlineRoomTests`, `PreviewAndStyleTests.swift`): text room 257 at 440, 430 and 428; 248 at 414; 234 at 402, 393 and 390; 225 at 375, 360 and 320 (`theTextIsOfferedApplesInlineWidthForTheScreen`). The owner's "JSQ 11:01 → 11:24, 11:11" (about 229 points) fits 257; "33rd → JSQ 11:01, 11:11, 11:20" does not, so at 440 the preview offers two of those three trains where the owner's lock screen showed three (`applesWidthHoldsTwoOfTheseTrainsWhereTheOwnerSawThree`). Widths 300, 240, 180, 120 in a room of 250 give 3 trains, in 400 give 4; 300, 240 in 50 give 1; no widths give none. Line place 384 at 440 points wide, 346 at 402, 337 at 393, 200 at 100.
 
-Not verified: the true limit on any phone (the 28-point margin is an estimate that fits what was seen on one 440-point phone), other widths, and whether the date follows the phone's text size.
+Not verified: whether Apple's width is the text's own room or includes the date (read as the text's own, the reading that gives the most room); the true widths on the 402- and 440-point phones; whether the date follows the phone's text size. On the [watchlist](../watchlist.md).
 
 **What Apple and others say about the room** (looked up 2026-12-13, the owner: "can you look at apple's doc or other reliable sources or someone shared?"):
 
 - **Documented by Apple.** The Human Interface Guidelines' widget page, "Specifications › iOS dimensions" ([developer.apple.com/design/human-interface-guidelines/widgets](https://developer.apple.com/design/human-interface-guidelines/widgets)), gives an inline widget **26 points high on every phone** and this width by the screen's size held upright: **257** at 430 × 932 and 428 × 926; **248** at 414 × 896 and 414 × 736; **234** at 393 × 852 and 390 × 844; **225** at 375 × 812, 375 × 667 and 360 × 780; none at 320 × 568. **The 402 × 874 and 440 × 956 screens (iPhone 16 Pro and Pro Max and later, iPhone 17 Pro and Pro Max) are not in the table.** WidgetKit's accessory inline family ([documentation](https://developer.apple.com/documentation/widgetkit/widgetfamily/accessoryinline)): "a single row of text and an optional image". WWDC22 "Complications and widgets: Reloaded" ([session 10050](https://developer.apple.com/videos/play/wwdc2022/10050/)): the inline slot "comes in many sizes", is "drawn according to system-defined coloring and font", and `ViewThatFits` picks "the first content view that fits the available space without truncation or clipping", which is what the widget does.
 - **Seen by others, not documented.** A developer forum post ([thread 712656](https://developer.apple.com/forums/thread/712656), iOS 16 beta) saw only one image and one text drawn when a widget gave several, and all of them drawn when they were put into one `Text`. No one has published a measured inline width that could be found.
 - **Unknown.** Whether Apple's width is the widget's own room or includes the date iOS keeps in front; the widths on the 402- and 440-point screens; whether the table still holds on iOS 26 and at other text sizes; how iOS cuts a line that is too long.
-- **Against this page's estimate:** with a 68-point date, the estimate leaves the text **257 points at 393 wide** where Apple says 234, and 294 at 430 where Apple says 257. If Apple's width is the text's own room, the 309-point line seen to fit on the owner's 440-point phone (date and gap included) is a 229-point text, inside both. **Kept as it is**, since Apple gives no width for the 402- and 440-point phones and does not say whether the date is counted; the guess is in the [watchlist](../watchlist.md).
+- **Against this page's estimate:** with a 68-point date, the estimate leaves the text **257 points at 393 wide** where Apple says 234, and 294 at 430 where Apple says 257. If Apple's width is the text's own room, the 309-point line seen to fit on the owner's 440-point phone (date and gap included) is a 229-point text, inside both. Kept as it was on 2026-12-13; **replaced on 2026-12-14 by Apple's widths** (above), the owner's choice.
 
 ## The warning sign
 

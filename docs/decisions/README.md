@@ -104,11 +104,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Widget
 
-139 decisions, in [`widget.md`](widget.md).
+140 decisions, in [`widget.md`](widget.md).
 
 | Date | Decision | Status |
 |---|---|---|
-| 2026-12-13 | [The Inline preview's room stays the estimate; Apple's documented widths are recorded beside it](widget.md#d-20261213-03) | decided; looked up, not measured on a phone |
+| 2026-12-14 | [The Inline preview offers its text Apple's inline width for the screen, the nearest smaller listed screen's where Apple lists none](widget.md#d-20261214-01) | built; unit-tested, seen in pictures, not on a phone |
+| 2026-12-13 | [The Inline preview's room stays the estimate; Apple's documented widths are recorded beside it](widget.md#d-20261213-03) | replaced by [2026-12-14](widget.md#d-20261214-01) |
 | 2026-12-13 | [A lock screen widget notes its whole room; the debug card copies its numbers in one tap](widget.md#d-20261213-02) | built; not seen on a lock screen |
 | 2026-12-13 | [A preset strip changes its pick only after a finger's swipe](widget.md#d-20261213-01) | built; unit-tested, reproduced and fixed in a probe |
 | 2026-12-12 | [The Widget tab's shapes come to rest at the screen's edge, on its side too](widget.md#d-20261212-30) | replaced by [2026-12-13](shared.md#d-20261213-08) |

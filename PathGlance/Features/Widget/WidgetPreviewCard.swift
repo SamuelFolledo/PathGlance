@@ -212,8 +212,8 @@ struct InlinePreviewCard: View {
         _change = StateObject(wrappedValue: LookChange(look))
     }
 
-    /// The room the lock screen gives the whole line above the clock, date included,
-    /// estimated from this phone's screen (`InlineRoom`).
+    /// Where the whole line above the clock is placed, date included (`InlineRoom`); the
+    /// text in it is offered Apple's inline width (`InlineRoom.textRoom`).
     static var lineWidth: CGFloat { InlineRoom.lineWidth(screenWidth: InlineRoom.screenWidth) }
     static var fontSize: CGFloat { InlineRoom.fontSize() }
     static let dateGap = InlineRoom.dateGap
@@ -242,6 +242,9 @@ struct InlinePreviewCard: View {
                 { TextDiff.attributed($0, comparedTo: compared.text, color: compared.color) }
             }, slides: reduceMotion ? nil : PreviewMotion.swap)
                 .swapsOnChange(of: change.shown.styleKey)
+                // Offered Apple's width for an inline widget on this screen, and no
+                // more: the fullest line that fits it is the one drawn (2026-12-14).
+                .frame(maxWidth: InlineRoom.textRoom(date: feed.now))
         }
         .font(.system(size: InlinePreviewCard.fontSize, weight: .regular))
         .frame(width: InlinePreviewCard.lineWidth, height: 28, alignment: .center)

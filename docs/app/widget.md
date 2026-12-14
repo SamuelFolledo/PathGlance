@@ -441,10 +441,11 @@ A preview does not jump to the new look (`LookChange`, 2026-11-30; one set of ti
 
 The real widget needs no measuring: it offers the line with fewer and fewer trains and iOS draws the first that fits. The in-app preview and the notes under Inline's rows do (the "The line has room for N now" note they first served is gone, see Train Format), and they used a fixed 320-point line, which had room for two trains where the owner's phone showed three. The arithmetic, with examples, is in [Widget rules](../shared/rules-widgets.md#the-room-for-a-preview).
 
-- **The rule, one for every phone:** the line's room is the screen's width less 28 points each side (never under 200); the text is 22 points, regular; iOS keeps the short date in front with about 12 points after it; a leading warning sign is taken to cost 30 points (`InlineRoom.symbolWidth`).
+- **The text's room is Apple's inline width for the screen** (decided 2026-12-14, the owner): 257 at 430 and 428, 248 at 414, 234 at 393 and 390, 225 at 375 and 360, 26 high; a screen Apple does not list takes the nearest smaller listed one's, so the 440-point phones get 257 and the 402-point ones 234 (`InlineRoom.appleWidth`). The date in front is not counted in it. The preview offers its text exactly that room. Until 2026-12-14 the text's room was the app's estimate below, less the date.
+- **Where the line is placed:** the screen's width less 28 points each side (never under 200), date included; the text is 22 points, regular; iOS keeps the short date in front with about 12 points after it; a leading warning sign is taken to cost 30 points (`InlineRoom.symbolWidth`).
 - **What it rests on:** the owner's lock screen photo of 2026-11-29, from a 440-point-wide phone. Measured in it: the whole line 309 points long and centered, "Sun 29" 68 points wide, a 12-point gap. So a line of at least 309 points fits on 440; the 28-point margin (384 points of room) is an estimate that also makes room for the three trains seen.
 - **The phone's text size changes nothing here.** The lock screen's date was not seen to follow it, and nothing documents that it does. `InlineRoom.fontSize(for:)` takes the text size and is the one place to change if it turns out to.
-- **Not verified:** the true limit on any phone (a longer line may fit), other phone widths, and large text sizes.
+- **Not verified:** whether Apple's width counts the date; the true limit on the 402- and 440-point phones (the owner's 440-point lock screen showed three trains where 257 offers two, so the preview may now show one train fewer); large text sizes. On the [watchlist](../watchlist.md).
 
 ## The warning sign
 

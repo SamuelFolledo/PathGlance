@@ -177,14 +177,21 @@ extension StoredState {
 
 @Suite("Room on the line above the clock")
 struct InlineRoomTests {
-    @Test func theRoomIsTheScreenLessAMarginEachSide() {
+    @Test func theLineIsPlacedInTheScreenLessAMarginEachSide() {
         #expect(InlineRoom.lineWidth(screenWidth: 440) == 384)
         #expect(InlineRoom.lineWidth(screenWidth: 402) == 346)
         #expect(InlineRoom.lineWidth(screenWidth: 393) == 337)
-        // A wider phone has more room, and no phone has none.
+        // No phone has none.
         #expect(InlineRoom.lineWidth(screenWidth: 100) == 200)
-        #expect(InlineRoom.textRoom(screenWidth: 440, dateWidth: 68) == 304)
-        #expect(InlineRoom.textRoom(screenWidth: 200, dateWidth: 400) == 0)
+    }
+
+    /// Apple's widths (HIG), and the nearest smaller listed screen's for a screen Apple
+    /// does not list (the owner, 2026-12-14).
+    @Test(arguments: [(440, 257), (430, 257), (428, 257), (414, 248), (402, 234), (393, 234), (390, 234), (375, 225), (360, 225), (320, 225)] as [(CGFloat, CGFloat)])
+    func theTextIsOfferedApplesInlineWidthForTheScreen(screen: CGFloat, width: CGFloat) {
+        #expect(InlineRoom.appleWidth(screenWidth: screen) == width)
+        #expect(InlineRoom.textRoom(screenWidth: screen) == width)
+        #expect(InlineRoom.appleHeight == 26)
     }
 
     @Test func theOwnersLockScreenFits() {
@@ -193,16 +200,16 @@ struct InlineRoomTests {
         #expect(date + InlineRoom.dateGap + text <= InlineRoom.lineWidth(screenWidth: 440))
         // The measured sizes: about 68 points of date and 230 of text at 22 points.
         #expect(abs(date - 68) < 4 && abs(text - 229) < 8)
-        #expect(text <= InlineRoom.textRoom(screenWidth: 440, dateWidth: date))
+        #expect(text <= InlineRoom.textRoom(screenWidth: 440), "Inside Apple's 257")
     }
 
-    @Test func threeTrainsFitOnTheWidePhoneWhereTheOldGuessHadRoomForTwo() {
-        let date = InlineRoom.width(of: "Sun 29")
+    @Test func applesWidthHoldsTwoOfTheseTrainsWhereTheOwnerSawThree() {
         let lines = ["33rd → JSQ 11:01, 11:11, 11:20", "33rd → JSQ 11:01, 11:11", "33rd → JSQ 11:01"]
         let widths = lines.map { InlineRoom.width(of: $0) }
-        #expect(InlineRoom.fittedTrains(widths: widths, room: InlineRoom.textRoom(screenWidth: 440, dateWidth: date)) == 3)
-        // The fixed 320-point line this replaces: 320 less the date and its gap.
-        #expect(InlineRoom.fittedTrains(widths: widths, room: 320 - date - 10) == 2)
+        // The owner's lock screen showed three (2026-11-29); Apple's 257 offers two. The
+        // preview now follows Apple (2026-12-14): a train fewer than the phone may show,
+        // on the watchlist.
+        #expect(InlineRoom.fittedTrains(widths: widths, room: InlineRoom.textRoom(screenWidth: 440)) == 2, "\(widths)")
     }
 
     @Test func aTrainIsDroppedBeforeTextIsCut() {

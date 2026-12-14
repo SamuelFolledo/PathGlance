@@ -11,12 +11,18 @@ import UIKit
 /// - a line 309 points long fit, and three trains were seen to fit where a fixed
 ///   320-point guess had room for two.
 ///
-/// The rule is one for every phone: the screen's width less a margin each side. The margin
-/// is an estimate; a wider line than this may fit. Apple's Human Interface Guidelines give
-/// an inline widget's width by screen (257 at 430 points wide, 234 at 393, 225 at 375; 26
-/// high), but not for the 402- and 440-point phones, and do not say whether the date in
-/// front is counted (looked up 2026-12-13; docs/shared/rules-widgets.md, "The room, for a
-/// preview"). So the estimate stays, recorded as a guess in docs/watchlist.md.
+/// **The room for the widget's own text is Apple's** (the owner, 2026-12-14): the Human
+/// Interface Guidelines give an inline widget's width by screen, 26 points high, and the
+/// preview offers its text exactly that (`appleWidth`). Apple lists 430 and 428 (257),
+/// 414 (248), 393 and 390 (234), 375 and 360 (225); a screen it does not list takes the
+/// nearest smaller listed screen's width (440 takes 257, 402 takes 234), and one smaller
+/// than any takes the smallest. Read as the widget's own text after the date, which
+/// Apple does not say (docs/shared/rules-widgets.md, "The room, for a preview";
+/// docs/watchlist.md). Until 2026-12-14 the room was the app's own estimate: the
+/// screen's width less 28 points each side, less the date and its gap.
+///
+/// The whole line, date included, is still drawn in the screen's width less a margin
+/// each side (`lineWidth`), which only places it.
 /// The lock screen's date was not seen to follow the phone's text size, so the text size
 /// changes nothing here yet: `fontSize(for:)` is the one place to teach it if it does.
 enum InlineRoom {
@@ -35,9 +41,26 @@ enum InlineRoom {
         max(screenWidth - 2 * sideMargin, 200)
     }
 
-    /// What is left for the widget's own text after the date.
-    static func textRoom(screenWidth: CGFloat, dateWidth: CGFloat) -> CGFloat {
-        max(lineWidth(screenWidth: screenWidth) - dateWidth - dateGap, 0)
+    /// Apple's inline widget widths, by the screen's width held upright (HIG, Widgets,
+    /// Specifications, read 2026-12-13), widest first.
+    static let appleTable: [(screen: CGFloat, width: CGFloat)] = [
+        (430, 257), (428, 257), (414, 248), (393, 234), (390, 234), (375, 225), (360, 225),
+    ]
+
+    /// Apple's height of an inline widget.
+    static let appleHeight: CGFloat = 26
+
+    /// The room for the widget's own text on a screen `screenWidth` points wide: Apple's
+    /// width for that screen, or for the nearest smaller screen Apple lists, or the
+    /// smallest listed when the screen is smaller than all of them.
+    static func appleWidth(screenWidth: CGFloat) -> CGFloat {
+        let screen = screenWidth.rounded()
+        return (appleTable.first { $0.screen <= screen } ?? appleTable[appleTable.count - 1]).width
+    }
+
+    /// What the widget's own text is offered after the date: Apple's width.
+    static func textRoom(screenWidth: CGFloat) -> CGFloat {
+        appleWidth(screenWidth: screenWidth)
     }
 
     /// How many trains fit: `widths` are the line's widths from the fullest (the most
@@ -75,9 +98,10 @@ extension InlineRoom {
         return formatter.string(from: date).replacingOccurrences(of: ",", with: "")
     }
 
-    /// The room left for the widget's own text after the date.
+    /// The room for the widget's own text on this phone (Apple's width). `date` is kept
+    /// for the callers: the date in front is not counted in it.
     static func textRoom(date: Date = Date()) -> CGFloat {
-        textRoom(screenWidth: screenWidth, dateWidth: width(of: datePrefix(date)))
+        textRoom(screenWidth: screenWidth)
     }
 
     /// How many trains the preview has room to name for `face`: the first of its lines,
