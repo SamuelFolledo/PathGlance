@@ -210,6 +210,7 @@
 	- **Check:** on any phone that is not 430 or 440 points wide, put Default and Packed on the lock screen and count trains against the preview.
 	- **Screenshot:**
 	- **Confirmed:**
+	- **Simulator, 2026-12-15:** measured on nine screens of iOS 27.0 ([Lock screen metrics](shared/lock-screen-metrics.md)): 148 × 58 on 402, 146 × 58 on 390, 143 × 58 on 375 × 812, 141 × 56 on the SE, 153 × 57.5 on the Air, 154 × 60 on the iPhone 11, 158 × 60 on 430; the previews still assume the numbers above (question C1). Still to see on a real phone.
 - [x] **The widget's own measurement reaches the app.**
 	- **Assumes:** the widget's view can note the size iOS laid it out in (`SharedStore.noteRoom`), the app reads it, and a size from the widget gallery or another context is rejected (no larger than the slot, at least two thirds of it).
 	- **Could be wrong:** nothing is written from a widget's layout pass, or the gallery's size is taken for the lock screen's.
@@ -225,9 +226,30 @@
 	- **Check:** on an iPhone 17 or 17 Pro, put the Rectangle and the Round on the lock screen, lock and wake once, open Settings › Widget room (debug), tap "Copy these numbers" and send them.
 	- **Screenshot:**
 	- **Confirmed:**
+	- **Simulator, 2026-12-15:** 6, 7 or 8 points on every side, by the slot (68, 72, 76); the 440 phone's slot is 174 × 76, not 172 × 76, so its margins are 8 all round ([Lock screen metrics](shared/lock-screen-metrics.md)). Still to see on an iPhone 17 or 17 Pro.
 - [ ] **Inline's room** (Apple's width for the screen since 2026-12-14, 281 on 440 as seen; the screen's width less 28 points each side before; a 22.5-point font, the date in front not counted, a sign 27.5).
 	- **Could be wrong:** the real line holds one train more or fewer; large text sizes.
 	- **Check:** Inline's Three trains and Two lines presets on the lock screen against the preview.
+	- **Screenshot:**
+	- **Confirmed:**
+	- **Simulator, 2026-12-15:** the font, gaps and sign are the same on nine screens and at every text size tried; the text's room is each phone's widest line less the date, 15 to about 35 points more than the previews offer ([Lock screen metrics](shared/lock-screen-metrics.md), question C1).
+- [ ] **The simulator's lock screen stands for the phone's** (2026-12-15, [Lock screen metrics](shared/lock-screen-metrics.md)).
+	- **Assumes:** an iOS 27.0 simulator lays out the lock screen as a phone of the same screen does; checked only on the 440-point phone (iOS 27.2.1), where rooms, font, gaps and sign agreed.
+	- **Shows:** every number on that page for phones other than the owner's.
+	- **Could be wrong:** a real phone of another size, or iOS 26, keeps other margins or another widest line.
+	- **Check:** on any other phone, Settings › Widget room (debug) and a lock screen picture of the Inline line; compare with the page's row.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **The Inline line's widest is the phone's, and the date comes out of it** (2026-12-15).
+	- **Assumes:** the whole line (date, gap, sign, text) stops at one width per phone, so a shorter date leaves the text more room; seen with two dates ("Tue 15", "Di. 15.") on one phone, one more "i" with the shorter.
+	- **Shows:** how many trains the Inline line holds on days with a wide date ("Wed 28") against a narrow one ("Fri 11").
+	- **Could be wrong:** the room is the widget's own and the second date's extra "i" was rounding.
+	- **Check:** the same preset on the lock screen on a "Wed 2x" and a "Fri 1x" day; count the trains.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **The iPhone Air draws a scaled lock screen** (2026-12-15): its rooms are fractional (153 × 57.5, a 57.5 circle) and its widest Inline line is 10 points less than the narrower iPhone 11's.
+	- **Could be wrong:** a simulator quirk of the Air only.
+	- **Check:** Settings › Widget room (debug) on a real iPhone Air.
 	- **Screenshot:**
 	- **Confirmed:**
 - [ ] **Never seen on a real lock screen:** (the Round and Inline widgets, and Inline's leading warning sign, were seen in the owner's pictures of 2026-12-10, `marketing/screens/2026-12-10`) three lines on the Rectangle, the Large size, the warning sign inside a line of text, a Rectangle counting minutes over an hour.

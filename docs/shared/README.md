@@ -15,6 +15,7 @@ Things used from more than one screen. A screen's doc links here instead of repe
 | [Train rules](rules-trains.md) | Building the train list, live against scheduled, marks, lines, station choice, the looks: as rules with examples |
 | [Issue rules](rules-issues.md) | Issue kinds, sizes, places, wording, measured delays, banners: as rules with examples |
 | [Widget rules](rules-widgets.md) | What each widget shape writes, how it is fitted, and the timeline |
+| [Lock screen metrics](lock-screen-metrics.md) | What the lock screen gives the widgets on each phone, measured 2026-12-15: slots, rooms, margins, the Inline line's font, gaps, sign and widest line; points or a share |
 | [Presets and settings](presets-and-settings.md) | Every preset and setting, typing a count, edits and Save, how a look is stored |
 
 The pages from Data sources down are written so that someone who cannot read Swift can build the same behaviour; [Porting](../port/README.md) gives the order to read them in.

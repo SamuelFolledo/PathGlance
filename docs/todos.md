@@ -319,3 +319,8 @@ Found on 2026-12-04 while the rule pages were written against the code; document
 ## App, older open items
 
 - Moved to [`ideas.md`](ideas.md): delay history log, red "skipped" dots, subtitles under sheet titles. None was ever agreed (2026-11-25)
+
+## Lock screen metrics (measured 2026-12-15)
+
+- [ ] C1: choose how the previews size the Inline text and the Rectangle and Round rooms from the measured phones: a table per phone (pick), a share of the screen, or today's numbers ([Lock screen metrics](shared/lock-screen-metrics.md#open-questions)) (2026-12-15)
+- [ ] Let Xcode's tools in (the two "Allow" prompts) and compare a widget preview with these numbers (2026-12-15)

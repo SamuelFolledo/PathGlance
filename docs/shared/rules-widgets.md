@@ -233,6 +233,8 @@ What every Rectangle preset reads on the sample trains is the `reads` column of 
 
 ### The room
 
+**Measured on nine screens on 2026-12-15** (slots, rooms and margins per phone, and where Apple's table is wrong): [Lock screen metrics](lock-screen-metrics.md). Not used by the previews yet; that is question C1 there.
+
 | | Widest phones (screen 430 points wide or more) | Other phones |
 |---|---|---|
 | Slot (the size iOS documents for the widget) | 172 × 76 | 160 × 72 |
@@ -410,6 +412,8 @@ One row, one line of text, in the top-row size:
 
 ### The room
 
+Measured per phone on 2026-12-15: [Lock screen metrics](lock-screen-metrics.md).
+
 The slot is Apple's published size for the screen (76 points square on 414 to 440-point phones, 72 on 360 to 402, 68 on the 375 × 667 phone: `LockScreenRoom.table`); the circle the widget draws in is the widget's own measurement on that phone or else the slot less 16 (`LockScreenRoom.circleMargin`), **60 points across in a 76-point slot (56 in 72, assumed)**. The 60 is measured (by the widget on a 440 × 956 phone, 2026-12-14, and in a photo before; the 76-point slot there is Apple's 430 row, assumed); the 56 is the same 8 points at every side taken from a 72-point slot, assumed (a share of the slot would give 56.8) (57, a share, from 2026-12-11 to 2026-12-14). The dim circle is iOS's own lock screen background (`AccessoryWidgetBackground`), drawn only while "Show a background" is on; off, the text stands on the wallpaper at the same size.
 
 ### What is drawn, against what is set
@@ -560,6 +564,8 @@ Every option at Journal Square with trains at 7:10 and 7:20, 9 and 19 minutes aw
 Edges (`InlineEdgeTests`, `LogicGapTests.swift`): never more candidates than trains nor fewer than one; `33rd Now, 10 min`; `33rd in 1 hr 15 min`. VoiceOver reads the fullest candidate with ` → ` and `→` said as " to " and ` · ` as ", ", then the sign in words: `JSQ to 33rd 7:05, big issue or long delay`.
 
 ### The room, for a preview
+
+**Measured on nine screens on 2026-12-15** (the font, gaps and sign are the same on every phone; the widest line is each phone's own and the date's width comes out of it; Apple's widths are 15 to about 35 points below what is drawn): [Lock screen metrics](lock-screen-metrics.md). Not used by the previews yet; that is question C1 there.
 
 `InlineRoom`. The real widget measures nothing. The in-app preview, and any port that has to choose the candidate itself, uses this arithmetic:
 
