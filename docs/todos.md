@@ -320,6 +320,14 @@ Found on 2026-12-04 while the rule pages were written against the code; document
 
 - Moved to [`ideas.md`](ideas.md): delay history log, red "skipped" dots, subtitles under sheet titles. None was ever agreed (2026-11-25)
 
+## Header, round of 2026-12-15
+
+- [x] C1: Custom copies Apple's dimming tail under the pinned edge (42 points, no blur), measured against Apple's in light and dark ([UI](shared/ui.md#apples-and-custom-side-by-side)) (2026-12-15)
+- [x] C2: Custom's default softness 0.15, 25% less blurry than Apple's (2026-12-15)
+- [x] C3: the stepped Header blur slider back in Settings › Header, Apple's look the marked middle stop, Reset to 0.15 ([Settings](app/settings.md#header)) (2026-12-15)
+- [x] C4: the FolledoUI handoff says the package offers the slider as an optional settings row ([handoff](shared/folledoui-handoff.md#the-header-effect-apples-or-custom-and-customs-softness-decided-2026-12-14)) (2026-12-15)
+- [ ] See the tail and the 0.15 blur on a phone beside UsualSpots ([watchlist](watchlist.md)) (2026-12-15)
+
 ## Lock screen metrics (measured 2026-12-15)
 
 - [x] C1: choose how the previews size the Inline text and the Rectangle and Round rooms from the measured phones. The owner chose C1a, a table per phone; built (`LockScreenRoom.table`), unit-tested per phone, seen in simulator pictures ([Lock screen metrics](shared/lock-screen-metrics.md#in-the-code-2026-12-15)) (2026-12-15)

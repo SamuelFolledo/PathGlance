@@ -90,7 +90,7 @@ Not ported as numbers: `TrainLookCostTests` (time limits measured on one Mac).
 | A closure with a date: its window, the year, when nothing is read | `ClosureDatesTests` / `ClosureDatesTests` / all |
 | A From station picked by hand: stored at once or a draft; what lets a draft go | `PinnedFooterTests` / `StationPickTests`, `StationDraftModelTests` / all |
 | The tab bar's accessories: in the bar's row where they fit, else above the bar and its footer; hidden under sheets | `TabBarAccessoryTests` / "The tab bar's accessories" / all |
-| The header blur's default and clamping | `HeaderFadeTests` / "The header fade" / `theSoftnessIsTheThemesTwentyPercentWithNoSlider` |
+| The header blur's default and clamping | `HeaderFadeTests` / "The header fade" / `theSoftnessIsAQuarterLessBlurryThanApplesOnAStopOfTheSlider` |
 | A delay the app measured itself | `CorrectnessTests` / `StoredLogTests` / `aMeasuredDelayIsOneIssueWithItsLatestReading`, `aMeasuredDelayIsOnlyClosedByALookAtItsLine`, `aMeasuredDelayNobodyConfirmsEndsByItself` |
 | A suspended line; a line with no live trains | `TrainsTabTests` / `TrainsBoardTests` / `aLineIsSuspendedOnlyWhileNoLiveTrainSaysOtherwise`; `TimeFormatTests` / `LineStatusTests` / all; `TimeFormatTests` / `LiveGapTests` / all |
 | The Issues tab by line and stop | `IssueBoardTests` / `IssueBoardTests` / all |

@@ -264,16 +264,36 @@ extension StoredState {
 
     /// The owner, 2026-12-14 (Q6c): the Header blur slider left Settings; a softness it
     /// kept, on either of its scales, is forgotten at launch and never read again.
-    @Test func aSoftnessKeptByTheRemovedSliderIsForgottenAtLaunch() {
+    @Test func aSoftnessKeptByTheEarlierSliderIsForgottenAtLaunch() {
         StoredState.fresh {
             UserDefaults.standard.set(0.4, forKey: "headerBlurOnAppleScale")
             UserDefaults.standard.set(0.5, forKey: "headerBlur")
-            _ = AppModel()
+            #expect(AppModel().headerSoftness == 0.15, "Not read: the slider of 2026-12-15 starts at the theme's")
             #expect(UserDefaults.standard.object(forKey: "headerBlurOnAppleScale") == nil && UserDefaults.standard.object(forKey: "headerBlur") == nil)
             #expect(HeaderBlur.forgottenKeys == ["headerBlurOnAppleScale", "headerBlur"])
             UserDefaults.standard.set(0.4, forKey: "headerBlurOnAppleScale")
             AppModel().restoreDefaults()
             #expect(UserDefaults.standard.object(forKey: "headerBlurOnAppleScale") == nil, "Restore defaults forgets it too")
+        }
+    }
+
+    /// The owner, 2026-12-15 (C3): the Header blur slider is back, stored under its own key.
+    @Test func theHeaderSoftnessIsStoredBroughtOntoAStopAndRestored() {
+        StoredState.fresh {
+            #expect(AppModel().headerSoftness == 0.15, "Nothing stored: the theme's, 25% less blurry than Apple's")
+            let model = AppModel()
+            model.headerSoftness = 0.25
+            #expect(AppModel().headerSoftness == 0.25, "Stored")
+            UserDefaults.standard.set(4.0, forKey: HeaderBlur.storedKey)
+            #expect(AppModel().headerSoftness == 0.35, "Out of range: brought in")
+            UserDefaults.standard.set(0.21, forKey: HeaderBlur.storedKey)
+            #expect(AppModel().headerSoftness == 0.2, "Off a stop: onto the nearest")
+            UserDefaults.standard.set("soft", forKey: HeaderBlur.storedKey)
+            #expect(AppModel().headerSoftness == 0.15)
+            model.headerSoftness = 0.3
+            model.restoreDefaults()
+            #expect(model.headerSoftness == 0.15 && AppModel().headerSoftness == 0.15, "Restore defaults returns it to the theme's")
+            #expect(UserDefaults.standard.object(forKey: HeaderBlur.storedKey) == nil)
         }
     }
 

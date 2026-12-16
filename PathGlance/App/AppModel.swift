@@ -144,11 +144,22 @@ final class AppModel: ObservableObject {
         didSet { UserDefaults.standard.set(headerEffect.rawValue, forKey: AppModel.headerEffectKey) }
     }
     nonisolated static let headerEffectKey = "headerEffect"
-    /// Forgets a softness a rider kept with the Header blur slider, which left Settings on
-    /// 2026-12-14 (Q6c): the headers draw at the theme's softness for everyone, and
-    /// nothing of the old slider stays stored.
+    /// How softly the custom fade blurs ("Header" in Settings, its slider; `HeaderBlur` has
+    /// the range, the stops and the default, the theme's). Stored under its own key since
+    /// 2026-12-15; nothing stored is the theme's softness.
+    @Published var headerSoftness: Double {
+        didSet { UserDefaults.standard.set(headerSoftness, forKey: HeaderBlur.storedKey) }
+    }
+    /// Forgets a softness the earlier Header blur slider kept (until 2026-12-14, on other
+    /// scales): it is never read, and the slider that came back on 2026-12-15 starts at
+    /// the theme's softness.
     static func forgetHeaderBlur(_ defaults: UserDefaults = .standard) {
         for key in HeaderBlur.forgottenKeys { defaults.removeObject(forKey: key) }
+    }
+
+    /// The softness stored by the slider, brought onto a stop; the theme's when none.
+    static func loadHeaderSoftness(_ defaults: UserDefaults = .standard) -> Double {
+        HeaderBlur.clamped(defaults.object(forKey: HeaderBlur.storedKey) as? Double)
     }
 
     /// The station picked by hand as the app shows it; `nil` follows the nearest.
@@ -570,8 +581,10 @@ final class AppModel: ObservableObject {
         manualStation = SharedStore.manualStation
         mutedKinds = SharedStore.mutedKinds
         // The older absolute step ("textSizeStep") is dropped: the app now follows the phone.
-        // The Header blur slider is gone (2026-12-14): what it kept is forgotten.
+        // What the earlier Header blur slider kept (until 2026-12-14) is forgotten; the
+        // slider of 2026-12-15 keeps its own.
         AppModel.forgetHeaderBlur()
+        headerSoftness = AppModel.loadHeaderSoftness()
         headerEffect = HeaderEffect.stored(UserDefaults.standard.string(forKey: AppModel.headerEffectKey), standard: Theme.Header.effect)
         let offset = UserDefaults.standard.object(forKey: "textSizeOffset") as? Int ?? 0
         textSizeOffset = min(max(offset, AppModel.textSizeOffsets.lowerBound), AppModel.textSizeOffsets.upperBound)
@@ -785,7 +798,7 @@ final class AppModel: ObservableObject {
     func restoreDefaults(keeping kept: Set<SharedStore.Kept> = []) {
         SharedStore.restoreDefaults(keeping: kept)
         Guide.showAllAgain()
-        var keys = HeaderBlur.forgottenKeys + [AppModel.headerEffectKey, "textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden", "locationOfferDeclined", TrainsLook.key, RememberedChoices.key]
+        var keys = HeaderBlur.forgottenKeys + [HeaderBlur.storedKey, AppModel.headerEffectKey, "textSizeStep", "textSizeOffset", "showsPeriod", "foldedSections", "dismissedBanners", "bannerDismissals", "issuesAsList", "askedForAlways", "widgetLegendHidden", "locationOfferDeclined", TrainsLook.key, RememberedChoices.key]
         if !kept.contains(.presets) { keys += AppModel.presetKeys }
         if !kept.contains(.favoriteStops) { keys.append("hiddenColumns") }
         for key in keys {
@@ -813,6 +826,9 @@ final class AppModel: ObservableObject {
         lineOrder = SharedStore.lineOrder
         textSizeOffset = 0
         headerEffect = Theme.Header.effect
+        headerSoftness = HeaderBlur.standard
+        // Setting it stored it again: the key goes, so the default is not a stored value.
+        UserDefaults.standard.removeObject(forKey: HeaderBlur.storedKey)
         UserDefaults.standard.removeObject(forKey: AppModel.headerEffectKey)
         visitingStation = nil
         // Where to look is forgotten too, but the tab showing stays: the next launch opens on Trains.

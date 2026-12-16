@@ -218,7 +218,7 @@ Exactly 500 is not a flick. With the numbers above: half way to half is 188.28; 
 | A page's scroll view | `scrollEdgeEffectStyle(.soft, for: .top)`, the effect shown | the same style, the effect hidden | the effect hidden |
 | Its `safeAreaBar(edge: .top)` | the header's room (a clear spacer as tall as the inset) and the pinned bar; **in a card, the header itself** in place of the spacer, not laid over | the header's room and the pinned bar; the header over it | as `.custom` |
 | Behind the bar | nothing: the system draws | `HeaderFade` | the page's colour, as tall as the header and bar drawn |
-| The softness (`HeaderBlur`, the theme's) | not used | `Theme.Header.softness` | not used |
+| The softness (`HeaderBlur`: the rider's from Settings, else the theme's) | not used | `AppModel.headerSoftness`, starting at `Theme.Header.softness` | not used |
 
 - The inset, the pinned bar's place, `firstUnderGlassHeader`, `HeaderRoom` and the padding are the same under both. `HeaderRoom`'s given-back room moves the pinned bar under both, but only the custom fade follows it: the system's effect keeps the bar's resting height.
 - A tab's header over a pager stays an overlay under both: one header serves every page and cannot be in each page's bar. The system then draws only where the page's own bar has controls (the Trains column names, the preset strip), not on Issues.
@@ -260,8 +260,10 @@ The owner, 2026-12-13: "1h 2 (or HeaderContainerView). Then let's create a BlurV
 | `clearShare` | 0.5 | The clear room between where the fade ends and the first content at rest, as a share of the padding (7). The first content starts `contentStart` = 10.5 + 7, rounded up, **18** under the pinned edge (decided 2026-12-13, the owner: "the top of the stop sheet's banner is getting blurred a little bit. Can you make sure there are always enough padding (whatever the global top padding is in FolledoUI or half of it…) between the blurs and the content"). Until then content started one padding, 14, under the edge, 3.5 inside the ramp's end; and a sheet's content started right under its header, 10.5 inside it |
 | `rampShare` | 0.14 (0.08) | How much of the pinned height the ramp takes, above the reach: the dimming and the blurs both come in over it |
 | `blurRampShare` | none, the ramp (1, the whole height) | How much of the fade's whole height the blurs come in over |
-| `maxBlur` | 0.20, the theme's softness (0.25) | The softness: Apple's look (`HeaderBlur.apple`), set by the theme (`Theme.Header.softness`); no slider since 2026-12-14. It was 0.35 (the owner's choice on the phone, 2026-12-11) on the old shape, 0.5 from 2026-12-03 and 0.7 for part of 2026-12-11 |
-| `blurScale` | 0.375 (1) | How much of the system's blur one unit of softness puts where the fade is fully on: 0.075 at 0.20, a 1.8-point blur |
+| `maxBlur` | 0.15 by default, the theme's softness (0.20 from 2026-12-14 to 2026-12-15; 0.25) | The softness: 0.20 is Apple's look (`HeaderBlur.apple`); the default, 0.15, is 25% less blurry (`Theme.Header.softness`, decided 2026-12-15); the rider's slider in Settings › Header moves it from 0.05 to 0.35 (back on 2026-12-15). It was 0.35 (the owner's choice on the phone, 2026-12-11) on the old shape, 0.5 from 2026-12-03 and 0.7 for part of 2026-12-11 |
+| `blurScale` | 0.375 (1) | How much of the system's blur one unit of softness puts where the fade is fully on: 0.075 at 0.20, a 1.8-point blur; 0.056 at 0.15 |
+| `tailReach` | 42 (none until 2026-12-15) | Apple's dimming tail: how far under the pinned edge a light dimming runs on, with no blur (`Extent.tail` is the part past `reach`). Content at rest still starts 18 under the edge, under the tail |
+| `tailPower` | 1.8 | How the tail thins: the fade's dimming at the pinned edge times `(1 − d / 42)` to this power, `d` points under the edge: 0.39, 0.24, 0.12, 0.04 at 0, 10, 20, 30 on the Trains tab |
 | `tintCurve` | `.quick` (`.smooth`) | How the dimming comes in from the lower edge: `1 − (1 − x)²`, half of it about three tenths of the way up, where `.smooth` is `3x² − 2x³` |
 | `steps` | 8 | How many blurs are stacked along the ramp (4 until then) |
 | `spread` | 1 | Where along the ramp the blurs begin: 1 is at even distances |
@@ -373,7 +375,7 @@ The owner, 2026-12-12: the header "sometimes becomes more solid… I can reprodu
 
 ### The blur is the theme's
 
-`HeaderBlur` (beside the style): `packageDefault` 0.20, `standard` (the theme's, `Theme.Header.softness`), `range` 0.05...0.45 (what a theme may set), `clamped(_:)` (into the range; not a number is the standard), `forgottenKeys` (what the removed slider kept). `HeaderFadeStyle.with(blur:)` changes `maxBlur` and nothing else. The root sets `EnvironmentValues.headerBlur` to the theme's softness and every `underGlassHeader` draws with it. It was a Settings slider from 2026-12-11 to 2026-12-14 (decided 2026-12-14, Q6c: removed). → [Settings](../app/settings.md#header)
+`HeaderBlur` (beside the style): `apple` 0.20, `packageDefault` 0.15 (25% less blurry, decided 2026-12-15), `standard` (the theme's, `Theme.Header.softness`), `range` 0.05...0.35 and `step` 0.025 (the slider's thirteen stops, Apple's look the middle one), `clamped(_:)` (into the range and onto a stop; not a number is the standard), `text(_:)` ("15%", "20%, Apple's"), `storedKey` (`headerSoftness`), `forgottenKeys` (what the slider of 2026-12-11 to 2026-12-14 kept, removed at launch). `HeaderFadeStyle.with(blur:)` changes `maxBlur` and nothing else. The root sets `EnvironmentValues.headerBlur` to `AppModel.headerSoftness` and every `underGlassHeader` draws with it. The slider was in Settings from 2026-12-11 to 2026-12-14, removed that day (Q6c) and brought back on 2026-12-15 (C3). → [Settings](../app/settings.md#header)
 
 ### Reduce Transparency
 

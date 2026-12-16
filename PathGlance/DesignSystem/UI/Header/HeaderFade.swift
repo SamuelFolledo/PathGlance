@@ -485,12 +485,14 @@ private struct ProgressiveBlur: UIViewRepresentable {
         let view = ProgressiveBlurView()
         view.style = style
         view.ramp = extent.ramp
+        view.tail = extent.tail
         return view
     }
 
     func updateUIView(_ view: ProgressiveBlurView, context: Context) {
         view.style = style
         view.ramp = extent.ramp
+        view.tail = extent.tail
     }
 }
 
@@ -501,6 +503,10 @@ private final class ProgressiveBlurView: UIView {
     /// How much of the height, from the lower edge, the blurs come in over.
     var ramp: CGFloat = 0 {
         didSet { if ramp != oldValue { setNeedsLayout() } }
+    }
+    /// How much of the height, from the lower edge, is the dimming-only tail.
+    var tail: CGFloat = 0 {
+        didSet { if tail != oldValue { setNeedsLayout() } }
     }
     private var blurs: [PartBlurView] = []
     private var gate = BlurRebuild()
@@ -530,7 +536,7 @@ private final class ProgressiveBlurView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let height = bounds.height
-        let layers = style.layers(HeaderFadeStyle.Extent(height: height, ramp: ramp))
+        let layers = style.layers(HeaderFadeStyle.Extent(height: height, ramp: ramp, tail: tail))
         // A layer whose strength is another one now is made new too, never held again.
         let kept = BlurRebuild.kept(parts: blurs.map(\.part), wanted: layers.map(\.blur))
         while blurs.count > kept { blurs.removeLast().removeFromSuperview() }

@@ -625,6 +625,8 @@ struct SliderRow<Lower: View, Upper: View>: View {
     let valueText: (Double) -> String
     var identifier = "slider"
     var reset: SliderReset?
+    /// Words under the track at some of its stops (`SliderMark`); none by default.
+    var marks: [SliderMark] = []
     var onShown: (Double) -> Void = { _ in }
     /// When the value is handed on: as the knob moves (the default) or when it is let go.
     var applies = SliderApply.whileDragging
@@ -637,14 +639,15 @@ struct SliderRow<Lower: View, Upper: View>: View {
 
     /// With any view at each end.
     init(title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double, valueText: @escaping (Double) -> String,
-         identifier: String = "slider", reset: SliderReset? = nil, applies: SliderApply = .whileDragging, onShown: @escaping (Double) -> Void = { _ in },
-         @ViewBuilder lower: () -> Lower, @ViewBuilder upper: () -> Upper) {
+         identifier: String = "slider", reset: SliderReset? = nil, marks: [SliderMark] = [], applies: SliderApply = .whileDragging,
+         onShown: @escaping (Double) -> Void = { _ in }, @ViewBuilder lower: () -> Lower, @ViewBuilder upper: () -> Upper) {
         self.title = title
         _value = value
         steps = SliderSteps(range: range, step: step)
         self.valueText = valueText
         self.identifier = identifier
         self.reset = reset
+        self.marks = marks
         self.applies = applies
         self.onShown = onShown
         self.lower = lower()
@@ -653,23 +656,8 @@ struct SliderRow<Lower: View, Upper: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Slider(value: Binding(get: { steps.index(of: shown) }, set: { moved(to: steps.value(at: $0)) }), in: steps.indices, step: 1) {
-                Text(title)
-            } minimumValueLabel: {
-                // The system's slider wants one type for its two ends.
-                AnyView(lower)
-            } maximumValueLabel: {
-                AnyView(upper)
-            } onEditingChanged: { editing in
-                var next = draft ?? SliderDraft(value, applies: applies)
-                let commit = next.dragging(editing)
-                draft = next
-                if let commit { value = commit }
-            }
-            .accessibilityLabel(title)
-            .accessibilityValue(valueText(shown))
-            .accessibilityIdentifier(identifier)
-            .padding(.vertical, Theme.Spacing.sm)
+            slider
+                .padding(.vertical, Theme.Spacing.sm)
             if let reset {
                 let isNeeded = reset.isNeeded(shown: shown, steps: steps)
                 Divider()
@@ -688,6 +676,50 @@ struct SliderRow<Lower: View, Upper: View>: View {
         }
     }
 
+    /// The system's slider over the stops, with the two ends; with marks, the track stands
+    /// alone between the ends so the marks can be laid under its stops.
+    @ViewBuilder private var slider: some View {
+        let position = Binding { steps.index(of: shown) } set: { moved(to: steps.value(at: $0)) }
+        if marks.isEmpty {
+            Slider(value: position, in: steps.indices, step: 1) {
+                Text(title)
+            } minimumValueLabel: {
+                // The system's slider wants one type for its two ends.
+                AnyView(lower)
+            } maximumValueLabel: {
+                AnyView(upper)
+            } onEditingChanged: { editing in
+                dragging(editing)
+            }
+            .modifier(accessibility)
+        } else {
+            HStack(spacing: Theme.Spacing.sm) {
+                lower
+                VStack(spacing: Theme.Spacing.xxs) {
+                    Slider(value: position, in: steps.indices, step: 1) {
+                        Text(title)
+                    } onEditingChanged: { editing in
+                        dragging(editing)
+                    }
+                    .modifier(accessibility)
+                    SliderMarks(marks: marks, steps: steps)
+                }
+                upper
+            }
+        }
+    }
+
+    private var accessibility: SliderAccessibility {
+        SliderAccessibility(title: title, value: valueText(shown), identifier: identifier)
+    }
+
+    private func dragging(_ editing: Bool) {
+        var next = draft ?? SliderDraft(value, applies: applies)
+        let commit = next.dragging(editing)
+        draft = next
+        if let commit { value = commit }
+    }
+
     private func moved(to new: Double) {
         var next = draft ?? SliderDraft(value, applies: applies)
         let commit = next.moved(to: new)
@@ -700,11 +732,55 @@ struct SliderRow<Lower: View, Upper: View>: View {
 extension SliderRow where Lower == SliderEndWord, Upper == SliderEndWord {
     /// The built-in form: a word at each end.
     init(title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double, valueText: @escaping (Double) -> String,
-         lower: String, upper: String, identifier: String = "slider", reset: SliderReset? = nil, applies: SliderApply = .whileDragging,
-         onShown: @escaping (Double) -> Void = { _ in }) {
-        self.init(title: title, value: value, range: range, step: step, valueText: valueText, identifier: identifier, reset: reset, applies: applies, onShown: onShown,
-                  lower: { SliderEndWord(text: lower) }, upper: { SliderEndWord(text: upper) })
+         lower: String, upper: String, identifier: String = "slider", reset: SliderReset? = nil, marks: [SliderMark] = [],
+         applies: SliderApply = .whileDragging, onShown: @escaping (Double) -> Void = { _ in }) {
+        self.init(title: title, value: value, range: range, step: step, valueText: valueText, identifier: identifier, reset: reset, marks: marks,
+                  applies: applies, onShown: onShown, lower: { SliderEndWord(text: lower) }, upper: { SliderEndWord(text: upper) })
     }
+}
+
+/// What VoiceOver and the UI tests find on a `SliderRow`'s slider.
+private struct SliderAccessibility: ViewModifier {
+    let title: String
+    let value: String
+    let identifier: String
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityLabel(title)
+            .accessibilityValue(value)
+            .accessibilityIdentifier(identifier)
+    }
+}
+
+/// The words under a slider's track at their stops (`SliderMark`), each with a small tick
+/// above it pointing at the stop.
+private struct SliderMarks: View {
+    let marks: [SliderMark]
+    let steps: SliderSteps
+
+    var body: some View {
+        GeometryReader { proxy in
+            ForEach(marks, id: \.value) { mark in
+                VStack(spacing: Theme.Spacing.xxs) {
+                    Capsule()
+                        .frame(width: Theme.Spacing.xxs, height: Theme.Spacing.tight)
+                    Text(mark.word)
+                        .font(.caption2)
+                }
+                .foregroundStyle(.secondary)
+                .fixedSize()
+                .position(
+                    x: mark.x(width: proxy.size.width, steps: steps),
+                    y: proxy.size.height / 2
+                )
+            }
+        }
+        .frame(height: SliderMarks.height)
+        .accessibilityHidden(true)
+    }
+
+    static let height: CGFloat = 24
 }
 
 /// The word at one end of a `SliderRow`.

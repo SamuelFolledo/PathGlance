@@ -257,11 +257,12 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Settings
 
-24 decisions, in [`settings.md`](settings.md).
+25 decisions, in [`settings.md`](settings.md).
 
 | Date | Decision | Status |
 |---|---|---|
-| 2026-12-14 | [The Header blur slider and its Reset leave Settings; the Header card keeps Apple's / Custom](settings.md#d-20261214-02) | built; unit-tested, seen in a simulator picture |
+| 2026-12-14 | [The Header blur slider and its Reset leave Settings; the Header card keeps Apple's / Custom](settings.md#d-20261214-02) | the slider's removal replaced by [the slider back](settings.md#d-20261215-01) (2026-12-15) |
+| 2026-12-15 | [The stepped Header blur slider is back: 0.05 to 0.35 in thirteen stops, Apple's look the marked middle stop, 0.15 the default, Reset](settings.md#d-20261215-01) | built; unit-tested, seen in simulator pictures, not on a phone |
 | 2026-12-14 | [The Header card stays visible to everyone, and PathGlance's default stays Custom](settings.md#d-20261214-01) | built; seen in simulator pictures, not on a phone |
 | 2026-12-13 | [The Settings card "Header blur" is named "Header"](settings.md#d-20261213-03) | built; unit-tested |
 | 2026-12-13 | [A debug-only Settings card compares three ways to show a preset strip's peeks](settings.md#d-20261213-02) | replaced by [2026-12-13](shared.md#d-20261213-09) |
@@ -288,12 +289,15 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-111 decisions, in [`shared.md`](shared.md).
+114 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
-| 2026-12-14 | [The custom fade is drawn to Apple's soft edge as measured: the same blur and dimming at every height above the bar](shared.md#d-20261214-04) | built; measured in simulator pictures, light and dark, not on a phone |
-| 2026-12-14 | [Custom's softness is 20%, a theme value; FolledoUI's default is 20%](shared.md#d-20261214-03) | built in PathGlance's theme; FolledoUI not built |
+| 2026-12-15 | [The custom fade copies Apple's dimming tail: a light dimming 42 points under the pinned edge, no blur](shared.md#d-20261215-01) | built; unit-tested, measured in simulator pictures, light and dark, not on a phone |
+| 2026-12-15 | [Custom's default softness is 0.15, 25% less blurry than Apple's at every height; FolledoUI's default too](shared.md#d-20261215-02) | built in PathGlance's theme; unit-tested, measured in simulator pictures; FolledoUI not built |
+| 2026-12-15 | [FolledoUI offers the softness slider as an optional built-in settings row](shared.md#d-20261215-03) | decided, not built |
+| 2026-12-14 | [The custom fade is drawn to Apple's soft edge as measured: the same blur and dimming at every height above the bar](shared.md#d-20261214-04) | built; its end under the edge replaced by [Apple's dimming tail](shared.md#d-20261215-01) (2026-12-15) |
+| 2026-12-14 | [Custom's softness is 20%, a theme value; FolledoUI's default is 20%](shared.md#d-20261214-03) | replaced by [0.15](shared.md#d-20261215-02) and [the slider back](settings.md#d-20261215-01) (2026-12-15) |
 | 2026-12-14 | [Custom's softness is a theme value, half as soft as Apple's effect by default; FolledoUI has no softness slider](shared.md#d-20261214-02) | the default replaced by [20%](shared.md#d-20261214-03); FolledoUI not built |
 | 2026-12-14 | [A tab bar accessory is drawn once, so the station button opens its list again](shared.md#d-20261214-01) | built; seen in simulator pictures, not on a phone |
 | 2026-12-13 | [The owner's picks: Now may rise on narrow phones, the footer's cap on a phone's side is 560, the top padding is 12](shared.md#d-20261213-15) | decided by the owner; already built |
@@ -308,7 +312,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-13 | [Cancel and Save are words only and fill the footer's width; the footer's width is one rule](shared.md#d-20261213-06) | built; unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [The tab bar has a leading and a trailing accessory, each inner or outer; "Back to now" is "Now", the outer trailing one](shared.md#d-20261213-05) | built; where an outer one stands replaced in part by [2026-12-13](shared.md#d-20261213-14); unit-tested, seen in pictures, not on a phone |
 | 2026-12-13 | [The FolledoUI handoff records every bug seen in a piece the package will own](shared.md#d-20261213-04) | written |
-| 2026-12-13 | [Content at rest starts half a padding clear of the header's fade, on tabs and in sheets](shared.md#d-20261213-03) | built; unit-tested, seen in pictures, not on a phone |
+| 2026-12-13 | [Content at rest starts half a padding clear of the header's fade, on tabs and in sheets](shared.md#d-20261213-03) | built; replaced in part by [Apple's dimming tail](shared.md#d-20261215-01) (2026-12-15) |
 | 2026-12-13 | [A pager or a strip turned or resized keeps its selection](shared.md#d-20261213-02) | built; unit-tested, reproduced and fixed in a probe, not on a phone |
 | 2026-12-13 | [A page's footer lies under its sheets, and the tab bar over them](shared.md#d-20261213-01) | built; seen in pictures, not on a phone |
 | 2026-12-12 | [Every pinned header over scrolling content is glass, a sheet's and a popup's too](shared.md#d-20261212-50) | built; seen in pictures, a sheet not dragged by a finger |

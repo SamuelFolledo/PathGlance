@@ -297,23 +297,41 @@ private struct TextSizeCard: View {
 }
 
 /// "Header" (named "Header blur" until 2026-12-13): which effect softens the headers,
-/// Apple's or the custom fade, applied at once, with the chosen one's name beside the
-/// card's title.
+/// Apple's or the custom fade, and under it the custom fade's stepped slider, with the
+/// value beside the card's title following the finger. A view of its own, so a drag
+/// draws this card again and nothing else: the headers and the stored value change when
+/// the finger lifts (`SliderRow`). With Apple's chosen the slider is dimmed and does
+/// nothing; the line under "Apple's" says so.
 ///
 /// Shown to everyone, in every build (decided 2026-12-14). Custom is PathGlance's default
-/// (`Theme.Header.effect`). The Header blur slider and its Reset, under the choice from
-/// 2026-12-13, were removed on 2026-12-14 (the owner, Q6c): how soft Custom is, is the
-/// theme's (`Theme.Header.softness`, 20%), as in FolledoUI, which keeps the choice of
-/// effect as a theme value and has no slider (docs/shared/folledoui-handoff.md, "The
-/// header effect").
+/// (`Theme.Header.effect`). The slider came back on 2026-12-15 (the owner, C3: the same
+/// stepped control as before it left on 2026-12-14): 0.05 to 0.35 in thirteen stops,
+/// Apple's look the middle stop and marked under the track, the default the theme's 0.15,
+/// 25% less blurry than Apple's; Reset brings it back there.
+// TODO: iOS-65 FolledoUI offers this softness slider as an optional built-in settings row; a client may show it or not.
 private struct HeaderBlurCard: View {
     @EnvironmentObject private var model: AppModel
+    /// What the knob shows while it differs from the stored value.
+    @State private var shown: Double?
+
+    /// The stored softness, brought onto a stop when the slider sets it.
+    private var softness: Binding<Double> {
+        Binding { model.headerSoftness } set: { model.headerSoftness = HeaderBlur.clamped($0) }
+    }
 
     var body: some View {
         // "Header", the owner's wording (2026-12-13; "Header blur" from 2026-12-12), a
-        // deliberate exception to labels starting with a verb: the card holds the effect.
-        FoldCard(id: "settings-header-blur", title: SettingsText.headerCardTitle,
-                 value: SettingsText.headerCardValue(effect: model.headerEffect), showsValueWhenOpen: true) {
+        // deliberate exception to labels starting with a verb: the card holds the effect
+        // and the blur. The slider inside keeps the name "Header blur".
+        FoldCard(
+            id: "settings-header-blur",
+            title: SettingsText.headerCardTitle,
+            value: SettingsText.headerCardValue(
+                effect: model.headerEffect,
+                softness: shown ?? model.headerSoftness
+            ),
+            showsValueWhenOpen: true
+        ) {
             ForEach(SettingsText.headerEffects, id: \.self) { effect in
                 RadioRow(isSelected: model.headerEffect == effect) {
                     model.headerEffect = effect
@@ -325,9 +343,37 @@ private struct HeaderBlurCard: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                .infoPopover(SettingsText.headerEffectName(effect), SettingsText.headerEffectTips(effect))
+                .infoPopover(
+                    SettingsText.headerEffectName(effect),
+                    SettingsText.headerEffectTips(effect)
+                )
                 .accessibilityIdentifier("headerEffect-\(effect.rawValue)")
             }
+            SliderRow(
+                title: SettingsText.headerSliderTitle,
+                value: softness,
+                range: HeaderBlur.range,
+                step: HeaderBlur.step,
+                valueText: HeaderBlur.text,
+                lower: HeaderBlur.lowerWord,
+                upper: HeaderBlur.upperWord,
+                identifier: "headerBlurSlider",
+                reset: SliderReset(
+                    title: "Reset to default",
+                    value: HeaderBlur.standard,
+                    identifier: "restoreHeaderBlur"
+                ),
+                marks: [SliderMark(value: HeaderBlur.apple, word: SettingsText.headerSliderMark)],
+                // Each stop rebuilt every header's blurs: applied when the finger lifts.
+                applies: .onRelease
+            ) { shown = $0 }
+            // Only the custom fade takes a strength: dimmed under Apple's.
+            .disabled(!model.headerEffect.takesBlur)
+            .infoPopover(
+                SettingsText.headerSliderTitle,
+                tips: SettingsText.headerSliderTips,
+                effect: nil
+            )
         }
     }
 }

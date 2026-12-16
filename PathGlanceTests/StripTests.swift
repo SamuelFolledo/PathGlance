@@ -241,7 +241,8 @@ struct StripFadeTests {
 
     @Test func itIsMeasuredFromTheDotsAndEndsBeforeTheFirstRow() {
         #expect(StripMetrics.fade.pinned(header: 150, headerPadding: 8, bar: bar) == dotsLowerEdge)
-        #expect(extent.height - dotsLowerEdge == 10.5 && StripMetrics.fadeEnd == 10.5, "Three quarters of the padding: a row at rest, one padding down, is untouched")
+        #expect(extent.height - extent.tail - dotsLowerEdge == 10.5 && StripMetrics.fadeEnd == 10.5, "The blurs end three quarters of the padding under the dots")
+        #expect(extent.height - dotsLowerEdge == 42, "Apple's light dimming runs on to 42 under them (2026-12-15)")
     }
 
     @Test func itIsTheStandardFadeMeasuredFromTheDots() {
@@ -249,7 +250,7 @@ struct StripFadeTests {
         #expect(StripMetrics.fade.solidBelowEdge == nil)
         #expect(abs(extent.ramp - (dotsLowerEdge * 0.14 + 10.5)) < 0.001, "The dimming and the blurs come in over the bottom 14% of all that is pinned, and the reach under it")
         let layers = StripMetrics.fade.layers(extent)
-        #expect(layers.count == HeaderFadeStyle.standard.steps && abs((layers.last?.fullAbove ?? 0) - extent.ramp) < 0.001,
+        #expect(layers.count == HeaderFadeStyle.standard.steps && abs((layers.last?.fullAbove ?? 0) - extent.tail - extent.ramp) < 0.001,
                 "The blurs are fully on above the ramp: what scrolls shows, a little blurred, through the dots, the names and the cards, as under Apple's")
     }
 

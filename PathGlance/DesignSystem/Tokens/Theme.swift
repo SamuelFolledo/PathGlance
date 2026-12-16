@@ -63,15 +63,15 @@ enum Theme {
 
     /// What softens the content under every glass header, and how softly. FolledoUI's
     /// default is Apple's soft scroll edge effect (`HeaderEffect.packageDefault`);
-    /// PathGlance keeps its own fade, and a rider can switch in Settings ("Header" card);
-    /// the fade's softness is the theme's alone.
+    /// PathGlance keeps its own fade, and a rider can switch in Settings ("Header" card)
+    /// and move its softness with the card's slider, which starts from the theme's.
     enum Header {
         /// PathGlance's effect: the custom fade (the owner, 2026-12-14: "PathGlance's default
         /// stays Custom"), where FolledoUI's default is Apple's.
         static let effect = HeaderEffect.custom
-        /// How soft the custom fade is (`HeaderBlur`). PathGlance sets none of its own: it
-        /// takes FolledoUI's default, 20% (the owner, 2026-12-14). No rider can move it: the
-        /// Settings slider was removed that day.
+        /// How soft the custom fade is by default (`HeaderBlur`). PathGlance sets none of its
+        /// own: it takes FolledoUI's default, 15%, 25% less blurry than Apple's (the owner,
+        /// 2026-12-15; 20% from 2026-12-14). A rider can move it in Settings › Header.
         static let softness = HeaderBlur.packageDefault
     }
 

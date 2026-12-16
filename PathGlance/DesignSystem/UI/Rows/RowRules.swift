@@ -159,6 +159,29 @@ struct SliderSteps: Equatable, Sendable {
     }
 }
 
+// TODO: iOS-65 A FolledoUI slider row may mark stops with a word under the track (PathGlance's Header blur marks Apple's look, 2026-12-15).
+/// A word under a slider's track at one of its stops: "Apple's look" at the Header
+/// blur's middle stop (the owner, 2026-12-15).
+struct SliderMark: Equatable, Sendable {
+    /// The value the mark stands under.
+    var value: Double
+    /// What it says.
+    var word: String
+
+    /// How far in from each end of the slider's frame the knob's centre stands at the
+    /// first and the last stop: half the system's knob (iOS 26, measured in a simulator
+    /// picture of Settings › Header, 2026-12-15).
+    static let knobInset: CGFloat = 19
+
+    /// Where the mark stands across a slider `width` points wide with these stops: the
+    /// knob's centre when the slider is at the mark's value.
+    func x(width: CGFloat, steps: SliderSteps) -> CGFloat {
+        let inset = min(SliderMark.knobInset, width / 2)
+        let fraction = CGFloat(steps.index(of: value) / Double(steps.count))
+        return inset + fraction * (width - 2 * inset)
+    }
+}
+
 /// The way back under a slider: a row that puts the slider at its default, with nothing
 /// to do while it is there already.
 // TODO: iOS-65 A FolledoUI slider row's built-in reset action; its words come from the package in every language ("Reset to default"), or from the caller.

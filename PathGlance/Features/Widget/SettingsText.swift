@@ -6,8 +6,8 @@ import Foundation
 enum SettingsText {
     // MARK: Header
 
-    /// The card's title: "Header" (the owner, 2026-12-13), the choice of effect. "Header
-    /// blur" until then; the slider that kept that name left on 2026-12-14.
+    /// The card's title: "Header" (the owner, 2026-12-13), the choice of effect and, under
+    /// it, Custom's softness. "Header blur" until then.
     static let headerCardTitle = "Header"
 
     /// The two effects in the "Header" card, Apple's first.
@@ -18,23 +18,32 @@ enum SettingsText {
         effect == .system ? "Apple's" : "Custom"
     }
 
-    /// The line under its name.
+    /// The line under its name. Under "Apple's" it says the slider below is not used.
     static func headerEffectDetail(_ effect: HeaderEffect) -> String {
-        effect == .system ? "Apple's soft edge, as in Apple's own apps." : "The app's own fade."
+        effect == .system ? "Apple's soft edge. The slider is for Custom." : "The app's own fade, set by the slider."
     }
 
     /// What a press and hold on it explains.
     static func headerEffectTips(_ effect: HeaderEffect) -> String {
         effect == .system
-            ? "The top of each tab and sheet softens what scrolls under it the way Apple's own apps do."
-            : "The top of each tab and sheet softens what scrolls under it with the app's own fade, blurred a little more toward the top of the screen."
+            ? "The top of each tab and sheet softens what scrolls under it the way Apple's own apps do. It has no strength to set."
+            : "The top of each tab and sheet softens what scrolls under it with the app's own fade, which the slider makes sharper or softer."
     }
 
-    /// The card's value beside its title: the chosen effect's name (the softness was shown
-    /// there with Custom until the slider left, 2026-12-14).
-    static func headerCardValue(effect: HeaderEffect) -> String {
-        headerEffectName(effect)
+    /// The card's value beside its title: the softness with Custom ("15%", "20%, Apple's"),
+    /// the effect's name with Apple's.
+    static func headerCardValue(effect: HeaderEffect, softness: Double) -> String {
+        effect.takesBlur ? HeaderBlur.text(softness) : headerEffectName(effect)
     }
+
+    /// The slider's name, and what a press and hold on it explains.
+    static let headerSliderTitle = "Header blur"
+    static let headerSliderTips = [
+        "How strongly the top of each tab and sheet blurs what scrolls under it, with Custom chosen. The headers change when you let go of the slider.",
+        "The middle stop, \(HeaderBlur.text(HeaderBlur.apple)), matches Apple's soft edge. Sharper lets more show through; softer hides it more. Reset to default brings it back to \(HeaderBlur.text(HeaderBlur.standard)), a quarter less blurry than Apple's.",
+    ]
+    /// The line under the slider that marks Apple's look.
+    static let headerSliderMark = "Middle stop: Apple's look"
 
     /// Where the station comes from, and what the phone last found nearest. `shown` is
     /// the station the app is showing.

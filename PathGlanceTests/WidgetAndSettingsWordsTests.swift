@@ -124,14 +124,19 @@ struct ReorderDragTests {
 
 @Suite("What the Settings sheet says")
 struct SettingsTextTests {
-    @Test func theHeaderCardOffersApplesThenCustomAndNoSlider() {
+    @Test func theHeaderCardOffersApplesThenCustomAndSaysTheSliderIsForCustom() {
         #expect(SettingsText.headerCardTitle == "Header", "Named for the header, effect and blur both (2026-12-13)")
         #expect(SettingsText.headerEffects == [.system, .custom])
         #expect(SettingsText.headerEffects.map(SettingsText.headerEffectName) == ["Apple's", "Custom"])
-        #expect(SettingsText.headerEffectDetail(.system) == "Apple's soft edge, as in Apple's own apps.")
-        #expect(SettingsText.headerEffectDetail(.custom) == "The app's own fade.")
-        #expect(!SettingsText.headerEffectTips(.system).contains("slider") && !SettingsText.headerEffectTips(.custom).contains("slider"), "No slider since 2026-12-14")
-        #expect(SettingsText.headerCardValue(effect: .custom) == "Custom" && SettingsText.headerCardValue(effect: .system) == "Apple's", "The effect's name, never a strength")
+        #expect(SettingsText.headerEffectDetail(.system) == "Apple's soft edge. The slider is for Custom.")
+        #expect(SettingsText.headerEffectDetail(.custom) == "The app's own fade, set by the slider.")
+        #expect(SettingsText.headerEffectTips(.system).contains("no strength") && SettingsText.headerEffectTips(.custom).contains("slider"))
+        #expect(SettingsText.headerCardValue(effect: .custom, softness: 0.15) == "15%", "Custom: the softness")
+        #expect(SettingsText.headerCardValue(effect: .custom, softness: 0.2) == "20%, Apple's")
+        #expect(SettingsText.headerCardValue(effect: .system, softness: 0.3) == "Apple's", "Apple's: no strength to show")
+        #expect(SettingsText.headerSliderTitle == "Header blur" && SettingsText.headerSliderMark == "Middle stop: Apple's look")
+        #expect(SettingsText.headerSliderTips.count == 2 && SettingsText.headerSliderTips[1].contains("20%, Apple's"))
+        #expect(SettingsText.headerSliderTips[1].contains("15%"))
     }
 
     @Test func theStationRowSaysWhereTheStationComesFrom() {

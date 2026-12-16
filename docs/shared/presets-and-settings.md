@@ -109,7 +109,7 @@ Inline has no font, size or weight: iOS draws the line.
 
 ### Not part of a look
 
-The app's own "Header" card (Apple's or Custom, stored as `headerEffect`; no slider since 2026-12-14) is an app setting, not a widget's: see [Settings](../app/settings.md#header) and [Storage](storage.md).
+The app's own "Header" card (Apple's or Custom, stored as `headerEffect`, and Custom's softness, stored as `headerSoftness`, by a slider back on 2026-12-15) is an app setting, not a widget's: see [Settings](../app/settings.md#header) and [Storage](storage.md).
 
 | Value | Type | Default | Meaning |
 |---|---|---|---|

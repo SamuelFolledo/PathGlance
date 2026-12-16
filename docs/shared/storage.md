@@ -88,7 +88,8 @@ Worked example, `SharedStoreTests.theStationFromLocationIsKeptWithWhenItWasFound
 
 | Key | Type | Default | Meaning | Code |
 |---|---|---|---|---|
-| `headerBlurOnAppleScale` | decimal number | absent | **no longer written** (2026-12-14): the Header blur slider's value from 2026-12-13, removed at launch since the slider left Settings (`AppModelTests.aSoftnessKeptByTheRemovedSliderIsForgottenAtLaunch`) | `AppModel.forgetHeaderBlur` |
+| `headerBlurOnAppleScale` | decimal number | absent | **no longer written** (2026-12-14): the Header blur slider's value from 2026-12-13, removed at launch and never read: the slider left Settings that day and came back on 2026-12-15 under its own key, `headerSoftness` (`AppModelTests.aSoftnessKeptByTheEarlierSliderIsForgottenAtLaunch`) | `AppModel.forgetHeaderBlur` |
+| `headerSoftness` | decimal number, 0.05 to 0.35 on a stop of 0.025 | absent (0.15, `Theme.Header.softness`) | how softly the custom header fade blurs, from the Header blur slider in Settings › Header (2026-12-15); read onto the nearest stop, anything not a number is the default; removed by Restore defaults (`AppModelTests.theHeaderSoftnessIsStoredBroughtOntoAStopAndRestored`) | `AppModel.headerSoftness`, `HeaderBlur.storedKey` |
 | `headerEffect` | string, `system` or `custom` | absent (`custom`, `Theme.Header.effect`) | what softens the content under every header: Apple's soft scroll edge effect or the custom fade (2026-12-13). A word that names neither reads as the default (`AppModelTests.theHeaderEffectIsStoredAndRestored`) | `AppModel.headerEffect` |
 | `headerBlur` | decimal number | absent | **no longer written**: the same on the scale before 2026-12-13 (0.15 to 0.70); removed at launch | `AppModel.forgetHeaderBlur` |
 | `textSizeOffset` | integer | `0` | steps added to the device's text size across the app. Brought into −3…3 when read (`AppModelTests.aStoredTextSizeOutOfRangeIsBroughtBackIn`) | `AppModel.textSizeOffset` |
@@ -157,7 +158,7 @@ What a restore does:
 
 1. Removes every shared key in `SharedStore.preferenceKeys` that is not spared: `manualStation`, `useRealtime`, `mutedIssueKinds`, `favoriteStops`, `hiddenTargets`, `lineOrder`, `roundLine`, `inlineLine` and every look key.
 2. Clears `silencedGuides`, so every guide shows again.
-3. Removes the app's own `headerBlurOnAppleScale`, `headerBlur`, `headerEffect`, `textSizeStep`, `textSizeOffset`, `showsPeriod`, `foldedSections`, `dismissedBanners`, `bannerDismissals`, `issuesAsList`, `askedForAlways`, `widgetLegendHidden`, `locationOfferDeclined`, `trainsLook`, `rememberedChoices`; the six preset keys unless presets are kept; `hiddenColumns` unless favorite stops are kept.
+3. Removes the app's own `headerBlurOnAppleScale`, `headerBlur`, `headerSoftness`, `headerEffect`, `textSizeStep`, `textSizeOffset`, `showsPeriod`, `foldedSections`, `dismissedBanners`, `bannerDismissals`, `issuesAsList`, `askedForAlways`, `widgetLegendHidden`, `locationOfferDeclined`, `trainsLook`, `rememberedChoices`; the six preset keys unless presets are kept; `hiddenColumns` unless favorite stops are kept.
 4. Reads everything back, so the screens show the defaults at once, and rebuilds the widgets.
 
 It never touches: `autoStation`, `autoStationDate`, `foldedNewSectionsOnce`, and **any file**: the schedule, the schedule archive, the issue log, the day-type log.
