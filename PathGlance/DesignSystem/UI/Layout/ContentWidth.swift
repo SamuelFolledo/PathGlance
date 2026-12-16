@@ -22,8 +22,10 @@ struct ContentWidth: Equatable, Sendable {
 
     /// A footer's buttons over the tab bar: capped at a sheet's width, and never
     /// narrower than the bar with a round accessory at each side.
-    static let footer = ContentWidth(cap: Theme.Size.readableWidth,
-                                     floor: Theme.Size.tabBarPill + 2 * (Theme.Size.tabBar + Theme.Spacing.sm))
+    static let footer = ContentWidth(
+        cap: Theme.Size.readableWidth,
+        floor: Theme.Size.tabBarPill + 2 * (Theme.Size.tabBar + Theme.Spacing.sm)
+    )
 
     /// The width between a page's sides and its margins: what the content would have
     /// with no cap.
@@ -39,7 +41,12 @@ struct ContentWidth: Equatable, Sendable {
     /// Where content `width` wide starts, from the page's left edge: centred on the
     /// screen, like the tab bar under it, and moved only as far as it must to stay
     /// inside the page's sides and margins.
-    func minX(width: CGFloat, page: CGFloat, sides: PageSides, margin: CGFloat) -> CGFloat {
+    func minX(
+        width: CGFloat,
+        page: CGFloat,
+        sides: PageSides,
+        margin: CGFloat
+    ) -> CGFloat {
         let edges = sides.edges(width: page, margin: margin)
         let centred = (page - width) / 2
         return min(max(centred, edges.leading), max(edges.leading, edges.trailing - width))

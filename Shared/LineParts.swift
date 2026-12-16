@@ -73,13 +73,18 @@ enum LineParts {
                 word.append(character)
             } else {
                 closeWord()
-                if character.isWhitespace { space.append(character) } else { add(String(character), at: index) }
+                if character.isWhitespace { space.append(character) } else { add(
+                    String(character),
+                    at: index
+                ) }
             }
             index += 1
         }
         closeWord()
         // A space at the very end has no part after it: it stays with the last one.
-        if !space.isEmpty, let last = pieces.popLast() { pieces.append((last.text + space, last.offset)) }
+        if !space.isEmpty, let last = pieces.popLast() { pieces.append(
+            (last.text + space, last.offset)
+        ) }
 
         var seen: [String: Int] = [:]
         return pieces.map { piece in
@@ -95,7 +100,10 @@ enum LineParts {
     static func colors(of styled: AttributedString) -> [Color?] {
         var colors: [Color?] = []
         for run in styled.runs {
-            colors += Array(repeating: run.swiftUI.foregroundColor, count: styled[run.range].characters.count)
+            colors += Array(
+                repeating: run.swiftUI.foregroundColor,
+                count: styled[run.range].characters.count
+            )
         }
         return colors
     }

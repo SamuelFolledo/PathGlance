@@ -420,7 +420,9 @@ struct BlurRebuild: Equatable, Sendable {
     /// wanted. From the first that differs, all are made new, so they keep their order.
     static func kept(parts: [CGFloat], wanted: [CGFloat]) -> Int {
         var kept = 0
-        while kept < parts.count, kept < wanted.count, abs(parts[kept] - wanted[kept]) < 0.0001 { kept += 1 }
+        while kept < parts.count, kept < wanted.count, abs(
+            parts[kept] - wanted[kept]
+        ) < 0.0001 { kept += 1 }
         return kept
     }
 }

@@ -32,13 +32,20 @@ struct WidgetPreviewCard: View {
     /// The rectangular lock screen widget's slot in points: a little larger on the widest
     /// phones. The card is this size, so the strip's spacing is the lock screen's.
     static var widgetSize: CGSize {
-        StripMetrics.rectangleSize(screenWidth: InlineRoom.screenWidth, screenHeight: InlineRoom.screenHeight)
+        StripMetrics.rectangleSize(
+            screenWidth: InlineRoom.screenWidth,
+            screenHeight: InlineRoom.screenHeight
+        )
     }
 
     /// The room inside the slot that the widget's view is laid out in: iOS keeps a margin
     /// at every side (`LockScreenRoom`). The lines are fitted to this width.
     static var contentSize: CGSize {
-        StripMetrics.rectangleContentSize(screenWidth: InlineRoom.screenWidth, screenHeight: InlineRoom.screenHeight, measured: SharedStore.measuredRoom(.rectangle))
+        StripMetrics.rectangleContentSize(
+            screenWidth: InlineRoom.screenWidth,
+            screenHeight: InlineRoom.screenHeight,
+            measured: SharedStore.measuredRoom(.rectangle)
+        )
     }
 
     private var station: Station { model.station(nearest: location.station) }
@@ -74,16 +81,27 @@ struct WidgetPreviewCard: View {
                 .frame(width: size.width, height: size.height)
                 .clipped()
                 .scaleEffect(scale, anchor: .topLeading)
-                .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)
+                .frame(
+                    width: size.width * scale,
+                    height: size.height * scale,
+                    alignment: .topLeading
+                )
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }
         .frame(height: WidgetPreviewCard.widgetSize.height * maxScale)
         .animation(reduceMotion ? nil : PreviewMotion.swap, value: board)
         .onChange(of: look) { _, new in
-            change.move(to: new, animated: !reduceMotion, restyles: new.restyles(from: change.shown)) { old, new in
-                PreviewLines.rectangleLoses(hadHeader: old.style.showsHeader, hasHeader: new.style.showsHeader,
-                                            old: feed.lines(model: model, station: station, look: old),
-                                            new: feed.lines(model: model, station: station, look: new))
+            change.move(
+                to: new,
+                animated: !reduceMotion,
+                restyles: new.restyles(from: change.shown)
+            ) { old, new in
+                PreviewLines.rectangleLoses(
+                    hadHeader: old.style.showsHeader,
+                    hasHeader: new.style.showsHeader,
+                    old: feed.lines(model: model, station: station, look: old),
+                    new: feed.lines(model: model, station: station, look: new)
+                )
             }
         }
     }
@@ -94,12 +112,24 @@ struct WidgetPreviewCard: View {
             let compared = compared
             let other = compared.flatMap { self.board($0.look) }
             let headerTint: Color? = compared.flatMap { $0.look.style.showsHeader ? nil : $0.color }
-            BoardWidgetView(board: board, fetchedAt: feed.now, fontStyle: look.font, style: look.style, decorate: compared.map { compared in
-                { index, perLine, text in
-                    let lines = other?.lines(perLine: perLine) ?? []
-                    return TextDiff.attributed(text, comparedTo: PreviewLines.text(of: lines, at: index), color: compared.color)
-                }
-            }, headerTint: headerTint, slides: reduceMotion ? nil : PreviewMotion.swap) { headerRow in
+            BoardWidgetView(
+                board: board,
+                fetchedAt: feed.now,
+                fontStyle: look.font,
+                style: look.style,
+                decorate: compared.map { compared in
+                    { index, perLine, text in
+                        let lines = other?.lines(perLine: perLine) ?? []
+                        return TextDiff.attributed(
+                            text,
+                            comparedTo: PreviewLines.text(of: lines, at: index),
+                            color: compared.color
+                        )
+                    }
+                },
+                headerTint: headerTint,
+                slides: reduceMotion ? nil : PreviewMotion.swap
+            ) { headerRow in
                 // One structure whether or not this card is the chosen one: only whether
                 // it takes touches changes. As two branches (a button when chosen, the
                 // bare row when not), choosing a card by a tap or by swiping the strip
@@ -152,17 +182,34 @@ struct RoundPreviewCard: View {
     /// The width of the circle the round lock screen widget draws in, in points: a
     /// little larger on the widest phones.
     static var widgetSize: CGFloat {
-        StripMetrics.roundContentSize(screenWidth: InlineRoom.screenWidth, screenHeight: InlineRoom.screenHeight, measured: SharedStore.measuredRoom(.round))
+        StripMetrics.roundContentSize(
+            screenWidth: InlineRoom.screenWidth,
+            screenHeight: InlineRoom.screenHeight,
+            measured: SharedStore.measuredRoom(.round)
+        )
     }
 
     private func face(_ look: RoundLook) -> RoundFace? {
-        feed.board(model: model, station: model.station(nearest: location.station), style: look.boardStyle)
-            .flatMap { RoundFace.make(board: $0, look: look, line: model.roundLine, now: feed.now) }
+        feed.board(
+            model: model,
+            station: model.station(nearest: location.station),
+            style: look.boardStyle
+        )
+        .flatMap { RoundFace.make(
+            board: $0,
+            look: look,
+            line: model.roundLine,
+            now: feed.now
+        ) }
     }
 
     private var tint: RoundTint {
         guard let other = change.phase.other else { return RoundTint() }
-        return RoundTint(face: face(change.shown), differingFrom: face(other.look), color: TextDiff.color(isRemoval: other.isRemoval))
+        return RoundTint(
+            face: face(change.shown),
+            differingFrom: face(other.look),
+            color: TextDiff.color(isRemoval: other.isRemoval)
+        )
     }
 
     var body: some View {
@@ -177,7 +224,11 @@ struct RoundPreviewCard: View {
             // thins, never the text.
             .background {
                 Circle()
-                    .fill(Color.gray.opacity(StripMetrics.circleOpacity(showsBackground: change.shown.showsCircle)))
+                    .fill(
+                        Color.gray.opacity(
+                            StripMetrics.circleOpacity(showsBackground: change.shown.showsCircle)
+                        )
+                    )
                     .allowsHitTesting(false)
             }
             // What the real widget's frame would cut off is cut off here too.
@@ -186,7 +237,11 @@ struct RoundPreviewCard: View {
             .frame(width: size * scale, height: size * scale)
             .animation(reduceMotion ? nil : PreviewMotion.swap, value: face)
             .onChange(of: look) { _, new in
-                change.move(to: new, animated: !reduceMotion, restyles: new.restyles(from: change.shown)) { old, new in
+                change.move(
+                    to: new,
+                    animated: !reduceMotion,
+                    restyles: new.restyles(from: change.shown)
+                ) { old, new in
                     PreviewLines.roundLoses(old: self.face(old), new: self.face(new))
                 }
             }
@@ -227,13 +282,24 @@ struct InlinePreviewCard: View {
     }
 
     private func face(_ look: InlineLook) -> InlineFace? {
-        feed.board(model: model, station: model.station(nearest: location.station), style: look.boardStyle)
-            .flatMap { InlineFace.make(board: $0, look: look, line: model.inlineLine, now: feed.now) }
+        feed.board(
+            model: model,
+            station: model.station(nearest: location.station),
+            style: look.boardStyle
+        )
+        .flatMap { InlineFace.make(
+            board: $0,
+            look: look,
+            line: model.inlineLine,
+            now: feed.now
+        ) }
     }
 
     /// The other side of the change being shown: its fullest line, and the color for what differs.
     private var compared: (text: String, color: Color)? {
-        change.phase.other.map { (face($0.look)?.candidates.first ?? "", TextDiff.color(isRemoval: $0.isRemoval)) }
+        change.phase.other.map { (face($0.look)?.candidates.first ?? "", TextDiff.color(
+            isRemoval: $0.isRemoval
+        )) }
     }
 
     var body: some View {
@@ -247,16 +313,20 @@ struct InlinePreviewCard: View {
             Text(InlineRoom.datePrefix(feed.now))
                 .fixedSize()
                 .accessibilityHidden(true)
-            InlineWidgetView(face: face, decorate: compared.map { compared in
-                { TextDiff.attributed($0, comparedTo: compared.text, color: compared.color) }
-            }, slides: reduceMotion ? nil : PreviewMotion.swap)
-                .swapsOnChange(of: change.shown.styleKey)
-                // Offered the room for the text on this screen, and no more: the fullest
-                // line that fits it is the one drawn (2026-12-14). It keeps the width of
-                // what it draws, so the date's gap stays the lock screen's (a frame with
-                // a largest width took all of it and set the text in its middle, 22
-                // points further from the date than on the lock screen, until 2026-12-14).
-                .modifier(AtMostWide(width: metrics.textRoom))
+            InlineWidgetView(
+                face: face,
+                decorate: compared.map { compared in
+                    { TextDiff.attributed($0, comparedTo: compared.text, color: compared.color) }
+                },
+                slides: reduceMotion ? nil : PreviewMotion.swap
+            )
+            .swapsOnChange(of: change.shown.styleKey)
+            // Offered the room for the text on this screen, and no more: the fullest
+            // line that fits it is the one drawn (2026-12-14). It keeps the width of
+            // what it draws, so the date's gap stays the lock screen's (a frame with
+            // a largest width took all of it and set the text in its middle, 22
+            // points further from the date than on the lock screen, until 2026-12-14).
+            .modifier(AtMostWide(width: metrics.textRoom))
         }
         .font(.system(size: metrics.fontSize, weight: .regular))
         // The lock screen draws a sign at the small scale, as tall as a capital, and
@@ -266,7 +336,11 @@ struct InlinePreviewCard: View {
         .frame(width: InlinePreviewCard.lineWidth, height: 28, alignment: .center)
         .animation(reduceMotion ? nil : PreviewMotion.swap, value: face)
         .onChange(of: look) { _, new in
-            change.move(to: new, animated: !reduceMotion, restyles: new.restyles(from: change.shown)) { old, new in
+            change.move(
+                to: new,
+                animated: !reduceMotion,
+                restyles: new.restyles(from: change.shown)
+            ) { old, new in
                 PreviewLines.inlineLoses(old: self.face(old), new: self.face(new))
             }
         }
@@ -301,10 +375,20 @@ private struct AtMostWideLayout: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let child = subviews.first else { return .zero }
-        return child.sizeThatFits(ProposedViewSize(width: min(proposal.width ?? width, width), height: proposal.height))
+        return child.sizeThatFits(
+            ProposedViewSize(width: min(proposal.width ?? width, width), height: proposal.height)
+        )
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
+        subviews.first?.place(
+            at: bounds.origin,
+            proposal: ProposedViewSize(width: bounds.width, height: bounds.height)
+        )
     }
 }

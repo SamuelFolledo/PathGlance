@@ -56,7 +56,9 @@ enum RealtimeFeed {
         }
         var arrivals: [RealtimeArrival] = []
         for result in payload.results {
-            guard let station = Station.allCases.first(where: { $0.realtimeCode == result.consideredStation }) else {
+            guard let station = Station.allCases.first(
+                where: { $0.realtimeCode == result.consideredStation }
+            ) else {
                 continue
             }
             for destination in result.destinations ?? [] {
@@ -66,15 +68,19 @@ enum RealtimeFeed {
                     }
                     // A stamp from the future is a clock disagreement, not information.
                     var written = now
-                    if let stamped = stamp(message.lastUpdated), stamped <= now.addingTimeInterval(60) {
+                    if let stamped = stamp(
+                        message.lastUpdated
+                    ), stamped <= now.addingTimeInterval(60) {
                         guard now.timeIntervalSince(stamped) <= oldestMessage else { continue }
                         written = min(stamped, now)
                     }
-                    arrivals.append(RealtimeArrival(
-                        station: station,
-                        headSign: headSign,
-                        arrival: written.addingTimeInterval(TimeInterval(max(seconds, 0)))
-                    ))
+                    arrivals.append(
+                        RealtimeArrival(
+                            station: station,
+                            headSign: headSign,
+                            arrival: written.addingTimeInterval(TimeInterval(max(seconds, 0)))
+                        )
+                    )
                 }
             }
         }

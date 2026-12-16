@@ -15,11 +15,20 @@ enum WidgetPlanner {
     /// The station a widget starts from: the one picked by hand first, then whichever is
     /// newer of the widget's own location fix and the station the app last saved, then
     /// Journal Square.
-    static func station(manual: Station?, saved: Station?, savedAt: Date?, fix: Fix?) -> Station {
+    static func station(
+        manual: Station?,
+        saved: Station?,
+        savedAt: Date?,
+        fix: Fix?
+    ) -> Station {
         if let manual { return manual }
         // A fix too rough or too far from PATH to name a station is no fix at all.
         if let fix, fix.timestamp > (savedAt ?? .distantPast),
-           let near = Station.near(latitude: fix.latitude, longitude: fix.longitude, accuracy: fix.accuracy) {
+           let near = Station.near(
+               latitude: fix.latitude,
+               longitude: fix.longitude,
+               accuracy: fix.accuracy
+           ) {
             return near
         }
         return saved ?? .journalSquare
@@ -31,9 +40,21 @@ enum WidgetPlanner {
     static func plan(now: Date, style: WidgetStyle, station: Station) async -> BoardPlan? {
         guard let schedule = SharedStore.loadSchedule(now: now) else { return nil }
         let useRealtime = SharedStore.useRealtime
-        let look = await SharedFeed.look(now: now, maxAge: SharedFeed.widgetAge, usesRealtime: useRealtime)
-        var plan = plan(now: now, style: style, station: station, schedule: schedule, arrivals: look.arrivals, alerts: look.alerts,
-                        usesRealtime: useRealtime, learns: look.isFresh)
+        let look = await SharedFeed.look(
+            now: now,
+            maxAge: SharedFeed.widgetAge,
+            usesRealtime: useRealtime
+        )
+        var plan = plan(
+            now: now,
+            style: style,
+            station: station,
+            schedule: schedule,
+            arrivals: look.arrivals,
+            alerts: look.alerts,
+            usesRealtime: useRealtime,
+            learns: look.isFresh
+        )
         plan.liveAt = look.liveAt
         plan.liveMissing = look.liveMissing
         return plan
@@ -41,31 +62,60 @@ enum WidgetPlanner {
 
     /// The same with the answers in hand. With `learns` it writes what it learns: which
     /// schedule today is running, and the issue log. Without, it only reads them.
-    static func plan(now: Date, style: WidgetStyle, station: Station, schedule: ScheduleData,
-                     arrivals: [RealtimeArrival], alerts: [PathAlert]?, usesRealtime: Bool = true, learns: Bool = true) -> BoardPlan {
+    static func plan(
+        now: Date,
+        style: WidgetStyle,
+        station: Station,
+        schedule: ScheduleData,
+        arrivals: [RealtimeArrival],
+        alerts: [PathAlert]?,
+        usesRealtime: Bool = true,
+        learns: Bool = true
+    ) -> BoardPlan {
         var schedule = schedule
         // Learn which schedule today is running before the board is built from it.
         if learns, !arrivals.isEmpty {
-            schedule.dayOverrides = DayTypeLog.learn(arrivals: arrivals, schedule: schedule, now: now).overrides(around: now)
+            schedule.dayOverrides = DayTypeLog.learn(
+                arrivals: arrivals,
+                schedule: schedule,
+                now: now
+            ).overrides(around: now)
         }
 
-        let targets = BoardRules.widgetTargets(from: station, hidden: SharedStore.hiddenTargets, order: SharedStore.lineOrder,
-                                               schedule: schedule, count: style.lineCount)
-        var plan = BoardPlan(station: station, targets: targets, schedule: schedule, now: now)
+        let targets = BoardRules.widgetTargets(
+            from: station,
+            hidden: SharedStore.hiddenTargets,
+            order: SharedStore.lineOrder,
+            schedule: schedule,
+            count: style.lineCount
+        )
+        var plan = BoardPlan(
+            station: station,
+            targets: targets,
+            schedule: schedule,
+            now: now
+        )
         plan.style = style
         plan.apply(realtime: arrivals, now: now)
         plan.liveAt = arrivals.isEmpty ? nil : now
         if usesRealtime, !arrivals.isEmpty {
-            let quiet = LiveGapLog.targets(station: station, targets: plan.groups.map(\.target), arrivals: arrivals,
-                                           scheduled: { target in plan.groups.first { $0.target == target }?.timetable ?? [] },
-                                           now: now, learns: learns)
+            let quiet = LiveGapLog.targets(
+                station: station,
+                targets: plan.groups.map(\.target),
+                arrivals: arrivals,
+                scheduled: { target in plan.groups.first { $0.target == target }?.timetable ?? [] },
+                now: now,
+                learns: learns
+            )
             for index in plan.groups.indices where quiet.contains(plan.groups[index].target) {
                 plan.groups[index].hasNoLive = true
             }
         }
         // A holiday the app has not seen run yet: the schedule shown is a guess. A major
         // holiday taken to run the weekend schedule is not flagged.
-        plan.dayIsUnsure = DayTypeLog.load().resolution(forYMD: PathTime.ymd(of: now))?.isUnsure ?? false
+        plan.dayIsUnsure = DayTypeLog.load().resolution(
+            forYMD: PathTime.ymd(of: now)
+        )?.isUnsure ?? false
 
         let active: [Issue]
         if learns {
@@ -77,7 +127,12 @@ enum WidgetPlanner {
                     let late = plan.groups
                         .filter { $0.delay != .none }
                         .map { (origin: station, target: $0.target, minutes: $0.delayMinutes) }
-                    issues.noteDetectedDelays(late, at: station, checked: plan.groups.map(\.target), now: now)
+                    issues.noteDetectedDelays(
+                        late,
+                        at: station,
+                        checked: plan.groups.map(\.target),
+                        now: now
+                    )
                 }
             }.active
         } else {
@@ -126,9 +181,23 @@ enum WidgetTimeline {
         if everyMinute {
             exact.formUnion(RoundFace.minuteDates(from: now, until: end))
         }
-        var moments = exact.sorted().map { Moment(date: $0, isEstimate: $0.timeIntervalSince(now) > trusted) }
-        moments += plan.refreshDates(from: end, horizon: tail, maxCount: 80).map { Moment(date: $0, isStale: true, isEstimate: true) }
-        moments.append(Moment(date: end.addingTimeInterval(tail), isStale: true, isEstimate: true, isLast: true))
+        var moments = exact.sorted().map { Moment(
+            date: $0,
+            isEstimate: $0.timeIntervalSince(now) > trusted
+        ) }
+        moments += plan.refreshDates(from: end, horizon: tail, maxCount: 80).map { Moment(
+            date: $0,
+            isStale: true,
+            isEstimate: true
+        ) }
+        moments.append(
+            Moment(
+                date: end.addingTimeInterval(tail),
+                isStale: true,
+                isEstimate: true,
+                isLast: true
+            )
+        )
         return moments
     }
 
@@ -156,8 +225,16 @@ extension WidgetTimeline {
     /// The plan drawn at each of its `moments`.
     static func frames(plan: BoardPlan, now: Date, everyMinute: Bool) -> [Frame] {
         moments(plan: plan, now: now, everyMinute: everyMinute).map { moment in
-            Frame(date: moment.date, board: moment.isLast ? nil : plan.board(at: moment.date, stale: moment.isStale, estimate: moment.isEstimate),
-                  isStale: moment.isStale, isLast: moment.isLast)
+            Frame(
+                date: moment.date,
+                board: moment.isLast ? nil : plan.board(
+                    at: moment.date,
+                    stale: moment.isStale,
+                    estimate: moment.isEstimate
+                ),
+                isStale: moment.isStale,
+                isLast: moment.isLast
+            )
         }
     }
 

@@ -16,7 +16,10 @@ enum FirstLoad {
     static let detail = "Independent app, not affiliated with PATH or the Port Authority of NY & NJ."
     /// Who made the app, at the very bottom as splash screens credit their maker (the
     /// owner's words, 2026-12-08; placed as common practice puts it: "from Meta").
-    static var credit: LoadingCredit { LoadingCredit(lead: "Developed by", name: AppInfo.developer) }
+    static var credit: LoadingCredit { LoadingCredit(
+        lead: "Developed by",
+        name: AppInfo.developer
+    ) }
 
     /// The launch argument that shows it whatever is on the phone, for screenshots and
     /// the UI tests: `-showLoadingScreen YES` keeps it for good; `-showLoadingScreen 3`

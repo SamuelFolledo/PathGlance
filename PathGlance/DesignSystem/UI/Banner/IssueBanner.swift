@@ -118,7 +118,11 @@ struct IssueBannerStack: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private var isHidden: Bool {
-        hiding.hides(titleIsShown: titleIsShown, compactHeight: verticalSizeClass == .compact, isPhone: UIDevice.current.userInterfaceIdiom == .phone)
+        hiding.hides(
+            titleIsShown: titleIsShown,
+            compactHeight: verticalSizeClass == .compact,
+            isPhone: UIDevice.current.userInterfaceIdiom == .phone
+        )
     }
 
     private var index: Int {
@@ -131,8 +135,14 @@ struct IssueBannerStack: View {
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: 0) {
                         ForEach(items) { item in
-                            IssueBanner(item: item, open: onOpen.map { open in { open(item) } }, dismissLabel: dismissLabel,
-                                        name: name, subtitleLines: subtitleLines, surface: surface, dismiss: { dismiss(item) })
+                            IssueBanner(
+                                item: item,
+                                open: onOpen.map { open in { open(item) } },
+                                dismissLabel: dismissLabel,
+                                name: name,
+                                subtitleLines: subtitleLines,
+                                surface: surface
+                            ) { dismiss(item) }
                                 .containerRelativeFrame(.horizontal)
                                 .id(item.id)
                         }
@@ -148,7 +158,10 @@ struct IssueBannerStack: View {
 
                 PageDots(count: items.count, index: index, noun: noun)
                     .accessibilityIdentifier("\(name)Dots")
-                    .frame(height: BannerPaging.dotsRoom(count: items.count, reserves: reservesDots), alignment: .bottom)
+                    .frame(
+                        height: BannerPaging.dotsRoom(count: items.count, reserves: reservesDots),
+                        alignment: .bottom
+                    )
             }
             .animation(reduceMotion ? nil : Theme.Motion.content, value: items)
             .onChange(of: items.map(\.id)) { _, ids in
@@ -170,7 +183,10 @@ struct IssueBannerStack: View {
 extension View {
     /// A banner's solid fill and outline: `surface` opaque, `color` over it at
     /// `BannerSurface.tint`, and the outline in `color` at `BannerSurface.border`.
-    func bannerSurface(_ color: Color, over surface: Color = Color(uiColor: .systemGroupedBackground)) -> some View {
+    func bannerSurface(
+        _ color: Color,
+        over surface: Color = Color(uiColor: .systemGroupedBackground)
+    ) -> some View {
         background {
             ZStack {
                 surface.opacity(BannerSurface.base)

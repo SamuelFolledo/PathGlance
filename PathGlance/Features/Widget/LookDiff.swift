@@ -42,7 +42,10 @@ enum TextDiff {
         var length = Array(repeating: Array(repeating: 0, count: b.count + 1), count: a.count + 1)
         for i in stride(from: a.count - 1, through: 0, by: -1) {
             for j in stride(from: b.count - 1, through: 0, by: -1) {
-                length[i][j] = a[i] == b[j] ? length[i + 1][j + 1] + 1 : max(length[i + 1][j], length[i][j + 1])
+                length[i][j] = a[i] == b[j] ? length[i + 1][j + 1] + 1 : max(
+                    length[i + 1][j],
+                    length[i][j + 1]
+                )
             }
         }
         var result: [Token] = []
@@ -63,11 +66,18 @@ enum TextDiff {
 
     /// Whether going from `old` to `new` takes anything away that a reader would miss.
     static func removesText(from old: String, to new: String) -> Bool {
-        diff(from: old, to: new).contains { $0.kind == .removed && !$0.text.allSatisfy(\.isWhitespace) }
+        diff(
+            from: old,
+            to: new
+        ).contains { $0.kind == .removed && !$0.text.allSatisfy(\.isWhitespace) }
     }
 
     /// `text` with the pieces `other` does not have in `color`.
-    static func attributed(_ text: String, comparedTo other: String, color: Color) -> AttributedString {
+    static func attributed(
+        _ text: String,
+        comparedTo other: String,
+        color: Color
+    ) -> AttributedString {
         var result = AttributedString()
         for token in diff(from: other, to: text) where token.kind != .removed {
             var piece = AttributedString(token.text)
@@ -114,7 +124,10 @@ enum TextDiff {
     /// Lines paired up by position, each merged. A line only one side has is all red or all green.
     static func merged(from old: [String], to new: [String]) -> [AttributedString] {
         (0..<max(old.count, new.count)).map { index in
-            merged(from: index < old.count ? old[index] : "", to: index < new.count ? new[index] : "")
+            merged(
+                from: index < old.count ? old[index] : "",
+                to: index < new.count ? new[index] : ""
+            )
         }
     }
 }
@@ -145,7 +158,12 @@ final class LookChange<Look: Equatable>: ObservableObject {
     /// font, a size, bold, compact text): the old look then fades into the new one with no
     /// colors, since every word would light up and fight the change of shape.
     /// With `animated` off (Reduce Motion) the new look is simply drawn.
-    func move(to new: Look, animated: Bool, restyles: Bool = false, removes: (Look, Look) -> Bool) {
+    func move(
+        to new: Look,
+        animated: Bool,
+        restyles: Bool = false,
+        removes: (Look, Look) -> Bool
+    ) {
         task?.cancel()
         let old = shown
         guard old != new else { phase = .idle; return }
@@ -241,13 +259,17 @@ extension WidgetLook {
     /// (`LineParts`). Only what changes the shape of every letter fades one drawing
     /// into the next: the typeface, its size and its weights.
     var styleKey: AnyHashable {
-        AnyHashable([font.rawValue, style.density.rawValue, "\(style.boldStations)", "\(style.boldTimes)"])
+        AnyHashable(
+            [font.rawValue, style.density.rawValue, "\(style.boldStations)", "\(style.boldTimes)"]
+        )
     }
 }
 
 extension RoundLook {
     /// The circle's pieces are separate rows, so all but the typeface changes in place.
-    var styleKey: AnyHashable { AnyHashable([font.rawValue, density.rawValue, "\(boldStations)", "\(boldTimes)"]) }
+    var styleKey: AnyHashable { AnyHashable(
+        [font.rawValue, density.rawValue, "\(boldStations)", "\(boldTimes)"]
+    ) }
 }
 
 extension InlineLook {

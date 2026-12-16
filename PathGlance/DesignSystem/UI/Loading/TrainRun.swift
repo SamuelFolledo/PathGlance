@@ -77,7 +77,10 @@ enum TrainRun {
     /// The trip after `t` seconds, loading having ended `finishedAt` seconds after the
     /// start (`nil` while it goes on). Never past 1.
     static func progress(_ t: Double, finishedAt: Double?, stops: Stops) -> Double {
-        guard let end = finishedAt.map({ max($0, 0) }), t > end else { return waiting(t, stops: stops) }
+        guard let end = finishedAt.map({ max($0, 0) }), t > end else { return waiting(
+            t,
+            stops: stops
+        ) }
         let from = waiting(end, stops: stops)
         let v = waitingSpeed(end, stops: stops)
         let d = exitDuration(finishedAt: end, stops: stops)
@@ -125,7 +128,12 @@ enum TrainFigure {
 
     /// A car's three windows, as rectangles in the same units.
     static func windows(carStart x: CGFloat) -> [CGRect] {
-        [2, 7, 12].map { CGRect(x: x + $0, y: 2.6, width: 3, height: 2.4) }
+        [2, 7, 12].map { CGRect(
+            x: x + $0,
+            y: 2.6,
+            width: 3,
+            height: 2.4
+        ) }
     }
 
     /// A car's two wheels' centres; the lead car's front wheel sits under its nose.

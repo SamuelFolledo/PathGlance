@@ -22,7 +22,11 @@ enum TabSlide {
 
     /// The underline in a row `width` wide of `count` tabs: as wide as one tab, and as
     /// far along as the pager is, in proportion.
-    static func indicator(position: CGFloat, count: Int, width: CGFloat) -> (x: CGFloat, width: CGFloat) {
+    static func indicator(
+        position: CGFloat,
+        count: Int,
+        width: CGFloat
+    ) -> (x: CGFloat, width: CGFloat) {
         guard count > 0, width > 0 else { return (0, 0) }
         let tab = width / CGFloat(count)
         return (min(max(position, 0), CGFloat(count - 1)) * tab, tab)

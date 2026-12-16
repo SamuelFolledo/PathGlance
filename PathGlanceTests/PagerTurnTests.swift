@@ -8,9 +8,17 @@ struct PagerTurnTests {
     @Test func aSwipeThatComesToRestChoosesItsPageOnlyWhenTheSizeIsNotChanging() {
         var turn = PagerTurn()
         #expect(turn.landed(page: 2, selection: 0) == 2, "A plain swipe chooses where it lands")
-        #expect(turn.landed(page: 0, selection: 0) == nil && turn.landed(page: Int?.none, selection: 0) == nil)
+        #expect(
+            turn.landed(page: 0, selection: 0) == nil && turn.landed(
+                page: Int?.none,
+                selection: 0
+            ) == nil
+        )
         turn.sizeChanged()
-        #expect(turn.landed(page: 0, selection: 2) == nil, "Turned on the Inline page: the pager showing Rectangle for a moment chooses nothing")
+        #expect(
+            turn.landed(page: 0, selection: 2) == nil,
+            "Turned on the Inline page: the pager showing Rectangle for a moment chooses nothing"
+        )
         #expect(turn.ignoresPlace && turn.realignsNow)
         turn.realigned()
         #expect(!turn.ignoresPlace && turn.landed(page: 1, selection: 2) == 1)
@@ -33,7 +41,10 @@ struct PagerTurnTests {
         progress.moved(offset: 402, pageWidth: 402, count: 3)
         #expect(progress.position == 1)
         progress.sizeChanged()
-        #expect(progress.position == nil && progress.leading == nil, "The underline goes back under the selection")
+        #expect(
+            progress.position == nil && progress.leading == nil,
+            "The underline goes back under the selection"
+        )
         progress.moved(offset: 0, pageWidth: 874, count: 3)
         #expect(progress.position == nil, "The new width's offsets are not heard")
         #expect(progress.landed(page: "rectangle", selection: "inline") == nil)

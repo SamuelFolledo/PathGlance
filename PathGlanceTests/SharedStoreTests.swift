@@ -8,14 +8,22 @@ extension StoredState {
 @MainActor @Suite struct SharedStoreTests {
     @Test func aFreshInstallReadsAsTheDefaults() {
         StoredState.fresh {
-            #expect(SharedStore.manualStation == nil && SharedStore.autoStation == nil && SharedStore.autoStationDate == nil)
+            #expect(
+                SharedStore.manualStation == nil && SharedStore.autoStation == nil && SharedStore.autoStationDate == nil
+            )
             #expect(SharedStore.useRealtime)
             #expect(SharedStore.mutedKinds == [.elevator])
             #expect(SharedStore.favoriteStops.isEmpty && SharedStore.hiddenTargets.isEmpty)
             #expect(SharedStore.lineOrder == BoardRules.terminals)
-            #expect(SharedStore.widgetLook == WidgetLook() && SharedStore.widgetLook == WidgetPreset.builtIn[0].look)
-            #expect(SharedStore.roundLook == RoundLook() && SharedStore.roundLook == RoundPreset.builtIn[0].look)
-            #expect(SharedStore.inlineLook == InlineLook() && SharedStore.inlineLook == InlinePreset.builtIn[0].look)
+            #expect(
+                SharedStore.widgetLook == WidgetLook() && SharedStore.widgetLook == WidgetPreset.builtIn[0].look
+            )
+            #expect(
+                SharedStore.roundLook == RoundLook() && SharedStore.roundLook == RoundPreset.builtIn[0].look
+            )
+            #expect(
+                SharedStore.inlineLook == InlineLook() && SharedStore.inlineLook == InlinePreset.builtIn[0].look
+            )
             #expect(SharedStore.roundLine == nil && SharedStore.inlineLine == nil)
         }
     }
@@ -35,14 +43,30 @@ extension StoredState {
                 #expect(SharedStore.inlineLook == preset.look, "\(preset.id)")
             }
             // And a look with every option away from its default.
-            var style = WidgetStyle(density: .regular, timeFormat: .short, showArrival: true, maxTimes: 2, showsHeader: false, lines: 3, fillsRoom: false)
+            var style = WidgetStyle(
+                density: .regular,
+                timeFormat: .short,
+                showArrival: true,
+                maxTimes: 2,
+                showsHeader: false,
+                lines: 3,
+                fillsRoom: false
+            )
             style.skipNext = true
             style.showsPeriod = true
             style.compress = true
             style.showsMinutes = true
             SharedStore.widgetLook = WidgetLook(font: .monospaced, style: style)
             #expect(SharedStore.widgetLook == WidgetLook(font: .monospaced, style: style))
-            let round = RoundLook(content: .clock, font: .serif, skipNext: true, showsPeriod: true, showsMinutes: true, showsFrom: false, showsUnit: false)
+            let round = RoundLook(
+                content: .clock,
+                font: .serif,
+                skipNext: true,
+                showsPeriod: true,
+                showsMinutes: true,
+                showsFrom: false,
+                showsUnit: false
+            )
             SharedStore.roundLook = round
             #expect(SharedStore.roundLook == round)
         }
@@ -52,7 +76,9 @@ extension StoredState {
         StoredState.fresh {
             // Older builds stored only the content and the font.
             SharedStore.defaults.set("clock", forKey: "roundContent")
-            #expect(!SharedStore.roundLook.showsMinutes && SharedStore.roundLook.showsFrom && SharedStore.roundLook.showsUnit)
+            #expect(
+                !SharedStore.roundLook.showsMinutes && SharedStore.roundLook.showsFrom && SharedStore.roundLook.showsUnit
+            )
             SharedStore.defaults.set("bigNumber", forKey: "roundContent")
             // Big number had no "min" then; a look saved that way keeps it off.
             var big = RoundPreset.builtIn.first { $0.id == "bignumber" }?.look
@@ -73,7 +99,10 @@ extension StoredState {
             defaults.set(["atlantis", Station.newport.rawValue], forKey: "favoriteStops")
             defaults.set(["atlantis", Station.hoboken.rawValue], forKey: "hiddenTargets")
             defaults.set(["rumour", IssueKind.delay.rawValue], forKey: "mutedIssueKinds")
-            defaults.set([Station.newark.rawValue, "atlantis", Station.newport.rawValue], forKey: "lineOrder")
+            defaults.set(
+                [Station.newark.rawValue, "atlantis", Station.newport.rawValue],
+                forKey: "lineOrder"
+            )
             defaults.set("sideways", forKey: "widgetDensity")
             defaults.set("comic", forKey: "fontStyle")
             defaults.set(Data("not a look".utf8), forKey: "inlineLook")
@@ -82,7 +111,9 @@ extension StoredState {
             #expect(SharedStore.hiddenTargets == [.hoboken])
             #expect(SharedStore.mutedKinds == [.delay])
             // Newport is not a line's end, so it is dropped too; the missing ends follow in the usual order.
-            #expect(SharedStore.lineOrder == [.newark, .thirtyThirdStreet, .worldTradeCenter, .journalSquare, .hoboken])
+            #expect(
+                SharedStore.lineOrder == [.newark, .thirtyThirdStreet, .worldTradeCenter, .journalSquare, .hoboken]
+            )
             #expect(SharedStore.widgetLook == WidgetLook())
             #expect(SharedStore.inlineLook == InlineLook())
         }
@@ -120,7 +151,10 @@ extension StoredState {
             for key in SharedStore.preferenceKeys {
                 #expect(SharedStore.defaults.object(forKey: key) == nil, "\(key) was left behind")
             }
-            #expect(SharedStore.autoStation == .groveStreet, "Where the phone is, is not a preference")
+            #expect(
+                SharedStore.autoStation == .groveStreet,
+                "Where the phone is, is not a preference"
+            )
         }
     }
 
@@ -166,12 +200,34 @@ extension StoredState {
     @Test func theTimetableTheWidgetReadsIsTheOneTheAppSaved() throws {
         try keepingFiles {
             try SharedStore.save(Fixture.schedule)
-            let loaded = try #require(SharedStore.loadSchedule(now: Fixture.date("2026-11-24 07:00")))
+            let loaded = try #require(
+                SharedStore.loadSchedule(now: Fixture.date("2026-11-24 07:00"))
+            )
             #expect(loaded.feedVersion == Fixture.schedule.feedVersion)
-            #expect(loaded.departures.mapValues(\.count) == Fixture.schedule.departures.mapValues(\.count))
+            #expect(
+                loaded.departures.mapValues(
+                    \.count
+                ) == Fixture.schedule.departures.mapValues(\.count)
+            )
             let now = Fixture.date("2026-11-24 07:01")
-            #expect(Fixture.clocks(loaded.departures(from: .journalSquare, to: .thirtyThirdStreet, after: now, limit: 3))
-                    == Fixture.clocks(Fixture.schedule.departures(from: .journalSquare, to: .thirtyThirdStreet, after: now, limit: 3)))
+            #expect(
+                Fixture.clocks(
+                    loaded.departures(
+                        from: .journalSquare,
+                        to: .thirtyThirdStreet,
+                        after: now,
+                        limit: 3
+                    )
+                )
+                == Fixture.clocks(
+                    Fixture.schedule.departures(
+                        from: .journalSquare,
+                        to: .thirtyThirdStreet,
+                        after: now,
+                        limit: 3
+                    )
+                )
+            )
         }
     }
 
@@ -193,7 +249,9 @@ extension StoredState {
             schedule.importedAt = second
             TimetableArchive.record(schedule)
             let again = TimetableArchive.entries().filter { !known.contains($0.id) }
-            #expect(again.count == 1 && again.first?.firstSeen == first && again.first?.lastSeen == second)
+            #expect(
+                again.count == 1 && again.first?.firstSeen == first && again.first?.lastSeen == second
+            )
 
             // One train fewer is a different timetable, listed first as the newest seen.
             var changed = schedule
@@ -203,15 +261,22 @@ extension StoredState {
             TimetableArchive.record(changed)
             let both = TimetableArchive.entries().filter { !known.contains($0.id) }
             #expect(both.count == 2 && both.first?.lastSeen == third)
-            #expect(both.first?.label == "Schedule", "A page with no effective date still gets a name")
+            #expect(
+                both.first?.label == "Schedule",
+                "A page with no effective date still gets a name"
+            )
             #expect(both.first?.departureCount == entry.departureCount - 1)
 
             // Each can be opened again.
             let stored = try #require(TimetableArchive.schedule(for: entry))
-            #expect(stored.departures[Station.newark.rawValue]?.count == schedule.departures[Station.newark.rawValue]?.count)
+            #expect(
+                stored.departures[Station.newark.rawValue]?.count == schedule.departures[Station.newark.rawValue]?.count
+            )
             let newest = try #require(both.first)
             let newer = try #require(TimetableArchive.schedule(for: newest))
-            #expect(newer.departures[Station.newark.rawValue]?.count == (schedule.departures[Station.newark.rawValue]?.count ?? 0) - 1)
+            #expect(
+                newer.departures[Station.newark.rawValue]?.count == (schedule.departures[Station.newark.rawValue]?.count ?? 0) - 1
+            )
         }
     }
 }

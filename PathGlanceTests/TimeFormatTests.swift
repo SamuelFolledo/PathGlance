@@ -5,34 +5,113 @@ import Testing
 @Suite("Waits: the unit on the first of each kind")
 struct WaitListTests {
     private let now = Fixture.date("2026-11-24 07:00")
-    private func after(_ minutes: Double...) -> [Date] { minutes.map { now.addingTimeInterval($0 * 60) } }
+    private func after(
+        _ minutes: Double...
+    ) -> [Date] { minutes.map { now.addingTimeInterval($0 * 60) } }
 
     @Test func theUnitIsSaidOnceForMinutesAndOnceForHours() {
         // The owner's example, in both styles.
-        #expect(CompactTimes.minutes(after(20, 50, 80, 110), from: now, format: .short) == "20m, 50, 1h 20m, 1h 50")
-        #expect(CompactTimes.minutes(after(20, 50, 80, 110), from: now) == "20 min, 50, 1 hr 20 min, 1 hr 50")
+        #expect(
+            CompactTimes.minutes(
+                after(
+                    20,
+                    50,
+                    80,
+                    110
+                ),
+                from: now,
+                format: .short
+            ) == "20m, 50, 1h 20m, 1h 50"
+        )
+        #expect(
+            CompactTimes.minutes(
+                after(
+                    20,
+                    50,
+                    80,
+                    110
+                ),
+                from: now
+            ) == "20 min, 50, 1 hr 20 min, 1 hr 50"
+        )
         // An hour on the dot has no minutes to drop.
-        #expect(CompactTimes.minutes(after(60, 120, 150), from: now, format: .short) == "1h, 2h, 2h 30")
+        #expect(
+            CompactTimes.minutes(after(60, 120, 150), from: now, format: .short) == "1h, 2h, 2h 30"
+        )
         #expect(CompactTimes.minutes(after(65, 120), from: now) == "1 hr 5 min, 2 hr")
         // "Now" carries no unit, so the first count after it does.
-        #expect(CompactTimes.minutes(after(0.5, 10, 20), from: now, format: .short) == "Now, 10m, 20")
+        #expect(
+            CompactTimes.minutes(after(0.5, 10, 20), from: now, format: .short) == "Now, 10m, 20"
+        )
     }
 
     @Test func withoutUnitsEveryWaitIsBareMinutes() {
         #expect(CompactTimes.minutes(after(20, 50, 80), from: now, format: .bare) == "20, 50, 80")
-        #expect(CompactTimes.minutes(after(20, 50), from: now, format: .bare, ride: 23) == "20→23, 50")
+        #expect(
+            CompactTimes.minutes(
+                after(20, 50),
+                from: now,
+                format: .bare,
+                ride: 23
+            ) == "20→23, 50"
+        )
     }
 
     @Test func compactTextTakesEverySpaceOut() {
-        #expect(CompactTimes.minutes(after(20, 50, 80, 110), from: now, format: .short, compress: true) == "20m,50,1h20m,1h50")
-        #expect(CompactTimes.minutes(after(20, 50, 80, 110), from: now, compress: true) == "20min,50,1hr20min,1hr50")
-        #expect(CompactTimes.minutes(after(20, 50), from: now, format: .short, compress: true, ride: 23) == "20m→23m,50")
+        #expect(
+            CompactTimes.minutes(
+                after(
+                    20,
+                    50,
+                    80,
+                    110
+                ),
+                from: now,
+                format: .short,
+                compress: true
+            ) == "20m,50,1h20m,1h50"
+        )
+        #expect(
+            CompactTimes.minutes(
+                after(
+                    20,
+                    50,
+                    80,
+                    110
+                ),
+                from: now,
+                compress: true
+            ) == "20min,50,1hr20min,1hr50"
+        )
+        #expect(
+            CompactTimes.minutes(
+                after(20, 50),
+                from: now,
+                format: .short,
+                compress: true,
+                ride: 23
+            ) == "20m→23m,50"
+        )
     }
 
     @Test func theDurationFollowsTheFirstWaitWithAnArrow() {
-        #expect(CompactTimes.minutes(after(20, 50), from: now, format: .short, ride: 23) == "20m→23m, 50")
+        #expect(
+            CompactTimes.minutes(
+                after(20, 50),
+                from: now,
+                format: .short,
+                ride: 23
+            ) == "20m→23m, 50"
+        )
         #expect(CompactTimes.minutes(after(20, 50), from: now, ride: 23) == "20 min→23 min, 50")
-        #expect(CompactTimes.minutes(after(20, 50), from: now, ride: 75, arrow: " → ") == "20 min → 1 hr 15 min, 50")
+        #expect(
+            CompactTimes.minutes(
+                after(20, 50),
+                from: now,
+                ride: 75,
+                arrow: " → "
+            ) == "20 min → 1 hr 15 min, 50"
+        )
         // Never on a later wait, and never with a dot.
         let text = CompactTimes.minutes(after(4, 14, 24), from: now, ride: 23)
         #expect(text == "4 min→23 min, 14, 24" && !text.contains("·") && !text.contains("ride"))
@@ -40,9 +119,22 @@ struct WaitListTests {
 
     @Test func theArrivalFollowsTheFirstTimeOnly() {
         let times = [Fixture.date("2026-11-24 09:20"), Fixture.date("2026-11-24 09:40")]
-        #expect(CompactTimes.string(times, arrivalOfFirst: Fixture.date("2026-11-24 09:42"), format: .full) == "9:20→9:42, 9:40")
+        #expect(
+            CompactTimes.string(
+                times,
+                arrivalOfFirst: Fixture.date("2026-11-24 09:42"),
+                format: .full
+            ) == "9:20→9:42, 9:40"
+        )
         // AM or PM still closes the line, after the last time.
-        #expect(CompactTimes.string(times, arrivalOfFirst: Fixture.date("2026-11-24 09:42"), format: .full, showsPeriod: true) == "9:20→9:42, 9:40 AM")
+        #expect(
+            CompactTimes.string(
+                times,
+                arrivalOfFirst: Fixture.date("2026-11-24 09:42"),
+                format: .full,
+                showsPeriod: true
+            ) == "9:20→9:42, 9:40 AM"
+        )
     }
 }
 
@@ -59,7 +151,9 @@ struct CompactTextTests {
         #expect(!style.compress && style.timeFormat == .full)
         // A look saved with only shortened times, or only squeezed, still reads as compact
         // and still draws as it did.
-        #expect(WidgetStyle(timeFormat: .short).isCompact && !WidgetStyle(timeFormat: .short).compress)
+        #expect(
+            WidgetStyle(timeFormat: .short).isCompact && !WidgetStyle(timeFormat: .short).compress
+        )
         var squeezed = WidgetStyle()
         squeezed.compress = true
         #expect(squeezed.isCompact && squeezed.timeFormat == .full)
@@ -80,7 +174,14 @@ struct CompactTextTests {
         look.isCompact = true
         var inlinePlan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
         inlinePlan.style = look.boardStyle
-        let face = try #require(InlineFace.make(board: inlinePlan.board(at: now), look: look, line: nil, now: now))
+        let face = try #require(
+            InlineFace.make(
+                board: inlinePlan.board(at: now),
+                look: look,
+                line: nil,
+                now: now
+            )
+        )
         #expect(face.candidates.first == "JSQ → 33rd in 9m,19")
     }
 }
@@ -95,7 +196,15 @@ struct LineStatusTests {
     private let now = Fixture.date("2026-11-24 07:01")
 
     private func issue(_ kind: IssueKind, lines: [String]) -> PathGlance.Issue {
-        PathGlance.Issue(id: UUID().uuidString, kind: kind, title: "Test", updates: [], startedAt: now, endedAt: nil, affectedLines: lines)
+        PathGlance.Issue(
+            id: UUID().uuidString,
+            kind: kind,
+            title: "Test",
+            updates: [],
+            startedAt: now,
+            endedAt: nil,
+            affectedLines: lines
+        )
     }
 
     /// Scenario: PATH posts "JSQ-33 service is suspended" and the rider is at Journal
@@ -123,7 +232,14 @@ struct LineStatusTests {
     /// so a train the feed reports is believed over the alert and the times return.
     @Test func aLiveTrainOutweighsTheAlert() {
         var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
-        plan.apply(realtime: [Fixture.arrival(.journalSquare, "33rd Street", at: now.addingTimeInterval(4 * 60))], now: now)
+        plan.apply(
+            realtime: [Fixture.arrival(
+                .journalSquare,
+                "33rd Street",
+                at: now.addingTimeInterval(4 * 60)
+            )],
+            now: now
+        )
         plan.apply(issues: [issue(.suspension, lines: ["JSQ-33"])], muted: [])
         let line = plan.board(at: now).lines[0]
         #expect(line.status == nil && !line.text.contains("Suspended"))
@@ -137,14 +253,32 @@ struct LineStatusTests {
         var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
         plan.groups[0].hasNoLive = true
         let board = plan.board(at: now)
-        #expect(board.lines[0].status == .noLive && board.lines[0].delay == .minor && !board.lines[0].text.contains("~"))
+        #expect(
+            board.lines[0].status == .noLive && board.lines[0].delay == .minor && !board.lines[0].text.contains("~")
+        )
         #expect(board.lines[0].text.hasPrefix("33rd 7:"), "The schedule's times stay")
         #expect(board.signs(for: board.lines, showsStation: true) == [.minor, .none])
         #expect(board.lines[1].status == nil)
-        let round = try #require(RoundFace.make(board: board, look: RoundLook(showsFrom: false), line: nil, now: now))
+        let round = try #require(
+            RoundFace.make(
+                board: board,
+                look: RoundLook(showsFrom: false),
+                line: nil,
+                now: now
+            )
+        )
         #expect(round.sign == .minor && !round.parts.joined().contains("~"))
-        let inline = try #require(InlineFace.make(board: board, look: InlineLook(), line: nil, now: now))
-        #expect(inline.symbol == WarningSign.small && inline.candidates.allSatisfy { !$0.contains("~") })
+        let inline = try #require(
+            InlineFace.make(
+                board: board,
+                look: InlineLook(),
+                line: nil,
+                now: now
+            )
+        )
+        #expect(
+            inline.symbol == WarningSign.small && inline.candidates.allSatisfy { !$0.contains("~") }
+        )
     }
 
     /// Scenario: the same suspension as drawn by the circle and the line above the clock.
@@ -154,12 +288,35 @@ struct LineStatusTests {
         var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
         plan.apply(issues: [issue(.suspension, lines: ["JSQ-33"])], muted: [])
         let board = plan.board(at: now)
-        let round = try #require(RoundFace.make(board: board, look: RoundLook(showsFrom: false), line: nil, now: now))
-        #expect(round.parts == ["33rd", "Suspended"] && round.sign == .major && round.spokenText == "33rd, suspended")
+        let round = try #require(
+            RoundFace.make(
+                board: board,
+                look: RoundLook(showsFrom: false),
+                line: nil,
+                now: now
+            )
+        )
+        #expect(
+            round.parts == ["33rd", "Suspended"] && round.sign == .major && round.spokenText == "33rd, suspended"
+        )
         // The same face whatever the look: the station gives up its row to the word.
-        let withStation = try #require(RoundFace.make(board: board, look: RoundLook(), line: nil, now: now))
+        let withStation = try #require(
+            RoundFace.make(
+                board: board,
+                look: RoundLook(),
+                line: nil,
+                now: now
+            )
+        )
         #expect(withStation.parts == ["33rd", "Suspended"] && withStation.sign == .major)
-        let inline = try #require(InlineFace.make(board: board, look: InlineLook(), line: nil, now: now))
+        let inline = try #require(
+            InlineFace.make(
+                board: board,
+                look: InlineLook(),
+                line: nil,
+                now: now
+            )
+        )
         #expect(inline.candidates == ["JSQ → 33rd Suspended"] && inline.symbol == WarningSign.big)
     }
 
@@ -169,7 +326,9 @@ struct LineStatusTests {
     @Test func theTrainsTabHasAStripForEach() {
         let suspended = TrainBanners.status(.suspended, target: .thirtyThirdStreet, day: 20261124)
         let quiet = TrainBanners.status(.noLive, target: .thirtyThirdStreet, day: 20261124)
-        #expect(suspended.title == "Suspended" && quiet.title == "No live trains" && suspended.id != quiet.id)
+        #expect(
+            suspended.title == "Suspended" && quiet.title == "No live trains" && suspended.id != quiet.id
+        )
         #expect(suspended.subtitle.contains("33rd Street") && quiet.subtitle.contains("schedule"))
     }
 }
@@ -185,7 +344,9 @@ struct LineStatusTests {
 @Suite("Inferring a line with no live trains")
 struct LiveGapTests {
     private let now = Fixture.date("2026-11-24 07:00")
-    private func after(_ minutes: Double...) -> [Date] { minutes.map { now.addingTimeInterval($0 * 60) } }
+    private func after(
+        _ minutes: Double...
+    ) -> [Date] { minutes.map { now.addingTimeInterval($0 * 60) } }
 
     /// Scenarios, in order:
     /// 1. The real thing: another line's trains at +3 and +14 min, ours due at +4 and
@@ -198,17 +359,59 @@ struct LiveGapTests {
     ///    lateness allowed): ours may simply be the next one the feed adds.
     @Test func itTakesALiveFeedTwoScheduledTrainsAndNoneListed() {
         // The feed lists another line's train well after ours was due, and none of ours.
-        #expect(LiveGap.isMissing(liveForTarget: 0, othersHere: after(3, 14), scheduled: after(4, 14), now: now))
+        #expect(
+            LiveGap.isMissing(
+                liveForTarget: 0,
+                othersHere: after(3, 14),
+                scheduled: after(4, 14),
+                now: now
+            )
+        )
         // One of ours is listed.
-        #expect(!LiveGap.isMissing(liveForTarget: 1, othersHere: after(3, 14), scheduled: after(4, 14), now: now))
+        #expect(
+            !LiveGap.isMissing(
+                liveForTarget: 1,
+                othersHere: after(3, 14),
+                scheduled: after(4, 14),
+                now: now
+            )
+        )
         // Nothing else at the station: the feed may be down here.
-        #expect(!LiveGap.isMissing(liveForTarget: 0, othersHere: [], scheduled: after(4, 14), now: now))
+        #expect(
+            !LiveGap.isMissing(
+                liveForTarget: 0,
+                othersHere: [],
+                scheduled: after(4, 14),
+                now: now
+            )
+        )
         // Only one train due in the next twenty minutes: a long gap is normal.
-        #expect(!LiveGap.isMissing(liveForTarget: 0, othersHere: after(3, 14), scheduled: after(4, 34), now: now))
+        #expect(
+            !LiveGap.isMissing(
+                liveForTarget: 0,
+                othersHere: after(3, 14),
+                scheduled: after(4, 34),
+                now: now
+            )
+        )
         // Outside the line's hours.
-        #expect(!LiveGap.isMissing(liveForTarget: 0, othersHere: after(3, 14), scheduled: [], now: now))
+        #expect(
+            !LiveGap.isMissing(
+                liveForTarget: 0,
+                othersHere: after(3, 14),
+                scheduled: [],
+                now: now
+            )
+        )
         // The feed does not yet reach past our first train, so ours may simply be next.
-        #expect(!LiveGap.isMissing(liveForTarget: 0, othersHere: after(2, 6), scheduled: after(4, 14), now: now))
+        #expect(
+            !LiveGap.isMissing(
+                liveForTarget: 0,
+                othersHere: after(2, 6),
+                scheduled: after(4, 14),
+                now: now
+            )
+        )
     }
 
     /// Scenarios: first sighting (remember, show nothing); two minutes on (still too
@@ -220,12 +423,34 @@ struct LiveGapTests {
         let seenNow = LiveGap.Sighting(since: now, seen: now)
         let first = LiveGap.confirm(missing: true, sighting: nil, now: now)
         #expect(!first.shows && first.sighting == seenNow)
-        let soon = LiveGap.confirm(missing: true, sighting: seenNow, now: now.addingTimeInterval(2 * 60))
-        #expect(!soon.shows && soon.sighting == LiveGap.Sighting(since: now, seen: now.addingTimeInterval(2 * 60)))
-        let later = LiveGap.confirm(missing: true, sighting: soon.sighting, now: now.addingTimeInterval(5 * 60))
-        #expect(later.shows && later.sighting == LiveGap.Sighting(since: now, seen: now.addingTimeInterval(5 * 60)))
+        let soon = LiveGap.confirm(
+            missing: true,
+            sighting: seenNow,
+            now: now.addingTimeInterval(2 * 60)
+        )
+        #expect(
+            !soon.shows && soon.sighting == LiveGap.Sighting(
+                since: now,
+                seen: now.addingTimeInterval(2 * 60)
+            )
+        )
+        let later = LiveGap.confirm(
+            missing: true,
+            sighting: soon.sighting,
+            now: now.addingTimeInterval(5 * 60)
+        )
+        #expect(
+            later.shows && later.sighting == LiveGap.Sighting(
+                since: now,
+                seen: now.addingTimeInterval(5 * 60)
+            )
+        )
         // The line coming back forgets it.
-        let back = LiveGap.confirm(missing: false, sighting: later.sighting, now: now.addingTimeInterval(5 * 60))
+        let back = LiveGap.confirm(
+            missing: false,
+            sighting: later.sighting,
+            now: now.addingTimeInterval(5 * 60)
+        )
         #expect(!back.shows && back.sighting == nil)
         // A sighting nothing has seen for a long time starts over.
         let late = now.addingTimeInterval(3 * 3600)
@@ -233,7 +458,13 @@ struct LiveGapTests {
         #expect(!stale.shows && stale.sighting == LiveGap.Sighting(since: late, seen: late))
         // So does one from a clock that has since gone back.
         let early = now.addingTimeInterval(-60)
-        #expect(LiveGap.confirm(missing: true, sighting: seenNow, now: early).sighting == LiveGap.Sighting(since: early, seen: early))
+        #expect(
+            LiveGap.confirm(
+                missing: true,
+                sighting: seenNow,
+                now: early
+            ).sighting == LiveGap.Sighting(since: early, seen: early)
+        )
     }
 
     /// Scenario: the line stays missing and the app looks every minute for an hour and
@@ -244,29 +475,51 @@ struct LiveGapTests {
         var sighting: LiveGap.Sighting?
         var shown: [Int] = []
         for minute in 0...90 {
-            let result = LiveGap.confirm(missing: true, sighting: sighting, now: now.addingTimeInterval(Double(minute) * 60))
+            let result = LiveGap.confirm(
+                missing: true,
+                sighting: sighting,
+                now: now.addingTimeInterval(Double(minute) * 60)
+            )
             sighting = result.sighting
             if result.shows { shown.append(minute) }
         }
         #expect(shown == Array(4...90), "From the fourth minute on without a break")
-        #expect(shown.contains(40) && shown.contains(41) && shown.contains(43) && shown.contains(44), "Through the 40 and 44 minute marks")
+        #expect(
+            shown.contains(40) && shown.contains(41) && shown.contains(43) && shown.contains(44),
+            "Through the 40 and 44 minute marks"
+        )
         #expect(sighting?.since == now, "The first sighting is kept all the while")
         // Looked at only every 20 minutes (a widget's pace), it still does not lapse.
         sighting = nil
         let sparse = stride(from: 0, through: 120, by: 20).map { minute -> Bool in
-            let result = LiveGap.confirm(missing: true, sighting: sighting, now: now.addingTimeInterval(Double(minute) * 60))
+            let result = LiveGap.confirm(
+                missing: true,
+                sighting: sighting,
+                now: now.addingTimeInterval(Double(minute) * 60)
+            )
             sighting = result.sighting
             return result.shows
         }
         #expect(sparse == [false, true, true, true, true, true, true])
         // Not seen for more than 40 minutes (the app was closed): it is a new gap.
-        let reopened = LiveGap.confirm(missing: true, sighting: sighting, now: now.addingTimeInterval(161 * 60))
-        #expect(!reopened.shows && reopened.sighting?.since == now.addingTimeInterval(161 * 60), "41 minutes after the last look, at 120")
+        let reopened = LiveGap.confirm(
+            missing: true,
+            sighting: sighting,
+            now: now.addingTimeInterval(161 * 60)
+        )
+        #expect(
+            !reopened.shows && reopened.sighting?.since == now.addingTimeInterval(161 * 60),
+            "41 minutes after the last look, at 120"
+        )
     }
 
     @Test func aGapNoLookHasSeenForFortyMinutesStartsOver() {
         let seen = LiveGap.Sighting(since: now, seen: now.addingTimeInterval(30 * 60))
-        let within = LiveGap.confirm(missing: true, sighting: seen, now: now.addingTimeInterval(70 * 60))
+        let within = LiveGap.confirm(
+            missing: true,
+            sighting: seen,
+            now: now.addingTimeInterval(70 * 60)
+        )
         #expect(within.shows, "Exactly 40 minutes since the last look: still the same gap")
         let after = now.addingTimeInterval(70 * 60 + 1)
         let over = LiveGap.confirm(missing: true, sighting: seen, now: after)
@@ -280,18 +533,39 @@ struct LiveGapTests {
         var shown: [Int] = []
         for minute in 0...50 {
             let moment = now.addingTimeInterval(Double(minute) * 60)
-            let live = [3, 14].map { RealtimeArrival(station: .journalSquare, headSign: "World Trade Center", arrival: moment.addingTimeInterval($0 * 60)) }
-            let result = LiveGapLog.look(station: .journalSquare, targets: [.thirtyThirdStreet, .worldTradeCenter], arrivals: live,
-                                         scheduled: { _ in [4, 14].map { moment.addingTimeInterval($0 * 60) } }, now: moment, log: &log)
+            let live = [3, 14].map { RealtimeArrival(
+                station: .journalSquare,
+                headSign: "World Trade Center",
+                arrival: moment.addingTimeInterval($0 * 60)
+            ) }
+            let result = LiveGapLog.look(
+                station: .journalSquare,
+                targets: [.thirtyThirdStreet, .worldTradeCenter],
+                arrivals: live,
+                scheduled: { _ in [4, 14].map { moment.addingTimeInterval($0 * 60) } },
+                now: moment,
+                log: &log
+            )
             if result == [.thirtyThirdStreet] { shown.append(minute) }
         }
         #expect(shown == Array(4...50))
         #expect(log[LiveGapLog.key(.journalSquare, .thirtyThirdStreet)]?.since == now)
-        #expect(log[LiveGapLog.key(.journalSquare, .worldTradeCenter)] == nil, "A line with live trains has nothing remembered")
+        #expect(
+            log[LiveGapLog.key(.journalSquare, .worldTradeCenter)] == nil,
+            "A line with live trains has nothing remembered"
+        )
         // A look in which the feed lists nothing at the station infers nothing and forgets nothing.
         let before = log
-        #expect(LiveGapLog.look(station: .journalSquare, targets: [.thirtyThirdStreet], arrivals: [], scheduled: { _ in [] },
-                                now: now.addingTimeInterval(51 * 60), log: &log) == nil)
+        #expect(
+            LiveGapLog.look(
+                station: .journalSquare,
+                targets: [.thirtyThirdStreet],
+                arrivals: [],
+                scheduled: { _ in [] },
+                now: now.addingTimeInterval(51 * 60),
+                log: &log
+            ) == nil
+        )
         #expect(log == before)
     }
 
@@ -299,24 +573,53 @@ struct LiveGapTests {
         // Until 2026-12-05 the file held the first sighting alone, as a bare date.
         let old = try JSONEncoder().encode(["journalSquare>thirtyThirdStreet": now])
         let read = try JSONDecoder().decode([String: LiveGap.Sighting].self, from: old)
-        #expect(read == ["journalSquare>thirtyThirdStreet": LiveGap.Sighting(since: now, seen: now)])
+        #expect(
+            read == ["journalSquare>thirtyThirdStreet": LiveGap.Sighting(since: now, seen: now)]
+        )
         let kept = ["a>b": LiveGap.Sighting(since: now, seen: now.addingTimeInterval(600))]
-        #expect(try JSONDecoder().decode([String: LiveGap.Sighting].self, from: JSONEncoder().encode(kept)) == kept)
+        #expect(
+            try JSONDecoder().decode(
+                [String: LiveGap.Sighting].self,
+                from: JSONEncoder().encode(kept)
+            ) == kept
+        )
     }
 }
 
 @Suite("Where the copy came from, and what it offers")
 struct DistributionTests {
     @Test func aTestFlightCopyIsToldByTheStoreItCameFrom() {
-        #expect(AppInfo.distribution(isDebug: false, isSimulator: false, store: .sandbox) == .testFlight)
-        #expect(AppInfo.distribution(isDebug: false, isSimulator: false, store: .production) == .appStore)
-        #expect(AppInfo.distribution(isDebug: false, isSimulator: false, store: .xcode) == .development)
+        #expect(
+            AppInfo.distribution(isDebug: false, isSimulator: false, store: .sandbox) == .testFlight
+        )
+        #expect(
+            AppInfo.distribution(
+                isDebug: false,
+                isSimulator: false,
+                store: .production
+            ) == .appStore
+        )
+        #expect(
+            AppInfo.distribution(isDebug: false, isSimulator: false, store: .xcode) == .development
+        )
     }
 
     @Test func aDebugBuildOrASimulatorIsDevelopmentWhateverTheStoreSays() {
         for store in [AppInfo.StoreEnvironment.sandbox, .production, .xcode, nil] {
-            #expect(AppInfo.distribution(isDebug: true, isSimulator: false, store: store) == .development)
-            #expect(AppInfo.distribution(isDebug: false, isSimulator: true, store: store) == .development)
+            #expect(
+                AppInfo.distribution(
+                    isDebug: true,
+                    isSimulator: false,
+                    store: store
+                ) == .development
+            )
+            #expect(
+                AppInfo.distribution(
+                    isDebug: false,
+                    isSimulator: true,
+                    store: store
+                ) == .development
+            )
         }
     }
 
@@ -350,14 +653,21 @@ struct LocationOfferTests {
     @Test func itIsOfferedOnlyWhileUndecided() {
         #expect(Guide.offersLocation(undetermined: true, declined: false))
         #expect(!Guide.offersLocation(undetermined: true, declined: true), "Not now is remembered")
-        #expect(!Guide.offersLocation(undetermined: false, declined: false), "iOS has been asked already")
+        #expect(
+            !Guide.offersLocation(undetermined: false, declined: false),
+            "iOS has been asked already"
+        )
     }
 
     @Test func itSaysWhatLocationIsForAndCanBeDeclined() {
         var allowed = false
         let guide = Guide.location { allowed = true }
-        #expect(guide.confirm == "Allow location" && guide.cancel == "Not now" && !guide.canBeSilenced)
-        #expect(guide.points.contains { $0.contains("Journal Square") } && guide.points.contains { $0.contains("stays on your phone") })
+        #expect(
+            guide.confirm == "Allow location" && guide.cancel == "Not now" && !guide.canBeSilenced
+        )
+        #expect(
+            guide.points.contains { $0.contains("Journal Square") } && guide.points.contains { $0.contains("stays on your phone") }
+        )
         guide.action()
         #expect(allowed)
     }
@@ -379,18 +689,35 @@ struct LegendTextTests {
             #expect(Set(items.map(\.id)).count == items.count)
         }
         let rectangle = WidgetWords.legend(.rectangle)
-        #expect(rectangle.first { $0.symbol == WarningSign.small }?.subtitle == "Small issue or short delay")
-        #expect(rectangle.first { $0.symbol == WarningSign.big }?.subtitle == "Big issue or long delay")
-        #expect(rectangle.first { $0.id == "legend-arrival" }?.subtitle == "Arrival time at that line's last stop.")
-        #expect(rectangle.first { $0.id == "legend-refresh" }?.subtitle == "Refreshes the times shown.")
+        #expect(
+            rectangle.first { $0.symbol == WarningSign.small }?.subtitle == "Small issue or short delay"
+        )
+        #expect(
+            rectangle.first { $0.symbol == WarningSign.big }?.subtitle == "Big issue or long delay"
+        )
+        #expect(
+            rectangle.first { $0.id == "legend-arrival" }?.subtitle == "Arrival time at that line's last stop."
+        )
+        #expect(
+            rectangle.first { $0.id == "legend-refresh" }?.subtitle == "Refreshes the times shown."
+        )
         // 2026-12-02: the owner took out the first, third, seventh and eighth of the nine.
         // The same day "33rd?", "33rd!" and the triangle's own entry gave way to the two signs.
-        #expect(rectangle.map(\.id) == ["legend-refresh", "legend-small", "legend-big", "legend-arrival"])
+        #expect(
+            rectangle.map(
+                \.id
+            ) == ["legend-refresh", "legend-small", "legend-big", "legend-arrival"]
+        )
         for shape in WidgetShape.allCases {
             let ids = WidgetWords.legend(shape).map(\.id)
-            #expect(!ids.contains("legend-updated") && !ids.contains("legend-schedule") && !ids.contains("legend-estimate")
-                    && !ids.contains("legend-suspended") && !ids.contains("legend-nolive")
-                    && !ids.contains("legend-short") && !ids.contains("legend-long") && !ids.contains("legend-alert"), "\(shape)")
+            #expect(
+                !ids.contains("legend-updated") && !ids.contains("legend-schedule") && !ids.contains("legend-estimate")
+                && !ids.contains("legend-suspended") && !ids.contains("legend-nolive")
+                && !ids.contains(
+                    "legend-short"
+                ) && !ids.contains("legend-long") && !ids.contains("legend-alert"),
+                "\(shape)"
+            )
         }
     }
 }

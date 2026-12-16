@@ -54,19 +54,26 @@ struct RoundWidgetView: View {
                     // and the rows beside it make room.
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
-            Text("\(Text(face.value).font(font(face.valueSize, face.isSuspended ? look.nameWeight : look.valueWeight)))\(Text(face.suffix.isEmpty ? "" : (face.suffix == "m" ? face.suffix : " \(face.suffix)")).font(font(10, look.boldTimes ? .semibold : .medium)))")
-                .contentTransition(.numericText())
-                .foregroundStyle(tint.value.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
-                // The circle is narrower at the top and bottom than its frame: the large
-                // text shrinks to the width it really has instead of running over the edge.
-                .lineLimit(1)
-                .minimumScaleFactor(0.4)
-                .padding(.horizontal, face.top.isEmpty || face.bottom.isEmpty ? 3 : 0)
+            Text(
+                "\(Text(face.value).font(font(face.valueSize, face.isSuspended ? look.nameWeight : look.valueWeight)))\(Text(face.suffix.isEmpty ? "" : (face.suffix == "m" ? face.suffix : " \(face.suffix)")).font(font(10, look.boldTimes ? .semibold : .medium)))"
+            )
+            .contentTransition(.numericText())
+            .foregroundStyle(tint.value.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
+            // The circle is narrower at the top and bottom than its frame: the large
+            // text shrinks to the width it really has instead of running over the edge.
+            .lineLimit(1)
+            .minimumScaleFactor(0.4)
+            .padding(.horizontal, face.top.isEmpty || face.bottom.isEmpty ? 3 : 0)
             if !face.bottom.isEmpty {
                 // The line's name is heavy wherever it sits; units and times are not.
                 let isName = face.bottom == face.label
                 Text(face.bottom)
-                    .font(font(isName ? 11 : 10, isName ? look.nameWeight : (look.boldTimes ? .semibold : .medium)))
+                    .font(
+                        font(
+                            isName ? 11 : 10,
+                            isName ? look.nameWeight : (look.boldTimes ? .semibold : .medium)
+                        )
+                    )
                     .foregroundStyle(tint.bottom.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
                     .padding(.horizontal, 4)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -79,7 +86,9 @@ struct RoundWidgetView: View {
     /// The sign in front of the top row's text, with a thin space after it; nothing
     /// when the sign stands elsewhere or there is none.
     private func signLead(_ face: RoundFace) -> Text {
-        guard face.signPlace == .inTopRow, let symbol = face.sign.symbolName else { return Text(verbatim: "") }
+        guard face.signPlace == .inTopRow, let symbol = face.sign.symbolName else { return Text(
+            verbatim: ""
+        ) }
         return Text("\(Image(systemName: symbol))\u{2009}")
     }
 
@@ -87,8 +96,10 @@ struct RoundWidgetView: View {
     private func twoLines(_ face: RoundFace) -> some View {
         VStack(spacing: 0) {
             ForEach(face.pairs, id: \.self) { pair in
-                Text("\(Text(pair.label).font(font(13, look.nameWeight)))\(Text(" \(pair.value)").font(font(13, look.boldTimes ? .bold : .medium)))")
-                    .foregroundStyle(tint.value.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
+                Text(
+                    "\(Text(pair.label).font(font(13, look.nameWeight)))\(Text(" \(pair.value)").font(font(13, look.boldTimes ? .bold : .medium)))"
+                )
+                .foregroundStyle(tint.value.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
             }
         }
         .padding(.horizontal, 7)

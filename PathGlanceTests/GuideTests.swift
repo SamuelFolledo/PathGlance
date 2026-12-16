@@ -38,11 +38,23 @@ extension StoredState {
     @Test func onlyTheWelcomeNoteIsNumbered() {
         #expect(Guide.welcome.isNumbered)
         #expect(Guide.welcome.points.count == 5)
-        #expect(!Guide(id: "x", title: "T", points: ["a"], confirm: "OK", action: {}).isNumbered)
+        #expect(
+            !Guide(
+                id: "x",
+                title: "T",
+                points: ["a"],
+                confirm: "OK"
+            ) {}.isNumbered
+        )
     }
 
     @Test func otherGuidesKeepTheirCancelButton() {
-        let guide = Guide(id: "x", title: "T", points: [], confirm: "OK", action: {})
+        let guide = Guide(
+            id: "x",
+            title: "T",
+            points: [],
+            confirm: "OK"
+        ) {}
         #expect(guide.cancel == "Cancel")
     }
 

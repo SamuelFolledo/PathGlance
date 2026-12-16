@@ -11,6 +11,9 @@ extension View {
     /// the page's sides (`PageSides`), with the phone on its side too. (For a day,
     /// 2026-12-12, it reached out across the sides to the screen's edges there.)
     func card() -> some View {
-        background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Theme.Radius.card))
+        background(
+            Color(.secondarySystemGroupedBackground),
+            in: .rect(cornerRadius: Theme.Radius.card)
+        )
     }
 }

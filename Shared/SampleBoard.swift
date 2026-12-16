@@ -45,9 +45,21 @@ enum SampleBoard {
 
     /// 33rd Street first: the round and inline widgets follow the first line.
     static let lines: [Line] = [
-        Line(target: .thirtyThirdStreet, waits: [4, 14, 24, 34, 44, 54, 64, 74, 84, 94, 104, 114, 124, 134, 144, 154], ride: 22),
-        Line(target: .worldTradeCenter, waits: [7, 17, 27, 37, 47, 57, 67, 77, 87, 97, 107, 117, 127, 137, 147, 157], ride: 12),
-        Line(target: .newark, waits: [9, 24, 39, 54, 69, 84, 99, 114, 129, 144, 159, 174, 189, 204, 219, 234], ride: 14),
+        Line(
+            target: .thirtyThirdStreet,
+            waits: [4, 14, 24, 34, 44, 54, 64, 74, 84, 94, 104, 114, 124, 134, 144, 154],
+            ride: 22
+        ),
+        Line(
+            target: .worldTradeCenter,
+            waits: [7, 17, 27, 37, 47, 57, 67, 77, 87, 97, 107, 117, 127, 137, 147, 157],
+            ride: 12
+        ),
+        Line(
+            target: .newark,
+            waits: [9, 24, 39, 54, 69, 84, 99, 114, 129, 144, 159, 174, 189, 204, 219, 234],
+            ride: 14
+        ),
     ]
 
     /// The sample as the board a widget with `style` would draw at `now`: each train its
@@ -60,15 +72,27 @@ enum SampleBoard {
             let waits = style.skipNext ? Array(line.waits.dropFirst()) : line.waits
             let times = waits.prefix(most).map { now.addingTimeInterval(TimeInterval($0 * 60)) }
             let arrival = times.first?.addingTimeInterval(TimeInterval(line.ride * 60))
-            return BoardRow(label: line.target.lineLabel, target: line.target, times: Array(times),
-                            // An arrival time has no place beside a count of minutes.
-                            arrival: style.showArrival && !style.showsMinutes ? arrival : nil,
-                            timeFormat: style.timeFormat, showsPeriod: style.showsPeriod, periodOnEvery: style.periodOnEvery,
-                            compress: style.compress,
-                            minutesFrom: style.showsMinutes ? now : nil, waitFormat: style.waitFormat,
-                            ride: style.showsRide ? line.ride : nil)
+            return BoardRow(
+                label: line.target.lineLabel,
+                target: line.target,
+                times: Array(times),
+                arrival: style.showArrival && !style.showsMinutes ? arrival : nil,
+                timeFormat: style.timeFormat,
+                showsPeriod: style.showsPeriod,
+                periodOnEvery: style.periodOnEvery,
+                compress: style.compress,
+                minutesFrom: style.showsMinutes ? now : nil,
+                waitFormat: style.waitFormat,
+                ride: style.showsRide ? line.ride : nil
+            )
         }
-        return Board(station: station, rows: Array(rows), perLine: style.timesPerLine, singleLine: style.lineCount == 1 && !style.fillsRoom,
-                     fillRows: style.fillsOneLine ? style.fillRows : 2, fillCap: style.fillsOneLine ? style.fillCap : nil)
+        return Board(
+            station: station,
+            rows: Array(rows),
+            perLine: style.timesPerLine,
+            singleLine: style.lineCount == 1 && !style.fillsRoom,
+            fillRows: style.fillsOneLine ? style.fillRows : 2,
+            fillCap: style.fillsOneLine ? style.fillCap : nil
+        )
     }
 }

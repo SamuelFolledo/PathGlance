@@ -64,12 +64,36 @@ struct PinnedFooterButton: Identifiable, Equatable {
 
     /// "Cancel", its word only (the owner, 2026-12-13: "remove the cancel and save
     /// button's icon and just keep the text").
-    static func cancel(id: String, spoken: String? = "Cancel changes", keyboardID: String? = nil, action: @escaping () -> Void) -> PinnedFooterButton {
-        PinnedFooterButton(id: id, title: "Cancel", symbol: nil, role: .cancel, spoken: spoken, keyboardID: keyboardID, action: action)
+    static func cancel(
+        id: String,
+        spoken: String? = "Cancel changes",
+        keyboardID: String? = nil,
+        action: @escaping () -> Void
+    ) -> PinnedFooterButton {
+        PinnedFooterButton(
+            id: id,
+            title: "Cancel",
+            symbol: nil,
+            role: .cancel,
+            spoken: spoken,
+            keyboardID: keyboardID,
+            action: action
+        )
     }
 
     /// "Save", its word only.
-    static func save(id: String, keyboardID: String? = nil, action: @escaping () -> Void) -> PinnedFooterButton {
-        PinnedFooterButton(id: id, title: "Save", symbol: nil, role: .confirm, keyboardID: keyboardID, action: action)
+    static func save(
+        id: String,
+        keyboardID: String? = nil,
+        action: @escaping () -> Void
+    ) -> PinnedFooterButton {
+        PinnedFooterButton(
+            id: id,
+            title: "Save",
+            symbol: nil,
+            role: .confirm,
+            keyboardID: keyboardID,
+            action: action
+        )
     }
 }

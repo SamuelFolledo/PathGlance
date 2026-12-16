@@ -45,13 +45,26 @@ struct TrainBlock: View, Equatable {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(slots) { slot in
                 // Equatable as well: a new mark changes two rows, not every row.
-                TrainSlotView(slot: slot, columns: columns, now: now, origin: origin, target: target, look: look,
-                              rowHeight: rowHeight, skipped: skipped, hidesTarget: hidesTarget, showsPeriod: showsPeriod,
-                              hasHiddenColumns: hasHiddenColumns, dimsScheduled: dimsScheduled, chosenID: chosenID,
-                              isFirst: slot.id == first || sectionStarts.contains(slot.id),
-                              isLast: slot.id == last || sectionEnds.contains(slot.id),
-                              onSelectTrain: onSelectTrain, onMenu: onMenu)
-                    .equatable()
+                TrainSlotView(
+                    slot: slot,
+                    columns: columns,
+                    now: now,
+                    origin: origin,
+                    target: target,
+                    look: look,
+                    rowHeight: rowHeight,
+                    skipped: skipped,
+                    hidesTarget: hidesTarget,
+                    showsPeriod: showsPeriod,
+                    hasHiddenColumns: hasHiddenColumns,
+                    dimsScheduled: dimsScheduled,
+                    chosenID: chosenID,
+                    isFirst: slot.id == first || sectionStarts.contains(slot.id),
+                    isLast: slot.id == last || sectionEnds.contains(slot.id),
+                    onSelectTrain: onSelectTrain,
+                    onMenu: onMenu
+                )
+                .equatable()
             }
         }
         // The Timeline look's rail, one drawing for the whole block over the rows'
@@ -59,13 +72,17 @@ struct TrainBlock: View, Equatable {
         // made the Timeline the one look that lagged when scrolled).
         .overlay(alignment: .topLeading) {
             if look == .timeline, rails.count == slots.count {
-                RailColumn(stops: railStops, rowHeight: rowHeight, cutout: Color(.secondarySystemGroupedBackground))
-                    .frame(width: TrainBlock.railWidth, height: rowHeight * CGFloat(slots.count))
-                    .padding(.leading, TrainBlock.railX - TrainBlock.railWidth / 2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, look.margin)
-                    .insidePageSides()
-                    .allowsHitTesting(false)
+                RailColumn(
+                    stops: railStops,
+                    rowHeight: rowHeight,
+                    cutout: Color(.secondarySystemGroupedBackground)
+                )
+                .frame(width: TrainBlock.railWidth, height: rowHeight * CGFloat(slots.count))
+                .padding(.leading, TrainBlock.railX - TrainBlock.railWidth / 2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, look.margin)
+                .insidePageSides()
+                .allowsHitTesting(false)
             }
         }
     }
@@ -87,14 +104,29 @@ struct TrainBlock: View, Equatable {
     /// and a route note's upper half keeps the service before it (2026-12-14).
     private var railStops: [RailColumn.Stop] {
         zip(slots, rails).map { slot, rail in
-            var stop = RailColumn.Stop(above: rail.above.map { TrainBlock.colors($0) }, below: rail.below.map { TrainBlock.colors($0) })
+            var stop = RailColumn.Stop(
+                above: rail.above.map { TrainBlock.colors($0) },
+                below: rail.below.map { TrainBlock.colors($0) }
+            )
             if case .train(let train, _, _, _) = slot.kind {
                 switch TrainRowWords.railMark(train: train, isPast: slot.isPast) {
-                case .live(let isLate): stop.mark = .dot(isLate ? .yellow : .green, diameter: 12, border: 2)
+                case .live(let isLate): stop.mark = .dot(
+                    isLate ? .yellow : .green,
+                    diameter: 12,
+                    border: 2
+                )
                 case .past: stop.mark = .dot(Color(.systemGray2), diameter: 8, border: 1)
-                case .upcoming: stop.mark = .ring(TrainBlock.colors(slot.lines), diameter: 13, lineWidth: 2.5)
+                case .upcoming: stop.mark = .ring(
+                    TrainBlock.colors(slot.lines),
+                    diameter: 13,
+                    lineWidth: 2.5
+                )
                 }
-                if TrainRowWords.isDimmed(isPast: slot.isPast, dims: dimsScheduled, isLive: train.isLive) { stop.opacity = 0.45 }
+                if TrainRowWords.isDimmed(
+                    isPast: slot.isPast,
+                    dims: dimsScheduled,
+                    isLive: train.isLive
+                ) { stop.opacity = 0.45 }
             }
             return stop
         }
@@ -184,8 +216,12 @@ struct TrainSlotView: View, Equatable {
     /// children, and those before and after a new date, which carry a card's rounded corners.
     private func cardPart(isFirst: Bool, isLast: Bool) -> UnevenRoundedRectangle {
         let radius = look.hasCard ? Theme.Radius.card : 0
-        return UnevenRoundedRectangle(topLeadingRadius: isFirst ? radius : 0, bottomLeadingRadius: isLast ? radius : 0,
-                                      bottomTrailingRadius: isLast ? radius : 0, topTrailingRadius: isFirst ? radius : 0)
+        return UnevenRoundedRectangle(
+            topLeadingRadius: isFirst ? radius : 0,
+            bottomLeadingRadius: isLast ? radius : 0,
+            bottomTrailingRadius: isLast ? radius : 0,
+            topTrailingRadius: isFirst ? radius : 0
+        )
     }
 
     // MARK: Slots
@@ -210,7 +246,13 @@ struct TrainSlotView: View, Equatable {
         case .trainDivider(let name):
             trainDivider(name, lines: slot.lines)
         case .train(let train, let cells, let ride, let route):
-            trainRow(slot, train: train, allCells: cells, ride: ride, route: route)
+            trainRow(
+                slot,
+                train: train,
+                allCells: cells,
+                ride: ride,
+                route: route
+            )
         }
     }
 
@@ -221,9 +263,15 @@ struct TrainSlotView: View, Equatable {
     private func dayDivider(_ title: String, isToday: Bool) -> some View {
         let color = isToday ? Theme.Colors.brand : Color.primary
         return rowHigh(alignment: .center) {
-            LabelDivider(text: title, font: .subheadline.weight(.bold), textStyle: AnyShapeStyle(color), leading: color, trailing: color)
-                .padding(.leading, look.leading)
-                .padding(.trailing, look.trailing)
+            LabelDivider(
+                text: title,
+                font: .subheadline.weight(.bold),
+                textStyle: AnyShapeStyle(color),
+                leading: color,
+                trailing: color
+            )
+            .padding(.leading, look.leading)
+            .padding(.trailing, look.trailing)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
@@ -261,10 +309,15 @@ struct TrainSlotView: View, Equatable {
     private func trainDivider(_ name: String, lines: [PathLine]) -> some View {
         let colors = lines.map(\.color)
         return rowHigh(alignment: .center) {
-            LabelDivider(text: TrainRowWords.routeNote(name).text, textStyle: AnyShapeStyle(.primary),
-                         leading: colors.first ?? Theme.Colors.brand, trailing: colors.last ?? Theme.Colors.brand, lineWidth: 2)
-                .padding(.leading, look.leading)
-                .padding(.trailing, look.trailing)
+            LabelDivider(
+                text: TrainRowWords.routeNote(name).text,
+                textStyle: AnyShapeStyle(.primary),
+                leading: colors.first ?? Theme.Colors.brand,
+                trailing: colors.last ?? Theme.Colors.brand,
+                lineWidth: 2
+            )
+            .padding(.leading, look.leading)
+            .padding(.trailing, look.trailing)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(TrainRowWords.routeNote(name).spoken)
@@ -275,7 +328,10 @@ struct TrainSlotView: View, Equatable {
     /// a taller late train among the few on screen changed that guess for the week of
     /// rows above, and when it scrolled away the list was thrown hours back. With every
     /// child the same height the guess is exact.
-    private func rowHigh<Content: View>(alignment: Alignment, @ViewBuilder _ content: () -> Content) -> some View {
+    private func rowHigh<Content: View>(
+        alignment: Alignment,
+        @ViewBuilder _ content: () -> Content
+    ) -> some View {
         content()
             .frame(maxWidth: .infinity, alignment: alignment)
             .frame(height: rowHeight, alignment: alignment)
@@ -283,14 +339,29 @@ struct TrainSlotView: View, Equatable {
 
     // MARK: A train
 
-    private func trainRow(_ slot: TrainList.Slot, train: TrainTime, allCells: [Date?], ride: Int?, route: String) -> some View {
+    private func trainRow(
+        _ slot: TrainList.Slot,
+        train: TrainTime,
+        allCells: [Date?],
+        ride: Int?,
+        route: String
+    ) -> some View {
         let cells = ColumnFit.shown(allCells, hidesTarget: hidesTarget, skipped: skipped)
         let stops = ColumnFit.shown(columns, hidesTarget: hidesTarget, skipped: skipped)
         let isChosen = isChosen
-        let context = TrainRowContext(look: look, train: train, cells: cells, stops: stops, origin: origin,
-                                      sample: TrainList.sampleTime(showsPeriod: showsPeriod), clock: clock,
-                                      wait: slot.isPast ? nil : TrainList.waitChip(until: train.time, now: now),
-                                      ride: ride, route: route, isChosen: isChosen)
+        let context = TrainRowContext(
+            look: look,
+            train: train,
+            cells: cells,
+            stops: stops,
+            origin: origin,
+            sample: TrainList.sampleTime(showsPeriod: showsPeriod),
+            clock: clock,
+            wait: slot.isPast ? nil : TrainList.waitChip(until: train.time, now: now),
+            ride: ride,
+            route: route,
+            isChosen: isChosen
+        )
         let isCard = look == .cards
         return Button {
             onSelectTrain(train)
@@ -312,18 +383,33 @@ struct TrainSlotView: View, Equatable {
                 }
                 .contentShape(.rect)
                 // A train that has gone is still there to look at, a little greyed.
-                .opacity(TrainRowWords.isDimmed(isPast: slot.isPast, dims: dimsScheduled, isLive: train.isLive) ? 0.45 : 1)
+                .opacity(
+                    TrainRowWords.isDimmed(
+                        isPast: slot.isPast,
+                        dims: dimsScheduled,
+                        isLive: train.isLive
+                    ) ? 0.45 : 1
+                )
                 .background { rowBackground(isChosen: isChosen) }
                 .frame(height: rowHeight)
         }
         .buttonStyle(.plain)
         .overlay(alignment: .bottom) {
             // No line under the last train of a card.
-            if look.hasDividers, !(isLast && look.endsSectionAtNewDay) { Divider().padding(.leading, look.leading) }
+            if look.hasDividers, !(
+                isLast && look.endsSectionAtNewDay
+            ) { Divider().padding(.leading, look.leading) }
         }
         .contextMenu { menu(train) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(TrainRowWords.spoken(train, columns: columns, cells: allCells, isPast: slot.isPast))
+        .accessibilityLabel(
+            TrainRowWords.spoken(
+                train,
+                columns: columns,
+                cells: allCells,
+                isPast: slot.isPast
+            )
+        )
         .accessibilityHint("Shows every stop")
         .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
     }
@@ -339,13 +425,20 @@ struct TrainSlotView: View, Equatable {
                 .fill(Color(.secondarySystemGroupedBackground))
                 .overlay {
                     if isChosen {
-                        RoundedRectangle(cornerRadius: 16).fill(Theme.Colors.brand.opacity(TrainRows.chosenTint))
-                        RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.Colors.brand.opacity(0.7), lineWidth: 1.5)
+                        RoundedRectangle(cornerRadius: 16).fill(
+                            Theme.Colors.brand.opacity(TrainRows.chosenTint)
+                        )
+                        RoundedRectangle(cornerRadius: 16).strokeBorder(
+                            Theme.Colors.brand.opacity(0.7),
+                            lineWidth: 1.5
+                        )
                     }
                 }
         case .plain:
             if isChosen {
-                RoundedRectangle(cornerRadius: 10).fill(Theme.Colors.brand.opacity(TrainRows.chosenTint))
+                RoundedRectangle(cornerRadius: 10).fill(
+                    Theme.Colors.brand.opacity(TrainRows.chosenTint)
+                )
             }
         default:
             if isChosen {

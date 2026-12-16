@@ -36,7 +36,9 @@ struct LoadingScreen: View {
     // phone's text size from there.
     @ScaledMetric(relativeTo: .largeTitle) private var titleSize = LoadingLayout.titleSize
     @ScaledMetric(relativeTo: .caption) private var creditLeadSize = LoadingLayout.creditLeadSize
-    @ScaledMetric(relativeTo: .subheadline) private var creditNameSize = LoadingLayout.creditNameSize
+    @ScaledMetric(
+        relativeTo: .subheadline
+    ) private var creditNameSize = LoadingLayout.creditNameSize
     @ScaledMetric(relativeTo: .headline) private var headlineSize = LoadingLayout.headlineSize
     @ScaledMetric(relativeTo: .subheadline) private var detailSize = LoadingLayout.detailSize
 
@@ -51,7 +53,16 @@ struct LoadingScreen: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .padding(.horizontal, Theme.Spacing.lg)
-                .padding(.top, max(0, LoadingLayout.titleTop(height: full, topInset: proxy.safeAreaInsets.top) - proxy.safeAreaInsets.top))
+                .padding(
+                    .top,
+                    max(
+                        0,
+                        LoadingLayout.titleTop(
+                            height: full,
+                            topInset: proxy.safeAreaInsets.top
+                        ) - proxy.safeAreaInsets.top
+                    )
+                )
                 Spacer(minLength: Theme.Spacing.xl)
                 VStack(spacing: Theme.Spacing.xs) {
                     Text(headline)
@@ -75,7 +86,12 @@ struct LoadingScreen: View {
                                     .font(.system(size: LoadingLayout.tabSymbolSize * k))
                                     .frame(height: LoadingLayout.tabSymbolHeight * k)
                                 Text(tab.title)
-                                    .font(.system(size: LoadingLayout.tabTitleSize * k, weight: .semibold))
+                                    .font(
+                                        .system(
+                                            size: LoadingLayout.tabTitleSize * k,
+                                            weight: .semibold
+                                        )
+                                    )
                             }
                             .opacity(0.9)
                         }
@@ -112,9 +128,15 @@ struct LoadingScreen: View {
 }
 
 #Preview {
-    LoadingScreen(title: "App name", headline: "Waiting to hear from the server.",
-                  detail: "A second line that may wrap onto as many lines as it needs.",
-                  tabs: [LoadingTab(title: "One", symbol: "tram.fill"), LoadingTab(title: "Two", symbol: "exclamationmark.triangle.fill")],
-                  credit: LoadingCredit(lead: "from", name: "Someone"),
-                  background: .blue)
+    LoadingScreen(
+        title: "App name",
+        headline: "Waiting to hear from the server.",
+        detail: "A second line that may wrap onto as many lines as it needs.",
+        tabs: [LoadingTab(title: "One", symbol: "tram.fill"), LoadingTab(
+            title: "Two",
+            symbol: "exclamationmark.triangle.fill"
+        )],
+        credit: LoadingCredit(lead: "from", name: "Someone"),
+        background: .blue
+    )
 }

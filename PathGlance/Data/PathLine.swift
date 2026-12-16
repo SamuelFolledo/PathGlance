@@ -101,9 +101,13 @@ enum PathService: Equatable, Sendable {
         }
         let order: [PathLine] = [.newarkWorldTrade, .journalSquare33, .hobokenWorldTrade, .hoboken33]
         let serving = order.filter { stops($0).contains(origin) && stops($0).contains(terminal) }
-        if let ending = serving.first(where: { $0.ends.contains(terminal) }) ?? serving.first { return .line(ending) }
+        if let ending = serving.first(
+            where: { $0.ends.contains(terminal) }
+        ) ?? serving.first { return .line(ending) }
         let combined = PathLine.journalSquare33.stations
-        return combined.contains(origin) && combined.contains(terminal) ? .journalSquare33ViaHoboken : nil
+        return combined.contains(origin) && combined.contains(
+            terminal
+        ) ? .journalSquare33ViaHoboken : nil
     }
 
     /// The colours to draw a train's line in on the Trains tab, for the list from
@@ -114,9 +118,17 @@ enum PathService: Equatable, Sendable {
     /// `line` is the train's line as the schedule recorded it at import, and it is the
     /// answer when there is one; without it the service is read from the stops
     /// (`of(origin:terminal:viaHoboken:)`).
-    static func lines(origin: Station, target: Station, terminal: Station?, viaHoboken: Bool, line: ScheduleLine? = nil) -> [PathLine] {
+    static func lines(
+        origin: Station,
+        target: Station,
+        terminal: Station?,
+        viaHoboken: Bool,
+        line: ScheduleLine? = nil
+    ) -> [PathLine] {
         let read = terminal.flatMap { of(origin: origin, terminal: $0, viaHoboken: viaHoboken) }
         guard let service = line.map(PathService.init) ?? read else { return [] }
-        return service.lines(viewed: origin == .hoboken || target == .hoboken ? .hoboken33 : .journalSquare33)
+        return service.lines(
+            viewed: origin == .hoboken || target == .hoboken ? .hoboken33 : .journalSquare33
+        )
     }
 }

@@ -7,13 +7,19 @@ enum DateJump {
     static func range(now: Date, calendar: Calendar = PathTime.calendar) -> ClosedRange<Date> {
         let today = calendar.startOfDay(for: now)
         let first = calendar.date(byAdding: .day, value: -AppModel.daysBack, to: today) ?? today
-        let last = calendar.date(byAdding: .day, value: AppModel.daysAhead + 1, to: today)?.addingTimeInterval(-1) ?? today
+        let last = calendar.date(
+            byAdding: .day,
+            value: AppModel.daysAhead + 1,
+            to: today
+        )?.addingTimeInterval(-1) ?? today
         return first...last
     }
 
     /// Today lands on the next train (`moment`, the time it is); any other day on its first.
     static func landing(picked: Date, now: Date, moment: Date) -> Date {
-        PathTime.ymd(of: picked) == PathTime.ymd(of: now) ? moment : PathTime.calendar.startOfDay(for: picked)
+        PathTime.ymd(of: picked) == PathTime.ymd(of: now) ? moment : PathTime.calendar.startOfDay(
+            for: picked
+        )
     }
 
     /// "Stay on Dec 4": the button for the day the calendar already shows.

@@ -52,7 +52,10 @@ private struct ScreenTurnReader: UIViewRepresentable {
             guard let scene = window?.windowScene else { return }
             // The scene's geometry can be watched (it says so): a turn from one side
             // straight to the other changes no size and no inset, only this.
-            watch = scene.observe(\.effectiveGeometry, options: [.initial, .new]) { [weak self] _, _ in
+            watch = scene.observe(
+                \.effectiveGeometry,
+                options: [.initial, .new]
+            ) { [weak self] _, _ in
                 DispatchQueue.main.async { self?.report() }
             }
         }

@@ -127,7 +127,9 @@ enum Theme {
         /// One row sliding in or out, and the rows below making room.
         static let row: Animation = .easeInOut(duration: shortest)
         /// `count` rows coming or going at once.
-        static func rows(_ count: Int) -> Animation { .easeInOut(duration: duration(changes: count)) }
+        static func rows(_ count: Int) -> Animation { .easeInOut(
+            duration: duration(changes: count)
+        ) }
         /// Several rows, when how many is not known.
         static let several: Animation = rows(3)
         /// A whole section opening or closing, or a look changing from top to bottom.

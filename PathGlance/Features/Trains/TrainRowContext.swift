@@ -105,7 +105,12 @@ enum TrainRowWords {
 
     /// What VoiceOver says for a row: when it leaves or left, whether the time is live
     /// and late, then each stop it calls at with its arrival.
-    static func spoken(_ train: TrainTime, columns: [Station], cells: [Date?], isPast: Bool) -> String {
+    static func spoken(
+        _ train: TrainTime,
+        columns: [Station],
+        cells: [Date?],
+        isPast: Bool
+    ) -> String {
         var parts = [(isPast ? "Departed " : "Departs ") + CompactTimes.clockWithPeriod(train.time)
                      + (train.isLive ? (train.isLate ? ", live, \(train.delayMinutes) minutes late" : ", live") : "")]
         for (stop, arrival) in zip(columns, cells) {
@@ -121,7 +126,12 @@ enum TrainRowWords {
 
     /// The email that reports a wrong time: its subject and the lines that say which
     /// train it is about.
-    static func report(train: TrainTime, origin: Station, target: Station, feedVersion: String?) -> (subject: String, details: [String]) {
+    static func report(
+        train: TrainTime,
+        origin: Station,
+        target: Station,
+        feedVersion: String?
+    ) -> (subject: String, details: [String]) {
         let when = "\(PathFormat.dayWithYear(train.time)) \(CompactTimes.clockWithPeriod(train.time))"
         return ("\(AppInfo.name): wrong time, \(origin.name) to \(target.name)",
                 ["Train: \(when) from \(origin.name) to \(target.name)\(train.isLive ? " (live time)" : "")",

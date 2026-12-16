@@ -142,8 +142,14 @@ struct ListFrame: Equatable, Sendable {
     /// at the text size in use, and the room is what the header, the column names and
     /// the tab bar leave free.
     func backToTop(home: Int, in window: ListWindow) -> BackToTop {
-        BackToTop(top: window.top, home: place(top: home, in: window), height: window.height,
-                  covered: window.topInset + max(window.bottomInset, window.bottomCover), homeHeight: rowHeight, itemHeight: rowHeight)
+        BackToTop(
+            top: window.top,
+            home: place(top: home, in: window),
+            height: window.height,
+            covered: window.topInset + max(window.bottomInset, window.bottomCover),
+            homeHeight: rowHeight,
+            itemHeight: rowHeight
+        )
     }
 
     /// One stretch of the list as it is handed to the stack.
@@ -299,7 +305,12 @@ enum ListSettle: Equatable, Sendable {
 
     /// `old` is what the list was last put in place for, `nil` for a list never drawn.
     /// `top` is the child that leads it; `isAimed` says it was on its way somewhere.
-    static func after(_ old: ListPlace?, _ new: ListPlace, top: Double?, isAimed: Bool) -> ListSettle? {
+    static func after(
+        _ old: ListPlace?,
+        _ new: ListPlace,
+        top: Double?,
+        isAimed: Bool
+    ) -> ListSettle? {
         guard let old else { return .go(new.move.id ?? top, animated: false) }
         if old == new { return nil }
         if old.move != new.move { return .go(new.move.id ?? top, animated: new.move.animated) }
@@ -381,7 +392,9 @@ struct SlotLayout {
     init(slots: [TrainList.Slot], look: TrainsLook) {
         self.look = look
         self.slots = slots
-        let edges = look.sectionEdges(isDayHeading: slots.map { if case .dayDivider = $0.kind { return true } else { return false } })
+        let edges = look.sectionEdges(
+            isDayHeading: slots.map { if case .dayDivider = $0.kind { return true } else { return false } }
+        )
         sectionEnds = Set(edges.ends.map { slots[$0].id })
         sectionStarts = Set(edges.starts.map { slots[$0].id })
         rails = look == .timeline ? TimelineRail.rails(slots) : []

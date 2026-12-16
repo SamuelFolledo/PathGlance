@@ -81,7 +81,9 @@ struct PopoverRadioRow: View {
             if let accessory {
                 Button(action: accessory.action) {
                     Image(systemName: accessory.symbol)
-                        .foregroundStyle(accessory.isOn ? AnyShapeStyle(.yellow) : AnyShapeStyle(.tertiary))
+                        .foregroundStyle(
+                            accessory.isOn ? AnyShapeStyle(.yellow) : AnyShapeStyle(.tertiary)
+                        )
                         .frame(width: 44, height: 40)
                         .contentShape(.rect)
                 }

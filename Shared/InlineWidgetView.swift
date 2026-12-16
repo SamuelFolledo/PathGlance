@@ -64,7 +64,9 @@ struct InlineWidgetView: View {
         guard let middle = face.middleSymbol(at: index), let split = face.split(at: index),
               split.before.count <= styled.characters.count else { return Text(styled) }
         let cut = styled.index(styled.startIndex, offsetByCharacters: split.before.count)
-        let before = AttributedString(styled[styled.startIndex..<cut]), after = AttributedString(styled[cut...])
+        let before = AttributedString(
+            styled[styled.startIndex..<cut]
+        ), after = AttributedString(styled[cut...])
         return Text("\(Text(before))\(Image(systemName: middle)) \(Text(after))")
     }
 
@@ -94,7 +96,9 @@ struct InlineWidgetView: View {
                         .transition(.opacity)
                 }
                 Text(verbatim: part.text)
-                    .foregroundStyle((part.offset < colors.count ? colors[part.offset] : nil).map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
+                    .foregroundStyle(
+                        (part.offset < colors.count ? colors[part.offset] : nil).map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary)
+                    )
                     .fixedSize()
                     .transition(.opacity)
             }

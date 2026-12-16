@@ -48,26 +48,53 @@ enum WidgetFontStyle: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 
     /// Always smaller than `bodyFont`.
-    func headerFont(_ density: WidgetDensity) -> Font { font(size: sizes(density).header, weight: .medium) }
-    func bodyFont(_ density: WidgetDensity) -> Font { font(size: sizes(density).body, weight: .medium) }
+    func headerFont(_ density: WidgetDensity) -> Font { font(
+        size: sizes(density).header,
+        weight: .medium
+    ) }
+    func bodyFont(_ density: WidgetDensity) -> Font { font(
+        size: sizes(density).body,
+        weight: .medium
+    ) }
     /// Station names, heavier than the times beside them: the header's station and each
     /// line's destination label.
     static let nameWeight = Font.Weight.bold
-    func headerNameFont(_ density: WidgetDensity) -> Font { font(size: sizes(density).header, weight: Self.nameWeight) }
-    func nameFont(_ density: WidgetDensity) -> Font { font(size: sizes(density).body, weight: Self.nameWeight) }
+    func headerNameFont(_ density: WidgetDensity) -> Font { font(
+        size: sizes(density).header,
+        weight: Self.nameWeight
+    ) }
+    func nameFont(_ density: WidgetDensity) -> Font { font(
+        size: sizes(density).body,
+        weight: Self.nameWeight
+    ) }
 
     /// The fonts for a look's Font style: names bold or not, times bold or not.
-    func headerNameFont(_ style: WidgetStyle) -> Font { font(size: sizes(style.density).header, weight: style.boldStations ? Self.nameWeight : .medium) }
-    func nameFont(_ style: WidgetStyle) -> Font { font(size: sizes(style.density).body, weight: style.boldStations ? Self.nameWeight : .medium) }
-    func timesFont(_ style: WidgetStyle) -> Font { font(size: sizes(style.density).body, weight: style.boldTimes ? Self.nameWeight : .medium) }
+    func headerNameFont(_ style: WidgetStyle) -> Font { font(
+        size: sizes(style.density).header,
+        weight: style.boldStations ? Self.nameWeight : .medium
+    ) }
+    func nameFont(_ style: WidgetStyle) -> Font { font(
+        size: sizes(style.density).body,
+        weight: style.boldStations ? Self.nameWeight : .medium
+    ) }
+    func timesFont(_ style: WidgetStyle) -> Font { font(
+        size: sizes(style.density).body,
+        weight: style.boldTimes ? Self.nameWeight : .medium
+    ) }
 
     /// The same fonts a little smaller (`scale` under 1): the Rectangle tries a line's
     /// trains this way before it drops one (the owner, 2026-12-10).
     func nameFont(_ style: WidgetStyle, scale: CGFloat) -> Font {
-        font(size: sizes(style.density).body * scale, weight: style.boldStations ? Self.nameWeight : .medium)
+        font(
+            size: sizes(style.density).body * scale,
+            weight: style.boldStations ? Self.nameWeight : .medium
+        )
     }
     func timesFont(_ style: WidgetStyle, scale: CGFloat) -> Font {
-        font(size: sizes(style.density).body * scale, weight: style.boldTimes ? Self.nameWeight : .medium)
+        font(
+            size: sizes(style.density).body * scale,
+            weight: style.boldTimes ? Self.nameWeight : .medium
+        )
     }
 }
 
@@ -78,7 +105,9 @@ extension BoardLine {
         let name = target?.name ?? label
         if status == .suspended { return "To \(name): suspended" }
         let status = delay == .none ? "" : ", \(delay.spoken)"
-        return "To \(name)\(status): " + times.map(CompactTimes.clockWithPeriod).joined(separator: ", ")
+        return "To \(name)\(status): " + times.map(
+            CompactTimes.clockWithPeriod
+        ).joined(separator: ", ")
     }
 }
 
@@ -91,10 +120,16 @@ struct WidgetLook: Hashable, Codable, Sendable {
 /// The order every shape's presets are offered in (the owner, 2026-12-10): Default
 /// first, as a fresh install shows it, then the rest by name, A to Z.
 enum PresetOrder {
-    static func ordered<Preset>(_ presets: [Preset], id: KeyPath<Preset, String>, name: KeyPath<Preset, String>) -> [Preset] {
+    static func ordered<Preset>(
+        _ presets: [Preset],
+        id: KeyPath<Preset, String>,
+        name: KeyPath<Preset, String>
+    ) -> [Preset] {
         let first = presets.filter { $0[keyPath: id] == "default" }
         let rest = presets.filter { $0[keyPath: id] != "default" }
-            .sorted { $0[keyPath: name].localizedStandardCompare($1[keyPath: name]) == .orderedAscending }
+            .sorted { $0[keyPath: name].localizedStandardCompare(
+                $1[keyPath: name]
+            ) == .orderedAscending }
         return first + rest
     }
 }
@@ -110,41 +145,180 @@ struct WidgetPreset: Identifiable, Hashable, Sendable {
 
     /// Every preset, in any order: `builtIn` puts Default first and the rest by name.
     private static let all: [WidgetPreset] = [
-        WidgetPreset(id: "default", name: "Default", detail: "Full times, compact",
-                     look: WidgetLook()),
-        WidgetPreset(id: "packed", name: "Packed", detail: "Shortened times, as many trains as fit",
-                     look: WidgetLook(font: .condensed, style: WidgetStyle(density: .compact, timeFormat: .short))),
-        WidgetPreset(id: "large", name: "Large", detail: "Regular size, three trains a line",
-                     look: WidgetLook(font: .rounded, style: WidgetStyle(density: .regular, timeFormat: .short, maxTimes: 3))),
-        WidgetPreset(id: "arrivals", name: "Next train", detail: "The next train and when it arrives",
-                     look: WidgetLook(font: .standard, style: WidgetStyle(density: .regular, timeFormat: .full, showArrival: true, maxTimes: 2))),
-        WidgetPreset(id: "board", name: "Departure board", detail: "Monospaced, columns line up",
-                     look: WidgetLook(font: .monospaced, style: WidgetStyle(density: .compact, timeFormat: .short))),
-        WidgetPreset(id: "timetable", name: "Schedule", detail: "Serif, like a printed schedule",
-                     look: WidgetLook(font: .serif, style: WidgetStyle(density: .compact, timeFormat: .full))),
-        WidgetPreset(id: "soft", name: "Soft", detail: "Rounded text, full times",
-                     look: WidgetLook(font: .rounded, style: WidgetStyle(density: .compact, timeFormat: .full))),
-        WidgetPreset(id: "commuter", name: "Commuter", detail: "When the next train arrives, then as many as fit",
-                     look: WidgetLook(font: .condensed, style: WidgetStyle(density: .compact, timeFormat: .full, showArrival: true))),
-        WidgetPreset(id: "nexttwo", name: "Next two", detail: "Big and rounded, only the next two trains",
-                     look: WidgetLook(font: .rounded, style: WidgetStyle(density: .regular, timeFormat: .full, maxTimes: 2))),
-        WidgetPreset(id: "terminal", name: "Terminal", detail: "Big monospaced text, up to four trains",
-                     look: WidgetLook(font: .monospaced, style: WidgetStyle(density: .regular, timeFormat: .short, maxTimes: 4))),
-        WidgetPreset(id: "headline", name: "Headline", detail: "Big serif text, up to three trains",
-                     look: WidgetLook(font: .serif, style: WidgetStyle(density: .regular, timeFormat: .short, maxTimes: 3))),
-        WidgetPreset(id: "threelines", name: "Three lines", detail: "No station row, a third line of trains",
-                     look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, timeFormat: .short, showsHeader: false, lines: 3))),
-        WidgetPreset(id: "countdown", name: "Countdown", detail: "Minutes until each train on both lines",
-                     look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, showsMinutes: true, unitStyle: .short))),
-        WidgetPreset(id: "ridetime", name: "Ride time", detail: "The wait, then how long the ride is",
-                     look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, showsMinutes: true, unitStyle: .short, showsRide: true))),
-        WidgetPreset(id: "myline", name: "My line", detail: "Only your first line, large",
-                     look: WidgetLook(font: .rounded, style: WidgetStyle(density: .large, timeFormat: .short, maxTimes: 3, lines: 1, fillsRoom: false))),
-        WidgetPreset(id: "nightowl", name: "Night owl", detail: "AM or PM after every time",
-                     look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, timeFormat: .full, showsPeriod: true, periodOnEvery: true))),
+        WidgetPreset(
+            id: "default",
+            name: "Default",
+            detail: "Full times, compact",
+            look: WidgetLook()
+        ),
+        WidgetPreset(
+            id: "packed",
+            name: "Packed",
+            detail: "Shortened times, as many trains as fit",
+            look: WidgetLook(
+                font: .condensed,
+                style: WidgetStyle(density: .compact, timeFormat: .short)
+            )
+        ),
+        WidgetPreset(
+            id: "large",
+            name: "Large",
+            detail: "Regular size, three trains a line",
+            look: WidgetLook(
+                font: .rounded,
+                style: WidgetStyle(density: .regular, timeFormat: .short, maxTimes: 3)
+            )
+        ),
+        WidgetPreset(
+            id: "arrivals",
+            name: "Next train",
+            detail: "The next train and when it arrives",
+            look: WidgetLook(
+                font: .standard,
+                style: WidgetStyle(
+                    density: .regular,
+                    timeFormat: .full,
+                    showArrival: true,
+                    maxTimes: 2
+                )
+            )
+        ),
+        WidgetPreset(
+            id: "board",
+            name: "Departure board",
+            detail: "Monospaced, columns line up",
+            look: WidgetLook(
+                font: .monospaced,
+                style: WidgetStyle(density: .compact, timeFormat: .short)
+            )
+        ),
+        WidgetPreset(
+            id: "timetable",
+            name: "Schedule",
+            detail: "Serif, like a printed schedule",
+            look: WidgetLook(font: .serif, style: WidgetStyle(density: .compact, timeFormat: .full))
+        ),
+        WidgetPreset(
+            id: "soft",
+            name: "Soft",
+            detail: "Rounded text, full times",
+            look: WidgetLook(
+                font: .rounded,
+                style: WidgetStyle(density: .compact, timeFormat: .full)
+            )
+        ),
+        WidgetPreset(
+            id: "commuter",
+            name: "Commuter",
+            detail: "When the next train arrives, then as many as fit",
+            look: WidgetLook(
+                font: .condensed,
+                style: WidgetStyle(density: .compact, timeFormat: .full, showArrival: true)
+            )
+        ),
+        WidgetPreset(
+            id: "nexttwo",
+            name: "Next two",
+            detail: "Big and rounded, only the next two trains",
+            look: WidgetLook(
+                font: .rounded,
+                style: WidgetStyle(density: .regular, timeFormat: .full, maxTimes: 2)
+            )
+        ),
+        WidgetPreset(
+            id: "terminal",
+            name: "Terminal",
+            detail: "Big monospaced text, up to four trains",
+            look: WidgetLook(
+                font: .monospaced,
+                style: WidgetStyle(density: .regular, timeFormat: .short, maxTimes: 4)
+            )
+        ),
+        WidgetPreset(
+            id: "headline",
+            name: "Headline",
+            detail: "Big serif text, up to three trains",
+            look: WidgetLook(
+                font: .serif,
+                style: WidgetStyle(density: .regular, timeFormat: .short, maxTimes: 3)
+            )
+        ),
+        WidgetPreset(
+            id: "threelines",
+            name: "Three lines",
+            detail: "No station row, a third line of trains",
+            look: WidgetLook(
+                font: .standard,
+                style: WidgetStyle(
+                    density: .compact,
+                    timeFormat: .short,
+                    showsHeader: false,
+                    lines: 3
+                )
+            )
+        ),
+        WidgetPreset(
+            id: "countdown",
+            name: "Countdown",
+            detail: "Minutes until each train on both lines",
+            look: WidgetLook(
+                font: .standard,
+                style: WidgetStyle(density: .compact, showsMinutes: true, unitStyle: .short)
+            )
+        ),
+        WidgetPreset(
+            id: "ridetime",
+            name: "Ride time",
+            detail: "The wait, then how long the ride is",
+            look: WidgetLook(
+                font: .standard,
+                style: WidgetStyle(
+                    density: .compact,
+                    showsMinutes: true,
+                    unitStyle: .short,
+                    showsRide: true
+                )
+            )
+        ),
+        WidgetPreset(
+            id: "myline",
+            name: "My line",
+            detail: "Only your first line, large",
+            look: WidgetLook(
+                font: .rounded,
+                style: WidgetStyle(
+                    density: .large,
+                    timeFormat: .short,
+                    maxTimes: 3,
+                    lines: 1,
+                    fillsRoom: false
+                )
+            )
+        ),
+        WidgetPreset(
+            id: "nightowl",
+            name: "Night owl",
+            detail: "AM or PM after every time",
+            look: WidgetLook(
+                font: .standard,
+                style: WidgetStyle(
+                    density: .compact,
+                    timeFormat: .full,
+                    showsPeriod: true,
+                    periodOnEvery: true
+                )
+            )
+        ),
         // Added 2026-12-10: a combination no other preset draws.
-        WidgetPreset(id: "boldtimes", name: "Bold times", detail: "The times as heavy as the stations",
-                     look: WidgetLook(font: .standard, style: WidgetStyle(density: .compact, timeFormat: .full, boldTimes: true))),
+        WidgetPreset(
+            id: "boldtimes",
+            name: "Bold times",
+            detail: "The times as heavy as the stations",
+            look: WidgetLook(
+                font: .standard,
+                style: WidgetStyle(density: .compact, timeFormat: .full, boldTimes: true)
+            )
+        ),
     ]
 
     static func matching(_ look: WidgetLook) -> WidgetPreset? {
@@ -175,9 +349,12 @@ enum AppLink {
 
     static func parseLine(_ url: URL) -> (origin: Station, target: Station)? {
         guard url.scheme == scheme, url.host == "line",
-              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
-              let origin = items.first(where: { $0.name == "from" })?.value.flatMap(Station.init(rawValue:)),
-              let target = items.first(where: { $0.name == "to" })?.value.flatMap(Station.init(rawValue:)) else { return nil }
+              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+        else { return nil }
+        let station = { (name: String) in
+            items.first { $0.name == name }?.value.flatMap(Station.init(rawValue:))
+        }
+        guard let origin = station("from"), let target = station("to") else { return nil }
         return (origin, target)
     }
 }

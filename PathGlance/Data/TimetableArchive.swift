@@ -35,7 +35,11 @@ enum TimetableArchive {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         let ordered = schedule.departures.mapValues { list in
-            list.map { Departure(minute: $0.minute, service: $0.service, downstream: $0.downstream) }.sorted(by: Departure.inScheduleOrder)
+            list.map { Departure(
+                minute: $0.minute,
+                service: $0.service,
+                downstream: $0.downstream
+            ) }.sorted(by: Departure.inScheduleOrder)
         }
         guard let content = try? encoder.encode(ordered) else { return nil }
         return SHA256.hash(data: content).prefix(8).map { String(format: "%02x", $0) }.joined()
@@ -47,13 +51,15 @@ enum TimetableArchive {
         if let index = all.firstIndex(where: { $0.id == id }) {
             all[index].lastSeen = max(all[index].lastSeen, schedule.importedAt)
         } else {
-            all.append(Entry(
-                id: id,
-                label: schedule.feedVersion ?? "Schedule",
-                firstSeen: schedule.importedAt,
-                lastSeen: schedule.importedAt,
-                departureCount: schedule.departures.values.reduce(0) { $0 + $1.count }
-            ))
+            all.append(
+                Entry(
+                    id: id,
+                    label: schedule.feedVersion ?? "Schedule",
+                    firstSeen: schedule.importedAt,
+                    lastSeen: schedule.importedAt,
+                    departureCount: schedule.departures.values.reduce(0) { $0 + $1.count }
+                )
+            )
             SharedStore.write(schedule, to: fileName(id))
         }
         SharedStore.write(all, to: indexName)
@@ -131,7 +137,12 @@ enum ScheduleSummary {
         (.hoboken, .worldTradeCenter), (.worldTradeCenter, .hoboken),
     ]
 
-    static func line(_ schedule: ScheduleData, from origin: Station, to target: Station, day: DayType) -> Line? {
+    static func line(
+        _ schedule: ScheduleData,
+        from origin: Station,
+        to target: Station,
+        day: DayType
+    ) -> Line? {
         let minutes = (schedule.departures[origin.rawValue] ?? [])
             .filter { $0.service == day.rawValue && $0.downstream & target.bit != 0 }
             .map(\.minute)
@@ -139,24 +150,55 @@ enum ScheduleSummary {
         guard let first = minutes.first, let last = minutes.last else { return nil }
         var perHour: [Int: Int] = [:]
         for minute in minutes { perHour[minute / 60, default: 0] += 1 }
-        return Line(origin: origin, target: target, day: day, first: first, last: last, trains: minutes.count, peakPerHour: perHour.values.max() ?? 0)
+        return Line(
+            origin: origin,
+            target: target,
+            day: day,
+            first: first,
+            last: last,
+            trains: minutes.count,
+            peakPerHour: perHour.values.max() ?? 0
+        )
     }
 
     static func lines(_ schedule: ScheduleData, day: DayType) -> [Line] {
-        pairs.compactMap { line(schedule, from: $0.0, to: $0.1, day: day) }
+        pairs.compactMap { line(
+            schedule,
+            from: $0.0,
+            to: $0.1,
+            day: day
+        ) }
     }
 
     /// How `ran` differs from `normal` on one line, in a sentence. `nil` when it does not.
-    static func difference(_ schedule: ScheduleData, from origin: Station, to target: Station, ran: DayType, normal: DayType) -> String? {
-        guard ran != normal, let a = line(schedule, from: origin, to: target, day: ran) else { return nil }
-        guard let b = line(schedule, from: origin, to: target, day: normal) else {
+    static func difference(
+        _ schedule: ScheduleData,
+        from origin: Station,
+        to target: Station,
+        ran: DayType,
+        normal: DayType
+    ) -> String? {
+        guard ran != normal, let a = line(
+            schedule,
+            from: origin,
+            to: target,
+            day: ran
+        ) else { return nil }
+        guard let b = line(
+            schedule,
+            from: origin,
+            to: target,
+            day: normal
+        ) else {
             return "\(a.title): \(a.trains) trains, where the \(normal.name) schedule has none"
         }
         var parts: [String] = []
         if a.trains != b.trains { parts.append("\(a.trains) trains, not \(b.trains)") }
         if a.first != b.first { parts.append("first at \(clock(a.first)), not \(clock(b.first))") }
         if a.last != b.last { parts.append("last at \(clock(a.last)), not \(clock(b.last))") }
-        if a.peakPerHour != b.peakPerHour { parts.append("up to \(a.peakPerHour) an hour, not \(b.peakPerHour)") }
+        if a.peakPerHour != b.peakPerHour { parts.append(
+            "up to \(a.peakPerHour) an hour, not \(b.peakPerHour)"
+        ) }
         return parts.isEmpty ? nil : "\(a.title): " + parts.joined(separator: ", ")
     }
 }

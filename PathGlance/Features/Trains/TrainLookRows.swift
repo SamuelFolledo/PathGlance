@@ -34,17 +34,41 @@ struct TrainTimesLine: View {
     var body: some View {
         let look = context.look
         HStack(alignment: .center, spacing: 0) {
-            TrainColumn(header: context.origin.shortName, sample: context.sample, place: .first, font: look.firstTimeFont, overflows: look.keepsTimesOnOneLine) {
-                TrainTimeText(time: context.train.time, lateBy: context.delay, clock: context.clock, font: look.firstTimeFont, inline: look.keepsTimesOnOneLine)
+            TrainColumn(
+                header: context.origin.shortName,
+                sample: context.sample,
+                place: .first,
+                font: look.firstTimeFont,
+                overflows: look.keepsTimesOnOneLine
+            ) {
+                TrainTimeText(
+                    time: context.train.time,
+                    lateBy: context.delay,
+                    clock: context.clock,
+                    font: look.firstTimeFont,
+                    inline: look.keepsTimesOnOneLine
+                )
             }
             ForEach(Array(context.cells.enumerated()), id: \.offset) { index, arrival in
                 // The last column is pushed to the right edge.
                 let isLast = context.isLast(index)
                 Spacer(minLength: 4)
-                TrainColumn(header: context.header(at: index), sample: context.sample,
-                            place: isLast ? .last : .middle, font: look.timeFont, overflows: look.keepsTimesOnOneLine) {
+                TrainColumn(
+                    header: context.header(at: index),
+                    sample: context.sample,
+                    place: isLast ? .last : .middle,
+                    font: look.timeFont,
+                    overflows: look.keepsTimesOnOneLine
+                ) {
                     if let arrival {
-                        TrainTimeText(time: arrival, lateBy: context.delay, clock: context.clock, isTrailing: isLast, font: look.timeFont, inline: look.keepsTimesOnOneLine)
+                        TrainTimeText(
+                            time: arrival,
+                            lateBy: context.delay,
+                            clock: context.clock,
+                            isTrailing: isLast,
+                            font: look.timeFont,
+                            inline: look.keepsTimesOnOneLine
+                        )
                     } else {
                         Text("—")
                             .font(look.timeFont)
@@ -85,7 +109,13 @@ struct CountdownTrainRow: View {
     var body: some View {
         let late = context.delay > 0
         HStack(alignment: .center, spacing: 0) {
-            TrainColumn(header: context.origin.shortName, sample: context.sample, place: .first, font: context.look.firstTimeFont, overflows: true) {
+            TrainColumn(
+                header: context.origin.shortName,
+                sample: context.sample,
+                place: .first,
+                font: context.look.firstTimeFont,
+                overflows: true
+            ) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(context.clock(context.train.time))
                         .font(context.look.firstTimeFont)
@@ -112,8 +142,13 @@ struct CountdownTrainRow: View {
             ForEach(Array(context.cells.enumerated()), id: \.offset) { index, arrival in
                 let isLast = context.isLast(index)
                 Spacer(minLength: 4)
-                TrainColumn(header: context.header(at: index), sample: context.sample,
-                            place: isLast ? .last : .middle, font: context.look.timeFont, overflows: false) {
+                TrainColumn(
+                    header: context.header(at: index),
+                    sample: context.sample,
+                    place: isLast ? .last : .middle,
+                    font: context.look.timeFont,
+                    overflows: false
+                ) {
                     VStack(alignment: isLast ? .trailing : .center, spacing: 1) {
                         if let arrival {
                             Text(context.clock(arrival))

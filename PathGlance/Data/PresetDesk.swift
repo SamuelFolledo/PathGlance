@@ -119,6 +119,9 @@ struct PresetDesk<Look: Hashable & Codable>: Hashable {
 
     private mutating func settle(_ id: String, look: Look, line: Station??) {
         let ownLine: Station?? = line == .some(savedLine) ? nil : line
-        drafts[id] = look == savedLook(id) && ownLine == nil ? nil : Draft(look: look, line: ownLine)
+        drafts[id] = look == savedLook(id) && ownLine == nil ? nil : Draft(
+            look: look,
+            line: ownLine
+        )
     }
 }

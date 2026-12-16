@@ -33,7 +33,17 @@ extension View {
         accessory: @escaping (Item) -> AnyView? = { _ in nil },
         @ViewBuilder content: @escaping (Item) -> Content
     ) -> some View {
-        modifier(AppSheetModifier(item: item, style: style, isCovered: isCovered, title: title, subtitle: subtitle, accessory: accessory, sheetContent: content))
+        modifier(
+            AppSheetModifier(
+                item: item,
+                style: style,
+                isCovered: isCovered,
+                title: title,
+                subtitle: subtitle,
+                accessory: accessory,
+                sheetContent: content
+            )
+        )
     }
 }
 
@@ -81,12 +91,21 @@ private struct AppSheetModifier<Item: Identifiable, SheetContent: View>: ViewMod
                             .onTapGesture { close() }
                             .accessibilityHidden(true)
                             .transition(.opacity)
-                        AppSheetCard(style: style, isCovered: isCovered, title: title(item), subtitle: subtitle(item), accessory: accessory(item), close: close) {
+                        AppSheetCard(
+                            style: style,
+                            isCovered: isCovered,
+                            title: title(item),
+                            subtitle: subtitle(item),
+                            accessory: accessory(item),
+                            close: close
+                        ) {
                             sheetContent(item)
                         }
                         // One card per kind of sheet, so content that changes inside it
                         // (the next train's stops) does not slide the sheet away and back.
-                        .transition(style == .sheet ? .move(edge: .bottom).combined(with: .opacity) : .scale(scale: 0.92).combined(with: .opacity))
+                        .transition(
+                            style == .sheet ? .move(edge: .bottom).combined(with: .opacity) : .scale(scale: 0.92).combined(with: .opacity)
+                        )
                     }
                 }
                 // While it fades out, the sheet no longer takes touches meant for what is under it.
@@ -150,14 +169,18 @@ private struct AppSheetCard<Content: View>: View {
                 // Clear of the header's fade at rest, as on a tab (`contentStart`).
                 .firstUnderGlassHeader()
                 .padding([.horizontal, .bottom], Theme.Spacing.contentSide)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { popupContentHeight = $0 }
+                .onGeometryChange(
+                    for: CGFloat.self
+                ) { $0.size.height } action: { popupContentHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         .underGlassHeader(color: AppSheetCard.surface)
         .frame(maxHeight: popupContentHeight + headerHeight)
         .glassHeaderInContainer(bottomPadding: AppSheetCard.headerBottom) {
             header
-                .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { headerHeight = $0 }
+                .onGeometryChange(
+                    for: CGFloat.self
+                ) { $0.size.height.rounded() } action: { headerHeight = $0 }
         }
         .frame(maxWidth: 420)
         .background(AppSheetCard.surface)
@@ -180,8 +203,13 @@ private struct AppSheetCard<Content: View>: View {
     /// everything in it can be scrolled into view, clear of the tab bar, at either height.
     private func sheet(in proxy: GeometryProxy) -> some View {
         // A phone on its side has little height: the sheet is always full height there.
-        let metrics = SheetMetrics(height: proxy.size.height, bottomInset: proxy.safeAreaInsets.bottom, onlyFull: verticalSizeClass == .compact,
-                                   topGap: Theme.Spacing.sm, spare: Theme.Spacing.xl)
+        let metrics = SheetMetrics(
+            height: proxy.size.height,
+            bottomInset: proxy.safeAreaInsets.bottom,
+            onlyFull: verticalSizeClass == .compact,
+            topGap: Theme.Spacing.sm,
+            spare: Theme.Spacing.xl
+        )
         let full = metrics.full, halfRest = metrics.halfRest
         let offset = metrics.offset(isExpanded: isExpanded, drag: drag)
 
@@ -198,11 +226,18 @@ private struct AppSheetCard<Content: View>: View {
                 // The card runs under the tab bar and, at half height, off the screen:
                 // the content ends above both, with some room to spare.
                 .padding(.bottom, metrics.bottomPadding(isExpanded: isExpanded))
-                .background(SheetScrollBridge(
-                    canGrow: metrics.canGrow(isExpanded: isExpanded),
-                    onDrag: { drag = $0 },
-                    onEnd: { settle(translation: $0, velocity: $1, full: full, halfRest: halfRest) }
-                ))
+                .background(
+                    SheetScrollBridge(canGrow: metrics.canGrow(isExpanded: isExpanded)) {
+                        drag = $0
+                    } onEnd: {
+                        settle(
+                            translation: $0,
+                            velocity: $1,
+                            full: full,
+                            halfRest: halfRest
+                        )
+                    }
+                )
         }
         // Short content still bounces, so a drag on it can move the card.
         .scrollBounceBehavior(.always, axes: .vertical)
@@ -216,7 +251,9 @@ private struct AppSheetCard<Content: View>: View {
         .frame(height: full, alignment: .top)
         .background(AppSheetCard.surface)
         // The fade and what scrolls under the header end at the card's corners.
-        .clipShape(.rect(topLeadingRadius: Theme.Radius.sheet, topTrailingRadius: Theme.Radius.sheet))
+        .clipShape(
+            .rect(topLeadingRadius: Theme.Radius.sheet, topTrailingRadius: Theme.Radius.sheet)
+        )
         .shadow(color: .black.opacity(0.25), radius: 24, y: -4)
         // Placed by layout, not by a drawing offset, so what is touched is always what is seen.
         .padding(.top, Theme.Spacing.sm + offset)
@@ -259,12 +296,28 @@ private struct AppSheetCard<Content: View>: View {
     private func headerDrag(full: CGFloat, halfRest: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 8)
             .onChanged { drag = $0.translation.height }
-            .onEnded { settle(translation: $0.translation.height, velocity: $0.velocity.height, full: full, halfRest: halfRest) }
+            .onEnded { settle(
+                translation: $0.translation.height,
+                velocity: $0.velocity.height,
+                full: full,
+                halfRest: halfRest
+            ) }
     }
 
     /// The card was let go: it goes to where `SheetRest.target` says.
-    private func settle(translation: CGFloat, velocity: CGFloat, full: CGFloat, halfRest: CGFloat) {
-        let target = SheetRest.target(translation: translation, velocity: velocity, isExpanded: isExpanded, full: full, halfRest: halfRest)
+    private func settle(
+        translation: CGFloat,
+        velocity: CGFloat,
+        full: CGFloat,
+        halfRest: CGFloat
+    ) {
+        let target = SheetRest.target(
+            translation: translation,
+            velocity: velocity,
+            isExpanded: isExpanded,
+            full: full,
+            halfRest: halfRest
+        )
         withMotion(Theme.Motion.sheet) {
             drag = 0
             switch target {
@@ -350,7 +403,13 @@ private struct SheetScrollBridge: UIViewRepresentable {
                 tracker.began(y: translation.y)
             case .changed:
                 let edges = edges(of: scrollView)
-                if let moved = tracker.changed(x: translation.x, y: translation.y, isAtTop: edges.isAtTop, isAtBottom: edges.isAtBottom, canGrow: canGrow) {
+                if let moved = tracker.changed(
+                    x: translation.x,
+                    y: translation.y,
+                    isAtTop: edges.isAtTop,
+                    isAtBottom: edges.isAtBottom,
+                    canGrow: canGrow
+                ) {
                     pin(scrollView, at: moved.edge)
                     onDrag(moved.drag)
                 }
@@ -367,13 +426,21 @@ private struct SheetScrollBridge: UIViewRepresentable {
 
         private func edges(of scrollView: UIScrollView) -> SheetScrollEdges {
             let insets = scrollView.adjustedContentInset
-            return SheetScrollEdges(offsetY: scrollView.contentOffset.y, contentHeight: scrollView.contentSize.height,
-                                    boundsHeight: scrollView.bounds.height, insetTop: insets.top, insetBottom: insets.bottom)
+            return SheetScrollEdges(
+                offsetY: scrollView.contentOffset.y,
+                contentHeight: scrollView.contentSize.height,
+                boundsHeight: scrollView.bounds.height,
+                insetTop: insets.top,
+                insetBottom: insets.bottom
+            )
         }
 
         private func pin(_ scrollView: UIScrollView, at edge: SheetDragTracker.Edge) {
             let edges = edges(of: scrollView)
-            scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: edge == .top ? edges.top : edges.bottom), animated: false)
+            scrollView.setContentOffset(
+                CGPoint(x: scrollView.contentOffset.x, y: edge == .top ? edges.top : edges.bottom),
+                animated: false
+            )
         }
     }
 }

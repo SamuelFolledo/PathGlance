@@ -79,13 +79,36 @@ extension View {
     /// The page draws it over its bottom edge: put this before the page's sheets, so
     /// they cover it.
     func pinnedFooter(id: String, isShown: Bool, buttons: [PinnedFooterButton]) -> some View {
-        modifier(PinnedFooterHost(footer: isShown ? PinnedFooterItem(id: id, token: AnyHashable(0), buttons: buttons, content: nil) : nil))
+        modifier(
+            PinnedFooterHost(
+                footer: isShown ? PinnedFooterItem(
+                    id: id,
+                    token: AnyHashable(0),
+                    buttons: buttons,
+                    content: nil
+                ) : nil
+            )
+        )
     }
 
     /// Gives this page a footer of any content, shown while `isShown`. `token` changes
     /// when what the content shows does.
-    func pinnedFooter<Content: View>(id: String, isShown: Bool, token: AnyHashable = AnyHashable(0), @ViewBuilder content: () -> Content) -> some View {
-        modifier(PinnedFooterHost(footer: isShown ? PinnedFooterItem(id: id, token: token, buttons: nil, content: AnyView(content())) : nil))
+    func pinnedFooter<Content: View>(
+        id: String,
+        isShown: Bool,
+        token: AnyHashable = AnyHashable(0),
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        modifier(
+            PinnedFooterHost(
+                footer: isShown ? PinnedFooterItem(
+                    id: id,
+                    token: token,
+                    buttons: nil,
+                    content: AnyView(content())
+                ) : nil
+            )
+        )
     }
 
     /// For the root: hears which footer its pages have.
@@ -98,14 +121,22 @@ extension View {
     /// draws stands while it is above the bar (`nil` otherwise), for the tab bar's
     /// accessories that rise over it (`TabBarStack`). Each page draws its own footer
     /// (`pinnedFooter`), under its sheets.
-    func pinnedFooterArea(_ footer: PinnedFooterItem?, isKeyboardUp: Bool, onFrame: @escaping (CGRect?) -> Void = { _ in }) -> some View {
+    func pinnedFooterArea(
+        _ footer: PinnedFooterItem?,
+        isKeyboardUp: Bool,
+        onFrame: @escaping (CGRect?) -> Void = { _ in }
+    ) -> some View {
         modifier(PinnedFooterArea(footer: footer, isKeyboardUp: isKeyboardUp, onFrame: onFrame))
     }
 
     /// For the root's bottom bar: while a keyboard is up the bar keeps its place, unseen,
     /// and `footer` stands in it, riding on the keyboard. `onFrame` is told where the
     /// footer is on screen while it can be touched there, and `nil` when it cannot.
-    func pinnedFooterBar(_ footer: PinnedFooterItem?, isKeyboardUp: Bool, onFrame: @escaping (CGRect?) -> Void = { _ in }) -> some View {
+    func pinnedFooterBar(
+        _ footer: PinnedFooterItem?,
+        isKeyboardUp: Bool,
+        onFrame: @escaping (CGRect?) -> Void = { _ in }
+    ) -> some View {
         modifier(PinnedFooterBar(footer: footer, isKeyboardUp: isKeyboardUp, onFrame: onFrame))
     }
 }
@@ -174,7 +205,10 @@ private struct PinnedFooterArea: ViewModifier {
             // The pages are told whether a keyboard is up.
             .environment(\.pinnedFooterKeyboardUp, isKeyboardUp)
             // The root hears where the footer stands while it is above the bar.
-            .onChange(of: PinnedFooterRules.frame(place: place, footer: frame), initial: true) { _, shown in onFrame(shown) }
+            .onChange(
+                of: PinnedFooterRules.frame(place: place, footer: frame),
+                initial: true
+            ) { _, shown in onFrame(shown) }
     }
 }
 
@@ -200,7 +234,9 @@ private struct PinnedFooterBar: ViewModifier {
                     if place == .overKeyboard, let footer {
                         FooterLane {
                             PinnedFooterRow(footer: footer, place: .overKeyboard)
-                                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { onFrame($0) }
+                                .onGeometryChange(
+                                    for: CGRect.self
+                                ) { $0.frame(in: .global) } action: { onFrame($0) }
                         }
                         .onDisappear { onFrame(nil) }
                         .transition(.opacity)
@@ -227,10 +263,22 @@ private struct FooterLane<Content: View>: View {
         let width = rule.width(page: room.width, sides: sides, margin: Theme.Spacing.contentSide)
         content
             .frame(width: room.width > 0 ? width : nil)
-            .padding(.leading, room.width > 0 ? rule.minX(width: width, page: room.width, sides: sides, margin: Theme.Spacing.contentSide) : 0)
+            .padding(
+                .leading,
+                room.width > 0 ? rule.minX(
+                    width: width,
+                    page: room.width,
+                    sides: sides,
+                    margin: Theme.Spacing.contentSide
+                ) : 0
+            )
             .frame(maxWidth: .infinity, alignment: room.width > 0 ? .leading : .center)
             .onGeometryChange(for: LaneRoom.self) { proxy in
-                LaneRoom(width: proxy.size.width.rounded(), left: proxy.safeAreaInsets.leading.rounded(), right: proxy.safeAreaInsets.trailing.rounded())
+                LaneRoom(
+                    width: proxy.size.width.rounded(),
+                    left: proxy.safeAreaInsets.leading.rounded(),
+                    right: proxy.safeAreaInsets.trailing.rounded()
+                )
             } action: { room = $0 }
             // From screen edge to screen edge: the lane keeps to the page's sides itself.
             .ignoresSafeArea(.container, edges: .horizontal)
@@ -253,7 +301,10 @@ private struct PinnedFooterRow: View {
         if let buttons = footer.buttons {
             HStack(spacing: Theme.Spacing.sm) {
                 ForEach(buttons) { button in
-                    PinnedFooterButtonView(button: button, identifier: PinnedFooterRules.identifier(button, place: place))
+                    PinnedFooterButtonView(
+                        button: button,
+                        identifier: PinnedFooterRules.identifier(button, place: place)
+                    )
                 }
             }
         } else if let content = footer.content {
@@ -270,7 +321,10 @@ private struct PinnedFooterButtonView: View {
 
     var body: some View {
         let label = Group {
-            if let symbol = button.symbol { Label(button.title, systemImage: symbol) } else { Text(button.title) }
+            if let symbol = button.symbol { Label(
+                button.title,
+                systemImage: symbol
+            ) } else { Text(button.title) }
         }
             .font(.headline)
             .lineLimit(1)

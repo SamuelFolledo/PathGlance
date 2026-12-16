@@ -45,7 +45,9 @@ enum IssueMatcher {
             }
             return IssuePlace(stations: [origin], lines: Set(lines(from: origin, to: target)))
         }
-        let text = ([issue.title] + issue.updates.flatMap { [$0.subject, $0.message] }).joined(separator: " ")
+        let text = ([issue.title] + issue.updates.flatMap { [$0.subject, $0.message] }).joined(
+            separator: " "
+        )
         return place(in: text, affectedLines: issue.affectedLines)
     }
 
@@ -78,8 +80,12 @@ enum IssueMatcher {
     /// as a place the issue was at: PATH's Newport single-tracking alert hung on Journal
     /// Square as well, and raised a banner and a sign there.
     static func withoutDirections(_ lowered: String) -> String {
-        let all = names.values.flatMap { $0 }.sorted { $0.count > $1.count }.map(NSRegularExpression.escapedPattern(for:))
-        let pattern = "(?<![a-z0-9])(" + all.joined(separator: "|") + ")\\s*[-\u{2010}-\u{2015}]?\\s*bound\\b"
+        let all = names.values.flatMap { $0 }.sorted { $0.count > $1.count }.map(
+            NSRegularExpression.escapedPattern(for:)
+        )
+        let pattern = "(?<![a-z0-9])(" + all.joined(
+            separator: "|"
+        ) + ")\\s*[-\u{2010}-\u{2015}]?\\s*bound\\b"
         return lowered.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
     }
 
@@ -92,9 +98,21 @@ enum IssueMatcher {
     ///   fares, and the stations PATH sends riders to instead.
     static func withoutAsides(_ lowered: String) -> String {
         let any = names.values.flatMap { $0 }.sorted { $0.count > $1.count }.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
-        var text = lowered.replacingOccurrences(of: "\\bvia\\s+(" + any + ")(?![a-z0-9])", with: " ", options: .regularExpression)
-        text = text.replacingOccurrences(of: "\\(trains to [^)]*\\)", with: " ", options: .regularExpression)
-        return text.replacingOccurrences(of: "\\b(cross[- ]?honou?r|njt\\b|nj transit|hblr|alternate travel|please use)[^\n]*?(\\. |\n|$)", with: ". ", options: .regularExpression)
+        var text = lowered.replacingOccurrences(
+            of: "\\bvia\\s+(" + any + ")(?![a-z0-9])",
+            with: " ",
+            options: .regularExpression
+        )
+        text = text.replacingOccurrences(
+            of: "\\(trains to [^)]*\\)",
+            with: " ",
+            options: .regularExpression
+        )
+        return text.replacingOccurrences(
+            of: "\\b(cross[- ]?honou?r|njt\\b|nj transit|hblr|alternate travel|please use)[^\n]*?(\\. |\n|$)",
+            with: ". ",
+            options: .regularExpression
+        )
     }
 
     /// The stops a train from `origin` to `target` calls at after `origin`, `target`
@@ -123,7 +141,11 @@ enum IssueMatcher {
     /// The lines one train from `origin` to `target` may be running on: its own, when
     /// the schedule recorded it (`ScheduleLine`) and that line has both stops; every
     /// line that runs between the two when it did not.
-    static func lines(from origin: Station, to target: Station, of line: ScheduleLine?) -> [String] {
+    static func lines(
+        from origin: Station,
+        to target: Station,
+        of line: ScheduleLine?
+    ) -> [String] {
         let all = lines(from: origin, to: target)
         guard let line, all.contains(line.code) else { return all }
         return [line.code]
@@ -140,15 +162,25 @@ enum IssueMatcher {
 
     /// The same for someone at `station` who is not looking at one line: the station's
     /// own issues first, then any line from it to one of `targets`.
-    static func relevance(of issue: Issue, station: Station, targets: [Station]) -> IssueRelevance? {
+    static func relevance(
+        of issue: Issue,
+        station: Station,
+        targets: [Station]
+    ) -> IssueRelevance? {
         if relevance(of: issue, station: station, target: nil) == .station { return .station }
-        return targets.contains { relevance(of: issue, station: station, target: $0) == .line } ? .line : nil
+        return targets.contains { relevance(
+            of: issue,
+            station: station,
+            target: $0
+        ) == .line } ? .line : nil
     }
 
     private static func containsWord(_ word: String, in text: String) -> Bool {
         var start = text.startIndex
         while let range = text.range(of: word, range: start..<text.endIndex) {
-            let before = range.lowerBound == text.startIndex ? nil : text[text.index(before: range.lowerBound)]
+            let before = range.lowerBound == text.startIndex ? nil : text[text.index(
+                before: range.lowerBound
+            )]
             let after = range.upperBound == text.endIndex ? nil : text[range.upperBound]
             let isWordChar: (Character?) -> Bool = { $0.map { $0.isLetter || $0.isNumber } ?? false }
             if !isWordChar(before), !isWordChar(after) { return true }

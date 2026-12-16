@@ -13,7 +13,11 @@ struct MutedKindRows: View {
             } label: {
                 Label(kind.pluralTitle, systemImage: kind.symbolName)
             }
-            .infoPopover(SettingsText.muteTips(kind).title, tips: SettingsText.muteTips(kind).tips, effect: nil)
+            .infoPopover(
+                SettingsText.muteTips(kind).title,
+                tips: SettingsText.muteTips(kind).tips,
+                effect: nil
+            )
             .accessibilityIdentifier("mute-\(kind.rawValue)")
         }
     }

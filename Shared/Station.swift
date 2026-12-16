@@ -174,7 +174,10 @@ enum Station: String, CaseIterable, Codable, Identifiable, Sendable {
     static func near(latitude: Double, longitude: Double, accuracy: Double) -> Station? {
         guard accuracy >= 0, accuracy <= roughestFix else { return nil }
         let station = nearest(latitude: latitude, longitude: longitude)
-        return station.distance(toLatitude: latitude, longitude: longitude) <= furthestAway ? station : nil
+        return station.distance(
+            toLatitude: latitude,
+            longitude: longitude
+        ) <= furthestAway ? station : nil
     }
 
     static func nearest(latitude: Double, longitude: Double) -> Station {

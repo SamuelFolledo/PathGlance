@@ -89,27 +89,51 @@ struct TrainList: Sendable {
 
         private var today: Date { PathTime.calendar.startOfDay(for: now) }
 
-        init(schedule base: ScheduleData, origin: Station, target: Station, favorites: [Station], dayTypes: DayTypeLog, now: Date) {
+        init(
+            schedule base: ScheduleData,
+            origin: Station,
+            target: Station,
+            favorites: [Station],
+            dayTypes: DayTypeLog,
+            now: Date
+        ) {
             var schedule = base
             for date in Builder.dates(around: now) {
-                schedule.dayOverrides.merge(dayTypes.overrides(around: date)) { current, _ in current }
+                schedule.dayOverrides.merge(
+                    dayTypes.overrides(around: date)
+                ) { current, _ in current }
             }
             self.schedule = schedule
             self.origin = origin
             self.target = target
             self.dayTypes = dayTypes
             self.now = now
-            self.columns = TrainList.columns(schedule: schedule, origin: origin, target: target, favorites: favorites)
+            self.columns = TrainList.columns(
+                schedule: schedule,
+                origin: origin,
+                target: target,
+                favorites: favorites
+            )
         }
 
         static func dates(around now: Date) -> [Date] {
             let today = PathTime.calendar.startOfDay(for: now)
-            return (-AppModel.daysBack...AppModel.daysAhead).compactMap { PathTime.calendar.date(byAdding: .day, value: $0, to: today) }
+            return (-AppModel.daysBack...AppModel.daysAhead).compactMap { PathTime.calendar.date(
+                byAdding: .day,
+                value: $0,
+                to: today
+            ) }
         }
 
         var key: Key {
-            Key(origin: origin, target: target, favorites: columns, imported: schedule.importedAt,
-                overrides: schedule.dayOverrides, today: PathTime.ymd(of: now))
+            Key(
+                origin: origin,
+                target: target,
+                favorites: columns,
+                imported: schedule.importedAt,
+                overrides: schedule.dayOverrides,
+                today: PathTime.ymd(of: now)
+            )
         }
 
         /// One day's rows. `live` replaces today's upcoming trains with live times.
@@ -117,8 +141,13 @@ struct TrainList: Sendable {
             let ymd = PathTime.ymd(of: date)
             let isToday = date == today
             let cutoff = now.addingTimeInterval(-BoardPlan.grace)
-            var trains = schedule.departures(from: origin, to: target, after: date.addingTimeInterval(-1), limit: 1000)
-                .filter { PathTime.ymd(of: $0.time) == ymd }
+            var trains = schedule.departures(
+                from: origin,
+                to: target,
+                after: date.addingTimeInterval(-1),
+                limit: 1000
+            )
+            .filter { PathTime.ymd(of: $0.time) == ymd }
             if isToday, let live {
                 trains = trains.filter { $0.time <= cutoff } + live.trains.filter { PathTime.ymd(of: $0.time) == ymd }
             }
@@ -130,14 +159,21 @@ struct TrainList: Sendable {
                 var line: ScheduleLine?
             }
             var patterns: [Pattern: (via: Bool, name: String, rides: [Station: Int], lines: [PathLine])] = [:]
-            func pattern(_ train: TrainTime) -> (via: Bool, name: String, rides: [Station: Int], lines: [PathLine]) {
+            func pattern(
+                _ train: TrainTime
+            ) -> (via: Bool, name: String, rides: [Station: Int], lines: [PathLine]) {
                 let key = Pattern(downstream: train.downstream, line: train.line)
                 if let known = patterns[key] { return known }
                 let via = schedule.runsViaHoboken(train, from: origin)
                 let value = (via, schedule.routeName(of: train, from: origin),
                              schedule.rideTable(from: origin, downstream: train.downstream),
-                             PathService.lines(origin: origin, target: target, terminal: schedule.terminal(of: train, from: origin),
-                                               viaHoboken: via, line: train.line))
+                             PathService.lines(
+                                 origin: origin,
+                                 target: target,
+                                 terminal: schedule.terminal(of: train, from: origin),
+                                 viaHoboken: via,
+                                 line: train.line
+                             ))
                 patterns[key] = value
                 return value
             }
@@ -148,7 +184,13 @@ struct TrainList: Sendable {
             for train in trains {
                 let info = pattern(train)
                 if let previousVia, previousVia != info.via {
-                    rows.append(Row(id: train.time.timeIntervalSince1970 - 0.5, kind: .trainDivider(info.name), lines: info.lines))
+                    rows.append(
+                        Row(
+                            id: train.time.timeIntervalSince1970 - 0.5,
+                            kind: .trainDivider(info.name),
+                            lines: info.lines
+                        )
+                    )
                 }
                 previousVia = info.via
                 let toTarget = info.rides[target]
@@ -158,21 +200,45 @@ struct TrainList: Sendable {
                     if stop != target, let toTarget, minutes >= toTarget { return nil }
                     return train.time.addingTimeInterval(TimeInterval(minutes * 60))
                 }
-                rows.append(Row(id: train.time.timeIntervalSince1970, kind: .train(train, cells: cells),
-                                isPast: !train.isLive && train.time <= cutoff, ride: toTarget, route: info.name, lines: info.lines))
+                rows.append(
+                    Row(
+                        id: train.time.timeIntervalSince1970,
+                        kind: .train(train, cells: cells),
+                        isPast: !train.isLive && train.time <= cutoff,
+                        ride: toTarget,
+                        route: info.name,
+                        lines: info.lines
+                    )
+                )
             }
 
-            return Day(id: ymd, date: date, title: TrainList.dayTitle(date, now: now), isToday: isToday,
-                       note: dayTypes.resolution(forYMD: ymd)?.note, rows: rows)
+            return Day(
+                id: ymd,
+                date: date,
+                title: TrainList.dayTitle(date, now: now),
+                isToday: isToday,
+                note: dayTypes.resolution(forYMD: ymd)?.note,
+                rows: rows
+            )
         }
 
         /// The whole list. `cached` supplies days already built for the same `key`.
-        func list(arrivals: [RealtimeArrival], issues: [Issue], cached: [Int: Day] = [:]) -> TrainList {
+        func list(
+            arrivals: [RealtimeArrival],
+            issues: [Issue],
+            cached: [Int: Day] = [:]
+        ) -> TrainList {
             var list = TrainList()
             list.columns = columns
             list.now = now
 
-            var plan = BoardPlan(station: origin, targets: [target], schedule: schedule, now: now, limit: 600)
+            var plan = BoardPlan(
+                station: origin,
+                targets: [target],
+                schedule: schedule,
+                now: now,
+                limit: 600
+            )
             plan.apply(realtime: arrivals, now: now)
             plan.apply(issues: issues, muted: [])
             let live = plan.groups.first
@@ -191,21 +257,53 @@ struct TrainList: Sendable {
     }
 
     /// Builds the list without a cache. Used by tests and anywhere a one-off is enough.
-    static func build(schedule: ScheduleData, origin: Station, target: Station, favorites: [Station],
-                      arrivals: [RealtimeArrival], issues: [Issue], dayTypes: DayTypeLog, now: Date) -> TrainList {
-        Builder(schedule: schedule, origin: origin, target: target, favorites: favorites, dayTypes: dayTypes, now: now)
-            .list(arrivals: arrivals, issues: issues)
+    static func build(
+        schedule: ScheduleData,
+        origin: Station,
+        target: Station,
+        favorites: [Station],
+        arrivals: [RealtimeArrival],
+        issues: [Issue],
+        dayTypes: DayTypeLog,
+        now: Date
+    ) -> TrainList {
+        Builder(
+            schedule: schedule,
+            origin: origin,
+            target: target,
+            favorites: favorites,
+            dayTypes: dayTypes,
+            now: now
+        )
+        .list(arrivals: arrivals, issues: issues)
     }
 
     /// A favourite gets a column when some train from `origin` calls there before reaching `target`.
-    static func columns(schedule: ScheduleData, origin: Station, target: Station, favorites: [Station]) -> [Station] {
-        let patterns = Set((schedule.departures[origin.rawValue] ?? []).map(\.downstream).filter { $0 & target.bit != 0 })
+    static func columns(
+        schedule: ScheduleData,
+        origin: Station,
+        target: Station,
+        favorites: [Station]
+    ) -> [Station] {
+        let patterns = Set(
+            (schedule.departures[origin.rawValue] ?? []).map(
+                \.downstream
+            ).filter { $0 & target.bit != 0 }
+        )
         var onTheWay: [(station: Station, minutes: Int)] = []
         for stop in favorites where stop != origin && stop != target {
             let rides = patterns.compactMap { pattern -> Int? in
                 guard pattern & stop.bit != 0,
-                      let toStop = schedule.rideMinutes(from: origin, to: stop, downstream: pattern),
-                      let toTarget = schedule.rideMinutes(from: origin, to: target, downstream: pattern),
+                      let toStop = schedule.rideMinutes(
+                          from: origin,
+                          to: stop,
+                          downstream: pattern
+                      ),
+                      let toTarget = schedule.rideMinutes(
+                          from: origin,
+                          to: target,
+                          downstream: pattern
+                      ),
                       toStop < toTarget else { return nil }
                 return toStop
             }
@@ -219,7 +317,11 @@ struct TrainList: Sendable {
     /// "Today · Sun, Nov 22": a day's name in the header and in the list.
     static func dayTitle(_ date: Date, now: Date) -> String {
         let calendar = PathTime.calendar
-        let offset = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
+        let offset = calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: now),
+            to: calendar.startOfDay(for: date)
+        ).day ?? 0
         let name: String
         switch offset {
         case 0: name = "Today · "
@@ -288,7 +390,12 @@ struct TrainList: Sendable {
             case trainDivider(String)
             /// A train: when it leaves, when it reaches each column's stop, how long it
             /// rides to the destination and where it ends.
-            case train(TrainTime, cells: [Date?], ride: Int?, route: String)
+            case train(
+                TrainTime,
+                cells: [Date?],
+                ride: Int?,
+                route: String
+            )
         }
 
         /// Seconds since 1970, in the order drawn: a row's own id, a day's `headerID`.
@@ -309,10 +416,14 @@ struct TrainList: Sendable {
     /// under a heading of their own.
     func slots(byHour: Bool) -> [Slot] {
         var slots: [Slot] = []
-        slots.reserveCapacity(days.reduce(days.count) { $0 + $1.rows.count } + (byHour ? days.count * 24 : 0))
+        slots.reserveCapacity(
+            days.reduce(days.count) { $0 + $1.rows.count } + (byHour ? days.count * 24 : 0)
+        )
         let calendar = PathTime.calendar
         for day in days {
-            slots.append(Slot(id: day.headerID, kind: .dayDivider(title: day.title, isToday: day.isToday)))
+            slots.append(
+                Slot(id: day.headerID, kind: .dayDivider(title: day.title, isToday: day.isToday))
+            )
             if day.rows.isEmpty {
                 slots.append(Slot(id: day.headerID + 0.5, kind: .noTrains))
                 continue
@@ -321,24 +432,50 @@ struct TrainList: Sendable {
             var perHour: [Int: Int] = [:]
             if byHour {
                 for row in day.rows where row.train != nil {
-                    perHour[calendar.component(.hour, from: Date(timeIntervalSince1970: row.id)), default: 0] += 1
+                    perHour[calendar.component(
+                        .hour,
+                        from: Date(timeIntervalSince1970: row.id)
+                    ), default: 0] += 1
                 }
             }
             var hourShown: Int?
             for row in day.rows {
                 if byHour {
                     // A route note stands half a second before the train it introduces.
-                    let hour = calendar.component(.hour, from: Date(timeIntervalSince1970: row.train == nil ? row.id + 0.5 : row.id))
+                    let hour = calendar.component(
+                        .hour,
+                        from: Date(timeIntervalSince1970: row.train == nil ? row.id + 0.5 : row.id)
+                    )
                     if hour != hourShown {
                         hourShown = hour
-                        slots.append(Slot(id: row.id - 0.25, kind: .hour(title: TrainList.hourTitle(hour), trains: perHour[hour] ?? 0)))
+                        slots.append(
+                            Slot(
+                                id: row.id - 0.25,
+                                kind: .hour(
+                                    title: TrainList.hourTitle(hour),
+                                    trains: perHour[hour] ?? 0
+                                )
+                            )
+                        )
                     }
                 }
                 switch row.kind {
                 case .trainDivider(let name):
                     slots.append(Slot(id: row.id, kind: .trainDivider(name), lines: row.lines))
                 case .train(let train, let cells):
-                    slots.append(Slot(id: row.id, kind: .train(train, cells: cells, ride: row.ride, route: row.route), isPast: row.isPast, lines: row.lines))
+                    slots.append(
+                        Slot(
+                            id: row.id,
+                            kind: .train(
+                                train,
+                                cells: cells,
+                                ride: row.ride,
+                                route: row.route
+                            ),
+                            isPast: row.isPast,
+                            lines: row.lines
+                        )
+                    )
                 }
             }
         }
@@ -397,12 +534,31 @@ final class TrainListCache {
 
     /// The list for these inputs. Only today, and any day not seen before, is worked out,
     /// and that happens off the main thread.
-    func list(schedule: ScheduleData, origin: Station, target: Station, favorites: [Station],
-              arrivals: [RealtimeArrival], issues: [Issue], dayTypes: DayTypeLog, now: Date) async -> TrainList {
+    func list(
+        schedule: ScheduleData,
+        origin: Station,
+        target: Station,
+        favorites: [Station],
+        arrivals: [RealtimeArrival],
+        issues: [Issue],
+        dayTypes: DayTypeLog,
+        now: Date
+    ) async -> TrainList {
         let cached = days
         let (list, key) = await Task.detached(priority: .userInitiated) {
-            let builder = TrainList.Builder(schedule: schedule, origin: origin, target: target, favorites: favorites, dayTypes: dayTypes, now: now)
-            return (builder.list(arrivals: arrivals, issues: issues, cached: cached[builder.key] ?? [:]), builder.key)
+            let builder = TrainList.Builder(
+                schedule: schedule,
+                origin: origin,
+                target: target,
+                favorites: favorites,
+                dayTypes: dayTypes,
+                now: now
+            )
+            return (builder.list(
+                arrivals: arrivals,
+                issues: issues,
+                cached: cached[builder.key] ?? [:]
+            ), builder.key)
         }.value
 
         var stored: [Int: TrainList.Day] = [:]

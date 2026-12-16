@@ -29,21 +29,56 @@ struct BoardRulesTests {
     }
 
     @Test func hiddenDestinationsLeaveTheWidget() {
-        #expect(BoardRules.widgetTargets(from: .journalSquare, hidden: [.worldTradeCenter]) == [.thirtyThirdStreet])
+        #expect(
+            BoardRules.widgetTargets(
+                from: .journalSquare,
+                hidden: [.worldTradeCenter]
+            ) == [.thirtyThirdStreet]
+        )
         // A station whose only line is turned off still shows it.
-        #expect(BoardRules.widgetTargets(from: .newark, hidden: [.worldTradeCenter]) == [.worldTradeCenter])
-        #expect(BoardRules.widgetTargets(from: .journalSquare, hidden: []) == [.thirtyThirdStreet, .worldTradeCenter])
+        #expect(
+            BoardRules.widgetTargets(
+                from: .newark,
+                hidden: [.worldTradeCenter]
+            ) == [.worldTradeCenter]
+        )
+        #expect(
+            BoardRules.widgetTargets(
+                from: .journalSquare,
+                hidden: []
+            ) == [.thirtyThirdStreet, .worldTradeCenter]
+        )
     }
 
     @Test func destinationTabsListEveryReachableLineEnd() {
-        let tabs = BoardRules.destinations(from: .journalSquare, hidden: [], schedule: Fixture.schedule)
+        let tabs = BoardRules.destinations(
+            from: .journalSquare,
+            hidden: [],
+            schedule: Fixture.schedule
+        )
         // Hoboken is only passed through from Journal Square, so it is not a tab.
         #expect(tabs == [.thirtyThirdStreet, .worldTradeCenter, .newark])
-        let fewer = BoardRules.destinations(from: .journalSquare, hidden: [.worldTradeCenter], schedule: Fixture.schedule)
+        let fewer = BoardRules.destinations(
+            from: .journalSquare,
+            hidden: [.worldTradeCenter],
+            schedule: Fixture.schedule
+        )
         #expect(fewer == [.thirtyThirdStreet, .newark])
-        #expect(BoardRules.destinations(from: .thirtyThirdStreet, hidden: [], schedule: Fixture.schedule) == [.journalSquare, .hoboken])
-        #expect(Fixture.schedule.terminals(from: .journalSquare) == [.thirtyThirdStreet, .worldTradeCenter, .newark])
-        #expect(Fixture.schedule.terminals(from: .newport) == [.thirtyThirdStreet, .journalSquare, .hoboken, .worldTradeCenter])
+        #expect(
+            BoardRules.destinations(
+                from: .thirtyThirdStreet,
+                hidden: [],
+                schedule: Fixture.schedule
+            ) == [.journalSquare, .hoboken]
+        )
+        #expect(
+            Fixture.schedule.terminals(
+                from: .journalSquare
+            ) == [.thirtyThirdStreet, .worldTradeCenter, .newark]
+        )
+        #expect(
+            Fixture.schedule.terminals(from: .newport) == [.thirtyThirdStreet, .journalSquare, .hoboken, .worldTradeCenter]
+        )
     }
 }
 
@@ -61,8 +96,20 @@ struct CompactTimesTests {
 
     @Test func arrivalFollowsTheFirstTime() {
         let arrival = Fixture.date("2026-11-24 19:33")
-        #expect(CompactTimes.string(Array(times.prefix(2)), arrivalOfFirst: arrival, format: .full) == "7:10→7:33, 7:30")
-        #expect(CompactTimes.string(Array(times.prefix(2)), arrivalOfFirst: arrival, format: .short) == "7:10→:33 :30")
+        #expect(
+            CompactTimes.string(
+                Array(times.prefix(2)),
+                arrivalOfFirst: arrival,
+                format: .full
+            ) == "7:10→7:33, 7:30"
+        )
+        #expect(
+            CompactTimes.string(
+                Array(times.prefix(2)),
+                arrivalOfFirst: arrival,
+                format: .short
+            ) == "7:10→:33 :30"
+        )
     }
 
     @Test func clocksUseTwelveHourNewYorkTime() {
@@ -87,15 +134,27 @@ struct BoardPlanTests {
     let schedule = Fixture.schedule
     let now = Fixture.date("2026-11-24 07:01")
 
-    private func plan(_ station: Station, targets: [Station]? = nil, at date: Date? = nil, style: WidgetStyle = WidgetStyle(timeFormat: .short)) -> BoardPlan {
-        var plan = BoardPlan(station: station, targets: targets, schedule: schedule, now: date ?? now)
+    private func plan(
+        _ station: Station,
+        targets: [Station]? = nil,
+        at date: Date? = nil,
+        style: WidgetStyle = WidgetStyle(timeFormat: .short)
+    ) -> BoardPlan {
+        var plan = BoardPlan(
+            station: station,
+            targets: targets,
+            schedule: schedule,
+            now: date ?? now
+        )
         plan.style = style
         return plan
     }
 
     @Test func twoDestinationsGetALineEach() {
         let board = plan(.journalSquare).board(at: now)
-        #expect(board.lines.map(\.text) == ["33rd 7:10 :20 :30 :40 :50", "WTC 7:03 :13 :23 :33 :43"])
+        #expect(
+            board.lines.map(\.text) == ["33rd 7:10 :20 :30 :40 :50", "WTC 7:03 :13 :23 :33 :43"]
+        )
         #expect(board.lines.map(\.target) == [.thirtyThirdStreet, .worldTradeCenter])
         #expect(!board.hasAlert)
     }
@@ -117,7 +176,10 @@ struct BoardPlanTests {
     }
 
     @Test func fullTimesAndArrivalOnTheWidget() {
-        let board = plan(.journalSquare, style: WidgetStyle(density: .regular, timeFormat: .full, showArrival: true)).board(at: now)
+        let board = plan(
+            .journalSquare,
+            style: WidgetStyle(density: .regular, timeFormat: .full, showArrival: true)
+        ).board(at: now)
         #expect(board.lines.first?.text == "33rd 7:10→7:33, 7:20, 7:30")
     }
 
@@ -125,7 +187,9 @@ struct BoardPlanTests {
         var style = WidgetStyle(timeFormat: .short)
         style.skipNext = true
         let board = plan(.journalSquare, style: style).board(at: now)
-        #expect(board.lines.map(\.text) == ["33rd 7:20 :30 :40 :50 8:00", "WTC 7:13 :23 :33 :43 :53"])
+        #expect(
+            board.lines.map(\.text) == ["33rd 7:20 :30 :40 :50 8:00", "WTC 7:13 :23 :33 :43 :53"]
+        )
     }
 
     @Test func theLastTrainIsNeverSkipped() {
@@ -138,10 +202,23 @@ struct BoardPlanTests {
     @Test func amAndPmFollowTheLastTimeOnEachSideOfNoon() {
         var style = WidgetStyle(density: .regular, timeFormat: .full, showArrival: true)
         style.showsPeriod = true
-        #expect(plan(.journalSquare, style: style).board(at: now).lines.first?.text == "33rd 7:10→7:33, 7:20, 7:30 AM")
+        #expect(
+            plan(
+                .journalSquare,
+                style: style
+            ).board(at: now).lines.first?.text == "33rd 7:10→7:33, 7:20, 7:30 AM"
+        )
         let late = [Fixture.date("2026-11-24 11:50"), Fixture.date("2026-11-24 12:05"), Fixture.date("2026-11-24 12:20")]
-        #expect(CompactTimes.string(late, format: .full, showsPeriod: true) == "11:50 AM, 12:05, 12:20 PM")
-        #expect(CompactTimes.string(late, format: .short, showsPeriod: true) == "11:50 AM 12:05 :20 PM")
+        #expect(
+            CompactTimes.string(
+                late,
+                format: .full,
+                showsPeriod: true
+            ) == "11:50 AM, 12:05, 12:20 PM"
+        )
+        #expect(
+            CompactTimes.string(late, format: .short, showsPeriod: true) == "11:50 AM 12:05 :20 PM"
+        )
         #expect(CompactTimes.string(late, format: .full) == "11:50, 12:05, 12:20", "Off by default")
     }
 
@@ -161,8 +238,16 @@ struct BoardPlanTests {
 
     @Test func trainsDropOffAMinuteAfterLeaving() {
         let board = plan(.journalSquare)
-        #expect(board.board(at: Fixture.date("2026-11-24 07:10")).lines.first?.times.first == Fixture.date("2026-11-24 07:10"))
-        #expect(board.board(at: Fixture.date("2026-11-24 07:12")).lines.first?.times.first == Fixture.date("2026-11-24 07:20"))
+        #expect(
+            board.board(
+                at: Fixture.date("2026-11-24 07:10")
+            ).lines.first?.times.first == Fixture.date("2026-11-24 07:10")
+        )
+        #expect(
+            board.board(
+                at: Fixture.date("2026-11-24 07:12")
+            ).lines.first?.times.first == Fixture.date("2026-11-24 07:20")
+        )
         let refresh = board.refreshDates(from: now)
         #expect(refresh.first == now)
         #expect(refresh.contains(Fixture.date("2026-11-24 07:11")))
@@ -180,7 +265,14 @@ struct BoardPlanTests {
 
     @Test func liveTimesReplaceTheFirstScheduledOnes() {
         var live = plan(.journalSquare)
-        live.apply(realtime: [Fixture.arrival(.journalSquare, "33rd Street", at: Fixture.date("2026-11-24 07:12"))], now: now)
+        live.apply(
+            realtime: [Fixture.arrival(
+                .journalSquare,
+                "33rd Street",
+                at: Fixture.date("2026-11-24 07:12")
+            )],
+            now: now
+        )
         let line = live.board(at: now).lines[0]
         #expect(line.text == "33rd 7:12 :20 :30 :40 :50")
         #expect(line.delay == .none)
@@ -192,11 +284,19 @@ struct BoardPlanTests {
         // Saturdays run every 20 minutes, so a late train is not mistaken for the next one.
         let saturday = Fixture.date("2026-11-28 07:15")
         var live = plan(.journalSquare, at: saturday)
-        let predicted = Fixture.date("2026-11-28 07:23").addingTimeInterval(TimeInterval(minutes * 60))
-        live.apply(realtime: [Fixture.arrival(.journalSquare, "33rd Street", at: predicted)], now: saturday)
+        let predicted = Fixture.date("2026-11-28 07:23").addingTimeInterval(
+            TimeInterval(minutes * 60)
+        )
+        live.apply(
+            realtime: [Fixture.arrival(.journalSquare, "33rd Street", at: predicted)],
+            now: saturday
+        )
         #expect(live.groups[0].delay == expected)
         #expect(live.board(at: saturday).lines[0].delay == expected)
-        #expect(live.board(at: saturday).lines[0].text.hasPrefix("33rd "), "No mark is written after the name")
+        #expect(
+            live.board(at: saturday).lines[0].text.hasPrefix("33rd "),
+            "No mark is written after the name"
+        )
     }
 
     @Test func aTrainNearlyAHeadwayLateLooksLikeTheNextOne() {
@@ -204,7 +304,14 @@ struct BoardPlanTests {
         // following train a minute early. PATH's alerts cover this case.
         let saturday = Fixture.date("2026-11-28 07:15")
         var live = plan(.journalSquare, at: saturday)
-        live.apply(realtime: [Fixture.arrival(.journalSquare, "33rd Street", at: Fixture.date("2026-11-28 07:42"))], now: saturday)
+        live.apply(
+            realtime: [Fixture.arrival(
+                .journalSquare,
+                "33rd Street",
+                at: Fixture.date("2026-11-28 07:42")
+            )],
+            now: saturday
+        )
         #expect(live.groups[0].delay == .none)
     }
 
@@ -213,31 +320,71 @@ struct BoardPlanTests {
         // "a break in service". It is the filled sign now.
         let sunday = Fixture.date("2026-11-29 07:35")
         var live = plan(.hoboken, targets: [.worldTradeCenter], at: sunday)
-        live.apply(realtime: [Fixture.arrival(.hoboken, "World Trade Center", at: Fixture.date("2026-11-29 08:45"))], now: sunday)
+        live.apply(
+            realtime: [Fixture.arrival(
+                .hoboken,
+                "World Trade Center",
+                at: Fixture.date("2026-11-29 08:45")
+            )],
+            now: sunday
+        )
         #expect(live.groups[0].delay == .major && live.groups[0].delayMinutes >= 30)
     }
 
     @Test func liveArrivalsElsewhereAreIgnored() {
         var live = plan(.journalSquare)
-        live.apply(realtime: [Fixture.arrival(.newport, "33rd Street", at: Fixture.date("2026-11-24 07:12"))], now: now)
+        live.apply(
+            realtime: [Fixture.arrival(
+                .newport,
+                "33rd Street",
+                at: Fixture.date("2026-11-24 07:12")
+            )],
+            now: now
+        )
         #expect(live.board(at: now).lines[0].text == "33rd 7:10 :20 :30 :40 :50")
     }
 
     @Test func aLiveTrainTakesTheRoutingOfItsScheduledTwin() throws {
         let night = Fixture.date("2026-11-24 23:05")
         var live = plan(.journalSquare, targets: [.thirtyThirdStreet], at: night)
-        live.apply(realtime: [Fixture.arrival(.journalSquare, "33rd Street", at: Fixture.date("2026-11-24 23:21"))], now: night)
+        live.apply(
+            realtime: [Fixture.arrival(
+                .journalSquare,
+                "33rd Street",
+                at: Fixture.date("2026-11-24 23:21")
+            )],
+            now: night
+        )
         let train = try #require(live.groups[0].trains.first)
         #expect(train.isLive)
         // Via Hoboken takes 32 minutes, not the direct 23.
-        #expect(schedule.arrival(of: train, from: .journalSquare, to: .thirtyThirdStreet) == train.time.addingTimeInterval(32 * 60))
+        #expect(
+            schedule.arrival(
+                of: train,
+                from: .journalSquare,
+                to: .thirtyThirdStreet
+            ) == train.time.addingTimeInterval(32 * 60)
+        )
     }
 
     // MARK: Alerts
 
-    private func issue(_ kind: IssueKind, lines: [String], ended: Bool = false, detected: Bool = false) -> PathGlance.Issue {
-        PathGlance.Issue(id: UUID().uuidString, kind: kind, title: "Test", updates: [], startedAt: now,
-              endedAt: ended ? now : nil, affectedLines: lines, detected: detected)
+    private func issue(
+        _ kind: IssueKind,
+        lines: [String],
+        ended: Bool = false,
+        detected: Bool = false
+    ) -> PathGlance.Issue {
+        PathGlance.Issue(
+            id: UUID().uuidString,
+            kind: kind,
+            title: "Test",
+            updates: [],
+            startedAt: now,
+            endedAt: ended ? now : nil,
+            affectedLines: lines,
+            detected: detected
+        )
     }
 
     @Test func anAlertNamingALineMarksThatLineOnly() {
@@ -264,8 +411,10 @@ struct BoardPlanTests {
 
     @Test func mutedAndEndedIssuesNeverShow() {
         var board = plan(.journalSquare)
-        board.apply(issues: [issue(.elevator, lines: []), issue(.delay, lines: ["JSQ-33"], ended: true), issue(.delay, lines: ["JSQ-33"], detected: true)],
-                    muted: SharedStore.defaultMutedKinds)
+        board.apply(
+            issues: [issue(.elevator, lines: []), issue(.delay, lines: ["JSQ-33"], ended: true), issue(.delay, lines: ["JSQ-33"], detected: true)],
+            muted: SharedStore.defaultMutedKinds
+        )
         let result = board.board(at: now)
         #expect(!result.hasAlert)
         #expect(result.lines.allSatisfy { $0.delay == .none })
@@ -279,7 +428,10 @@ struct BoardPlanTests {
 
     @Test func mutingAKindKeepsItOffTheWidget() {
         var board = plan(.journalSquare)
-        board.apply(issues: [issue(.suspension, lines: ["JSQ-33"]), issue(.other, lines: [])], muted: [.suspension, .other])
+        board.apply(
+            issues: [issue(.suspension, lines: ["JSQ-33"]), issue(.other, lines: [])],
+            muted: [.suspension, .other]
+        )
         let result = board.board(at: now)
         #expect(!result.hasAlert)
         #expect(result.lines.allSatisfy { $0.delay == .none })
@@ -288,7 +440,14 @@ struct BoardPlanTests {
     @Test func mutingDelaysAlsoClearsLiveDelayMarks() {
         let saturday = Fixture.date("2026-11-28 07:15")
         var live = plan(.journalSquare, at: saturday)
-        live.apply(realtime: [Fixture.arrival(.journalSquare, "33rd Street", at: Fixture.date("2026-11-28 07:35"))], now: saturday)
+        live.apply(
+            realtime: [Fixture.arrival(
+                .journalSquare,
+                "33rd Street",
+                at: Fixture.date("2026-11-28 07:35")
+            )],
+            now: saturday
+        )
         #expect(live.groups[0].delay == .minor)
         live.apply(issues: [], muted: [.delay])
         #expect(live.board(at: saturday).lines.allSatisfy { $0.delay == .none })
@@ -314,7 +473,14 @@ struct BoardPlanTests {
     @Test func aLiveTrainKnowsTheTimetableTimeItReplaces() throws {
         let saturday = Fixture.date("2026-11-28 07:15")
         var live = plan(.journalSquare, at: saturday)
-        live.apply(realtime: [Fixture.arrival(.journalSquare, "33rd Street", at: Fixture.date("2026-11-28 07:30"))], now: saturday)
+        live.apply(
+            realtime: [Fixture.arrival(
+                .journalSquare,
+                "33rd Street",
+                at: Fixture.date("2026-11-28 07:30")
+            )],
+            now: saturday
+        )
         let train = try #require(live.groups[0].trains.first)
         #expect(train.scheduled == Fixture.date("2026-11-28 07:23"))
         #expect(train.delayMinutes == 7)
@@ -323,7 +489,14 @@ struct BoardPlanTests {
 
     @Test func aTrainOnTimeIsNotLate() throws {
         var live = plan(.journalSquare)
-        live.apply(realtime: [Fixture.arrival(.journalSquare, "33rd Street", at: Fixture.date("2026-11-24 07:11"))], now: now)
+        live.apply(
+            realtime: [Fixture.arrival(
+                .journalSquare,
+                "33rd Street",
+                at: Fixture.date("2026-11-24 07:11")
+            )],
+            now: now
+        )
         let train = try #require(live.groups[0].trains.first)
         #expect(train.delayMinutes == 1)
         #expect(!train.isLate)
@@ -342,7 +515,10 @@ struct WidgetLookTests {
     @Test func theDefaultLookIsTheDefaultPreset() {
         #expect(WidgetPreset.matching(WidgetLook())?.id == "default")
         #expect(Set(WidgetPreset.builtIn.map(\.id)).count == WidgetPreset.builtIn.count)
-        #expect(Set(WidgetPreset.builtIn.map(\.look)).count == WidgetPreset.builtIn.count, "Two presets must not look the same")
+        #expect(
+            Set(WidgetPreset.builtIn.map(\.look)).count == WidgetPreset.builtIn.count,
+            "Two presets must not look the same"
+        )
     }
 
     @Test func anEditedPresetMatchesNothing() {
@@ -353,7 +529,15 @@ struct WidgetLookTests {
     }
 
     @Test func aLookSurvivesSavingAndLoading() throws {
-        let look = WidgetLook(font: .serif, style: WidgetStyle(density: .regular, timeFormat: .short, showArrival: true, maxTimes: 4))
+        let look = WidgetLook(
+            font: .serif,
+            style: WidgetStyle(
+                density: .regular,
+                timeFormat: .short,
+                showArrival: true,
+                maxTimes: 4
+            )
+        )
         let loaded = try JSONDecoder().decode(WidgetLook.self, from: JSONEncoder().encode(look))
         #expect(loaded == look)
     }
@@ -361,22 +545,29 @@ struct WidgetLookTests {
 
 @Suite("Head signs")
 struct HeadSignTests {
-    @Test(arguments: [
-        ("World Trade Center", Station.journalSquare, Station.worldTradeCenter, true),
-        ("World Trade Center", .journalSquare, .thirtyThirdStreet, false),
-        ("33rd Street", .journalSquare, .thirtyThirdStreet, true),
-        ("33rd Street", .journalSquare, .hoboken, false),
-        ("33rd Street via Hoboken", .journalSquare, .hoboken, true),
-        ("33rd Street via Hoboken", .journalSquare, .thirtyThirdStreet, true),
-        ("Journal Square via Hoboken", .thirtyThirdStreet, .hoboken, true),
-        ("Journal Square", .thirtyThirdStreet, .hoboken, false),
-        ("Hoboken", .thirtyThirdStreet, .hoboken, true),
-        ("Hoboken", .worldTradeCenter, .newport, true),
-        ("Newark", .worldTradeCenter, .journalSquare, true),
-        ("Newark", .journalSquare, .worldTradeCenter, false),
-        ("Mystery Express", .journalSquare, .worldTradeCenter, false),
-    ])
-    func headSignsSayWhereATrainStops(sign: String, origin: Station, target: Station, serves: Bool) {
+    @Test(
+        arguments: [
+            ("World Trade Center", Station.journalSquare, Station.worldTradeCenter, true),
+            ("World Trade Center", .journalSquare, .thirtyThirdStreet, false),
+            ("33rd Street", .journalSquare, .thirtyThirdStreet, true),
+            ("33rd Street", .journalSquare, .hoboken, false),
+            ("33rd Street via Hoboken", .journalSquare, .hoboken, true),
+            ("33rd Street via Hoboken", .journalSquare, .thirtyThirdStreet, true),
+            ("Journal Square via Hoboken", .thirtyThirdStreet, .hoboken, true),
+            ("Journal Square", .thirtyThirdStreet, .hoboken, false),
+            ("Hoboken", .thirtyThirdStreet, .hoboken, true),
+            ("Hoboken", .worldTradeCenter, .newport, true),
+            ("Newark", .worldTradeCenter, .journalSquare, true),
+            ("Newark", .journalSquare, .worldTradeCenter, false),
+            ("Mystery Express", .journalSquare, .worldTradeCenter, false),
+        ]
+    )
+    func headSignsSayWhereATrainStops(
+        sign: String,
+        origin: Station,
+        target: Station,
+        serves: Bool
+    ) {
         #expect(RealtimeFeed.serves(headSign: sign, from: origin, to: target) == serves)
     }
 }

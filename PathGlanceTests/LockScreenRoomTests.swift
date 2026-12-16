@@ -244,8 +244,18 @@ extension StoredState {
             #expect(SharedStore.screenWidth == 402, "A screen with no width yet changes nothing")
             SharedStore.noteRoom(.rectangle, size: CGSize(width: 145, height: 57))
             SharedStore.noteRoom(.round, size: CGSize(width: 57, height: 57))
-            #expect(SharedStore.measuredRoom(.rectangle) == MeasuredRoom(width: 145, height: 57, screenWidth: 402))
-            #expect(SharedStore.measuredRoom(.round)?.width == 57 && SharedStore.measuredRoom(.inline) == nil)
+            #expect(
+                SharedStore.measuredRoom(.rectangle) == MeasuredRoom(
+                    width: 145,
+                    height: 57,
+                    screenWidth: 402
+                )
+            )
+            #expect(
+                SharedStore.measuredRoom(.round)?.width == 57 && SharedStore.measuredRoom(
+                    .inline
+                ) == nil
+            )
         }
     }
 }
@@ -257,7 +267,12 @@ struct RoundSignPlaceTests {
     private func face(_ preset: RoundPreset, sign: DelayLevel) -> RoundFace? {
         var board = SampleBoard.board(style: preset.look.boardStyle)
         board.stationSign = sign
-        return RoundFace.make(board: board, look: preset.look, line: nil, now: SampleBoard.now)
+        return RoundFace.make(
+            board: board,
+            look: preset.look,
+            line: nil,
+            now: SampleBoard.now
+        )
     }
 
     @Test func everyPresetWithASignPutsItWhereNoTextStands() throws {
@@ -265,14 +280,22 @@ struct RoundSignPlaceTests {
             let face = try #require(face(preset, sign: .major), "\(preset.name)")
             #expect(face.sign == .major)
             if !face.pairs.isEmpty || face.top.isEmpty {
-                #expect(face.signPlace == .above, "\(preset.name): nothing stands at the top, the sign has it")
+                #expect(
+                    face.signPlace == .above,
+                    "\(preset.name): nothing stands at the top, the sign has it"
+                )
             } else {
-                #expect(face.signPlace == .inTopRow, "\(preset.name): the sign leads the top row \"\(face.top)\" and is never laid over it")
+                #expect(
+                    face.signPlace == .inTopRow,
+                    "\(preset.name): the sign leads the top row \"\(face.top)\" and is never laid over it"
+                )
             }
         }
         let places = try RoundPreset.builtIn.map { try #require(face($0, sign: .minor)).signPlace }
-        #expect(Dictionary(uniqueKeysWithValues: zip(RoundPreset.builtIn.map(\.id), places)) ==
-            ["default": .inTopRow, "clock": .inTopRow, "nexttwo": .inTopRow, "twolines": .above, "arrival": .inTopRow, "bignumber": .above, "bare": .inTopRow])
+        #expect(
+            Dictionary(uniqueKeysWithValues: zip(RoundPreset.builtIn.map(\.id), places)) ==
+            ["default": .inTopRow, "clock": .inTopRow, "nexttwo": .inTopRow, "twolines": .above, "arrival": .inTopRow, "bignumber": .above, "bare": .inTopRow]
+        )
     }
 
     @Test func withNoSignNothingChanges() throws {
@@ -283,7 +306,12 @@ struct RoundSignPlaceTests {
     }
 
     @Test func aSignAloneAtTheTopMovesTheTextDownAndTakesTheNumberAStepSmaller() {
-        var face = RoundFace(label: "33rd", value: "4", unit: "min", bottom: "33rd")
+        var face = RoundFace(
+            label: "33rd",
+            value: "4",
+            unit: "min",
+            bottom: "33rd"
+        )
         #expect(face.valueSize == 38 && face.signClearance == 0)
         face.sign = .major
         #expect(face.signPlace == .above && face.valueSize == 32 && face.signClearance == 6)
@@ -292,18 +320,30 @@ struct RoundSignPlaceTests {
         face.sign = .none
         #expect(face.valueSize == 24)
         // With a top row the sign is in that row: the number keeps its size.
-        var stacked = RoundFace(label: "33rd", value: "4", top: "JSQ", bottom: "33rd")
+        var stacked = RoundFace(
+            label: "33rd",
+            value: "4",
+            top: "JSQ",
+            bottom: "33rd"
+        )
         #expect(stacked.valueSize == 26)
         stacked.sign = .minor
-        #expect(stacked.signPlace == .inTopRow && stacked.valueSize == 26 && stacked.signClearance == 0)
+        #expect(
+            stacked.signPlace == .inTopRow && stacked.valueSize == 26 && stacked.signClearance == 0
+        )
         // Two lines stand in the middle of the circle, clear of the top: nothing moves.
-        var two = RoundFace(pairs: [.init(label: "33rd", value: "4m"), .init(label: "WTC", value: "7m")], sign: .major)
+        var two = RoundFace(
+            pairs: [.init(label: "33rd", value: "4m"), .init(label: "WTC", value: "7m")],
+            sign: .major
+        )
         #expect(two.signPlace == .above && two.signClearance == 0)
         two.sign = .none
         #expect(two.signPlace == .none)
     }
 
-    @Test(arguments: [("4", "", 38.0), ("14", "", 32.0), ("Now", "", 24.0), ("9:20", "", 20.0), ("4, 14", "m", 16.0), ("1h 5m", "", 20.0)] as [(String, String, Double)])
+    @Test(
+        arguments: [("4", "", 38.0), ("14", "", 32.0), ("Now", "", 24.0), ("9:20", "", 20.0), ("4, 14", "m", 16.0), ("1h 5m", "", 20.0)] as [(String, String, Double)]
+    )
     func theNumberIsAsLargeAsItsLengthAllows(value: String, suffix: String, size: Double) {
         let found: CGFloat = RoundFace(value: value, suffix: suffix).valueSize
         #expect(Double(found) == size, "\(value): \(found)")
@@ -322,14 +362,27 @@ struct RoomReportTests {
     }
 
     @Test func theCardsRowsCopyAsOneTextWithTheScreenFirst() {
-        let text = SettingsText.roomCopy(screenWidth: 440, screenHeight: 956, rows: [("Rectangle room", "Measured 158 × 60."), ("Round room", "Measured 60 × 60.")])
-        #expect(text == "PathGlance widget room, 440 × 956 pt screen\nRectangle room: Measured 158 × 60.\nRound room: Measured 60 × 60.")
+        let text = SettingsText.roomCopy(
+            screenWidth: 440,
+            screenHeight: 956,
+            rows: [("Rectangle room", "Measured 158 × 60."), ("Round room", "Measured 60 × 60.")]
+        )
+        #expect(
+            text == "PathGlance widget room, 440 × 956 pt screen\nRectangle room: Measured 158 × 60.\nRound room: Measured 60 × 60."
+        )
     }
 
     @Test func aMeasurementOnThisScreenIsBelievedAndUsed() throws {
         // The owner's iPhone 17 Pro Max, copied from the debug card on 2026-12-14.
         let measured = MeasuredRoom(width: 158, height: 60, screenWidth: 440)
-        let report = try #require(LockScreenRoom.report(.rectangle, width: 440, height: 956, measured: measured))
+        let report = try #require(
+            LockScreenRoom.report(
+                .rectangle,
+                width: 440,
+                height: 956,
+                measured: measured
+            )
+        )
         #expect(report.source == .measured && report.used == CGSize(width: 158, height: 60))
         #expect(report.used == LockScreenRoom.rectangleRoom(width: 440, height: 956), "With nothing measured, the same room: the table's, measured in the simulator")
         #expect(SettingsText.roomRow(.rectangle, report: report)?.detail == "Measured 158 × 60 on a 440-point screen. Believed: the previews use it (slot 174 × 76).")

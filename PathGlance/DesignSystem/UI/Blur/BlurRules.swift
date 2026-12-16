@@ -38,16 +38,34 @@ struct BlurSetting: Equatable, Sendable {
     static let footerIsOnByDefault = false
 
     /// The blur under a header: at the top, on by default.
-    static func header(effect: HeaderEffect, strength: Double, isOn: Bool = headerIsOnByDefault) -> BlurSetting {
-        BlurSetting(edge: .top, isOn: isOn, effect: effect, strength: HeaderBlur.clamped(strength))
+    static func header(
+        effect: HeaderEffect,
+        strength: Double,
+        isOn: Bool = headerIsOnByDefault
+    ) -> BlurSetting {
+        BlurSetting(
+            edge: .top,
+            isOn: isOn,
+            effect: effect,
+            strength: HeaderBlur.clamped(strength)
+        )
     }
 
     /// The blur behind a footer: at the bottom, off by default. It takes the header's
     /// strength (`headerStrength`) so top and bottom match, unless it keeps its own
     /// (`ownStrength`; the owner, 2026-12-12: "I want the default to be yes so they match").
-    static func footer(effect: HeaderEffect, headerStrength: Double, isOn: Bool = footerIsOnByDefault,
-                       ownStrength: Double? = nil) -> BlurSetting {
-        BlurSetting(edge: .bottom, isOn: isOn, effect: effect, strength: HeaderBlur.clamped(ownStrength ?? headerStrength))
+    static func footer(
+        effect: HeaderEffect,
+        headerStrength: Double,
+        isOn: Bool = footerIsOnByDefault,
+        ownStrength: Double? = nil
+    ) -> BlurSetting {
+        BlurSetting(
+            edge: .bottom,
+            isOn: isOn,
+            effect: effect,
+            strength: HeaderBlur.clamped(ownStrength ?? headerStrength)
+        )
     }
 
     /// What is drawn. Off: nothing. Reduce Transparency: the page's colour, solid, either

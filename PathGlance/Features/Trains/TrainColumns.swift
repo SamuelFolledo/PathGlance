@@ -14,7 +14,15 @@ struct ColumnFit: Equatable {
 
     /// `width` is the page's; `margin`, `leading` and `trailing` the look's; `columnWidth`
     /// one column at the text size in use.
-    init(columns: [Station], hidesTarget: Bool, width: CGFloat, margin: CGFloat, leading: CGFloat, trailing: CGFloat, columnWidth: CGFloat) {
+    init(
+        columns: [Station],
+        hidesTarget: Bool,
+        width: CGFloat,
+        margin: CGFloat,
+        leading: CGFloat,
+        trailing: CGFloat,
+        columnWidth: CGFloat
+    ) {
         self.hidesTarget = hidesTarget
         visible = ColumnFit.visible(columns, hidesTarget: hidesTarget)
         // The page is the screen's width: a margin each side, then the card's own.
@@ -22,9 +30,22 @@ struct ColumnFit: Equatable {
         skipped = max(0, visible.count - fit)
     }
 
-    init(columns: [Station], hidesTarget: Bool, width: CGFloat, look: TrainsLook, columnWidth: CGFloat) {
-        self.init(columns: columns, hidesTarget: hidesTarget, width: width, margin: look.margin, leading: look.leading, trailing: look.trailing,
-                  columnWidth: columnWidth)
+    init(
+        columns: [Station],
+        hidesTarget: Bool,
+        width: CGFloat,
+        look: TrainsLook,
+        columnWidth: CGFloat
+    ) {
+        self.init(
+            columns: columns,
+            hidesTarget: hidesTarget,
+            width: width,
+            margin: look.margin,
+            leading: look.leading,
+            trailing: look.trailing,
+            columnWidth: columnWidth
+        )
     }
 
     /// The columns drawn, after the departure column.
@@ -58,9 +79,20 @@ extension TrainList {
     }
 
     /// Columns hidden with a tap on their name that this list would otherwise show.
-    static func hiddenColumns(schedule: ScheduleData?, origin: Station, target: Station, favorites: [Station], hidden: Set<Station>) -> [Station] {
+    static func hiddenColumns(
+        schedule: ScheduleData?,
+        origin: Station,
+        target: Station,
+        favorites: [Station],
+        hidden: Set<Station>
+    ) -> [Station] {
         guard !hidden.isEmpty, let schedule else { return [] }
-        return columns(schedule: schedule, origin: origin, target: target, favorites: favorites).filter(hidden.contains)
+        return columns(
+            schedule: schedule,
+            origin: origin,
+            target: target,
+            favorites: favorites
+        ).filter(hidden.contains)
     }
 
     /// The stops the long-press menu offers to hide or unfavorite: every column but the

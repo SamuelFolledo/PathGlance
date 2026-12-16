@@ -16,7 +16,9 @@ enum PathTime {
 
     /// Midnight in New York at the start of a `yyyymmdd` day.
     static func date(fromYMD ymd: Int) -> Date? {
-        calendar.date(from: DateComponents(year: ymd / 10_000, month: ymd / 100 % 100, day: ymd % 100))
+        calendar.date(
+            from: DateComponents(year: ymd / 10_000, month: ymd / 100 % 100, day: ymd % 100)
+        )
     }
 
     /// Where a schedule's wall-clock minutes are counted from on one calendar day.
@@ -31,7 +33,12 @@ enum PathTime {
 
         init(day: Date) {
             midnight = PathTime.calendar.startOfDay(for: day)
-            let noon = PathTime.calendar.date(bySettingHour: 12, minute: 0, second: 0, of: midnight) ?? midnight.addingTimeInterval(12 * 3600)
+            let noon = PathTime.calendar.date(
+                bySettingHour: 12,
+                minute: 0,
+                second: 0,
+                of: midnight
+            ) ?? midnight.addingTimeInterval(12 * 3600)
             noonLess12 = noon.addingTimeInterval(-12 * 3600)
         }
 
@@ -110,7 +117,12 @@ struct Departure: Codable, Sendable {
     /// know, and for a number a later build added.
     var line: ScheduleLine?
 
-    init(minute: Int, service: Int, downstream: Int, line: ScheduleLine? = nil) {
+    init(
+        minute: Int,
+        service: Int,
+        downstream: Int,
+        line: ScheduleLine? = nil
+    ) {
         self.minute = minute
         self.service = service
         self.downstream = downstream
@@ -206,8 +218,14 @@ struct ScheduleData: Codable, Sendable {
     /// from what `DayTypeLog` has learned; not part of the stored file.
     var dayOverrides: [Int: Int] = [:]
 
-    init(importedAt: Date, feedVersion: String?, feedEnd: Int?, services: [ServiceCalendar],
-         departures: [String: [Departure]], travel: [String: Int]? = nil) {
+    init(
+        importedAt: Date,
+        feedVersion: String?,
+        feedEnd: Int?,
+        services: [ServiceCalendar],
+        departures: [String: [Departure]],
+        travel: [String: Int]? = nil
+    ) {
         self.importedAt = importedAt
         self.feedVersion = feedVersion
         self.feedEnd = feedEnd
@@ -231,7 +249,11 @@ struct ScheduleData: Codable, Sendable {
     /// When `train`, boarded at `origin`, is due at `target`.
     func arrival(of train: TrainTime, from origin: Station, to target: Station) -> Date? {
         guard let travel else { return nil }
-        let minutes = travel[ScheduleData.travelKey(from: origin, to: target, downstream: train.downstream)]
+        let minutes = travel[ScheduleData.travelKey(
+            from: origin,
+            to: target,
+            downstream: train.downstream
+        )]
             ?? travel[ScheduleData.travelKey(from: origin, to: target, downstream: nil)]
         return minutes.map { train.time.addingTimeInterval(TimeInterval($0 * 60)) }
     }
@@ -248,7 +270,11 @@ struct ScheduleData: Codable, Sendable {
         Station.allCases
             .filter { train.serves($0) && $0 != origin }
             .compactMap { stop -> (station: Station, time: Date)? in
-                guard let minutes = rideMinutes(from: origin, to: stop, downstream: train.downstream) else { return nil }
+                guard let minutes = rideMinutes(
+                    from: origin,
+                    to: stop,
+                    downstream: train.downstream
+                ) else { return nil }
                 return (stop, train.time.addingTimeInterval(TimeInterval(minutes * 60)))
             }
             .sorted { $0.time < $1.time }
@@ -269,7 +295,10 @@ struct ScheduleData: Codable, Sendable {
     /// "J Sq via Hob", "J Sq", "Hoboken": where the train is going, for list dividers.
     func routeName(of train: TrainTime, from origin: Station) -> String {
         guard let terminal = terminal(of: train, from: origin) else { return "" }
-        return runsViaHoboken(train, from: origin) ? "\(terminal.shortName) via Hob" : terminal.shortName
+        return runsViaHoboken(
+            train,
+            from: origin
+        ) ? "\(terminal.shortName) via Hob" : terminal.shortName
     }
 
     /// Minutes from `origin` to every later stop of a train with this routing. One lookup
@@ -301,7 +330,12 @@ struct ScheduleData: Codable, Sendable {
     }
 
     /// Upcoming departures from `origin` on trips that later stop at `target`.
-    func departures(from origin: Station, to target: Station, after date: Date, limit: Int) -> [TrainTime] {
+    func departures(
+        from origin: Station,
+        to target: Station,
+        after date: Date,
+        limit: Int
+    ) -> [TrainTime] {
         guard let list = departures[origin.rawValue], !list.isEmpty else { return [] }
         let calendar = PathTime.calendar
         let today = calendar.startOfDay(for: date)
@@ -309,7 +343,11 @@ struct ScheduleData: Codable, Sendable {
 
         // Yesterday's service day covers trips after midnight; tomorrow fills the list late at night.
         for offset in -1...1 {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
+            guard let day = calendar.date(
+                byAdding: .day,
+                value: offset,
+                to: today
+            ) else { continue }
             let parts = calendar.dateComponents([.year, .month, .day, .weekday], from: day)
             guard let year = parts.year, let month = parts.month, let dayOfMonth = parts.day,
                   let weekday = parts.weekday else { continue }
@@ -321,7 +359,11 @@ struct ScheduleData: Codable, Sendable {
             // expired feed keeps its regular weekly timetable rather than going blank.
             let expired = feedEnd.map { ymd > $0 } ?? false
             for index in services.indices
-            where services[index].isActive(on: ymd, weekdayIndex: weekdayIndex, ignoringEnd: expired) {
+            where services[index].isActive(
+                on: ymd,
+                weekdayIndex: weekdayIndex,
+                ignoringEnd: expired
+            ) {
                 active.insert(index)
             }
             if let override = dayOverrides[ymd], services.indices.contains(override) {
@@ -331,11 +373,19 @@ struct ScheduleData: Codable, Sendable {
 
             // A trip after midnight belongs to the next calendar day's clock.
             let anchor = PathTime.DayAnchor(day: day)
-            let nextAnchor = calendar.date(byAdding: .day, value: 1, to: day).map(PathTime.DayAnchor.init(day:)) ?? anchor
-            for departure in list where departure.downstream & target.bit != 0 && active.contains(departure.service) {
+            let nextAnchor = calendar.date(
+                byAdding: .day,
+                value: 1,
+                to: day
+            ).map(PathTime.DayAnchor.init(day:)) ?? anchor
+            for departure in list where departure.downstream & target.bit != 0 && active.contains(
+                departure.service
+            ) {
                 let when = departure.minute < 1440 ? anchor.time(atMinute: departure.minute)
                     : nextAnchor.time(atMinute: departure.minute - 1440)
-                if when > date { results.append(TrainTime(time: when, downstream: departure.downstream, line: departure.line)) }
+                if when > date { results.append(
+                    TrainTime(time: when, downstream: departure.downstream, line: departure.line)
+                ) }
             }
         }
 

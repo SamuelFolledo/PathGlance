@@ -49,7 +49,9 @@ enum EffectLines {
     /// The lines worth drawing: none of them empty. `nil` when nothing is left, and the
     /// explanation then has no preview at all.
     static func shown(_ lines: [AttributedString]?) -> [AttributedString]? {
-        guard let lines = lines?.filter({ !$0.characters.isEmpty }), !lines.isEmpty else { return nil }
+        guard let lines = lines?.filter(
+            { !$0.characters.isEmpty }
+        ), !lines.isEmpty else { return nil }
         return lines
     }
 

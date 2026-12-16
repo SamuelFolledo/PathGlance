@@ -44,10 +44,18 @@ struct StripMetricsTests {
         #expect(metrics.spacing >= StripMetrics.leastSpacing)
         // What shows of the next card is what the margin leaves after the gap: a sliver.
         let peek = metrics.sideMargin - metrics.spacing
-        #expect(peek > 0 && peek < metrics.itemWidth / 3, "\(shape) at \(width): \(peek) points of the next card show")
+        #expect(
+            peek > 0 && peek < metrics.itemWidth / 3,
+            "\(shape) at \(width): \(peek) points of the next card show"
+        )
         // Cards are the widgets' real size, never scaled.
         switch shape {
-        case .rectangle: #expect(CGSize(width: metrics.itemWidth, height: metrics.itemHeight) == StripMetrics.rectangleSize(screenWidth: width))
+        case .rectangle: #expect(
+            CGSize(
+                width: metrics.itemWidth,
+                height: metrics.itemHeight
+            ) == StripMetrics.rectangleSize(screenWidth: width)
+        )
         case .round:
             // The slot is the measured size; the circle drawn in it is the measured room.
             #expect(metrics.itemWidth == StripMetrics.roundSize(screenWidth: width))
@@ -59,16 +67,28 @@ struct StripMetricsTests {
 
     @Test func theFirstWholeCardFollowsTheScrolling() {
         let metrics = StripMetrics.make(.rectangle, screenWidth: 440)
-        #expect(metrics.firstVisible(offset: 0, count: 16) == 0, "At the start nothing peeks in from the left")
+        #expect(
+            metrics.firstVisible(offset: 0, count: 16) == 0,
+            "At the start nothing peeks in from the left"
+        )
         #expect(metrics.firstVisible(offset: -30, count: 16) == 0, "Pulled past the start")
         #expect(metrics.firstVisible(offset: 196, count: 16) == 1)
         #expect(metrics.firstVisible(offset: 196 * 3 + 40, count: 16) == 3)
-        #expect(metrics.firstVisible(offset: 196 * 3 + 120, count: 16) == 4, "More than half way to the next card")
-        #expect(metrics.firstVisible(offset: 196 * 40, count: 16) == 14, "The last two cards are the last pair")
+        #expect(
+            metrics.firstVisible(offset: 196 * 3 + 120, count: 16) == 4,
+            "More than half way to the next card"
+        )
+        #expect(
+            metrics.firstVisible(offset: 196 * 40, count: 16) == 14,
+            "The last two cards are the last pair"
+        )
         #expect(metrics.visible(first: 3, count: 16) == 3..<5)
         #expect(metrics.visible(first: 15, count: 16) == 14..<16)
         #expect(StripMetrics.make(.round, screenWidth: 440).visible(first: 2, count: 7) == 2..<6)
-        #expect(StripMetrics.make(.round, screenWidth: 440).visible(first: 0, count: 3) == 0..<3, "Fewer cards than fit")
+        #expect(
+            StripMetrics.make(.round, screenWidth: 440).visible(first: 0, count: 3) == 0..<3,
+            "Fewer cards than fit"
+        )
         #expect(StripMetrics.make(.inline, screenWidth: 440).visible(first: 4, count: 6) == 4..<5)
     }
 
@@ -86,15 +106,30 @@ struct StripMetricsTests {
     @Test func goneOffTheRightTheRightmostWholeCardIsChosenNotThePeekingOne() {
         #expect(StripMetrics.chosen(current: 9, visible: 3..<5) == 4, "Card 5 only peeks in")
         #expect(StripMetrics.chosen(current: 6, visible: 0..<4) == 3)
-        #expect(StripMetrics.chosen(current: 5, visible: 2..<3) == 2, "Inline: the one line on screen")
-        #expect(StripMetrics.chosen(current: 5, visible: 0..<0) == 5, "No cards: nothing to hand over to")
+        #expect(
+            StripMetrics.chosen(current: 5, visible: 2..<3) == 2,
+            "Inline: the one line on screen"
+        )
+        #expect(
+            StripMetrics.chosen(current: 5, visible: 0..<0) == 5,
+            "No cards: nothing to hand over to"
+        )
     }
 
     @Test func aCardIsBroughtOnScreenByTheShortestMove() {
         let metrics = StripMetrics.make(.round, screenWidth: 440)
-        #expect(metrics.first(showing: 2, from: 0, count: 7) == 0, "Already whole on screen: the strip stays")
-        #expect(metrics.first(showing: 4, from: 0, count: 7) == 1, "The peeking card at the right comes in as the last of four")
-        #expect(metrics.first(showing: 0, from: 3, count: 7) == 0, "The peeking card at the left becomes the first")
+        #expect(
+            metrics.first(showing: 2, from: 0, count: 7) == 0,
+            "Already whole on screen: the strip stays"
+        )
+        #expect(
+            metrics.first(showing: 4, from: 0, count: 7) == 1,
+            "The peeking card at the right comes in as the last of four"
+        )
+        #expect(
+            metrics.first(showing: 0, from: 3, count: 7) == 0,
+            "The peeking card at the left becomes the first"
+        )
         #expect(metrics.first(showing: 6, from: 0, count: 7) == 3)
         let rectangle = StripMetrics.make(.rectangle, screenWidth: 440)
         #expect(rectangle.first(showing: 15, from: 0, count: 16) == 14)
@@ -105,8 +140,15 @@ struct StripMetricsTests {
         #expect(StripMetrics.opacity(isFullyVisible: true) == 1)
         #expect(StripMetrics.opacity(isFullyVisible: false) == 0.4)
         #expect(StripMetrics.circleOpacity(showsBackground: false) == 0.15, "Thin, never gone")
-        #expect(StripMetrics.circleOpacity(showsBackground: true) > StripMetrics.circleOpacity(showsBackground: false))
-        #expect(StripMetrics.circleOpacity(showsBackground: true) < 0.5, "A dim circle, as iOS draws it, not a solid one")
+        #expect(
+            StripMetrics.circleOpacity(showsBackground: true) > StripMetrics.circleOpacity(
+                showsBackground: false
+            )
+        )
+        #expect(
+            StripMetrics.circleOpacity(showsBackground: true) < 0.5,
+            "A dim circle, as iOS draws it, not a solid one"
+        )
     }
 
     @Test func theChosenOutlineNeverReachesTheNextCard() {
@@ -126,7 +168,10 @@ struct StripMetricsTests {
             // Resting with `first` leading: it sits at the side margin.
             let leading = metrics.sideMargin
             let lastTrailingEdge = leading + CGFloat(metrics.perScreen) * metrics.itemWidth + CGFloat(metrics.perScreen - 1) * metrics.spacing
-            #expect(abs((width - lastTrailingEdge) - leading) < 0.01, "\(shape) at \(width), card \(first) leading")
+            #expect(
+                abs((width - lastTrailingEdge) - leading) < 0.01,
+                "\(shape) at \(width), card \(first) leading"
+            )
         }
     }
 }
@@ -135,7 +180,12 @@ struct StripMetricsTests {
 @Suite("Round background and station")
 struct RoundBackgroundAndStationTests {
     private func face(_ look: RoundLook) -> RoundFace? {
-        RoundFace.make(board: SampleBoard.board(style: look.boardStyle), look: look, line: nil, now: SampleBoard.now)
+        RoundFace.make(
+            board: SampleBoard.board(style: look.boardStyle),
+            look: look,
+            line: nil,
+            now: SampleBoard.now
+        )
     }
 
     @Test(arguments: RoundPreset.builtIn)
@@ -155,13 +205,25 @@ struct RoundBackgroundAndStationTests {
         var look = preset.look
         look.showsFrom = true
         let shown = try #require(face(look))
-        #expect(shown.from == "JSQ" && shown.top.contains("JSQ"), "\(preset.name): the station is on top, \(shown.parts)")
+        #expect(
+            shown.from == "JSQ" && shown.top.contains("JSQ"),
+            "\(preset.name): the station is on top, \(shown.parts)"
+        )
         // The station takes priority for the row it needs: one line, whatever is set.
-        #expect(shown.pairs.isEmpty && look.lineCount == 1 && look.lines == preset.look.lines, "\(preset.name)")
-        #expect(shown.parts.contains { $0.contains("33rd") }, "\(preset.name) keeps the line's name")
+        #expect(
+            shown.pairs.isEmpty && look.lineCount == 1 && look.lines == preset.look.lines,
+            "\(preset.name)"
+        )
+        #expect(
+            shown.parts.contains { $0.contains("33rd") },
+            "\(preset.name) keeps the line's name"
+        )
         look.showsFrom = false
         let hidden = try #require(face(look))
-        #expect(hidden.from.isEmpty && !hidden.parts.contains { $0.contains("JSQ") }, "\(preset.name): off, it is gone")
+        #expect(
+            hidden.from.isEmpty && !hidden.parts.contains { $0.contains("JSQ") },
+            "\(preset.name): off, it is gone"
+        )
         #expect(look.layoutSummary.hasPrefix("No station"))
     }
 
@@ -170,7 +232,9 @@ struct RoundBackgroundAndStationTests {
         var look = RoundPreset.builtIn.first { $0.id == "bignumber" }!.look
         look.showsFrom = true
         let face = try #require(face(look))
-        #expect(face.top == "JSQ" && face.value == "4" && face.suffix == "min" && face.bottom == "33rd")
+        #expect(
+            face.top == "JSQ" && face.value == "4" && face.suffix == "min" && face.bottom == "33rd"
+        )
     }
 
     /// The station takes priority for the row it needs (the owner, 2026-12-03, reversing
@@ -184,7 +248,10 @@ struct RoundBackgroundAndStationTests {
         #expect(face.spokenText.hasPrefix("From JSQ"))
         #expect(look.lines == 2 && look.lineCount == 1 && look.linesLimit == .station)
         look.showsFrom = false
-        #expect(try #require(self.face(look)).parts == ["33rd 4m", "WTC 7m"], "Hiding the station brings the second line back")
+        #expect(
+            try #require(self.face(look)).parts == ["33rd 4m", "WTC 7m"],
+            "Hiding the station brings the second line back"
+        )
     }
 }
 
@@ -198,7 +265,9 @@ struct PreviewStyleKeyTests {
         size.style.density = .large
         bold.style.boldTimes = true
         stations.style.boldStations = false
-        #expect(font.styleKey != base.styleKey && size.styleKey != base.styleKey && bold.styleKey != base.styleKey && stations.styleKey != base.styleKey)
+        #expect(
+            font.styleKey != base.styleKey && size.styleKey != base.styleKey && bold.styleKey != base.styleKey && stations.styleKey != base.styleKey
+        )
         // Everything that adds or removes a word, a train or a row is animated in place.
         let inPlace: [(String, (inout WidgetStyle) -> Void)] = [
             ("AM and PM", { $0.showsPeriod.toggle() }), ("after every time", { $0.showsPeriod = true; $0.periodOnEvery = true }),
@@ -236,7 +305,11 @@ struct PreviewStyleKeyTests {
 struct StripFadeTests {
     /// A strip `bar` points high ends `reachBelow` under its dots; the header is 150 high.
     private let bar: CGFloat = 120
-    private var extent: HeaderFadeStyle.Extent { StripMetrics.fade.extent(header: 150, headerPadding: 8, bar: bar) }
+    private var extent: HeaderFadeStyle.Extent { StripMetrics.fade.extent(
+        header: 150,
+        headerPadding: 8,
+        bar: bar
+    ) }
     private var dotsLowerEdge: CGFloat { 150 + bar - PageDotMetrics.reachBelow }
 
     @Test func itIsMeasuredFromTheDotsAndEndsBeforeTheFirstRow() {
@@ -248,7 +321,10 @@ struct StripFadeTests {
     @Test func itIsTheStandardFadeMeasuredFromTheDots() {
         // 2026-12-11: the standard ramp, not the 14-point band under the dots; since 2026-12-14 the standard is Apple's soft edge as measured.
         #expect(StripMetrics.fade.solidBelowEdge == nil)
-        #expect(abs(extent.ramp - (dotsLowerEdge * 0.14 + 10.5)) < 0.001, "The dimming and the blurs come in over the bottom 14% of all that is pinned, and the reach under it")
+        #expect(
+            abs(extent.ramp - (dotsLowerEdge * 0.14 + 10.5)) < 0.001,
+            "The dimming and the blurs come in over the bottom 14% of all that is pinned, and the reach under it"
+        )
         let layers = StripMetrics.fade.layers(extent)
         #expect(layers.count == HeaderFadeStyle.standard.steps && abs((layers.last?.fullAbove ?? 0) - extent.tail - extent.ramp) < 0.001,
                 "The blurs are fully on above the ramp: what scrolls shows, a little blurred, through the dots, the names and the cards, as under Apple's")
@@ -272,12 +348,39 @@ struct StripFadeTests {
 struct IssueStampTests {
     @Test func todayIsTheTimeAloneAndAnotherDayIsDateOverTime() {
         let calendar = PathTime.calendar
-        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 3, hour: 9, minute: 16))!
-        let earlier = calendar.date(from: DateComponents(year: 2026, month: 12, day: 3, hour: 0, minute: 7))!
-        let yesterday = calendar.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: 23, minute: 54))!
+        let now = calendar.date(
+            from: DateComponents(
+                year: 2026,
+                month: 12,
+                day: 3,
+                hour: 9,
+                minute: 16
+            )
+        )!
+        let earlier = calendar.date(
+            from: DateComponents(
+                year: 2026,
+                month: 12,
+                day: 3,
+                hour: 0,
+                minute: 7
+            )
+        )!
+        let yesterday = calendar.date(
+            from: DateComponents(
+                year: 2026,
+                month: 12,
+                day: 2,
+                hour: 23,
+                minute: 54
+            )
+        )!
         #expect(PathFormat.stampLines(earlier, now: now) == [CompactTimes.clockWithPeriod(earlier)])
         let lines = PathFormat.stampLines(yesterday, now: now)
-        #expect(lines == [PathFormat.monthDay(yesterday), CompactTimes.clockWithPeriod(yesterday)], "Date first, time under it")
+        #expect(
+            lines == [PathFormat.monthDay(yesterday), CompactTimes.clockWithPeriod(yesterday)],
+            "Date first, time under it"
+        )
         #expect(lines.count == 2 && lines[0].contains("2") && lines[1].contains("11:54"))
     }
 }
@@ -289,16 +392,30 @@ struct IssueStampTests {
 struct StripRestTests {
     /// Rectangle cards as upright: 160 wide, 16 apart, 17 of the next showing.
     static func rectangles(_ count: Int = 17) -> StripRest {
-        StripRest(width: 874, leading: 78, trailing: 16, itemWidth: 160, baseSpacing: 16, basePeek: 17, count: count)
+        StripRest(
+            width: 874,
+            leading: 78,
+            trailing: 16,
+            itemWidth: 160,
+            baseSpacing: 16,
+            basePeek: 17,
+            count: count
+        )
     }
 
     @Test func theFirstCardRestsWholeAtTheUsableAreasLeadingEdgeAndTheLastAtItsTrailingEdge() {
         let rest = StripRestTests.rectangles()
         #expect(rest.usable == 780 && !rest.fitsAll)
-        #expect(rest.offsets.first == 0 && rest.span(of: 0, at: 0).lowerBound == 0, "Clear of the island: it begins where content begins")
+        #expect(
+            rest.offsets.first == 0 && rest.span(of: 0, at: 0).lowerBound == 0,
+            "Clear of the island: it begins where content begins"
+        )
         #expect(!rest.isPeek(0, at: 0) && rest.wholeCards(at: 0) == 0..<4 && rest.isPeek(4, at: 0))
         let end = rest.farthest
-        #expect(rest.offsets.last == end && abs(rest.span(of: 16, at: end).upperBound - 780) < 0.01, "The last card ends where content ends")
+        #expect(
+            rest.offsets.last == end && abs(rest.span(of: 16, at: end).upperBound - 780) < 0.01,
+            "The last card ends where content ends"
+        )
         #expect(rest.wholeCards(at: end) == 13..<17 && rest.isPeek(12, at: end))
     }
 
@@ -308,15 +425,45 @@ struct StripRestTests {
         let rest = StripRestTests.rectangles()
         // Equal inside the usable area, 62 more would show on the island's side; the
         // rests between the ends move 31 towards the island instead.
-        let unmoved = StripRest(width: 874, leading: 47, trailing: 47, itemWidth: 160, baseSpacing: 16, basePeek: 17, count: 17)
+        let unmoved = StripRest(
+            width: 874,
+            leading: 47,
+            trailing: 47,
+            itemWidth: 160,
+            baseSpacing: 16,
+            basePeek: 17,
+            count: 17
+        )
         #expect(unmoved.shift == 0, "Sides alike: nothing moves")
         #expect(rest.shift == 31)
-        #expect(abs(rest.onScreenPeeks.leading - rest.onScreenPeeks.trailing) < 0.01 && abs(rest.onScreenPeeks.leading - 64) < 0.01)
-        #expect(rest.offsets.first == 0 && rest.offsets.last == rest.farthest, "The two ends stay clear of the island and of the edge")
-        for offset in rest.offsets { #expect(rest.wholeCards(at: offset).count >= 4, "Moved, the whole cards still count as whole at \(offset)") }
+        #expect(
+            abs(
+                rest.onScreenPeeks.leading - rest.onScreenPeeks.trailing
+            ) < 0.01 && abs(rest.onScreenPeeks.leading - 64) < 0.01
+        )
+        #expect(
+            rest.offsets.first == 0 && rest.offsets.last == rest.farthest,
+            "The two ends stay clear of the island and of the edge"
+        )
+        for offset in rest.offsets { #expect(
+            rest.wholeCards(at: offset).count >= 4,
+            "Moved, the whole cards still count as whole at \(offset)"
+        ) }
         // The island at the right: everything the other way.
-        let right = StripRest(width: 874, leading: 16, trailing: 78, itemWidth: 160, baseSpacing: 16, basePeek: 17, count: 17)
-        #expect(right.shift == -31 && abs(right.onScreenPeeks.leading - right.onScreenPeeks.trailing) < 0.01)
+        let right = StripRest(
+            width: 874,
+            leading: 16,
+            trailing: 78,
+            itemWidth: 160,
+            baseSpacing: 16,
+            basePeek: 17,
+            count: 17
+        )
+        #expect(
+            right.shift == -31 && abs(
+                right.onScreenPeeks.leading - right.onScreenPeeks.trailing
+            ) < 0.01
+        )
     }
 
     /// The owner, 2026-12-12: "visually better if the left and right peeking items
@@ -330,29 +477,74 @@ struct StripRestTests {
             // On screen, from the strip's own edges: the usable area starts 78 in.
             func onScreen(_ index: Int) -> CGFloat {
                 let span = rest.span(of: index, at: offset)
-                return max(0, min(span.upperBound + rest.leading, rest.width) - max(span.lowerBound + rest.leading, 0))
+                return max(
+                    0,
+                    min(
+                        span.upperBound + rest.leading,
+                        rest.width
+                    ) - max(span.lowerBound + rest.leading, 0)
+                )
             }
             let before = onScreen(cards.lowerBound - 1), after = onScreen(cards.upperBound)
-            #expect(abs(before - after) < 0.01 && abs(before - rest.onScreenPeeks.leading) < 0.01, "At \(offset): \(before) and \(after)")
+            #expect(
+                abs(before - after) < 0.01 && abs(before - rest.onScreenPeeks.leading) < 0.01,
+                "At \(offset): \(before) and \(after)"
+            )
         }
-        #expect(rest.offsets.count == 14 && rest.offsets == rest.offsets.sorted(), "The start, twelve rests between, the end")
+        #expect(
+            rest.offsets.count == 14 && rest.offsets == rest.offsets.sorted(),
+            "The start, twelve rests between, the end"
+        )
     }
 
     /// The gap grows to make the peek the upright one: to 21.2 here, 1.3 times.
     /// Never past two and a half times; past that it is twice, and the peeks are what is left.
     @Test func theGapGrowsToTwiceByChoiceAndTwoAndAHalfTimesAtMostAndCardsKeepTheirSize() {
         let rest = StripRestTests.rectangles()
-        #expect(abs(rest.spacing - 21.2) < 0.01 && abs(rest.peek - 17) < 0.01 && rest.itemWidth == 160)
+        #expect(
+            abs(rest.spacing - 21.2) < 0.01 && abs(rest.peek - 17) < 0.01 && rest.itemWidth == 160
+        )
         // One wide card (the Inline line, 370 of 780): the upright peek would need a gap of 193.
-        let line = StripRest(width: 874, leading: 78, trailing: 16, itemWidth: 370, baseSpacing: 12, basePeek: 12, count: 6)
-        #expect(line.whole == 1 && line.spacing == 24 && line.peek == 181, "Twice the gap, and the neighbours show equally: 181 each")
+        let line = StripRest(
+            width: 874,
+            leading: 78,
+            trailing: 16,
+            itemWidth: 370,
+            baseSpacing: 12,
+            basePeek: 12,
+            count: 6
+        )
+        #expect(
+            line.whole == 1 && line.spacing == 24 && line.peek == 181,
+            "Twice the gap, and the neighbours show equally: 181 each"
+        )
         #expect(line.spacing <= line.baseSpacing * StripRest.mostGrowth)
         // A gap between twice and two and a half times is taken when it makes the peek exact.
-        let exact = StripRest(width: 874, leading: 78, trailing: 16, itemWidth: 160, baseSpacing: 9, basePeek: 17, count: 17)
-        #expect(abs(exact.spacing - 21.2) < 0.01 && exact.spacing > 18 && exact.spacing <= 22.5 && abs(exact.peek - 17) < 0.01)
+        let exact = StripRest(
+            width: 874,
+            leading: 78,
+            trailing: 16,
+            itemWidth: 160,
+            baseSpacing: 9,
+            basePeek: 17,
+            count: 17
+        )
+        #expect(
+            abs(exact.spacing - 21.2) < 0.01 && exact.spacing > 18 && exact.spacing <= 22.5 && abs(exact.peek - 17) < 0.01
+        )
         // Room for no more than the upright gap: it stays, and the peek is never under the least.
-        let tight = StripRest(width: 874, leading: 78, trailing: 16, itemWidth: 180, baseSpacing: 16, basePeek: 90, count: 9)
-        #expect(tight.whole == 3 && tight.spacing == 16 && tight.peek == 88 && tight.peek >= StripRest.leastPeek)
+        let tight = StripRest(
+            width: 874,
+            leading: 78,
+            trailing: 16,
+            itemWidth: 180,
+            baseSpacing: 16,
+            basePeek: 90,
+            count: 9
+        )
+        #expect(
+            tight.whole == 3 && tight.spacing == 16 && tight.peek == 88 && tight.peek >= StripRest.leastPeek
+        )
         #expect(StripRest.preferredGrowth == 2 && StripRest.mostGrowth == 2.5)
     }
 
@@ -360,49 +552,129 @@ struct StripRestTests {
     /// to right and no items peeking at this point."
     @Test func whenEveryCardFitsTheyStandFromTheLeadingEdgeAndNothingPeeksOrScrolls() {
         let few = StripRestTests.rectangles(4)
-        #expect(few.fitsAll && few.offsets == [0] && few.farthest == 0 && few.spacing == 16 && few.peek == 0 && few.whole == 4)
-        #expect((0..<4).allSatisfy { !few.isPeek($0, at: 0) && few.visibleShare(of: $0, at: 0) == 1 }, "Every one whole, so none is faded")
-        #expect(few.span(of: 0, at: 0).lowerBound == 0 && few.span(of: 3, at: 0) == 528...688 && few.wholeCards(at: 0) == 0..<4)
-        #expect(few.rest(showing: 3, from: 0) == nil && few.handover(current: 2, at: 0) == nil && few.rest(nearest: 300) == 0)
+        #expect(
+            few.fitsAll && few.offsets == [0] && few.farthest == 0 && few.spacing == 16 && few.peek == 0 && few.whole == 4
+        )
+        #expect(
+            (0..<4).allSatisfy { !few.isPeek($0, at: 0) && few.visibleShare(of: $0, at: 0) == 1 },
+            "Every one whole, so none is faded"
+        )
+        #expect(
+            few.span(of: 0, at: 0).lowerBound == 0 && few.span(of: 3, at: 0) == 528...688 && few.wholeCards(at: 0) == 0..<4
+        )
+        #expect(
+            few.rest(showing: 3, from: 0) == nil && few.handover(current: 2, at: 0) == nil && few.rest(nearest: 300) == 0
+        )
         #expect(!StripRestTests.rectangles(5).fitsAll, "Five need 864 of 780")
         let none = StripRestTests.rectangles(0)
-        #expect(none.fitsAll && none.offsets == [0] && none.wholeCards(at: 0).isEmpty && none.handover(current: 0, at: 0) == nil)
+        #expect(
+            none.fitsAll && none.offsets == [0] && none.wholeCards(at: 0).isEmpty && none.handover(current: 0, at: 0) == nil
+        )
     }
 
     /// The owner: a card that is whole and not chosen "is looking enabled but maybe
     /// unselected"; only a peek is faded, and it stops being one once it is whole.
     @Test func aCardIsAPeekOnlyWhileAnyOfItIsOutsideTheUsableArea() {
         let rest = StripRestTests.rectangles()
-        #expect(rest.isPeek(4, at: 0) && abs(rest.visibleShare(of: 4, at: 0) - (780 - 4 * 181.2) / 160) < 0.001, "At the start the fifth shows 55 of its 160")
+        #expect(
+            rest.isPeek(4, at: 0) && abs(
+                rest.visibleShare(of: 4, at: 0) - (780 - 4 * 181.2) / 160
+            ) < 0.001,
+            "At the start the fifth shows 55 of its 160"
+        )
         let next = rest.offsets[1]
-        #expect(!rest.isPeek(4, at: next) && rest.visibleShare(of: 4, at: next) == 1, "Scrolled whole, it is a peek no longer")
-        #expect(rest.isPeek(0, at: next) && rest.visibleShare(of: 0, at: next) == 0, "Moved 31 towards the island, it shows only past the usable area, beside the island")
-        #expect(rest.visibleShare(of: 9, at: 0) == 0 && rest.isPeek(9, at: 0), "Out of sight altogether")
+        #expect(
+            !rest.isPeek(4, at: next) && rest.visibleShare(of: 4, at: next) == 1,
+            "Scrolled whole, it is a peek no longer"
+        )
+        #expect(
+            rest.isPeek(0, at: next) && rest.visibleShare(of: 0, at: next) == 0,
+            "Moved 31 towards the island, it shows only past the usable area, beside the island"
+        )
+        #expect(
+            rest.visibleShare(of: 9, at: 0) == 0 && rest.isPeek(9, at: 0),
+            "Out of sight altogether"
+        )
         // The usable area reaches 31 further on the island's side (`shift`); half a point is the same place.
-        #expect(!rest.isPeek(0, at: 31.4) && rest.isPeek(0, at: 31.6), "Half a point is the same place")
+        #expect(
+            !rest.isPeek(0, at: 31.4) && rest.isPeek(0, at: 31.6),
+            "Half a point is the same place"
+        )
     }
 
     @Test func aTapBringsACardWholeByTheShortestWayAndAChosenCardThatLeftHandsOver() {
         let rest = StripRestTests.rectangles()
         #expect(rest.rest(showing: 2, from: 0) == nil, "Whole already: the strip stays")
         #expect(rest.rest(showing: 4, from: 0) == rest.offsets[1], "The fifth: one rest on")
-        #expect(rest.rest(showing: 16, from: 0) == rest.farthest && rest.rest(showing: 0, from: rest.farthest) == 0)
+        #expect(
+            rest.rest(showing: 16, from: 0) == rest.farthest && rest.rest(
+                showing: 0,
+                from: rest.farthest
+            ) == 0
+        )
         #expect(rest.rest(showing: 40, from: 0) == nil && rest.rest(showing: -1, from: 0) == nil)
-        #expect(rest.rest(nearest: 100) == rest.offsets[1] && rest.rest(nearest: 40) == 0 && rest.rest(nearest: 9_999) == rest.farthest)
-        #expect(rest.handover(current: 0, at: rest.offsets[3]) == 3 && rest.handover(current: 16, at: 0) == 3 && rest.handover(current: 2, at: 0) == nil)
-        #expect(rest.handover(current: 5, at: 70) == 3, "Mid-swipe, between two rests, the second to the fourth are whole: the nearest of them")
+        #expect(
+            rest.rest(nearest: 100) == rest.offsets[1] && rest.rest(nearest: 40) == 0 && rest.rest(nearest: 9_999) == rest.farthest
+        )
+        #expect(
+            rest.handover(current: 0, at: rest.offsets[3]) == 3 && rest.handover(current: 16, at: 0) == 3 && rest.handover(current: 2, at: 0) == nil
+        )
+        #expect(
+            rest.handover(current: 5, at: 70) == 3,
+            "Mid-swipe, between two rests, the second to the fourth are whole: the nearest of them"
+        )
     }
 
     /// The island at the right: the same rests, measured from 16 at the left.
     @Test func theOtherWayRoundTheUsableAreaIsTheSameWidthFromTheOtherSide() {
         let left = StripRestTests.rectangles()
-        let right = StripRest(width: 874, leading: 16, trailing: 78, itemWidth: 160, baseSpacing: 16, basePeek: 17, count: 17)
-        #expect(right.usable == left.usable && right.spacing == left.spacing && right.peek == left.peek)
+        let right = StripRest(
+            width: 874,
+            leading: 16,
+            trailing: 78,
+            itemWidth: 160,
+            baseSpacing: 16,
+            basePeek: 17,
+            count: 17
+        )
+        #expect(
+            right.usable == left.usable && right.spacing == left.spacing && right.peek == left.peek
+        )
         // The ends are the same; between them the rests move towards each one's island: 62 apart.
-        #expect(right.offsets.first == left.offsets.first && right.offsets.last == left.offsets.last && right.offsets.count == left.offsets.count)
-        #expect(zip(left.offsets.dropFirst().dropLast(), right.offsets.dropFirst().dropLast()).allSatisfy { abs($0 - $1 - 62) < 0.01 })
-        let narrow = StripRest(width: 100, leading: 78, trailing: 60, itemWidth: 160, baseSpacing: 16, basePeek: 17, count: 3)
-        #expect(narrow.usable == 0 && narrow.whole == 1 && narrow.peek == 0 && narrow.visibleShare(of: 0, at: 0) == 0)
-        #expect(StripRest(width: 874, leading: 78, trailing: 16, itemWidth: 0, baseSpacing: 0, basePeek: 0, count: 3).visibleShare(of: 0, at: 0) == 0)
+        #expect(
+            right.offsets.first == left.offsets.first && right.offsets.last == left.offsets.last && right.offsets.count == left.offsets.count
+        )
+        #expect(
+            zip(
+                left.offsets.dropFirst().dropLast(),
+                right.offsets.dropFirst().dropLast()
+            ).allSatisfy { abs($0 - $1 - 62) < 0.01 }
+        )
+        let narrow = StripRest(
+            width: 100,
+            leading: 78,
+            trailing: 60,
+            itemWidth: 160,
+            baseSpacing: 16,
+            basePeek: 17,
+            count: 3
+        )
+        #expect(
+            narrow.usable == 0 && narrow.whole == 1 && narrow.peek == 0 && narrow.visibleShare(
+                of: 0,
+                at: 0
+            ) == 0
+        )
+        #expect(
+            StripRest(
+                width: 874,
+                leading: 78,
+                trailing: 16,
+                itemWidth: 0,
+                baseSpacing: 0,
+                basePeek: 0,
+                count: 3
+            ).visibleShare(of: 0, at: 0) == 0
+        )
     }
 }

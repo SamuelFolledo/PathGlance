@@ -14,7 +14,12 @@ struct PartsRowLayout: Layout {
         subviews.first?.sizeThatFits(.unspecified) ?? .zero
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
         guard let whole = subviews.first else { return }
         whole.place(at: bounds.origin, proposal: .unspecified)
         let baseline = whole.dimensions(in: .unspecified)[.firstTextBaseline]
@@ -68,7 +73,9 @@ struct SlidingFit<Chooser: View, Parts: View>: View {
                         .fixedSize()
                 }
             }
-            .onPreferenceChange(FittedChoiceKey.self) { [choice = $choice] in choice.wrappedValue = $0 }
+            .onPreferenceChange(
+                FittedChoiceKey.self
+            ) { [choice = $choice] in choice.wrappedValue = $0 }
             // A change that makes another candidate fit: the trains that stay slide,
             // the ones that leave fade out.
             .animation(animation, value: choice)

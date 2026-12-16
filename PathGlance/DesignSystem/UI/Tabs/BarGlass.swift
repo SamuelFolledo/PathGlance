@@ -22,7 +22,9 @@ private struct BarGlass<S: Shape>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background { if reduceTransparency { Rectangle().fill(.regularMaterial).clipShape(shape) } }
+            .background { if reduceTransparency { Rectangle().fill(
+                .regularMaterial
+            ).clipShape(shape) } }
             .glassEffect(.regular, in: shape)
     }
 }

@@ -34,7 +34,9 @@ enum SharedStore {
         do {
             return try JSONDecoder().decode(type, from: data)
         } catch {
-            Log.store.error("Could not read \(name, privacy: .public): \(String(describing: error), privacy: .public)")
+            Log.store.error(
+                "Could not read \(name, privacy: .public): \(String(describing: error), privacy: .public)"
+            )
             return nil
         }
     }
@@ -42,11 +44,16 @@ enum SharedStore {
     /// Best effort: the logs written this way can be rebuilt, so a failed write is dropped.
     static func write<Value: Encodable>(_ value: Value, to name: String) {
         guard let url = fileURL(name), let data = try? JSONEncoder().encode(value) else { return }
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
         do {
             try data.write(to: url, options: .atomic)
         } catch {
-            Log.store.error("Could not write \(name, privacy: .public): \(String(describing: error), privacy: .public)")
+            Log.store.error(
+                "Could not write \(name, privacy: .public): \(String(describing: error), privacy: .public)"
+            )
         }
     }
 
@@ -56,7 +63,10 @@ enum SharedStore {
     /// cannot be coordinated the work still runs.
     static func coordinate(_ name: String, _ body: () -> Void) {
         guard let url = fileURL(name) else { return body() }
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
         var failure: NSError?
         var ran = false
         NSFileCoordinator().coordinate(writingItemAt: url, options: [], error: &failure) { _ in
@@ -127,7 +137,9 @@ enum SharedStore {
 
     static var mutedKinds: Set<IssueKind> {
         get {
-            guard let stored = defaults.stringArray(forKey: "mutedIssueKinds") else { return defaultMutedKinds }
+            guard let stored = defaults.stringArray(
+                forKey: "mutedIssueKinds"
+            ) else { return defaultMutedKinds }
             return Set(stored.compactMap(IssueKind.init(rawValue:)))
         }
         set { defaults.set(newValue.map(\.rawValue).sorted(), forKey: "mutedIssueKinds") }
@@ -160,7 +172,9 @@ enum SharedStore {
     /// phone (`MeasuredRoom`). A fact about the phone, not a preference: Restore
     /// defaults leaves it.
     static func measuredRoom(_ shape: WidgetShape) -> MeasuredRoom? {
-        defaults.data(forKey: "measuredRoom-\(shape.rawValue)").flatMap { try? JSONDecoder().decode(MeasuredRoom.self, from: $0) }
+        defaults.data(
+            forKey: "measuredRoom-\(shape.rawValue)"
+        ).flatMap { try? JSONDecoder().decode(MeasuredRoom.self, from: $0) }
     }
 
     /// The phone's screen width held upright, in points, as the app last saw it. A
@@ -168,14 +182,21 @@ enum SharedStore {
     /// taken on. Zero until the app has been opened on this phone.
     static var screenWidth: CGFloat {
         get { CGFloat(defaults.double(forKey: "screenWidth")) }
-        set { if newValue > 0, newValue != screenWidth { defaults.set(Double(newValue), forKey: "screenWidth") } }
+        set { if newValue > 0, newValue != screenWidth { defaults.set(
+            Double(newValue),
+            forKey: "screenWidth"
+        ) } }
     }
 
     /// Called by a widget's view with the size it was laid out in. Written only when it
     /// is a size, the app has said how wide this phone's screen is, and it differs from
     /// what is kept.
     static func noteRoom(_ shape: WidgetShape, size: CGSize) {
-        guard let found = MeasuredRoom.noting(size: size, screenWidth: screenWidth, previous: measuredRoom(shape)) else { return }
+        guard let found = MeasuredRoom.noting(
+            size: size,
+            screenWidth: screenWidth,
+            previous: measuredRoom(shape)
+        ) else { return }
         defaults.set(try? JSONEncoder().encode(found), forKey: "measuredRoom-\(shape.rawValue)")
     }
 
@@ -189,19 +210,27 @@ enum SharedStore {
     /// The lines in the order the user prefers them, every terminal once. It orders the
     /// destination tabs, the widget's rows and the round widget's first line.
     static var lineOrder: [Station] {
-        get { BoardRules.completed((defaults.stringArray(forKey: "lineOrder") ?? []).compactMap(Station.init(rawValue:))) }
+        get { BoardRules.completed(
+            (defaults.stringArray(forKey: "lineOrder") ?? []).compactMap(Station.init(rawValue:))
+        ) }
         set { defaults.set(newValue.map(\.rawValue), forKey: "lineOrder") }
     }
 
     /// Stops the user cares about. The Trains tab shows a column of arrival times for each.
     static var favoriteStops: [Station] {
-        get { (defaults.stringArray(forKey: "favoriteStops") ?? []).compactMap(Station.init(rawValue:)) }
+        get { (defaults.stringArray(
+            forKey: "favoriteStops"
+        ) ?? []).compactMap(Station.init(rawValue:)) }
         set { defaults.set(newValue.map(\.rawValue), forKey: "favoriteStops") }
     }
 
     /// Destinations the user has turned off, on the widget and in the app's tabs.
     static var hiddenTargets: Set<Station> {
-        get { Set((defaults.stringArray(forKey: "hiddenTargets") ?? []).compactMap(Station.init(rawValue:))) }
+        get { Set(
+            (defaults.stringArray(
+                forKey: "hiddenTargets"
+            ) ?? []).compactMap(Station.init(rawValue:))
+        ) }
         set { defaults.set(newValue.map(\.rawValue).sorted(), forKey: "hiddenTargets") }
     }
 
@@ -220,10 +249,17 @@ enum SharedStore {
             // once more. "Show only my first line" was one row, so it does not fill the room.
             let onlyFirst = defaults.bool(forKey: "widgetOnlyFirstLine")
             let lines = defaults.object(forKey: "widgetLines") as? Int
-                ?? WidgetStyle.lines(onlyFirstLine: onlyFirst, thirdLine: defaults.bool(forKey: "widgetThirdLine"))
+                ?? WidgetStyle.lines(
+                    onlyFirstLine: onlyFirst,
+                    thirdLine: defaults.bool(forKey: "widgetThirdLine")
+                )
             return WidgetStyle(
-                density: defaults.string(forKey: "widgetDensity").flatMap(WidgetDensity.init(rawValue:)) ?? .compact,
-                timeFormat: defaults.string(forKey: "widgetTimeFormat").flatMap(WidgetTimeFormat.init(rawValue:)) ?? .full,
+                density: defaults.string(forKey: "widgetDensity").flatMap(
+                    WidgetDensity.init(rawValue:)
+                ) ?? .compact,
+                timeFormat: defaults.string(forKey: "widgetTimeFormat").flatMap(
+                    WidgetTimeFormat.init(rawValue:)
+                ) ?? .full,
                 showArrival: defaults.bool(forKey: "showArrivalOnWidget"),
                 maxTimes: defaults.object(forKey: "widgetMaxTimes") as? Int ?? Board.mostPerLine,
                 skipNext: defaults.bool(forKey: "widgetSkipNext"),
@@ -234,7 +270,9 @@ enum SharedStore {
                 lines: min(max(lines, 1), WidgetStyle.mostLines),
                 fillsRoom: defaults.object(forKey: "widgetFillsRoom") as? Bool ?? !onlyFirst,
                 showsUnits: defaults.object(forKey: "widgetShowsUnits") as? Bool ?? true,
-                unitStyle: defaults.string(forKey: "widgetUnitStyle").flatMap(WaitUnits.init(rawValue:)) ?? .long,
+                unitStyle: defaults.string(
+                    forKey: "widgetUnitStyle"
+                ).flatMap(WaitUnits.init(rawValue:)) ?? .long,
                 showsRide: defaults.bool(forKey: "widgetShowsRide"),
                 boldStations: defaults.object(forKey: "widgetBoldStations") as? Bool ?? true,
                 boldTimes: defaults.bool(forKey: "widgetBoldTimes"),
@@ -266,7 +304,9 @@ enum SharedStore {
     }
 
     static var fontStyle: WidgetFontStyle {
-        get { defaults.string(forKey: "fontStyle").flatMap(WidgetFontStyle.init(rawValue:)) ?? .standard }
+        get { defaults.string(forKey: "fontStyle").flatMap(
+            WidgetFontStyle.init(rawValue:)
+        ) ?? .standard }
         set { defaults.set(newValue.rawValue, forKey: "fontStyle") }
     }
 
@@ -280,27 +320,53 @@ enum SharedStore {
     /// is removed the next time a look is saved.
     static var roundLook: RoundLook {
         get {
-            let content = defaults.string(forKey: "roundContent").flatMap(RoundContent.init(rawValue:)) ?? .minutes
-            var look = RoundLook(font: defaults.string(forKey: "roundFont").flatMap(WidgetFontStyle.init(rawValue:)) ?? .standard,
-                                 skipNext: defaults.bool(forKey: "roundSkipNext"),
-                                 showsPeriod: defaults.bool(forKey: "roundShowsPeriod"),
-                                 // A look saved before the option existed: only "Clock time" wrote clock
-                                 // times. "Arrival" always did, whatever was stored.
-                                 showsMinutes: content != .arrival && (defaults.object(forKey: "roundShowsMinutes") as? Bool ?? (content != .clock)),
-                                 showsFrom: defaults.object(forKey: "roundShowsFrom") as? Bool ?? RoundLook.fromDefault(content),
-                                 showsUnit: defaults.object(forKey: "roundShowsUnit") as? Bool ?? (content != .bigNumber),
-                                 unitStyle: defaults.string(forKey: "roundUnitStyle").flatMap(WaitUnits.init(rawValue:)) ?? .long,
-                                 showsRide: defaults.bool(forKey: "roundShowsRide"),
-                                 lines: min(max(defaults.object(forKey: "roundLines") as? Int ?? (content == .twoLines ? 2 : 1), 1), RoundLook.mostLines),
-                                 showsArrival: defaults.object(forKey: "roundShowsArrival") as? Bool ?? (content == .arrival),
-                                 lineBelow: defaults.object(forKey: "roundLineBelow") as? Bool ?? (content == .bigNumber),
-                                 density: defaults.string(forKey: "roundDensity").flatMap(WidgetDensity.init(rawValue:)) ?? .regular,
-                                 usesRectangleFont: defaults.bool(forKey: "roundUsesRectangleFont"),
-                                 usesRectangleSize: defaults.bool(forKey: "roundUsesRectangleSize"),
-                                 boldStations: defaults.object(forKey: "roundBoldStations") as? Bool ?? true,
-                                 boldTimes: defaults.bool(forKey: "roundBoldTimes"),
-                                 showsCircle: defaults.object(forKey: "roundShowsCircle") as? Bool ?? true)
-            look.trains = defaults.object(forKey: "roundMaxTrains") as? Int ?? RoundLook.trainsDefault(content)
+            let content = defaults.string(forKey: "roundContent").flatMap(
+                RoundContent.init(rawValue:)
+            ) ?? .minutes
+            var look = RoundLook(
+                font: defaults.string(forKey: "roundFont").flatMap(
+                    WidgetFontStyle.init(rawValue:)
+                ) ?? .standard,
+                skipNext: defaults.bool(forKey: "roundSkipNext"),
+                showsPeriod: defaults.bool(forKey: "roundShowsPeriod"),
+                showsMinutes: content != .arrival && (defaults.object(forKey: "roundShowsMinutes") as? Bool ?? (content != .clock)),
+                showsFrom: defaults.object(
+                    forKey: "roundShowsFrom"
+                ) as? Bool ?? RoundLook.fromDefault(content),
+                showsUnit: defaults.object(
+                    forKey: "roundShowsUnit"
+                ) as? Bool ?? (content != .bigNumber),
+                unitStyle: defaults.string(forKey: "roundUnitStyle").flatMap(
+                    WaitUnits.init(rawValue:)
+                ) ?? .long,
+                showsRide: defaults.bool(forKey: "roundShowsRide"),
+                lines: min(
+                    max(
+                        defaults.object(
+                            forKey: "roundLines"
+                        ) as? Int ?? (content == .twoLines ? 2 : 1),
+                        1
+                    ),
+                    RoundLook.mostLines
+                ),
+                showsArrival: defaults.object(
+                    forKey: "roundShowsArrival"
+                ) as? Bool ?? (content == .arrival),
+                lineBelow: defaults.object(
+                    forKey: "roundLineBelow"
+                ) as? Bool ?? (content == .bigNumber),
+                density: defaults.string(forKey: "roundDensity").flatMap(
+                    WidgetDensity.init(rawValue:)
+                ) ?? .regular,
+                usesRectangleFont: defaults.bool(forKey: "roundUsesRectangleFont"),
+                usesRectangleSize: defaults.bool(forKey: "roundUsesRectangleSize"),
+                boldStations: defaults.object(forKey: "roundBoldStations") as? Bool ?? true,
+                boldTimes: defaults.bool(forKey: "roundBoldTimes"),
+                showsCircle: defaults.object(forKey: "roundShowsCircle") as? Bool ?? true
+            )
+            look.trains = defaults.object(
+                forKey: "roundMaxTrains"
+            ) as? Int ?? RoundLook.trainsDefault(content)
             return look
         }
         set {

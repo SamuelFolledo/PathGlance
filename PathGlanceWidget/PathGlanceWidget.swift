@@ -20,10 +20,21 @@ struct BoardEntry: TimelineEntry {
         }
         return BoardEntry(
             date: now,
-            board: Board(station: .journalSquare, rows: [
-                BoardRow(label: "33rd", target: .thirtyThirdStreet, times: times([4, 14, 24, 34, 44, 54, 64, 74])),
-                BoardRow(label: "WTC", target: .worldTradeCenter, times: times([2, 8, 14, 20, 26, 32, 38, 44])),
-            ]),
+            board: Board(
+                station: .journalSquare,
+                rows: [
+                    BoardRow(
+                        label: "33rd",
+                        target: .thirtyThirdStreet,
+                        times: times([4, 14, 24, 34, 44, 54, 64, 74])
+                    ),
+                    BoardRow(
+                        label: "WTC",
+                        target: .worldTradeCenter,
+                        times: times([2, 8, 14, 20, 26, 32, 38, 44])
+                    ),
+                ]
+            ),
             fetchedAt: now
         )
     }
@@ -57,15 +68,36 @@ struct BoardProvider: TimelineProvider {
         let fontStyle = SharedStore.fontStyle
         let style = SharedStore.widgetStyle
         guard let plan = await plan(now: now, style: style) else {
-            let entry = BoardEntry(date: now, board: nil, fetchedAt: now, message: WidgetTimeline.noSchedule, fontStyle: fontStyle, style: style)
+            let entry = BoardEntry(
+                date: now,
+                board: nil,
+                fetchedAt: now,
+                message: WidgetTimeline.noSchedule,
+                fontStyle: fontStyle,
+                style: style
+            )
             return ([entry], WidgetTimeline.retryDate(from: now))
         }
         // With live times off the header says when the widget was drawn, as before.
-        let shownAt = WidgetTimeline.shownAt(usesRealtime: SharedStore.useRealtime, liveAt: plan.liveAt, now: now)
+        let shownAt = WidgetTimeline.shownAt(
+            usesRealtime: SharedStore.useRealtime,
+            liveAt: plan.liveAt,
+            now: now
+        )
         // Counting minutes, the widget redraws every minute, as the round one does.
-        let entries = WidgetTimeline.frames(plan: plan, now: now, everyMinute: style.showsMinutes).map { frame in
-            BoardEntry(date: frame.date, board: frame.board, fetchedAt: WidgetTimeline.fetchedAt(frame, shownAt: shownAt),
-                       message: frame.isLast ? WidgetTimeline.openApp : nil, fontStyle: fontStyle, style: style)
+        let entries = WidgetTimeline.frames(
+            plan: plan,
+            now: now,
+            everyMinute: style.showsMinutes
+        ).map { frame in
+            BoardEntry(
+                date: frame.date,
+                board: frame.board,
+                fetchedAt: WidgetTimeline.fetchedAt(frame, shownAt: shownAt),
+                message: frame.isLast ? WidgetTimeline.openApp : nil,
+                fontStyle: fontStyle,
+                style: style
+            )
         }
         return (entries, reloadDate(from: now))
     }
@@ -89,9 +121,16 @@ struct BoardProvider: TimelineProvider {
         let manager = CLLocationManager()
         let location = manager.isAuthorizedForWidgetUpdates ? manager.location : nil
         return WidgetPlanner.station(
-            manual: SharedStore.manualStation, saved: SharedStore.autoStation, savedAt: SharedStore.autoStationDate,
-            fix: location.map { WidgetPlanner.Fix(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude,
-                                                  timestamp: $0.timestamp, accuracy: $0.horizontalAccuracy) })
+            manual: SharedStore.manualStation,
+            saved: SharedStore.autoStation,
+            savedAt: SharedStore.autoStationDate,
+            fix: location.map { WidgetPlanner.Fix(
+                latitude: $0.coordinate.latitude,
+                longitude: $0.coordinate.longitude,
+                timestamp: $0.timestamp,
+                accuracy: $0.horizontalAccuracy
+            ) }
+        )
     }
 }
 
@@ -112,12 +151,23 @@ struct BoardView: View {
     @ViewBuilder private var content: some View {
         Group {
             if let board = entry.board {
-                BoardWidgetView(board: board, fetchedAt: entry.fetchedAt, fontStyle: entry.fontStyle, style: entry.style) { headerRow in
+                BoardWidgetView(
+                    board: board,
+                    fetchedAt: entry.fetchedAt,
+                    fontStyle: entry.fontStyle,
+                    style: entry.style
+                ) { headerRow in
                     // The whole header row refreshes: station, live times and alerts are all
                     // read again. Inactive while the phone is locked; works once it is unlocked.
                     Button(intent: RefreshBoardIntent()) { headerRow }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(BoardHeader.spoken(station: board.station, fetchedAt: entry.fetchedAt, sign: board.stationSign))
+                        .accessibilityLabel(
+                            BoardHeader.spoken(
+                                station: board.station,
+                                fetchedAt: entry.fetchedAt,
+                                sign: board.stationSign
+                            )
+                        )
                 } tapArea: { line in
                     // Each line opens its own list of trains in the app.
                     if let target = line.target {
@@ -195,13 +245,28 @@ struct RoundProvider: TimelineProvider {
         let line = SharedStore.roundLine
         guard let plan = await BoardProvider.plan(now: now, style: look.boardStyle) else {
             // Before the app has ever been opened there is no schedule: say what to do.
-            return ([RoundEntry(date: now, board: nil, look: look, line: line, message: WidgetTimeline.openAppShort)], WidgetTimeline.retryDate(from: now))
+            return ([RoundEntry(
+                date: now,
+                board: nil,
+                look: look,
+                line: line,
+                message: WidgetTimeline.openAppShort
+            )], WidgetTimeline.retryDate(from: now))
         }
         // Past the horizon a count would be a guess: the circle writes the clock time.
         let clockLook = look.stale
-        let entries = WidgetTimeline.frames(plan: plan, now: now, everyMinute: look.countsMinutes).map { frame in
-            RoundEntry(date: frame.date, board: frame.board, look: frame.isStale && !frame.isLast ? clockLook : look, line: line,
-                       message: frame.isLast ? WidgetTimeline.openAppShort : nil)
+        let entries = WidgetTimeline.frames(
+            plan: plan,
+            now: now,
+            everyMinute: look.countsMinutes
+        ).map { frame in
+            RoundEntry(
+                date: frame.date,
+                board: frame.board,
+                look: frame.isStale && !frame.isLast ? clockLook : look,
+                line: line,
+                message: frame.isLast ? WidgetTimeline.openAppShort : nil
+            )
         }
         return (entries, BoardProvider.reloadDate(from: now))
     }
@@ -211,7 +276,12 @@ struct RoundView: View {
     let entry: RoundEntry
 
     var body: some View {
-        let face = entry.board.flatMap { RoundFace.make(board: $0, look: entry.look, line: entry.line, now: entry.date) }
+        let face = entry.board.flatMap { RoundFace.make(
+            board: $0,
+            look: entry.look,
+            line: entry.line,
+            now: entry.date
+        ) }
         ZStack {
             // The whole room iOS gives the view, whatever is drawn in it.
             RoomNote(shape: .round)
@@ -298,12 +368,27 @@ struct InlineProvider: TimelineProvider {
         let look = SharedStore.inlineLook
         let line = SharedStore.inlineLine
         guard let plan = await BoardProvider.plan(now: now, style: look.boardStyle) else {
-            return ([InlineEntry(date: now, board: nil, look: look, line: line, message: WidgetTimeline.openAppInline)], WidgetTimeline.retryDate(from: now))
+            return ([InlineEntry(
+                date: now,
+                board: nil,
+                look: look,
+                line: line,
+                message: WidgetTimeline.openAppInline
+            )], WidgetTimeline.retryDate(from: now))
         }
         let clockLook = look.stale
-        let entries = WidgetTimeline.frames(plan: plan, now: now, everyMinute: look.showsMinutes).map { frame in
-            InlineEntry(date: frame.date, board: frame.board, look: frame.isStale && !frame.isLast ? clockLook : look, line: line,
-                        message: frame.isLast ? WidgetTimeline.openAppInline : nil)
+        let entries = WidgetTimeline.frames(
+            plan: plan,
+            now: now,
+            everyMinute: look.showsMinutes
+        ).map { frame in
+            InlineEntry(
+                date: frame.date,
+                board: frame.board,
+                look: frame.isStale && !frame.isLast ? clockLook : look,
+                line: line,
+                message: frame.isLast ? WidgetTimeline.openAppInline : nil
+            )
         }
         return (entries, BoardProvider.reloadDate(from: now))
     }
@@ -313,8 +398,15 @@ struct InlineView: View {
     let entry: InlineEntry
 
     var body: some View {
-        InlineWidgetView(face: entry.board.flatMap { InlineFace.make(board: $0, look: entry.look, line: entry.line, now: entry.date) },
-                         emptyText: entry.message ?? InlineFace.noTrains)
+        InlineWidgetView(
+            face: entry.board.flatMap { InlineFace.make(
+                board: $0,
+                look: entry.look,
+                line: entry.line,
+                now: entry.date
+            ) },
+            emptyText: entry.message ?? InlineFace.noTrains
+        )
             // Tapping the line opens its trains in the app.
             .widgetURL(AppLink.line(board: entry.board, following: entry.line))
             .containerBackground(.clear, for: .widget)
@@ -323,7 +415,10 @@ struct InlineView: View {
 
 struct PathGlanceInlineWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: SharedStore.inlineWidgetKind, provider: InlineProvider()) { entry in
+        StaticConfiguration(
+            kind: SharedStore.inlineWidgetKind,
+            provider: InlineProvider()
+        ) { entry in
             InlineView(entry: entry)
         }
         .configurationDisplayName("PATH trains inline")

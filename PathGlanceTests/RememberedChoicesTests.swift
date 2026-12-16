@@ -14,7 +14,9 @@ struct RememberedChoicesTests {
     @Test func nothingRememberedIsEveryScreensDefault() {
         let fresh = RememberedChoices.load(from: emptyDefaults())
         #expect(fresh == RememberedChoices())
-        #expect(fresh.tab == .trains && fresh.widgetShape == .rectangle && fresh.issueTab == nil && !fresh.showsMutedIssues)
+        #expect(
+            fresh.tab == .trains && fresh.widgetShape == .rectangle && fresh.issueTab == nil && !fresh.showsMutedIssues
+        )
         #expect(fresh.target(from: .journalSquare) == nil)
     }
 
@@ -30,11 +32,20 @@ struct RememberedChoicesTests {
         choices.save(to: defaults)
         let back = RememberedChoices.load(from: defaults)
         #expect(back == choices)
-        #expect(back.tab == .issues && back.widgetShape == .inline && back.issueTab == .hoboken && back.showsMutedIssues)
-        #expect(back.target(from: .journalSquare) == .thirtyThirdStreet && back.target(from: .worldTradeCenter) == .newark,
-                "Each station remembers its own destination")
+        #expect(
+            back.tab == .issues && back.widgetShape == .inline && back.issueTab == .hoboken && back.showsMutedIssues
+        )
+        #expect(
+            back.target(from: .journalSquare) == .thirtyThirdStreet && back.target(
+                from: .worldTradeCenter
+            ) == .newark,
+            "Each station remembers its own destination"
+        )
         #expect(back.target(from: .hoboken) == nil)
-        #expect(RememberedChoices.load(from: defaults, forgets: true) == RememberedChoices(), "A test or screenshot starts on the defaults")
+        #expect(
+            RememberedChoices.load(from: defaults, forgets: true) == RememberedChoices(),
+            "A test or screenshot starts on the defaults"
+        )
     }
 
     @Test func aStationsDestinationCanBeForgotten() {
@@ -46,16 +57,24 @@ struct RememberedChoicesTests {
 
     @Test func whatThisBuildDoesNotKnowReadsAsNothingRemembered() {
         let defaults = emptyDefaults()
-        defaults.set(Data(#"{"tabName":"maps","shapeName":"square","issueTabName":"7","targets":{"journalSquare":"mars","nowhere":"newark"},"showsMutedIssues":"yes"}"#.utf8),
-                     forKey: RememberedChoices.key)
+        defaults.set(
+            Data(
+                #"{"tabName":"maps","shapeName":"square","issueTabName":"7","targets":{"journalSquare":"mars","nowhere":"newark"},"showsMutedIssues":"yes"}"#.utf8
+            ),
+            forKey: RememberedChoices.key
+        )
         let read = RememberedChoices.load(from: defaults)
-        #expect(read.tab == .trains && read.widgetShape == .rectangle && read.issueTab == nil && !read.showsMutedIssues)
+        #expect(
+            read.tab == .trains && read.widgetShape == .rectangle && read.issueTab == nil && !read.showsMutedIssues
+        )
         #expect(read.target(from: .journalSquare) == nil)
         defaults.set(Data("not json".utf8), forKey: RememberedChoices.key)
         #expect(RememberedChoices.load(from: defaults) == RememberedChoices())
     }
 
-    @Test(arguments: [("trains", AppTab.trains), ("issues", .issues), ("widget", .widget), ("settings", .widget)] as [(String, AppTab)])
+    @Test(
+        arguments: [("trains", AppTab.trains), ("issues", .issues), ("widget", .widget), ("settings", .widget)] as [(String, AppTab)]
+    )
     func aLaunchArgumentNamesTheTab(argument: String, tab: AppTab) {
         #expect(RememberedChoices.startTab(argument: argument, remembered: .issues) == tab)
     }
@@ -81,14 +100,22 @@ extension StoredState {
                 model.browse(.newark, from: .worldTradeCenter)
 
                 let next = AppModel()
-                #expect(next.tab == .widget && next.remembered.widgetShape == .round && next.remembered.issueTab == .newarkWorldTrade)
+                #expect(
+                    next.tab == .widget && next.remembered.widgetShape == .round && next.remembered.issueTab == .newarkWorldTrade
+                )
                 #expect(next.remembered.showsMutedIssues)
                 next.restoreTarget(from: .journalSquare)
                 #expect(next.browseTarget == .worldTradeCenter)
                 next.restoreTarget(from: .worldTradeCenter)
-                #expect(next.browseTarget == .newark, "Another station: the destination last looked at from there")
+                #expect(
+                    next.browseTarget == .newark,
+                    "Another station: the destination last looked at from there"
+                )
                 next.restoreTarget(from: .hoboken)
-                #expect(next.browseTarget == .newark, "Nothing remembered there: what shows stays, and the tab falls back to the first line it has")
+                #expect(
+                    next.browseTarget == .newark,
+                    "Nothing remembered there: what shows stays, and the tab falls back to the first line it has"
+                )
             }
         }
 
@@ -98,7 +125,10 @@ extension StoredState {
                 model.browse(.thirtyThirdStreet, from: .journalSquare)
                 model.open(origin: .journalSquare, target: .worldTradeCenter)
                 model.restoreTarget(from: .journalSquare)
-                #expect(model.browseTarget == .worldTradeCenter && model.tab == .trains, "Once: the line the widget asked for stands")
+                #expect(
+                    model.browseTarget == .worldTradeCenter && model.tab == .trains,
+                    "Once: the line the widget asked for stands"
+                )
                 model.restoreTarget(from: .journalSquare)
                 #expect(model.browseTarget == .thirtyThirdStreet)
             }
@@ -111,7 +141,10 @@ extension StoredState {
                 UserDefaults.standard.set("widget", forKey: "startTab")
                 #expect(AppModel().tab == .widget)
                 UserDefaults.standard.set("trains", forKey: "startTab")
-                #expect(AppModel().tab == .trains, "Named, Trains is Trains whatever was left showing")
+                #expect(
+                    AppModel().tab == .trains,
+                    "Named, Trains is Trains whatever was left showing"
+                )
                 UserDefaults.standard.removeObject(forKey: "startTab")
                 UserDefaults.standard.set(true, forKey: "forgetChoices")
                 #expect(AppModel().tab == .trains && AppModel().remembered == RememberedChoices())
@@ -125,7 +158,10 @@ extension StoredState {
                 model.remember(shape: .inline)
                 model.browse(.newark, from: .journalSquare)
                 model.restoreDefaults()
-                #expect(model.tab == .widget, "Restore defaults is tapped on the Widget tab, which stays")
+                #expect(
+                    model.tab == .widget,
+                    "Restore defaults is tapped on the Widget tab, which stays"
+                )
                 #expect(model.remembered == RememberedChoices() && AppModel().tab == .trains)
             }
         }

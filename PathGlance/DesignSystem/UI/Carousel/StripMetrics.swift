@@ -69,7 +69,11 @@ struct StripMetrics: Equatable {
     /// on this phone when there is such a measurement, else the room measured for the
     /// phone's screen size, 158 by 60 points on the widest phones (`LockScreenRoom.table`).
     /// What fits in a line is decided in this width, in the preview as on the lock screen.
-    static func rectangleContentSize(screenWidth: CGFloat, screenHeight: CGFloat? = nil, measured: MeasuredRoom? = nil) -> CGSize {
+    static func rectangleContentSize(
+        screenWidth: CGFloat,
+        screenHeight: CGFloat? = nil,
+        measured: MeasuredRoom? = nil
+    ) -> CGSize {
         LockScreenRoom.rectangleRoom(width: screenWidth, height: screenHeight, measured: measured)
     }
 
@@ -86,26 +90,56 @@ struct StripMetrics: Equatable {
         LockScreenRoom.circleRoom(width: screenWidth, height: screenHeight, measured: measured)
     }
 
-    static func make(_ shape: WidgetShape, screenWidth: CGFloat, screenHeight: CGFloat? = nil, measured: MeasuredRoom? = nil) -> StripMetrics {
+    static func make(
+        _ shape: WidgetShape,
+        screenWidth: CGFloat,
+        screenHeight: CGFloat? = nil,
+        measured: MeasuredRoom? = nil
+    ) -> StripMetrics {
         switch shape {
         case .rectangle:
             let size = rectangleSize(screenWidth: screenWidth, screenHeight: screenHeight)
-            return row(width: size.width, height: size.height, perScreen: 2, screenWidth: screenWidth)
+            return row(
+                width: size.width,
+                height: size.height,
+                perScreen: 2,
+                screenWidth: screenWidth
+            )
         case .round:
             // Four slots across, as on the lock screen; the circle drawn in each is smaller.
             let size = roundSize(screenWidth: screenWidth, screenHeight: screenHeight)
-            var metrics = row(width: size, height: size, perScreen: 4, screenWidth: screenWidth)
-            metrics.itemHeight = roundContentSize(screenWidth: screenWidth, screenHeight: screenHeight, measured: measured)
+            var metrics = row(
+                width: size,
+                height: size,
+                perScreen: 4,
+                screenWidth: screenWidth
+            )
+            metrics.itemHeight = roundContentSize(
+                screenWidth: screenWidth,
+                screenHeight: screenHeight,
+                measured: measured
+            )
             return metrics
         case .inline:
             // The line above the clock: one, centered, nearly as wide as the screen.
             let width = InlineRoom.lineWidth(screenWidth: screenWidth)
-            return StripMetrics(itemWidth: width, itemHeight: inlineLineHeight, spacing: inlineSpacing, sideMargin: max((screenWidth - width) / 2, 0), perScreen: 1)
+            return StripMetrics(
+                itemWidth: width,
+                itemHeight: inlineLineHeight,
+                spacing: inlineSpacing,
+                sideMargin: max((screenWidth - width) / 2, 0),
+                perScreen: 1
+            )
         }
     }
 
     /// `perScreen` cards of `width` spread over the band the lock screen gives its widgets.
-    private static func row(width: CGFloat, height: CGFloat, perScreen: Int, screenWidth: CGFloat) -> StripMetrics {
+    private static func row(
+        width: CGFloat,
+        height: CGFloat,
+        perScreen: Int,
+        screenWidth: CGFloat
+    ) -> StripMetrics {
         let count = CGFloat(perScreen)
         var margin = (screenWidth * photoMargin / photoWidth).rounded()
         var spacing = (screenWidth - 2 * margin - count * width) / (count - 1)
@@ -114,7 +148,13 @@ struct StripMetrics: Equatable {
             spacing = leastSpacing
             margin = max((screenWidth - count * width - (count - 1) * spacing) / 2, 0)
         }
-        return StripMetrics(itemWidth: width, itemHeight: height, spacing: spacing, sideMargin: margin, perScreen: perScreen)
+        return StripMetrics(
+            itemWidth: width,
+            itemHeight: height,
+            spacing: spacing,
+            sideMargin: margin,
+            perScreen: perScreen
+        )
     }
 
     /// The first card that is whole on screen when the strip has been scrolled `offset`
@@ -175,7 +215,10 @@ struct StripMetrics: Equatable {
     /// The strip has come to rest with card `first` leading: the card the choice passes
     /// to when the chosen one has left the screen, or `nil` when it stays.
     func handover(current: Int, first: Int, count: Int) -> Int? {
-        let chosen = StripMetrics.chosen(current: current, visible: visible(first: first, count: count))
+        let chosen = StripMetrics.chosen(
+            current: current,
+            visible: visible(first: first, count: count)
+        )
         guard chosen != current, (0..<count).contains(chosen) else { return nil }
         return chosen
     }

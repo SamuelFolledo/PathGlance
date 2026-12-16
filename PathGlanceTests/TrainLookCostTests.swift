@@ -28,8 +28,16 @@ struct TrainLookCostTests {
     private let now = Fixture.date("2026-11-24 09:00")
 
     private var list: TrainList {
-        TrainList.build(schedule: Fixture.schedule, origin: .journalSquare, target: .thirtyThirdStreet, favorites: [.newport],
-                        arrivals: [], issues: [], dayTypes: DayTypeLog(), now: now)
+        TrainList.build(
+            schedule: Fixture.schedule,
+            origin: .journalSquare,
+            target: .thirtyThirdStreet,
+            favorites: [.newport],
+            arrivals: [],
+            issues: [],
+            dayTypes: DayTypeLog(),
+            now: now
+        )
     }
 
     /// The quickest of three goes, in milliseconds: one slow go is the Mac, not the code.
@@ -46,11 +54,25 @@ struct TrainLookCostTests {
         #expect(list.days.count == AppModel.daysBack + AppModel.daysAhead + 1)
         #expect(list.slots(byHour: false).count > 2000, "The list is as long as a real one")
         #expect(quickest { _ = list.slots(byHour: false) } < 8, "Measured 0.7 ms")
-        #expect(quickest { _ = list.slots(byHour: true) } < 16, "Measured 3 ms: a calendar is asked the hour of every train")
+        #expect(
+            quickest { _ = list.slots(byHour: true) } < 16,
+            "Measured 3 ms: a calendar is asked the hour of every train"
+        )
         #expect(quickest { _ = list.hasSlot(list.days[10].rows[5].id - 0.25, byHour: true) } < 16)
         let slots = list.slots(byHour: true)
         let frame = ListFrame(count: slots.count, rowHeight: 44)
-        #expect(quickest { _ = frame.pieces([frame.rows(around: ListWindow(offset: 40000, height: 874, topInset: 208, bottomInset: 34))]) } < 2)
+        #expect(
+            quickest { _ = frame.pieces(
+                [frame.rows(
+                    around: ListWindow(
+                        offset: 40000,
+                        height: 874,
+                        topInset: 208,
+                        bottomInset: 34
+                    )
+                )]
+            ) } < 2
+        )
         #expect(quickest { _ = TrainList.index(of: slots[1500].id, in: slots) } < 1)
     }
 
@@ -79,16 +101,35 @@ struct TrainLookCostTests {
             move = ListMove(id: place, serial: 1)
             let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             window = UIWindow(windowScene: try #require(scenes.first))
-            window.frame = CGRect(x: 0, y: 0, width: 402, height: 700)
+            window.frame = CGRect(
+                x: 0,
+                y: 0,
+                width: 402,
+                height: 700
+            )
         }
 
         private func rows(_ list: TrainList) -> AnyView {
-            AnyView(TrainRows(list: list, origin: .journalSquare, target: .thirtyThirdStreet, look: look, skipped: 0, hidesTarget: false, move: move,
-                              showsPeriod: true, hasHiddenColumns: false,
-                              topID: Binding(get: { self.top }, set: { self.top = $0 }),
-                              isAway: Binding(get: { self.away }, set: { self.away = $0 ?? false }), window: box,
-                              onSelectTrain: { _ in }, onMenu: { _ in }, onSettle: { _ in }, onRefresh: {})
-                .environment(\.dynamicTypeSize, size))
+            AnyView(
+                TrainRows(
+                    list: list,
+                    origin: .journalSquare,
+                    target: .thirtyThirdStreet,
+                    look: look,
+                    skipped: 0,
+                    hidesTarget: false,
+                    move: move,
+                    showsPeriod: true,
+                    hasHiddenColumns: false,
+                    topID: Binding { self.top } set: { self.top = $0 },
+                    isAway: Binding { self.away } set: { self.away = $0 ?? false },
+                    window: box
+                ) { _ in
+                } onMenu: { _ in
+                } onSettle: { _ in
+                } onRefresh: {}
+                .environment(\.dynamicTypeSize, size)
+            )
         }
 
         /// Milliseconds the main thread is held by `body` and the drawing it causes.
@@ -135,7 +176,9 @@ struct TrainLookCostTests {
             let slots = (list ?? self.list).slots(byHour: look.groupsByHour)
             let frame = ListFrame(count: slots.count, rowHeight: box.rowHeight)
             let index = id.map { TrainList.index(of: $0, in: slots) } ?? 0
-            return abs(box.window.top - frame.place(top: index, in: box.window)) <= 1 && abs(box.contentHeight - frame.height) <= 1
+            return abs(
+                box.window.top - frame.place(top: index, in: box.window)
+            ) <= 1 && abs(box.contentHeight - frame.height) <= 1
         }
 
         /// Waits, ten seconds at most, for the list to stand at the child with this
@@ -155,7 +198,9 @@ struct TrainLookCostTests {
     @Test(arguments: TrainsLook.allCases)
     func aListFirstDrawnStandsAtItsPlaceInEveryLookAndTextSize(look: TrainsLook) async throws {
         let list = list
-        let places = [list.rowID(for: now), list.rowID(for: now.addingTimeInterval(14 * 86400)), list.days.first?.rows.first?.id]
+        let places = [list.rowID(for: now), list.rowID(
+            for: now.addingTimeInterval(14 * 86400)
+        ), list.days.first?.rows.first?.id]
         var heights: [CGFloat] = []
         for size in [DynamicTypeSize.large, .accessibility1] {
             for place in places {
@@ -164,14 +209,23 @@ struct TrainLookCostTests {
                 host.look = look
                 host.size = size
                 host.show()
-                #expect(await host.settles(at: place), "\(look.name) at \(size), top \(host.box.window.top), rows \(host.box.rowHeight) high")
+                #expect(
+                    await host.settles(at: place),
+                    "\(look.name) at \(size), top \(host.box.window.top), rows \(host.box.rowHeight) high"
+                )
                 await host.rest()
-                #expect(host.top == place, "The child it was given still leads it: \(look.name) at \(size), \(String(describing: host.top)) for \(String(describing: place))")
+                #expect(
+                    host.top == place,
+                    "The child it was given still leads it: \(look.name) at \(size), \(String(describing: host.top)) for \(String(describing: place))"
+                )
                 heights.append(host.box.rowHeight)
             }
         }
         #expect(heights[0] == look.rowHeight(scale: 100))
-        #expect(heights[3] > heights[0], "A larger text size makes higher rows, and the list is placed by them")
+        #expect(
+            heights[3] > heights[0],
+            "A larger text size makes higher rows, and the list is placed by them"
+        )
     }
 
     @Test func aFirstDrawingAndAChangeOfLookCostTheSameWhereverTheListStands() async throws {
@@ -180,16 +234,25 @@ struct TrainLookCostTests {
             let host = try Host(list: list, at: place)
             defer { host.close() }
             let first = host.show()
-            #expect(first < 170, "A list's first drawing at \(name): measured 40 to 80 ms (310 to 750 before), took \(first)")
+            #expect(
+                first < 170,
+                "A list's first drawing at \(name): measured 40 to 80 ms (310 to 750 before), took \(first)"
+            )
             await host.rest()
             #expect(host.stands(at: place))
             for look in [TrainsLook.countdown, .hourly, .cards, .compact, .plain, .grouped] {
                 host.look = look
                 let change = host.show()
-                #expect(change < 220, "To \(look.name) at \(name): measured 45 to 105 ms (260 to 630 before), took \(change)")
+                #expect(
+                    change < 220,
+                    "To \(look.name) at \(name): measured 45 to 105 ms (260 to 630 before), took \(change)"
+                )
                 await host.rest()
                 // The list still stands where it stood: the look changed, not the place.
-                #expect(host.stands(at: place), "\(look.name) at \(name): top \(host.box.window.top)")
+                #expect(
+                    host.stands(at: place),
+                    "\(look.name) at \(name): top \(host.box.window.top)"
+                )
                 #expect(host.top == place)
             }
         }
@@ -223,7 +286,10 @@ struct TrainLookCostTests {
             host.move = host.move.next(to: try #require(place), animated: animated)
             let cost = host.show()
             #expect(cost < 220, "A move costs what a drawing costs, however far: took \(cost)")
-            #expect(await host.settles(at: place), "Animated \(animated): top \(host.box.window.top)")
+            #expect(
+                await host.settles(at: place),
+                "Animated \(animated): top \(host.box.window.top)"
+            )
             await host.rest(0.2)
             #expect(host.top == place)
         }
@@ -256,10 +322,16 @@ struct TrainLookCostTests {
         // step of the sixty may be that (seen 2026-12-11, about one run in four).
         #expect(kept >= 59, "Every step stays where it was put: \(kept) of 60")
         #expect(host.box.window.offset == scroll.contentOffset.y)
-        #expect(host.top == slots[frame.topIndex(host.box.window)].id, "The child that leads the list is the one reported")
+        #expect(
+            host.top == slots[frame.topIndex(host.box.window)].id,
+            "The child that leads the list is the one reported"
+        )
         #expect(host.top != list.rowID(for: now))
         let mean = costs.reduce(0, +) / Double(costs.count)
-        #expect(mean < 30, "A step of 150 points: measured 10 to 11 ms on average (10 before), took \(mean)")
+        #expect(
+            mean < 30,
+            "A step of 150 points: measured 10 to 11 ms on average (10 before), took \(mean)"
+        )
     }
 
     @Test func rowsThatGoAboveMoveTheListWithThemAndTheSameTrainStillLeads() async throws {
@@ -274,7 +346,10 @@ struct TrainLookCostTests {
         other.days.removeFirst()
         other.version = UUID()
         host.show(other)
-        #expect(await host.settles(at: place, in: other), "Top \(host.box.window.top), content \(host.box.contentHeight), top id \(String(describing: host.top)) for \(String(describing: place))")
+        #expect(
+            await host.settles(at: place, in: other),
+            "Top \(host.box.window.top), content \(host.box.contentHeight), top id \(String(describing: host.top)) for \(String(describing: place))"
+        )
         #expect(host.top == place)
     }
 
@@ -304,7 +379,10 @@ struct TrainLookCostTests {
         func measure() -> (rule: BackToTop, home: CGFloat) {
             let window = host.box.window
             let frame = ListFrame(count: slots.count, rowHeight: host.box.rowHeight)
-            return (frame.backToTop(home: index, in: window), frame.top(of: index) - window.topInset)
+            return (frame.backToTop(
+                home: index,
+                in: window
+            ), frame.top(of: index) - window.topInset)
         }
         let (rule, home) = measure()
         #expect(rule.room > 300 && rule.threshold == min(6 * look.rowHeight, 0.6 * rule.room))
@@ -312,7 +390,10 @@ struct TrainLookCostTests {
                                     (-(rule.room - 2), false), (-rule.room, true), (-(rule.room - 2), false), (0, false)] as [(CGFloat, Bool)] {
             scroll.contentOffset.y = home + distance
             await host.rest()
-            #expect(host.away == offered, "\(look.name), \(distance) points from the next train, threshold \(rule.threshold), room \(rule.room)")
+            #expect(
+                host.away == offered,
+                "\(look.name), \(distance) points from the next train, threshold \(rule.threshold), room \(rule.room)"
+            )
         }
         // The same train leading the list in another look is as many rows on, and
         // another distance: five rows are not far enough where six rows are the
@@ -327,14 +408,19 @@ struct TrainLookCostTests {
             await host.rest()
             let now = measure().rule
             #expect(now.distance == CGFloat(rows) * other.rowHeight)
-            #expect(host.away == (now.distance >= now.threshold), "\(rows) rows on in \(other.name): \(now)")
+            #expect(
+                host.away == (now.distance >= now.threshold),
+                "\(rows) rows on in \(other.name): \(now)"
+            )
             #expect(host.away == (rows == 6 || now.distance >= 0.6 * now.room))
         }
     }
 
     @Test func aLongAnimatedMoveArrivesAndNeverDrawsTheListByTheThousand() async throws {
         let list = list
-        let present = try #require(list.rowID(for: now)), ahead = try #require(list.rowID(for: now.addingTimeInterval(14 * 86400)))
+        let present = try #require(list.rowID(for: now)), ahead = try #require(
+            list.rowID(for: now.addingTimeInterval(14 * 86400))
+        )
         let host = try Host(list: list, at: ahead)
         defer { host.close() }
         host.show()
@@ -347,7 +433,10 @@ struct TrainLookCostTests {
         host.top = present
         host.move = host.move.next(to: present, animated: true)
         let cost = host.show()
-        #expect(cost < 220, "Starting a move across two weeks costs what a drawing costs: took \(cost)")
+        #expect(
+            cost < 220,
+            "Starting a move across two weeks costs what a drawing costs: took \(cost)"
+        )
         #expect(await host.settles(at: present), "Top \(host.box.window.top)")
         await host.rest(0.3)
         #expect(host.top == present && !host.away, "At the next train the way back is gone")

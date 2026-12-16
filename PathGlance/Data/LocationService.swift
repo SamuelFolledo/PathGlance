@@ -39,7 +39,10 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     private let canMonitor: Bool
 
     private override convenience init() {
-        self.init(manager: CLLocationManager(), canMonitor: CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self))
+        self.init(
+            manager: CLLocationManager(),
+            canMonitor: CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self)
+        )
     }
 
     init(manager: LocationManaging, canMonitor: Bool = true) {
@@ -88,7 +91,10 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         let existing = Set(manager.monitoredRegions.map(\.identifier))
         for station in Station.allCases where !existing.contains(station.rawValue) {
             let region = CLCircularRegion(
-                center: CLLocationCoordinate2D(latitude: station.latitude, longitude: station.longitude),
+                center: CLLocationCoordinate2D(
+                    latitude: station.latitude,
+                    longitude: station.longitude
+                ),
                 radius: 200,
                 identifier: station.rawValue
             )
@@ -121,7 +127,11 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         guard Date().timeIntervalSince(location.timestamp) <= LocationService.oldestFix,
               location.horizontalAccuracy >= 0, location.horizontalAccuracy <= Station.roughestFix else { return }
         let here = location.coordinate
-        if let station = Station.near(latitude: here.latitude, longitude: here.longitude, accuracy: location.horizontalAccuracy) {
+        if let station = Station.near(
+            latitude: here.latitude,
+            longitude: here.longitude,
+            accuracy: location.horizontalAccuracy
+        ) {
             isFarFromPath = false
             update(to: station)
         } else {

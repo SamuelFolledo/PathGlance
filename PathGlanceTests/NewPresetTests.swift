@@ -8,32 +8,58 @@ import UIKit
 /// 9:16 AM, trains to 33rd Street in 4, 14 and 24 minutes), and the options they brought.
 @Suite("The eight new presets")
 struct NewPresetTests {
-    private func rectangle(_ id: String) -> WidgetLook { WidgetPreset.builtIn.first { $0.id == id }!.look }
-    private func round(_ id: String) -> RoundLook { RoundPreset.builtIn.first { $0.id == id }!.look }
-    private func inline(_ id: String) -> InlineLook { InlinePreset.builtIn.first { $0.id == id }!.look }
+    private func rectangle(
+        _ id: String
+    ) -> WidgetLook { WidgetPreset.builtIn.first { $0.id == id }!.look }
+    private func round(
+        _ id: String
+    ) -> RoundLook { RoundPreset.builtIn.first { $0.id == id }!.look }
+    private func inline(
+        _ id: String
+    ) -> InlineLook { InlinePreset.builtIn.first { $0.id == id }!.look }
 
     private func lines(_ look: WidgetLook, perLine: Int = 3) -> [String] {
         SampleBoard.board(style: look.style).lines(perLine: perLine).map(\.text)
     }
 
     private func face(_ look: RoundLook) -> RoundFace? {
-        RoundFace.make(board: SampleBoard.board(style: look.boardStyle), look: look, line: nil, now: SampleBoard.now)
+        RoundFace.make(
+            board: SampleBoard.board(style: look.boardStyle),
+            look: look,
+            line: nil,
+            now: SampleBoard.now
+        )
     }
 
     private func face(_ look: InlineLook) -> InlineFace? {
-        InlineFace.make(board: SampleBoard.board(style: look.boardStyle), look: look, line: nil, now: SampleBoard.now)
+        InlineFace.make(
+            board: SampleBoard.board(style: look.boardStyle),
+            look: look,
+            line: nil,
+            now: SampleBoard.now
+        )
     }
 
     @Test func idsAreStableAndEveryLookDiffers() {
         // The ids stay; the strip's order is Default, then A to Z (2026-12-10).
-        #expect(Set(["countdown", "ridetime", "myline", "nightowl"]).isSubset(of: WidgetPreset.builtIn.map(\.id)))
+        #expect(
+            Set(
+                ["countdown", "ridetime", "myline", "nightowl"]
+            ).isSubset(of: WidgetPreset.builtIn.map(\.id))
+        )
         #expect(RoundPreset.builtIn.contains { $0.id == "bare" })
         #expect(InlinePreset.builtIn.last?.id == "bothlines", "Two lines sorts last")
         #expect(Set(WidgetPreset.builtIn.map(\.look)).count == WidgetPreset.builtIn.count)
         // Default leads Round and Inline with the values of the preset that led before
         // it (2026-12-04); every other look is its own.
-        #expect(Set(RoundPreset.builtIn.dropFirst().map(\.look)).count == RoundPreset.builtIn.count - 1)
-        #expect(Set(InlinePreset.builtIn.dropFirst().map(\.look)).count == InlinePreset.builtIn.count - 1)
+        #expect(
+            Set(RoundPreset.builtIn.dropFirst().map(\.look)).count == RoundPreset.builtIn.count - 1
+        )
+        #expect(
+            Set(
+                InlinePreset.builtIn.dropFirst().map(\.look)
+            ).count == InlinePreset.builtIn.count - 1
+        )
     }
 
     @Test func countdownCountsBothLinesWithTheUnitOnce() {
@@ -71,7 +97,12 @@ struct NewPresetTests {
     }
 
     @Test func nightOwlSaysAMOrPMAfterEveryTime() {
-        #expect(lines(rectangle("nightowl"), perLine: 2) == ["33rd 9:20 AM, 9:30 AM", "WTC 9:23 AM, 9:33 AM"])
+        #expect(
+            lines(
+                rectangle("nightowl"),
+                perLine: 2
+            ) == ["33rd 9:20 AM, 9:30 AM", "WTC 9:23 AM, 9:33 AM"]
+        )
         // Without the option the period comes once, after the last time.
         var look = rectangle("nightowl")
         look.style.periodOnEvery = false
@@ -79,11 +110,33 @@ struct NewPresetTests {
         // Across midnight every time still says its own.
         let late = Fixture.date("2026-11-24 23:50")
         let times = [late, late.addingTimeInterval(20 * 60)]
-        #expect(CompactTimes.string(times, format: .full, showsPeriod: true, periodOnEvery: true) == "11:50 PM, 12:10 AM")
-        #expect(CompactTimes.string(times, arrivalOfFirst: late.addingTimeInterval(15 * 60), format: .full, showsPeriod: true, periodOnEvery: true)
-                == "11:50 PM→12:05 AM, 12:10 AM")
+        #expect(
+            CompactTimes.string(
+                times,
+                format: .full,
+                showsPeriod: true,
+                periodOnEvery: true
+            ) == "11:50 PM, 12:10 AM"
+        )
+        #expect(
+            CompactTimes.string(
+                times,
+                arrivalOfFirst: late.addingTimeInterval(15 * 60),
+                format: .full,
+                showsPeriod: true,
+                periodOnEvery: true
+            )
+            == "11:50 PM→12:05 AM, 12:10 AM"
+        )
         // Off, the option changes nothing even when it is set.
-        #expect(CompactTimes.string(times, format: .full, showsPeriod: false, periodOnEvery: true) == "11:50, 12:10")
+        #expect(
+            CompactTimes.string(
+                times,
+                format: .full,
+                showsPeriod: false,
+                periodOnEvery: true
+            ) == "11:50, 12:10"
+        )
     }
 
     @Test func bareIsMinutesWithoutTheCircle() {
@@ -101,7 +154,12 @@ struct NewPresetTests {
         #expect(made?.candidates == ["33rd 4m · WTC 7m", "33rd in 4m"])
         #expect(made?.leading == 1)
         // Too narrow for both: the followed line alone.
-        #expect(InlineRoom.fittedTrains(widths: [200, 90].dropFirst().map { CGFloat($0) }, room: 100) == 1)
+        #expect(
+            InlineRoom.fittedTrains(
+                widths: [200, 90].dropFirst().map { CGFloat($0) },
+                room: 100
+            ) == 1
+        )
         // Clock times on both, never one of each.
         var clock = look
         clock.showsMinutes = false
@@ -110,34 +168,95 @@ struct NewPresetTests {
         from.showsFrom = true
         #expect(face(from)?.candidates.first == "JSQ → 33rd 4m · WTC 7m")
         // The line the widget follows comes first.
-        let wtc = InlineFace.make(board: SampleBoard.board(style: look.boardStyle), look: look, line: .worldTradeCenter, now: SampleBoard.now)
+        let wtc = InlineFace.make(
+            board: SampleBoard.board(style: look.boardStyle),
+            look: look,
+            line: .worldTradeCenter,
+            now: SampleBoard.now
+        )
         #expect(wtc?.candidates.first == "WTC 7m · 33rd 4m")
         // A station with one line has nothing to pair.
-        let one = Board(station: .newark, rows: [BoardRow(label: "WTC", target: .worldTradeCenter, times: [SampleBoard.now.addingTimeInterval(240)])])
-        #expect(InlineFace.make(board: one, look: look, line: nil, now: SampleBoard.now)?.leading == 0)
+        let one = Board(
+            station: .newark,
+            rows: [BoardRow(
+                label: "WTC",
+                target: .worldTradeCenter,
+                times: [SampleBoard.now.addingTimeInterval(240)]
+            )]
+        )
+        #expect(
+            InlineFace.make(
+                board: one,
+                look: look,
+                line: nil,
+                now: SampleBoard.now
+            )?.leading == 0
+        )
     }
 
     @Test func bothLinesKeepsNowAndTheOtherLine() {
         let look = inline("bothlines")
-        let rows = [BoardRow(label: "33rd", target: .thirtyThirdStreet, times: [SampleBoard.now.addingTimeInterval(20)]),
-                    BoardRow(label: "WTC", target: .worldTradeCenter, times: [SampleBoard.now.addingTimeInterval(420)])]
-        let made = InlineFace.make(board: Board(station: .journalSquare, rows: rows), look: look, line: nil, now: SampleBoard.now)
-        #expect(made?.candidates.first == "33rd Now · WTC 7m", "Now does not push the other line off")
+        let rows = [BoardRow(
+            label: "33rd",
+            target: .thirtyThirdStreet,
+            times: [SampleBoard.now.addingTimeInterval(20)]
+        ),
+                    BoardRow(
+                        label: "WTC",
+                        target: .worldTradeCenter,
+                        times: [SampleBoard.now.addingTimeInterval(420)]
+                    )]
+        let made = InlineFace.make(
+            board: Board(station: .journalSquare, rows: rows),
+            look: look,
+            line: nil,
+            now: SampleBoard.now
+        )
+        #expect(
+            made?.candidates.first == "33rd Now · WTC 7m",
+            "Now does not push the other line off"
+        )
     }
 
     @Test func looksSavedBeforeTheOptionsExistedReadAsBefore() throws {
-        let style = try JSONDecoder().decode(WidgetStyle.self, from: Data(#"{"density":"regular","showsPeriod":true}"#.utf8))
-        #expect(style.lines == 2 && style.fillsRoom && !style.periodOnEvery && style.showsPeriod && style.lineCount == 2)
-        let line = try JSONDecoder().decode(InlineLook.self, from: Data(#"{"showsMinutes":true}"#.utf8))
+        let style = try JSONDecoder().decode(
+            WidgetStyle.self,
+            from: Data(#"{"density":"regular","showsPeriod":true}"#.utf8)
+        )
+        #expect(
+            style.lines == 2 && style.fillsRoom && !style.periodOnEvery && style.showsPeriod && style.lineCount == 2
+        )
+        let line = try JSONDecoder().decode(
+            InlineLook.self,
+            from: Data(#"{"showsMinutes":true}"#.utf8)
+        )
         #expect(line.lines == 1)
         for preset in WidgetPreset.builtIn {
-            #expect(try JSONDecoder().decode(WidgetLook.self, from: JSONEncoder().encode(preset.look)) == preset.look, "\(preset.name)")
+            #expect(
+                try JSONDecoder().decode(
+                    WidgetLook.self,
+                    from: JSONEncoder().encode(preset.look)
+                ) == preset.look,
+                "\(preset.name)"
+            )
         }
         for preset in RoundPreset.builtIn {
-            #expect(try JSONDecoder().decode(RoundLook.self, from: JSONEncoder().encode(preset.look)) == preset.look, "\(preset.name)")
+            #expect(
+                try JSONDecoder().decode(
+                    RoundLook.self,
+                    from: JSONEncoder().encode(preset.look)
+                ) == preset.look,
+                "\(preset.name)"
+            )
         }
         for preset in InlinePreset.builtIn {
-            #expect(try JSONDecoder().decode(InlineLook.self, from: JSONEncoder().encode(preset.look)) == preset.look, "\(preset.name)")
+            #expect(
+                try JSONDecoder().decode(
+                    InlineLook.self,
+                    from: JSONEncoder().encode(preset.look)
+                ) == preset.look,
+                "\(preset.name)"
+            )
         }
     }
 
@@ -159,18 +278,54 @@ struct AlertMarkTests {
     }
 
     @Test func roundCarriesTheMark() {
-        #expect(RoundFace.make(board: board(alert: true), look: RoundLook(), line: nil, now: SampleBoard.now)?.sign == .minor)
-        #expect(RoundFace.make(board: board(alert: false), look: RoundLook(), line: nil, now: SampleBoard.now)?.sign == DelayLevel.none)
+        #expect(
+            RoundFace.make(
+                board: board(alert: true),
+                look: RoundLook(),
+                line: nil,
+                now: SampleBoard.now
+            )?.sign == .minor
+        )
+        #expect(
+            RoundFace.make(
+                board: board(alert: false),
+                look: RoundLook(),
+                line: nil,
+                now: SampleBoard.now
+            )?.sign == DelayLevel.none
+        )
     }
 
     @Test func inlineLeadsWithTheTriangleAndNoWord() {
-        let marked = InlineFace.make(board: board(alert: true), look: InlineLook(), line: nil, now: SampleBoard.now)
+        let marked = InlineFace.make(
+            board: board(alert: true),
+            look: InlineLook(),
+            line: nil,
+            now: SampleBoard.now
+        )
         #expect(marked?.symbol == WarningSign.small)
-        #expect(marked?.candidates.first?.contains("delays") == false, "The word is for a delay on this line")
-        #expect(InlineFace.make(board: board(alert: false), look: InlineLook(), line: nil, now: SampleBoard.now)?.symbol == nil)
+        #expect(
+            marked?.candidates.first?.contains("delays") == false,
+            "The word is for a delay on this line"
+        )
+        #expect(
+            InlineFace.make(
+                board: board(alert: false),
+                look: InlineLook(),
+                line: nil,
+                now: SampleBoard.now
+            )?.symbol == nil
+        )
         var quiet = InlineLook()
         quiet.showsIssueMark = false
-        #expect(InlineFace.make(board: board(alert: true), look: quiet, line: nil, now: SampleBoard.now)?.symbol == nil)
+        #expect(
+            InlineFace.make(
+                board: board(alert: true),
+                look: quiet,
+                line: nil,
+                now: SampleBoard.now
+            )?.symbol == nil
+        )
     }
 
     @Test func anUnsureHolidaySetsTheMarkOnThePlan() {
@@ -194,13 +349,21 @@ struct RectangleInkTests {
 
     /// Whether anything is drawn in the `margin` around a widget-sized frame holding `look`.
     private func spills(_ look: WidgetLook, board: Board, size: CGSize) -> Bool {
-        let view = BoardWidgetView(board: board, fetchedAt: SampleBoard.now, fontStyle: look.font, style: look.style,
-                                   header: { $0 }, tapArea: { _ in EmptyView() })
-            .frame(width: size.width, height: size.height, alignment: .leading)
-            .padding(8)
-            .foregroundStyle(.white)
-            .padding(margin)
-            .background(.black)
+        let view = BoardWidgetView(
+            board: board,
+            fetchedAt: SampleBoard.now,
+            fontStyle: look.font,
+            style: look.style
+        ) {
+            $0
+        } tapArea: { _ in
+            EmptyView()
+        }
+        .frame(width: size.width, height: size.height, alignment: .leading)
+        .padding(8)
+        .foregroundStyle(.white)
+        .padding(margin)
+        .background(.black)
         let renderer = ImageRenderer(content: view)
         renderer.scale = 2
         guard let image = renderer.cgImage, let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else { return false }
@@ -218,21 +381,51 @@ struct RectangleInkTests {
     private func wideBoard(_ style: WidgetStyle) -> Board {
         let start = Fixture.date("2026-11-24 22:48")
         func row(_ label: String, _ target: Station, _ offset: Double) -> BoardRow {
-            BoardRow(label: label, target: target, times: (0..<8).map { start.addingTimeInterval((offset + Double($0) * 14) * 60) },
-                     arrival: style.showArrival && !style.showsMinutes ? start.addingTimeInterval((offset + 23) * 60) : nil,
-                     timeFormat: style.timeFormat, showsPeriod: style.showsPeriod, periodOnEvery: style.periodOnEvery, compress: style.compress,
-                     minutesFrom: style.showsMinutes ? start.addingTimeInterval(-95 * 60) : nil, waitFormat: style.waitFormat,
-                     ride: style.showsRide ? 23 : nil)
+            BoardRow(
+                label: label,
+                target: target,
+                times: (0..<8).map { start.addingTimeInterval((offset + Double($0) * 14) * 60) },
+                arrival: style.showArrival && !style.showsMinutes ? start.addingTimeInterval(
+                    (offset + 23) * 60
+                ) : nil,
+                timeFormat: style.timeFormat,
+                showsPeriod: style.showsPeriod,
+                periodOnEvery: style.periodOnEvery,
+                compress: style.compress,
+                minutesFrom: style.showsMinutes ? start.addingTimeInterval(-95 * 60) : nil,
+                waitFormat: style.waitFormat,
+                ride: style.showsRide ? 23 : nil
+            )
         }
-        let rows = [row("JSQ+HOB", .journalSquare, 0), row("33rd", .thirtyThirdStreet, 5), row("NWK", .newark, 9)]
-        return Board(station: .twentyThirdStreet, rows: Array(rows.prefix(style.lineCount)), perLine: style.timesPerLine, stationSign: .major, singleLine: style.lineCount == 1 && !style.fillsRoom)
+        let rows = [row("JSQ+HOB", .journalSquare, 0), row(
+            "33rd",
+            .thirtyThirdStreet,
+            5
+        ), row("NWK", .newark, 9)]
+        return Board(
+            station: .twentyThirdStreet,
+            rows: Array(rows.prefix(style.lineCount)),
+            perLine: style.timesPerLine,
+            stationSign: .major,
+            singleLine: style.lineCount == 1 && !style.fillsRoom
+        )
     }
 
     @Test func everyPresetStaysInsideOnTheSampleAndOnWideTimes() {
         for preset in WidgetPreset.builtIn {
             for size in sizes {
-                #expect(!spills(preset.look, board: SampleBoard.board(style: preset.look.style), size: size), "\(preset.name) spills at \(size.width) on the sample")
-                #expect(!spills(preset.look, board: wideBoard(preset.look.style), size: size), "\(preset.name) spills at \(size.width) on wide times")
+                #expect(
+                    !spills(
+                        preset.look,
+                        board: SampleBoard.board(style: preset.look.style),
+                        size: size
+                    ),
+                    "\(preset.name) spills at \(size.width) on the sample"
+                )
+                #expect(
+                    !spills(preset.look, board: wideBoard(preset.look.style), size: size),
+                    "\(preset.name) spills at \(size.width) on wide times"
+                )
             }
         }
     }
@@ -252,10 +445,17 @@ struct PreviewMotionTests {
         size.style.density = .large
         var bold = WidgetLook()
         bold.style.boldTimes = true
-        #expect(font.restyles(from: WidgetLook()) && size.restyles(from: WidgetLook()) && bold.restyles(from: WidgetLook()))
+        #expect(
+            font.restyles(
+                from: WidgetLook()
+            ) && size.restyles(from: WidgetLook()) && bold.restyles(from: WidgetLook())
+        )
         var arrival = WidgetLook()
         arrival.style.showArrival = true
-        #expect(!arrival.restyles(from: WidgetLook()), "An arrival time is words added: it is shown in green")
+        #expect(
+            !arrival.restyles(from: WidgetLook()),
+            "An arrival time is words added: it is shown in green"
+        )
 
         var circle = RoundLook()
         circle.showsCircle = false
@@ -288,8 +488,14 @@ struct PreviewMotionTests {
 struct NewOptionKeyTests {
     @Test func bothKeysAreClearedAndKept() {
         for key in ["widgetOnlyFirstLine", "widgetPeriodOnEvery"] {
-            #expect(SharedStore.preferenceKeys.contains(key), "\(key) is not cleared by Restore defaults")
-            #expect(SharedStore.Kept.presets.keys.contains(key), "\(key) is not kept with the presets")
+            #expect(
+                SharedStore.preferenceKeys.contains(key),
+                "\(key) is not cleared by Restore defaults"
+            )
+            #expect(
+                SharedStore.Kept.presets.keys.contains(key),
+                "\(key) is not kept with the presets"
+            )
         }
     }
 }

@@ -25,35 +25,66 @@ enum Fixture {
             let station = header.replacingOccurrences(of: "Arrival at ", with: "").replacingOccurrences(of: " Departure", with: "")
             return index == headers.count - 1 ? "Arrival at \(station)" : "\(station) Departure"
         }
-        return Line(name: name, headers: headers, offsets: line.offsets.reversed().map { total - $0 },
-                    first: line.first, last: line.last, factor: line.factor)
+        return Line(
+            name: name,
+            headers: headers,
+            offsets: line.offsets.reversed().map { total - $0 },
+            first: line.first,
+            last: line.last,
+            factor: line.factor
+        )
     }
 
     private static let lines: [Line] = {
-        let newark = Line(name: "Newark - World Trade Center",
-                          headers: ["Newark Departure", "Harrison Departure", "JSQ Departure", "Grove St Departure", "Exchange Departure", "Arrival at WTC"],
-                          offsets: [0, 2, 13, 17, 20, 25], first: 0, last: 23 * 60 + 30)
-        let direct = Line(name: "Journal Square - 33 Street",
-                          headers: ["JSQ Departure", "Grove St Departure", "Newport Departure", "Chris St Departure", "9 St Departure", "14 St Departure", "23 St Departure", "Arrival at 33 St"],
-                          offsets: [0, 4, 8, 16, 17, 19, 20, 23], first: 6 * 60, last: 22 * 60 + 50)
+        let newark = Line(
+            name: "Newark - World Trade Center",
+            headers: ["Newark Departure", "Harrison Departure", "JSQ Departure", "Grove St Departure", "Exchange Departure", "Arrival at WTC"],
+            offsets: [0, 2, 13, 17, 20, 25],
+            first: 0,
+            last: 23 * 60 + 30
+        )
+        let direct = Line(
+            name: "Journal Square - 33 Street",
+            headers: ["JSQ Departure", "Grove St Departure", "Newport Departure", "Chris St Departure", "9 St Departure", "14 St Departure", "23 St Departure", "Arrival at 33 St"],
+            offsets: [0, 4, 8, 16, 17, 19, 20, 23],
+            first: 6 * 60,
+            last: 22 * 60 + 50
+        )
         // Overnight the Journal Square trains detour through Hoboken. The last ones run past midnight.
-        let viaEarly = Line(name: "Journal Square - 33 Street (via Hoboken)",
-                            headers: ["JSQ Departure", "Grove St Departure", "Newport Departure", "Hoboken Departure", "Chris St Departure", "9 St Departure", "14 St Departure", "23 St Departure", "Arrival at 33 St"],
-                            offsets: [0, 4, 8, 16, 25, 26, 28, 29, 32], first: 0, last: 5 * 60 + 40, factor: 2)
+        let viaEarly = Line(
+            name: "Journal Square - 33 Street (via Hoboken)",
+            headers: ["JSQ Departure", "Grove St Departure", "Newport Departure", "Hoboken Departure", "Chris St Departure", "9 St Departure", "14 St Departure", "23 St Departure", "Arrival at 33 St"],
+            offsets: [0, 4, 8, 16, 25, 26, 28, 29, 32],
+            first: 0,
+            last: 5 * 60 + 40,
+            factor: 2
+        )
         var viaLate = viaEarly
         viaLate.first = 23 * 60
         viaLate.last = 23 * 60 + 40
-        let hoboken33 = Line(name: "Hoboken - 33 Street",
-                             headers: ["Hoboken Departure", "Chris St Departure", "9 St Departure", "14 St Departure", "23 St Departure", "Arrival at 33 St"],
-                             offsets: [0, 9, 10, 12, 13, 16], first: 6 * 60 + 5, last: 22 * 60 + 55)
-        let hobokenWTC = Line(name: "Hoboken - World Trade Center",
-                              headers: ["Hoboken Departure", "Newport Departure", "Exchange Departure", "Arrival at WTC"],
-                              offsets: [0, 3, 6, 11], first: 6 * 60, last: 22 * 60 + 40, factor: 2)
+        let hoboken33 = Line(
+            name: "Hoboken - 33 Street",
+            headers: ["Hoboken Departure", "Chris St Departure", "9 St Departure", "14 St Departure", "23 St Departure", "Arrival at 33 St"],
+            offsets: [0, 9, 10, 12, 13, 16],
+            first: 6 * 60 + 5,
+            last: 22 * 60 + 55
+        )
+        let hobokenWTC = Line(
+            name: "Hoboken - World Trade Center",
+            headers: ["Hoboken Departure", "Newport Departure", "Exchange Departure", "Arrival at WTC"],
+            offsets: [0, 3, 6, 11],
+            first: 6 * 60,
+            last: 22 * 60 + 40,
+            factor: 2
+        )
         return [
             newark, reversed(newark, name: "World Trade Center - Newark"),
             direct, reversed(direct, name: "33 Street - Journal Square"),
             viaEarly, viaLate,
-            reversed(viaEarly, name: "33 Street - Journal Square (via Hoboken)"), reversed(viaLate, name: "33 Street - Journal Square (via Hoboken)"),
+            reversed(
+                viaEarly,
+                name: "33 Street - Journal Square (via Hoboken)"
+            ), reversed(viaLate, name: "33 Street - Journal Square (via Hoboken)"),
             hoboken33, reversed(hoboken33, name: "33 Street - Hoboken"),
             hobokenWTC, reversed(hobokenWTC, name: "World Trade Center - Hoboken"),
         ]
@@ -63,7 +94,12 @@ enum Fixture {
         let wrapped = minute % (24 * 60)
         let hour = wrapped / 60
         let twelve = hour % 12 == 0 ? 12 : hour % 12
-        return String(format: "%d:%02d %@", twelve, wrapped % 60, hour < 12 ? "AM" : "PM")
+        return String(
+            format: "%d:%02d %@",
+            twelve,
+            wrapped % 60,
+            hour < 12 ? "AM" : "PM"
+        )
     }
 
     private static func table(_ line: Line, interval: Int, shift: Int) -> String {
@@ -76,14 +112,22 @@ enum Fixture {
         return html + "</tbody></table>"
     }
 
-    private static func accordionList(title: String?, interval: Int, shift: Int = 0, skip9thAnd23rdOvernight: Bool = false,
-                                      dropping: String? = nil) -> [String: Any] {
+    private static func accordionList(
+        title: String?,
+        interval: Int,
+        shift: Int = 0,
+        skip9thAnd23rdOvernight: Bool = false,
+        dropping: String? = nil
+    ) -> [String: Any] {
         var items: [String: Any] = [:]
         for (index, line) in lines.enumerated() where line.name != dropping {
             var html = table(line, interval: interval, shift: shift)
             if skip9thAnd23rdOvernight, line.name.contains("via Hoboken") {
                 // Overnight trains pass 9th and 23rd without stopping, as PATH's do.
-                html = dashOut(html, columns: line.headers.indices.filter { line.headers[$0].hasPrefix("9 St") || line.headers[$0].hasPrefix("23 St") })
+                html = dashOut(
+                    html,
+                    columns: line.headers.indices.filter { line.headers[$0].hasPrefix("9 St") || line.headers[$0].hasPrefix("23 St") }
+                )
             }
             items["accordion_\(index)"] = [
                 ":type": "portauthority/components/Accordion",
@@ -102,7 +146,9 @@ enum Fixture {
             guard index > 1 else { return row }
             var cells = row.components(separatedBy: "<td>")
             for column in columns where cells.indices.contains(column + 1) {
-                let tail = cells[column + 1].range(of: "</td>").map { String(cells[column + 1][$0.lowerBound...]) } ?? ""
+                let tail = cells[column + 1].range(of: "</td>").map { String(
+                    cells[column + 1][$0.lowerBound...]
+                ) } ?? ""
                 cells[column + 1] = "---" + tail
             }
             return cells.joined(separator: "<td>")
@@ -111,25 +157,46 @@ enum Fixture {
 
     /// The page model as PATH's site would serve it.
     /// `dropping` leaves one line's table (by its name, one direction) off every day.
-    static func pageModel(effective: String = "Effective November 16, 2026", dropping: String? = nil) -> Data {
+    static func pageModel(
+        effective: String = "Effective November 16, 2026",
+        dropping: String? = nil
+    ) -> Data {
         let weekday: [String: Any] = [
             "title": "Weekday Schedules",
             ":items": ["root": [":items": [
                 "textblock": [":type": "portauthority/components/TextBlock", "text": "<p><b>\(effective)</b></p><p>Trains may leave up to three minutes earlier or later.</p>"],
-                "accordionlist": accordionList(title: nil, interval: 10, skip9thAnd23rdOvernight: true, dropping: dropping),
+                "accordionlist": accordionList(
+                    title: nil,
+                    interval: 10,
+                    skip9thAnd23rdOvernight: true,
+                    dropping: dropping
+                ),
             ]]],
         ]
         let weekend: [String: Any] = [
             "title": "Weekend Schedules",
             ":items": ["root": [":items": [
-                "saturday": accordionList(title: "Saturday Schedule:", interval: 20, shift: 3, dropping: dropping),
-                "sunday": accordionList(title: "Sunday Schedule:", interval: 30, shift: 7, dropping: dropping),
+                "saturday": accordionList(
+                    title: "Saturday Schedule:",
+                    interval: 20,
+                    shift: 3,
+                    dropping: dropping
+                ),
+                "sunday": accordionList(
+                    title: "Sunday Schedule:",
+                    interval: 30,
+                    shift: 7,
+                    dropping: dropping
+                ),
             ]]],
         ]
         // An old one-off page PATH leaves on its site; the importer must ignore it.
         let stale: [String: Any] = [
             "title": "Weekend-Apr5-6",
-            ":items": ["root": [":items": ["old": accordionList(title: "Saturday, April 5, 2025", interval: 60)]]],
+            ":items": ["root": [":items": ["old": accordionList(
+                title: "Saturday, April 5, 2025",
+                interval: 60
+            )]]],
         ]
         let root: [String: Any] = [":children": [
             "/path/en/schedules-maps/weekday-schedules": weekday,

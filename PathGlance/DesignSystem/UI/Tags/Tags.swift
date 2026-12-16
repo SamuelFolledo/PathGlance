@@ -27,7 +27,12 @@ struct Tag: View {
         .lineLimit(1)
         .padding(.horizontal, Theme.Spacing.tagSide)
         .padding(.vertical, Theme.Spacing.xs)
-        .background(isStrong ? AnyShapeStyle(color.opacity(0.16)) : AnyShapeStyle(Color(.tertiarySystemFill)), in: .capsule)
+        .background(
+            isStrong ? AnyShapeStyle(color.opacity(0.16)) : AnyShapeStyle(
+                Color(.tertiarySystemFill)
+            ),
+            in: .capsule
+        )
         .accessibilityElement(children: .combine)
     }
 }
@@ -37,15 +42,32 @@ struct TagFlow: Layout {
     var spacing: CGFloat = 6
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rows = TagFlowMath.rows(sizes: sizes(subviews), width: proposal.width ?? .infinity, spacing: spacing)
+        let rows = TagFlowMath.rows(
+            sizes: sizes(subviews),
+            width: proposal.width ?? .infinity,
+            spacing: spacing
+        )
         return TagFlowMath.size(rows: rows, proposedWidth: proposal.width, spacing: spacing)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
         let sizes = sizes(subviews)
         let rows = TagFlowMath.rows(sizes: sizes, width: bounds.width, spacing: spacing)
-        for place in TagFlowMath.origins(rows: rows, sizes: sizes, in: bounds, spacing: spacing) {
-            subviews[place.index].place(at: place.origin, proposal: ProposedViewSize(sizes[place.index]))
+        for place in TagFlowMath.origins(
+            rows: rows,
+            sizes: sizes,
+            in: bounds,
+            spacing: spacing
+        ) {
+            subviews[place.index].place(
+                at: place.origin,
+                proposal: ProposedViewSize(sizes[place.index])
+            )
         }
     }
 

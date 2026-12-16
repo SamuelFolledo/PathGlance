@@ -68,7 +68,11 @@ struct StripRest: Equatable, Sendable {
     var whole: Int {
         guard !fitsAll else { return max(count, 0) }
         guard itemWidth + baseSpacing > 0 else { return 1 }
-        let fit = Int(((usable - baseSpacing - 2 * StripRest.leastPeek) / (itemWidth + baseSpacing)).rounded(.down))
+        let fit = Int(
+            ((usable - baseSpacing - 2 * StripRest.leastPeek) / (itemWidth + baseSpacing)).rounded(
+                .down
+            )
+        )
         return min(max(fit, 1), max(count - 1, 1))
     }
 
@@ -159,7 +163,9 @@ struct StripRest: Equatable, Sendable {
     /// `offset`.
     func wholeCards(at offset: CGFloat) -> Range<Int> {
         guard count > 0 else { return 0..<0 }
-        guard let first = (0..<count).first(where: { !isPeek($0, at: offset) }) else { return 0..<0 }
+        guard let first = (0..<count).first(
+            where: { !isPeek($0, at: offset) }
+        ) else { return 0..<0 }
         var end = first
         while end < count, !isPeek(end, at: offset) { end += 1 }
         return first..<end

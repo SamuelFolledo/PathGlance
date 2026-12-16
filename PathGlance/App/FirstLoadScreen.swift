@@ -7,14 +7,16 @@ struct FirstLoadScreen: View {
     var onDone: () -> Void = {}
 
     var body: some View {
-        LoadingScreen(title: AppInfo.name,
-                      headline: FirstLoad.headline,
-                      detail: FirstLoad.detail,
-                      tabs: AppTabBar.items.map { LoadingTab(title: $0.title, symbol: $0.symbol) },
-                      credit: FirstLoad.credit,
-                      background: Theme.Colors.brand,
-                      finishedAt: model.firstLoadEndedAt,
-                      onDone: onDone)
+        LoadingScreen(
+            title: AppInfo.name,
+            headline: FirstLoad.headline,
+            detail: FirstLoad.detail,
+            tabs: AppTabBar.items.map { LoadingTab(title: $0.title, symbol: $0.symbol) },
+            credit: FirstLoad.credit,
+            background: Theme.Colors.brand,
+            finishedAt: model.firstLoadEndedAt,
+            onDone: onDone
+        )
     }
 }
 

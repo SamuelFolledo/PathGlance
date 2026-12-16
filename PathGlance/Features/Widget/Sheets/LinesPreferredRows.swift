@@ -57,16 +57,28 @@ struct LinesPreferredRows: View {
                 .accessibilityHint("Drag up or down")
                 .accessibilityIdentifier("lineHandle-\(station.rawValue)")
         }
-        .background(isDragging ? AnyShapeStyle(Color(.tertiarySystemFill)) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 10))
+        .background(
+            isDragging ? AnyShapeStyle(Color(.tertiarySystemFill)) : AnyShapeStyle(.clear),
+            in: .rect(cornerRadius: 10)
+        )
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowHeight = max($0, 1) }
         // The row has already moved `index - startIndex` places in the layout; the rest
         // of the finger's travel is made up here.
-        .offset(y: isDragging ? ReorderDrag.offset(translation: translation, index: index, start: startIndex, rowHeight: rowHeight) : 0)
+        .offset(
+            y: isDragging ? ReorderDrag.offset(
+                translation: translation,
+                index: index,
+                start: startIndex,
+                rowHeight: rowHeight
+            ) : 0
+        )
         .zIndex(isDragging ? 1 : 0)
-        .infoPopover("Trains to \(station.name)",
-                     "Drag the handle to put the line you care about first. The first line leads the tabs and the widgets.",
-                     "Off: these trains leave the widgets and the tabs on Trains.",
-                     "A station whose only line is turned off still shows it.")
+        .infoPopover(
+            "Trains to \(station.name)",
+            "Drag the handle to put the line you care about first. The first line leads the tabs and the widgets.",
+            "Off: these trains leave the widgets and the tabs on Trains.",
+            "A station whose only line is turned off still shows it."
+        )
         .accessibilityAction(named: "Move up") { move(station, by: -1) }
         .accessibilityAction(named: "Move down") { move(station, by: 1) }
     }
@@ -80,7 +92,12 @@ struct LinesPreferredRows: View {
                     startIndex = order.firstIndex(of: station) ?? 0
                 }
                 translation = value.translation.height
-                let wanted = ReorderDrag.wanted(start: startIndex, translation: translation, rowHeight: rowHeight, count: order.count)
+                let wanted = ReorderDrag.wanted(
+                    start: startIndex,
+                    translation: translation,
+                    rowHeight: rowHeight,
+                    count: order.count
+                )
                 if let moved = ReorderDrag.moved(order, station, to: wanted) {
                     withMotion(Theme.Motion.row) { order = moved }
                 }
@@ -109,7 +126,9 @@ struct LinesPreferredRows: View {
             model.setTarget(station, shown: true)
         } else {
             // Hiding a line changes the widgets and the tabs, so it is explained first.
-            model.ask(SettingsText.hideLineGuide(station) { model.setTarget(station, shown: false) })
+            model.ask(
+                SettingsText.hideLineGuide(station) { model.setTarget(station, shown: false) }
+            )
         }
     }
 }

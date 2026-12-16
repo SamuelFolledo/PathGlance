@@ -21,7 +21,13 @@ enum SheetRest: Equatable {
     /// release goes to whichever resting place is nearest. `translation` is how far the
     /// finger moved the card (down is positive), `halfRest` how far below full height the
     /// card rests at half (zero when it has no half height).
-    static func target(translation: CGFloat, velocity: CGFloat, isExpanded: Bool, full: CGFloat, halfRest: CGFloat) -> SheetRest {
+    static func target(
+        translation: CGFloat,
+        velocity: CGFloat,
+        isExpanded: Bool,
+        full: CGFloat,
+        halfRest: CGFloat
+    ) -> SheetRest {
         let rest = isExpanded ? 0 : halfRest
         let position = rest + translation
         let hasHalf = halfRest > 0
@@ -56,7 +62,13 @@ struct SheetMetrics: Equatable {
     /// The room kept under the content, over the tab bar.
     let spare: CGFloat
 
-    init(height: CGFloat, bottomInset: CGFloat, onlyFull: Bool, topGap: CGFloat, spare: CGFloat) {
+    init(
+        height: CGFloat,
+        bottomInset: CGFloat,
+        onlyFull: Bool,
+        topGap: CGFloat,
+        spare: CGFloat
+    ) {
         self.bottomInset = bottomInset
         self.onlyFull = onlyFull
         self.topGap = topGap
@@ -134,7 +146,13 @@ struct SheetDragTracker: Equatable {
 
     /// The finger moved. Returns the edge to hold the content at and how far the card
     /// has been moved, once the card has the drag.
-    mutating func changed(x: CGFloat, y: CGFloat, isAtTop: Bool, isAtBottom: Bool, canGrow: Bool) -> (edge: Edge, drag: CGFloat)? {
+    mutating func changed(
+        x: CGFloat,
+        y: CGFloat,
+        isAtTop: Bool,
+        isAtBottom: Bool,
+        canGrow: Bool
+    ) -> (edge: Edge, drag: CGFloat)? {
         guard !isIgnored else { return nil }
         if !hasCheckedDirection, x != 0 || y != 0 {
             hasCheckedDirection = true

@@ -35,7 +35,12 @@ enum TagFlowMath {
     }
 
     /// Where each tag's top left corner goes.
-    static func origins(rows: [Row], sizes: [CGSize], in bounds: CGRect, spacing: CGFloat) -> [(index: Int, origin: CGPoint)] {
+    static func origins(
+        rows: [Row],
+        sizes: [CGSize],
+        in bounds: CGRect,
+        spacing: CGFloat
+    ) -> [(index: Int, origin: CGPoint)] {
         var origins: [(index: Int, origin: CGPoint)] = []
         var y = bounds.minY
         for row in rows {

@@ -13,12 +13,18 @@ final class WidgetRulesDec10UITests: XCTestCase {
         app.launchArguments = ["-startTab", "widget", "-skipWelcome", "YES", "-sampleWidgetData", "YES",
                                "-resetWidgetLooks", "YES", "-widgetLegendHidden", "YES", "-foldedSections", "()"]
         app.launch()
-        XCTAssertTrue(app.descendants(matching: .any)["shapePicker"].firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(
+            app.descendants(matching: .any)["shapePicker"].firstMatch.waitForExistence(timeout: 30)
+        )
     }
 
-    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+    private func element(_ id: String) -> XCUIElement { app.descendants(
+        matching: .any
+    )[id].firstMatch }
 
-    private func pause(_ seconds: TimeInterval = 0.8) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
+    private func pause(
+        _ seconds: TimeInterval = 0.8
+    ) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
 
     /// Scrolls the settings under the pinned preview until `target` can be tapped.
     private func reveal(_ target: XCUIElement) {
@@ -34,7 +40,9 @@ final class WidgetRulesDec10UITests: XCTestCase {
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
         // The middle of the chosen card, where its lines are.
         let card = element("preset-default")
-        let line = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: card.frame.midX, dy: card.frame.minY - 30))
+        let line = app.coordinate(withNormalizedOffset: .zero).withOffset(
+            CGVector(dx: card.frame.midX, dy: card.frame.minY - 30)
+        )
         line.tap()
         pause()
         XCTAssertTrue(element("shapePicker").isHittable, "Still on the Widget tab")
@@ -50,10 +58,17 @@ final class WidgetRulesDec10UITests: XCTestCase {
         units.tap()
         pause()
         XCTAssertEqual(units.isSelected, wasOn, "A tap leaves a disabled row as it was")
-        XCTAssertFalse(app.buttons["saveLook"].exists, "Nothing was changed, so there is nothing to save")
+        XCTAssertFalse(
+            app.buttons["saveLook"].exists,
+            "Nothing was changed, so there is nothing to save"
+        )
         // A press and hold still explains it.
         units.press(forDuration: 1.0)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Says what the numbers count'")).firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(
+            app.staticTexts.containing(
+                NSPredicate(format: "label CONTAINS 'Says what the numbers count'")
+            ).firstMatch.waitForExistence(timeout: 3)
+        )
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
         // Choosing Show minutes left makes them usable.
         let minutes = app.buttons["timesMinutes"]
@@ -82,12 +97,22 @@ final class WidgetRulesDec10UITests: XCTestCase {
     }
 
     func testPresetsAreInOrderOnEveryShape() {
-        XCTAssertLessThan(element("preset-default").frame.minX, element("preset-boldtimes").frame.minX, "Default, then Bold times")
+        XCTAssertLessThan(
+            element("preset-default").frame.minX,
+            element("preset-boldtimes").frame.minX,
+            "Default, then Bold times"
+        )
         element("shapePicker").buttons["Round widget"].tap()
         XCTAssertTrue(element("preset-round-arrival").waitForExistence(timeout: 10))
-        XCTAssertLessThan(element("preset-round-default").frame.minX, element("preset-round-arrival").frame.minX)
+        XCTAssertLessThan(
+            element("preset-round-default").frame.minX,
+            element("preset-round-arrival").frame.minX
+        )
         element("shapePicker").buttons["Inline widget"].tap()
         XCTAssertTrue(element("preset-inline-arrival").waitForExistence(timeout: 10))
-        XCTAssertLessThan(element("preset-inline-default").frame.minX, element("preset-inline-arrival").frame.minX)
+        XCTAssertLessThan(
+            element("preset-inline-default").frame.minX,
+            element("preset-inline-arrival").frame.minX
+        )
     }
 }

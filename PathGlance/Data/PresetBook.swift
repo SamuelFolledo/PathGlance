@@ -33,7 +33,11 @@ struct PresetBook<Look: Hashable & Codable>: Hashable {
     ///   (which would change what the widget shows). Otherwise they are dropped.
     /// - A phone that never had the preset is given back what it stored, unchanged, and
     ///   so is one that has been through this already: there is nothing left to move.
-    static func retiring(_ retired: [String: String], storedID: String?, storedEdits: [String: Look]) -> (id: String?, edits: [String: Look]) {
+    static func retiring(
+        _ retired: [String: String],
+        storedID: String?,
+        storedEdits: [String: Look]
+    ) -> (id: String?, edits: [String: Look]) {
         var id = storedID, edits = storedEdits
         for (old, target) in retired.sorted(by: { $0.key < $1.key }) {
             let own = edits.removeValue(forKey: old)
@@ -57,17 +61,33 @@ struct PresetBook<Look: Hashable & Codable>: Hashable {
     /// widget shows is not kept. An older build's look that matches no preset becomes edits on `fallback`. Its
     /// spare custom look does too, unless `fallback` is the preset in use: a preset
     /// cannot be both as built and edited, and what the widget shows is kept.
-    static func resolve(saved: Look, storedID: String?, storedEdits: [String: Look], custom: Look?,
-                        builtIn: [(id: String, look: Look)], fallback: String) -> PresetBook {
+    static func resolve(
+        saved: Look,
+        storedID: String?,
+        storedEdits: [String: Look],
+        custom: Look?,
+        builtIn: [(id: String, look: Look)],
+        fallback: String
+    ) -> PresetBook {
         func original(_ id: String) -> Look? { builtIn.first { $0.id == id }?.look }
 
         // A preset this build no longer has: back to the first preset as built. The caller
         // sends that look to the widget, since `saved` is the removed preset's.
         if let storedID, original(storedID) == nil {
-            return PresetBook(selected: fallback, edits: storedEdits.filter { original($0.key) != nil && original($0.key) != $0.value })
+            return PresetBook(
+                selected: fallback,
+                edits: storedEdits.filter { original(
+                    $0.key
+                ) != nil && original($0.key) != $0.value }
+            )
         }
         if let storedID, let own = original(storedID) {
-            var book = PresetBook(selected: storedID, edits: storedEdits.filter { original($0.key) != nil && original($0.key) != $0.value })
+            var book = PresetBook(
+                selected: storedID,
+                edits: storedEdits.filter { original(
+                    $0.key
+                ) != nil && original($0.key) != $0.value }
+            )
             book.save(saved, for: storedID, builtIn: own)
             return book
         }

@@ -14,7 +14,10 @@ extension StoredState {
             let model = AppModel()
             #expect(model.tab == .trains)
             model.select(.issues)
-            #expect(model.tab == .issues && model.resetCount.isEmpty, "Going to another tab resets nothing")
+            #expect(
+                model.tab == .issues && model.resetCount.isEmpty,
+                "Going to another tab resets nothing"
+            )
             model.select(.issues)
             #expect(model.resetCount[.issues] == 1)
 
@@ -80,11 +83,16 @@ extension StoredState {
             #expect(model.columnStops == [.groveStreet, .newport], "In the order they were starred")
             model.hiddenColumns.insert(.groveStreet)
             #expect(model.columnStops == [.newport])
-            #expect(model.favoriteStops == [.groveStreet, .newport], "Hiding a column keeps the favorite")
+            #expect(
+                model.favoriteStops == [.groveStreet, .newport],
+                "Hiding a column keeps the favorite"
+            )
 
             // Both are still there on the next launch.
             let next = AppModel()
-            #expect(next.favoriteStops == [.groveStreet, .newport] && next.hiddenColumns == [.groveStreet])
+            #expect(
+                next.favoriteStops == [.groveStreet, .newport] && next.hiddenColumns == [.groveStreet]
+            )
 
             // Unstarring forgets that its column was hidden, so starring again shows it.
             model.toggleFavorite(.groveStreet)
@@ -105,7 +113,10 @@ extension StoredState {
             model.clearFavorites()
             #expect(model.guide?.id == "clear-favorites")
             #expect(model.guide?.isDestructive == true)
-            #expect(model.favoriteStops == [.groveStreet], "Nothing is cleared until the answer is yes")
+            #expect(
+                model.favoriteStops == [.groveStreet],
+                "Nothing is cleared until the answer is yes"
+            )
             model.guide?.action()
             #expect(model.favoriteStops.isEmpty && model.hiddenColumns.isEmpty)
             #expect(SharedStore.favoriteStops.isEmpty)
@@ -123,7 +134,13 @@ extension StoredState {
             let next = AppModel()
             #expect(next.hiddenTargets == [.worldTradeCenter] && next.lineOrder.first == .hoboken)
             // What the widget draws from Journal Square follows both.
-            #expect(BoardRules.widgetTargets(from: .journalSquare, hidden: next.hiddenTargets, order: next.lineOrder) == [.thirtyThirdStreet])
+            #expect(
+                BoardRules.widgetTargets(
+                    from: .journalSquare,
+                    hidden: next.hiddenTargets,
+                    order: next.lineOrder
+                ) == [.thirtyThirdStreet]
+            )
             model.setTarget(.worldTradeCenter, shown: true)
             #expect(SharedStore.hiddenTargets.isEmpty)
         }
@@ -135,7 +152,12 @@ extension StoredState {
         StoredState.fresh {
             let model = AppModel()
             var ran = 0
-            let guide = Guide(id: "test-guide", title: "T", points: [], confirm: "OK") { ran += 1 }
+            let guide = Guide(
+                id: "test-guide",
+                title: "T",
+                points: [],
+                confirm: "OK"
+            ) { ran += 1 }
             model.ask(guide)
             #expect(model.guide?.id == "test-guide" && ran == 0, "It waits for the answer")
             model.guide = nil
@@ -158,7 +180,10 @@ extension StoredState {
             let model = AppModel()
             #expect(model.guide == nil)
             model.showWelcome()
-            #expect(model.guide?.id == Guide.welcomeID, "Asked for under About, it shows even when silenced")
+            #expect(
+                model.guide?.id == Guide.welcomeID,
+                "Asked for under About, it shows even when silenced"
+            )
         }
     }
 
@@ -188,15 +213,32 @@ extension StoredState {
             model.dismissBanner(signal.id, now: now)
             #expect(model.isBannerDismissed(signal.id, issue: signal, now: now))
             #expect(!model.isBannerDismissed(signal.id, issue: signal, now: tomorrow))
-            #expect(model.dismissedBanners[signal.id]?.update == signal.updates.last?.id, "It remembers the update it was closed on")
+            #expect(
+                model.dismissedBanners[signal.id]?.update == signal.updates.last?.id,
+                "It remembers the update it was closed on"
+            )
 
             // PATH says something new: the banner is back the same day.
             var worse = signal
-            worse.updates.append(IssueUpdate(id: 99, date: now, subject: "PATHAlert Update: Signal Problem", message: "JSQ-33 delayed up to 30 min."))
+            worse.updates.append(
+                IssueUpdate(
+                    id: 99,
+                    date: now,
+                    subject: "PATHAlert Update: Signal Problem",
+                    message: "JSQ-33 delayed up to 30 min."
+                )
+            )
             #expect(!model.isBannerDismissed(signal.id, issue: worse, now: now))
             // Word that it is over is not worth bringing it back for.
             var over = signal
-            over.updates.append(IssueUpdate(id: 100, date: now, subject: "PATHAlert Final Update: Signal Problem", message: "JSQ-33 resuming normal service."))
+            over.updates.append(
+                IssueUpdate(
+                    id: 100,
+                    date: now,
+                    subject: "PATHAlert Final Update: Signal Problem",
+                    message: "JSQ-33 resuming normal service."
+                )
+            )
             #expect(model.isBannerDismissed(signal.id, issue: over, now: now))
 
             // A banner that is not an issue (a holiday note) simply stays away for the day.
@@ -217,7 +259,10 @@ extension StoredState {
                        "today": BannerDismissal(day: PathTime.ymd(of: now), update: 2)]
             UserDefaults.standard.set(try JSONEncoder().encode(old), forKey: "bannerDismissals")
             let model = AppModel()
-            #expect(model.dismissedBanners.keys.sorted() == ["today"], "Yesterday's are dropped at launch")
+            #expect(
+                model.dismissedBanners.keys.sorted() == ["today"],
+                "Yesterday's are dropped at launch"
+            )
 
             // Closing one on a later day clears out the day before's.
             let tomorrow = now.addingTimeInterval(26 * 3600)
@@ -234,7 +279,11 @@ extension StoredState {
             #expect(!plain.archivedIssues.contains { $0.id.hasPrefix("sample-") })
             UserDefaults.standard.set(true, forKey: "sampleBanners")
             let model = AppModel()
-            #expect(Set(model.boardIssues.map(\.id)).isSuperset(of: ["sample-signal", "sample-track", "sample-notice"]))
+            #expect(
+                Set(model.boardIssues.map(\.id)).isSuperset(
+                    of: ["sample-signal", "sample-track", "sample-notice"]
+                )
+            )
             #expect(model.archivedIssues.last?.id == "sample-ended")
             // The made-up issues ride on the Trains tab as line banners; the unplaced notice does not.
             let banners = model.relevantIssues(station: .newark, target: .worldTradeCenter)
@@ -273,7 +322,10 @@ extension StoredState {
             #expect(HeaderBlur.forgottenKeys == ["headerBlurOnAppleScale", "headerBlur"])
             UserDefaults.standard.set(0.4, forKey: "headerBlurOnAppleScale")
             AppModel().restoreDefaults()
-            #expect(UserDefaults.standard.object(forKey: "headerBlurOnAppleScale") == nil, "Restore defaults forgets it too")
+            #expect(
+                UserDefaults.standard.object(forKey: "headerBlurOnAppleScale") == nil,
+                "Restore defaults forgets it too"
+            )
         }
     }
 
@@ -299,16 +351,28 @@ extension StoredState {
 
     @Test func theHeaderEffectIsStoredAndRestored() {
         StoredState.fresh {
-            #expect(AppModel().headerEffect == .custom, "Nothing stored: the theme's, the custom fade, until the owner has tried both")
-            #expect(Theme.Header.effect == .custom && HeaderEffect.packageDefault == .system, "FolledoUI's default is Apple's")
+            #expect(
+                AppModel().headerEffect == .custom,
+                "Nothing stored: the theme's, the custom fade, until the owner has tried both"
+            )
+            #expect(
+                Theme.Header.effect == .custom && HeaderEffect.packageDefault == .system,
+                "FolledoUI's default is Apple's"
+            )
             let model = AppModel()
             model.headerEffect = .system
             #expect(AppModel().headerEffect == .system, "Stored")
             UserDefaults.standard.set("frosted", forKey: AppModel.headerEffectKey)
-            #expect(AppModel().headerEffect == .custom, "A word that names no effect reads as the default")
+            #expect(
+                AppModel().headerEffect == .custom,
+                "A word that names no effect reads as the default"
+            )
             model.headerEffect = .system
             model.restoreDefaults()
-            #expect(model.headerEffect == .custom && AppModel().headerEffect == .custom, "Restore defaults returns the card's choice")
+            #expect(
+                model.headerEffect == .custom && AppModel().headerEffect == .custom,
+                "Restore defaults returns the card's choice"
+            )
             #expect(UserDefaults.standard.object(forKey: AppModel.headerEffectKey) == nil)
         }
     }
@@ -395,7 +459,9 @@ extension StoredState {
             #expect(model.favoriteStops.isEmpty && model.hiddenColumns.isEmpty)
             #expect(model.hiddenTargets.isEmpty && model.lineOrder == BoardRules.terminals)
             #expect(model.mutedKinds == SharedStore.defaultMutedKinds)
-            #expect(model.textSizeOffset == 0 && !model.issuesAsList && !model.legendHidden && model.showsPeriod)
+            #expect(
+                model.textSizeOffset == 0 && !model.issuesAsList && !model.legendHidden && model.showsPeriod
+            )
             #expect(model.foldedSections == AppModel.defaultFoldedSections)
             #expect(model.roundLine == nil && model.inlineLine == nil)
             #expect(model.dismissedBanners.isEmpty)
@@ -403,8 +469,12 @@ extension StoredState {
 
             // And a relaunch finds the same fresh install.
             let next = AppModel()
-            #expect(next.manualStation == nil && next.favoriteStops.isEmpty && next.hiddenColumns.isEmpty)
-            #expect(next.lineOrder == BoardRules.terminals && next.textSizeOffset == 0 && !next.issuesAsList)
+            #expect(
+                next.manualStation == nil && next.favoriteStops.isEmpty && next.hiddenColumns.isEmpty
+            )
+            #expect(
+                next.lineOrder == BoardRules.terminals && next.textSizeOffset == 0 && !next.issuesAsList
+            )
         }
     }
 
@@ -416,7 +486,9 @@ extension StoredState {
             #expect(model.favoriteStops == [.groveStreet] && model.hiddenColumns == [.groveStreet])
             #expect(model.hiddenTargets == [.worldTradeCenter] && model.lineOrder.first == .hoboken)
             // Everything else still goes back.
-            #expect(model.manualStation == nil && model.mutedKinds == SharedStore.defaultMutedKinds && model.textSizeOffset == 0)
+            #expect(
+                model.manualStation == nil && model.mutedKinds == SharedStore.defaultMutedKinds && model.textSizeOffset == 0
+            )
             #expect(AppModel().hiddenColumns == [.groveStreet])
         }
     }
@@ -427,7 +499,9 @@ extension StoredState {
             changeEverything(model)
             model.restoreDefaults(keeping: [.mutedIssues])
             #expect(model.mutedKinds == [.elevator, .delay])
-            #expect(model.favoriteStops.isEmpty && model.hiddenColumns.isEmpty && model.lineOrder == BoardRules.terminals)
+            #expect(
+                model.favoriteStops.isEmpty && model.hiddenColumns.isEmpty && model.lineOrder == BoardRules.terminals
+            )
         }
     }
 
@@ -473,8 +547,13 @@ extension StoredState {
             #expect(model.isEdited(preset: "packed", shape: .inline))
             model.saveLook()
             #expect(SharedStore.inlineLook.maxTrains == 2 && !SharedStore.inlineLook.showsFrom)
-            #expect(model.inlinePresets.selected == "packed" && model.inlinePresets.edits.keys.sorted() == ["packed"])
-            #expect(model.presetID == "default" && model.roundPresetID == "default", "The other shapes are untouched")
+            #expect(
+                model.inlinePresets.selected == "packed" && model.inlinePresets.edits.keys.sorted() == ["packed"]
+            )
+            #expect(
+                model.presetID == "default" && model.roundPresetID == "default",
+                "The other shapes are untouched"
+            )
 
             // The next launch is on the same preset with the same edit.
             let next = AppModel()
@@ -498,7 +577,9 @@ extension StoredState {
             for shape in [WidgetShape.rectangle, .round, .inline] {
                 model.selectPreset("no-such-preset", shape: shape)
             }
-            #expect(model.presetID == "default" && model.roundPresetID == "default" && model.inlinePresetID == "default")
+            #expect(
+                model.presetID == "default" && model.roundPresetID == "default" && model.inlinePresetID == "default"
+            )
             #expect(!model.hasUnsavedLook)
 
             // Tapping the card already in hand keeps what is being edited on it.
@@ -508,7 +589,9 @@ extension StoredState {
             model.selectPreset("default", shape: .rectangle)
             model.selectPreset("default", shape: .round)
             model.selectPreset("default", shape: .inline)
-            #expect(model.look.font == .serif && model.roundLook.skipNext && model.inlineLook.skipNext)
+            #expect(
+                model.look.font == .serif && model.roundLook.skipNext && model.inlineLook.skipNext
+            )
         }
     }
 
@@ -517,12 +600,18 @@ extension StoredState {
             // The last build's "Roomy" (Rectangle) and "Wait and time" (Round) are gone.
             UserDefaults.standard.set("roomy", forKey: "widgetPresetID")
             UserDefaults.standard.set("waitandtime", forKey: "roundPresetID")
-            SharedStore.widgetLook = WidgetLook(font: .rounded, style: WidgetStyle(density: .regular, showsHeader: false))
+            SharedStore.widgetLook = WidgetLook(
+                font: .rounded,
+                style: WidgetStyle(density: .regular, showsHeader: false)
+            )
             SharedStore.roundLook = RoundLook(content: .minutes, showsFrom: false)
             let model = AppModel()
             #expect(model.presetID == "default" && model.look == WidgetLook())
             #expect(model.roundPresetID == "default" && model.roundLook == RoundLook())
-            #expect(SharedStore.widgetLook == WidgetLook(), "The lock screen is redrawn with the preset the app now shows")
+            #expect(
+                SharedStore.widgetLook == WidgetLook(),
+                "The lock screen is redrawn with the preset the app now shows"
+            )
             #expect(SharedStore.roundLook == RoundLook())
             #expect(!model.hasUnsavedLook && !model.isEdited(preset: "default", shape: .rectangle))
         }
@@ -542,12 +631,17 @@ extension StoredState {
             let settled = AppModel()
             settled.offerLocation(service: LocationService(manager: FakeLocationManager(.denied)))
             try await Task.sleep(for: .milliseconds(700))
-            #expect(settled.guide == nil, "iOS was asked before: the app does not ask again by itself")
+            #expect(
+                settled.guide == nil,
+                "iOS was asked before: the app does not ask again by itself"
+            )
 
             // "Not now" is remembered.
             model.guide?.onCancel?()
             let declined = AppModel()
-            declined.offerLocation(service: LocationService(manager: FakeLocationManager(.notDetermined)))
+            declined.offerLocation(
+                service: LocationService(manager: FakeLocationManager(.notDetermined))
+            )
             try await Task.sleep(for: .milliseconds(700))
             #expect(declined.guide == nil)
         }

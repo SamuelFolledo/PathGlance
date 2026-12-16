@@ -27,7 +27,11 @@ struct ScrollRun: Equatable, Sendable {
 
     /// A run in a scroll view with `room` points of height to show its content in.
     init(from: CGFloat, to: CGFloat, room: CGFloat) {
-        self.init(from: from, to: to, duration: ScrollRun.duration(distance: abs(to - from), room: room))
+        self.init(
+            from: from,
+            to: to,
+            duration: ScrollRun.duration(distance: abs(to - from), room: room)
+        )
     }
 
     /// How long a run of `distance` takes: the shortest animation for a row or two,

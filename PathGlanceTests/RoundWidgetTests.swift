@@ -6,31 +6,59 @@ import Testing
 struct RoundWidgetTests {
     private let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
 
-    private func board(_ first: [Double], _ second: [Double] = [6, 16], delay: DelayLevel = .none) -> Board {
-        func times(_ minutes: [Double]) -> [Date] { minutes.map { now.addingTimeInterval($0 * 60) } }
-        return Board(station: .journalSquare, rows: [
-            BoardRow(label: "33rd", target: .thirtyThirdStreet, delay: delay, times: times(first)),
-            BoardRow(label: "WTC", target: .worldTradeCenter, times: times(second)),
-        ])
+    private func board(
+        _ first: [Double],
+        _ second: [Double] = [6, 16],
+        delay: DelayLevel = .none
+    ) -> Board {
+        func times(
+            _ minutes: [Double]
+        ) -> [Date] { minutes.map { now.addingTimeInterval($0 * 60) } }
+        return Board(
+            station: .journalSquare,
+            rows: [
+                BoardRow(
+                    label: "33rd",
+                    target: .thirtyThirdStreet,
+                    delay: delay,
+                    times: times(first)
+                ),
+                BoardRow(label: "WTC", target: .worldTradeCenter, times: times(second)),
+            ]
+        )
     }
 
     private func face(_ content: RoundContent, _ board: Board, line: Station? = nil) -> RoundFace? {
-        RoundFace.make(board: board, content: content, line: line, now: now)
+        RoundFace.make(
+            board: board,
+            content: content,
+            line: line,
+            now: now
+        )
     }
 
     @Test func defaultThenSixPresetsCoveringEveryContent() {
-        #expect(RoundPreset.builtIn.map(\.id) == ["default", "arrival", "bare", "bignumber", "clock", "nexttwo", "nightowl", "ridetime", "twolines"])
+        #expect(
+            RoundPreset.builtIn.map(\.id) == ["default", "arrival", "bare", "bignumber", "clock", "nexttwo", "nightowl", "ridetime", "twolines"]
+        )
         // Each kind of face older builds had is a preset that is only a set of values.
         let presets = Dictionary(uniqueKeysWithValues: RoundPreset.builtIn.map { ($0.id, $0.look) })
         #expect(presets["default"] == RoundLook(content: .minutes))
         #expect(presets["clock"] == RoundLook(content: .clock, showsMinutes: false))
         #expect(presets["nexttwo"] == RoundLook(content: .nextTwo, font: .rounded))
-        #expect(presets["twolines"] == RoundLook(content: .twoLines, font: .condensed, showsFrom: false))
+        #expect(
+            presets["twolines"] == RoundLook(content: .twoLines, font: .condensed, showsFrom: false)
+        )
         #expect(presets["arrival"] == RoundLook(content: .arrival))
         #expect(presets["bignumber"] == RoundLook(content: .bigNumber, showsFrom: false))
-        #expect(Set(RoundPreset.builtIn.dropFirst().map(\.look)).count == RoundPreset.builtIn.count - 1, "After Default, no two presets are the same values")
+        #expect(
+            Set(RoundPreset.builtIn.dropFirst().map(\.look)).count == RoundPreset.builtIn.count - 1,
+            "After Default, no two presets are the same values"
+        )
         // From station is on wherever the preset was not made to use its room.
-        #expect(RoundPreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["bignumber", "twolines"])
+        #expect(
+            RoundPreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["bignumber", "twolines"]
+        )
         #expect(RoundPreset.matching(RoundLook()) == RoundPreset.builtIn[0])
         #expect(RoundPreset.matching(RoundLook(content: .minutes, font: .serif)) == nil)
     }
@@ -50,7 +78,12 @@ struct RoundWidgetTests {
         let far = face(.minutes, board([75]))
         #expect(far?.value == "1h 15m", "A wait is never written as a clock time")
         #expect(far?.unit == "")
-        let bare = RoundFace.make(board: board([75]), look: RoundLook(showsFrom: false, showsUnit: false), line: nil, now: now)
+        let bare = RoundFace.make(
+            board: board([75]),
+            look: RoundLook(showsFrom: false, showsUnit: false),
+            line: nil,
+            now: now
+        )
         #expect(bare?.value == "75" && bare?.bottom == "")
     }
 
@@ -63,21 +96,60 @@ struct RoundWidgetTests {
     @Test func fromStationGoesOnTopAndTheLineUnderTheNumber() {
         let off = face(.minutes, board([4, 14]))
         #expect(off?.top == "33rd" && off?.bottom == "min" && off?.from == "")
-        let on = RoundFace.make(board: board([4, 14]), content: .minutes, line: nil, now: now, showsFrom: true)
+        let on = RoundFace.make(
+            board: board([4, 14]),
+            content: .minutes,
+            line: nil,
+            now: now,
+            showsFrom: true
+        )
         #expect(on?.top == "JSQ" && on?.value == "4" && on?.bottom == "33rd")
         #expect(on?.suffix == "min", "A single wait keeps its min beside the number")
         #expect(on?.spokenText == "From JSQ, 33rd, 4 min")
-        let bare = RoundFace.make(board: board([4, 14]), content: .minutes, line: nil, now: now, showsFrom: true, showsUnit: false)
+        let bare = RoundFace.make(
+            board: board([4, 14]),
+            content: .minutes,
+            line: nil,
+            now: now,
+            showsFrom: true,
+            showsUnit: false
+        )
         #expect(bare?.suffix == "" && bare?.spokenText == "From JSQ, 33rd, 4")
-        #expect(RoundFace.make(board: board([4, 14]), content: .minutes, line: nil, now: now, showsUnit: false)?.bottom == "")
+        #expect(
+            RoundFace.make(
+                board: board([4, 14]),
+                content: .minutes,
+                line: nil,
+                now: now,
+                showsUnit: false
+            )?.bottom == ""
+        )
         // Two waits keep it too, on the first, as one letter: the circle has no room for more.
-        let pair = RoundFace.make(board: board([4, 14]), content: .nextTwo, line: nil, now: now, showsFrom: true)
+        let pair = RoundFace.make(
+            board: board([4, 14]),
+            content: .nextTwo,
+            line: nil,
+            now: now,
+            showsFrom: true
+        )
         #expect(pair?.value == "4m, 14" && pair?.suffix == "")
         // The station takes priority: with it shown the circle holds one line, though two are set.
         // (For one day, 2026-12-03, it was drawn small above both rows.)
-        let two = RoundFace.make(board: board([4, 14]), look: RoundLook(content: .twoLines, showsFrom: true), line: nil, now: now)
-        #expect(two?.from == "JSQ" && two?.top == "JSQ" && two?.pairs.isEmpty == true && two?.bottom == "33rd" && two?.value == "4")
-        let without = RoundFace.make(board: board([4, 14]), look: RoundLook(content: .twoLines, showsFrom: false), line: nil, now: now)
+        let two = RoundFace.make(
+            board: board([4, 14]),
+            look: RoundLook(content: .twoLines, showsFrom: true),
+            line: nil,
+            now: now
+        )
+        #expect(
+            two?.from == "JSQ" && two?.top == "JSQ" && two?.pairs.isEmpty == true && two?.bottom == "33rd" && two?.value == "4"
+        )
+        let without = RoundFace.make(
+            board: board([4, 14]),
+            look: RoundLook(content: .twoLines, showsFrom: false),
+            line: nil,
+            now: now
+        )
         #expect(without?.top == "" && without?.pairs.count == 2)
     }
 
@@ -87,7 +159,10 @@ struct RoundWidgetTests {
     }
 
     @Test func waitAndTimeOfTheLastBuildBecomesMinutes() throws {
-        let old = try JSONDecoder().decode(RoundLook.self, from: Data(#"{"content":"waitAndTime","font":"standard"}"#.utf8))
+        let old = try JSONDecoder().decode(
+            RoundLook.self,
+            from: Data(#"{"content":"waitAndTime","font":"standard"}"#.utf8)
+        )
         #expect(old == RoundLook())
     }
 
@@ -95,26 +170,53 @@ struct RoundWidgetTests {
         // Arrival ends in a clock time, so it leaves as one whatever the option says.
         var look = RoundLook(content: .arrival, showsMinutes: true)
         #expect(!look.countsMinutes && look.drawsArrival)
-        let face = RoundFace.make(board: board([4, 14]), look: look, line: nil, now: now)
+        let face = RoundFace.make(
+            board: board([4, 14]),
+            look: look,
+            line: nil,
+            now: now
+        )
         #expect(face?.value == CompactTimes.clock(now.addingTimeInterval(4 * 60)))
         // Minutes left chosen: the arrival waits, and the face counts.
         look.showsMinutes = true
         #expect(look.countsMinutes && !look.drawsArrival && look.showsArrival)
-        #expect(RoundFace.make(board: board([4, 14]), look: look, line: nil, now: now)?.suffix == "min")
-        #expect(RoundPreset.builtIn.filter { !$0.look.showsUnit }.isEmpty, "Every preset that counts minutes says so")
+        #expect(
+            RoundFace.make(
+                board: board([4, 14]),
+                look: look,
+                line: nil,
+                now: now
+            )?.suffix == "min"
+        )
+        #expect(
+            RoundPreset.builtIn.filter { !$0.look.showsUnit }.isEmpty,
+            "Every preset that counts minutes says so"
+        )
     }
 
     @Test func aRemovedPresetFallsBackToTheFirstAsBuilt() {
         let rounds = RoundPreset.builtIn.map { (id: $0.id, look: $0.look) }
-        let book = PresetBook.resolve(saved: RoundLook(content: .minutes, showsFrom: false), storedID: "waitandtime",
-                                      storedEdits: ["waitandtime": RoundLook(font: .serif), "clock": RoundLook(content: .clock, font: .serif, showsMinutes: false)],
-                                      custom: nil, builtIn: rounds, fallback: "default")
+        let book = PresetBook.resolve(
+            saved: RoundLook(content: .minutes, showsFrom: false),
+            storedID: "waitandtime",
+            storedEdits: ["waitandtime": RoundLook(font: .serif), "clock": RoundLook(
+                content: .clock,
+                font: .serif,
+                showsMinutes: false
+            )],
+            custom: nil,
+            builtIn: rounds,
+            fallback: "default"
+        )
         #expect(book.selected == "default")
         #expect(book.edits.keys.sorted() == ["clock"])
     }
 
     @Test func theCountdownRingOfOlderBuildsBecomesMinutes() throws {
-        let old = try JSONDecoder().decode(RoundLook.self, from: Data(#"{"content":"ring","font":"standard"}"#.utf8))
+        let old = try JSONDecoder().decode(
+            RoundLook.self,
+            from: Data(#"{"content":"ring","font":"standard"}"#.utf8)
+        )
         #expect(old == RoundLook())
     }
 
@@ -128,8 +230,18 @@ struct RoundWidgetTests {
     @Test func twoLinesPairsEachLineWithItsWait() {
         let face = face(.twoLines, board([4, 14]))
         // Beside a line's name the unit is one letter, so a bare 4 is not mistaken for something else.
-        #expect(face?.pairs == [RoundFace.Pair(label: "33rd", value: "4m"), RoundFace.Pair(label: "WTC", value: "6m")])
-        let bare = RoundFace.make(board: board([4, 14]), look: RoundLook(content: .twoLines, showsFrom: false, showsUnit: false), line: nil, now: now)
+        #expect(
+            face?.pairs == [RoundFace.Pair(
+                label: "33rd",
+                value: "4m"
+            ), RoundFace.Pair(label: "WTC", value: "6m")]
+        )
+        let bare = RoundFace.make(
+            board: board([4, 14]),
+            look: RoundLook(content: .twoLines, showsFrom: false, showsUnit: false),
+            line: nil,
+            now: now
+        )
         #expect(bare?.pairs.map(\.value) == ["4", "6"])
         // The followed line comes first.
         let other = self.face(.twoLines, board([4, 14]), line: .worldTradeCenter)
@@ -160,7 +272,9 @@ struct RoundWidgetTests {
         let dates = RoundFace.minuteDates(from: start, until: start.addingTimeInterval(5 * 60))
         #expect(dates.first == start)
         #expect(dates.count == 6)
-        #expect(dates.dropFirst().allSatisfy { $0.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 60) == 0 })
+        #expect(
+            dates.dropFirst().allSatisfy { $0.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 60) == 0 }
+        )
     }
 }
 
@@ -173,7 +287,10 @@ extension StoredState {
         let saved = Self.keys.map { UserDefaults.standard.object(forKey: $0) }
         let look = SharedStore.widgetLook, round = SharedStore.roundLook
         defer {
-            for (key, value) in zip(Self.keys, saved) { UserDefaults.standard.set(value, forKey: key) }
+            for (key, value) in zip(Self.keys, saved) { UserDefaults.standard.set(
+                value,
+                forKey: key
+            ) }
             SharedStore.widgetLook = look
             SharedStore.roundLook = round
         }
@@ -202,7 +319,10 @@ extension StoredState {
             // Another preset is as built; coming back finds the saved edit.
             model.selectPreset("packed", shape: .rectangle)
             #expect(model.look == WidgetPreset.builtIn.first { $0.id == "packed" }!.look)
-            #expect(model.isEdited(preset: "default", shape: .rectangle), "The card left behind still says Edited")
+            #expect(
+                model.isEdited(preset: "default", shape: .rectangle),
+                "The card left behind still says Edited"
+            )
             model.selectPreset("default", shape: .rectangle)
             #expect(model.look.style.maxTimes == 1)
 
@@ -218,7 +338,10 @@ extension StoredState {
             let model = AppModel()
             model.look.font = .serif
             model.selectPreset("large", shape: .rectangle)
-            #expect(model.look(forPreset: "default").font == .serif, "The unsaved change waits on its preset")
+            #expect(
+                model.look(forPreset: "default").font == .serif,
+                "The unsaved change waits on its preset"
+            )
             #expect(model.isUnsaved(preset: "default", shape: .rectangle), "And its card says so")
             #expect(SharedStore.widgetLook == WidgetLook(), "The widget has heard of nothing")
 
@@ -234,7 +357,9 @@ extension StoredState {
             #expect(model.presetID == "default" && model.roundPresetID == "default")
             #expect(model.look.font == .serif && model.hasUnsavedLook)
             model.revertLook()
-            #expect(!model.hasUnsavedLook && model.look == WidgetLook() && model.roundLook == RoundLook())
+            #expect(
+                !model.hasUnsavedLook && model.look == WidgetLook() && model.roundLook == RoundLook()
+            )
         }
     }
 
@@ -275,7 +400,9 @@ extension StoredState {
             model.saveLook()
             #expect(!model.hasUnsavedLook)
             #expect(SharedStore.roundLook == RoundPreset.builtIn.first { $0.id == "nexttwo" }!.look)
-            #expect(SharedStore.widgetLook == WidgetPreset.builtIn.first { $0.id == "packed" }!.look)
+            #expect(
+                SharedStore.widgetLook == WidgetPreset.builtIn.first { $0.id == "packed" }!.look
+            )
             #expect(model.presets.selected == "packed" && model.roundPresets.selected == "nexttwo")
         }
     }
@@ -305,52 +432,112 @@ extension StoredState {
 
     @Test func anOlderLookThatMatchesNoPresetBecomesEditsOnTheFirst() {
         let mine = WidgetLook(font: .rounded, style: WidgetStyle(density: .regular))
-        let book = PresetBook.resolve(saved: mine, storedID: nil, storedEdits: [:], custom: mine, builtIn: rectangles, fallback: "default")
+        let book = PresetBook.resolve(
+            saved: mine,
+            storedID: nil,
+            storedEdits: [:],
+            custom: mine,
+            builtIn: rectangles,
+            fallback: "default"
+        )
         #expect(book.selected == "default")
         #expect(book.edits == ["default": mine])
     }
 
     @Test func anOlderSpareCustomLookBecomesEditsOnTheFirst() {
         let mine = RoundLook(content: .minutes, font: .monospaced)
-        let book = PresetBook.resolve(saved: RoundPreset.builtIn.first { $0.id == "clock" }!.look, storedID: nil, storedEdits: [:], custom: mine, builtIn: rounds, fallback: "default")
+        let book = PresetBook.resolve(
+            saved: RoundPreset.builtIn.first { $0.id == "clock" }!.look,
+            storedID: nil,
+            storedEdits: [:],
+            custom: mine,
+            builtIn: rounds,
+            fallback: "default"
+        )
         #expect(book.selected == "clock", "The widget stays on the preset it shows")
         #expect(book.edits == ["default": mine])
 
         // The first preset cannot be both in use as built and edited: what shows is kept.
-        let onFirst = PresetBook.resolve(saved: RoundLook(), storedID: nil, storedEdits: [:], custom: mine, builtIn: rounds, fallback: "default")
+        let onFirst = PresetBook.resolve(
+            saved: RoundLook(),
+            storedID: nil,
+            storedEdits: [:],
+            custom: mine,
+            builtIn: rounds,
+            fallback: "default"
+        )
         #expect(onFirst.selected == "default" && onFirst.edits.isEmpty)
     }
 
     @Test func whatTheWidgetDrawsWinsOverAStaleBook() {
         // The stored book says Packed as built, but the widget has something else.
-        let drawn = WidgetLook(font: .condensed, style: WidgetStyle(density: .compact, timeFormat: .short, maxTimes: 2))
-        let book = PresetBook.resolve(saved: drawn, storedID: "packed", storedEdits: ["gone": WidgetLook(), "default": WidgetLook()],
-                                      custom: nil, builtIn: rectangles, fallback: "default")
+        let drawn = WidgetLook(
+            font: .condensed,
+            style: WidgetStyle(density: .compact, timeFormat: .short, maxTimes: 2)
+        )
+        let book = PresetBook.resolve(
+            saved: drawn,
+            storedID: "packed",
+            storedEdits: ["gone": WidgetLook(), "default": WidgetLook()],
+            custom: nil,
+            builtIn: rectangles,
+            fallback: "default"
+        )
         #expect(book.selected == "packed")
-        #expect(book.edits == ["packed": drawn], "Edits for presets that no longer exist, or that change nothing, are dropped")
+        #expect(
+            book.edits == ["packed": drawn],
+            "Edits for presets that no longer exist, or that change nothing, are dropped"
+        )
     }
 
     @Test func theOlderCustomLookIsReadFromItsOldKey() throws {
         try keepingDefaults {
-            let old = OldCustomPreset(look: WidgetLook(font: .rounded, style: WidgetStyle(density: .regular)))
+            let old = OldCustomPreset(
+                look: WidgetLook(font: .rounded, style: WidgetStyle(density: .regular))
+            )
             UserDefaults.standard.set(try JSONEncoder().encode(old), forKey: "customWidgetPreset")
             SharedStore.widgetLook = WidgetPreset.builtIn.first { $0.id == "packed" }!.look
             let model = AppModel()
             #expect(model.presetID == "packed")
             #expect(model.look(forPreset: "default") == old.look)
-            #expect(UserDefaults.standard.object(forKey: "customWidgetPreset") == nil, "The old key is used once")
+            #expect(
+                UserDefaults.standard.object(forKey: "customWidgetPreset") == nil,
+                "The old key is used once"
+            )
         }
     }
 
     @Test func aLookSavedBeforeAnOptionExistedStillReads() throws {
-        let old = Data(#"{"font":"serif","style":{"density":"regular","timeFormat":"short","showArrival":true,"maxTimes":4}}"#.utf8)
+        let old = Data(
+            #"{"font":"serif","style":{"density":"regular","timeFormat":"short","showArrival":true,"maxTimes":4}}"#.utf8
+        )
         let look = try JSONDecoder().decode(WidgetLook.self, from: old)
-        #expect(look == WidgetLook(font: .serif, style: WidgetStyle(density: .regular, timeFormat: .short, showArrival: true, maxTimes: 4)))
-        #expect(look.style.showsHeader && !look.style.skipNext && !look.style.showsPeriod && !look.style.compress)
-        let round = try JSONDecoder().decode(RoundLook.self, from: Data(#"{"content":"clock","font":"rounded"}"#.utf8))
+        #expect(
+            look == WidgetLook(
+                font: .serif,
+                style: WidgetStyle(
+                    density: .regular,
+                    timeFormat: .short,
+                    showArrival: true,
+                    maxTimes: 4
+                )
+            )
+        )
+        #expect(
+            look.style.showsHeader && !look.style.skipNext && !look.style.showsPeriod && !look.style.compress
+        )
+        let round = try JSONDecoder().decode(
+            RoundLook.self,
+            from: Data(#"{"content":"clock","font":"rounded"}"#.utf8)
+        )
         // Before "Minutes instead of clock times" existed, only Clock time wrote clock times.
         #expect(round == RoundLook(content: .clock, font: .rounded, showsMinutes: false))
-        #expect(try JSONDecoder().decode(RoundLook.self, from: Data(#"{"content":"ring"}"#.utf8)).showsMinutes)
+        #expect(
+            try JSONDecoder().decode(
+                RoundLook.self,
+                from: Data(#"{"content":"ring"}"#.utf8)
+            ).showsMinutes
+        )
         #expect(!look.style.showsMinutes)
     }
 }
@@ -367,10 +554,24 @@ struct RoundOptionTests {
     }
 
     @Test func skippingTheNextTrainFollowsTheSecond() throws {
-        let plain = try #require(RoundFace.make(board: board(RoundLook()), content: .minutes, line: nil, now: now))
+        let plain = try #require(
+            RoundFace.make(
+                board: board(RoundLook()),
+                content: .minutes,
+                line: nil,
+                now: now
+            )
+        )
         var look = RoundLook()
         look.skipNext = true
-        let skipped = try #require(RoundFace.make(board: board(look), content: .minutes, line: nil, now: now))
+        let skipped = try #require(
+            RoundFace.make(
+                board: board(look),
+                content: .minutes,
+                line: nil,
+                now: now
+            )
+        )
         #expect(plain.value == "9" && skipped.value == "19")
     }
 
@@ -378,37 +579,120 @@ struct RoundOptionTests {
         var look = RoundLook(content: .clock, showsMinutes: false, showsFrom: false)
         look.showsPeriod = true
         #expect(look.drawsPeriod && !RoundLook(showsPeriod: true).drawsPeriod)
-        let clock = try #require(RoundFace.make(board: board(look), content: .clock, line: nil, now: now, showsPeriod: true))
+        let clock = try #require(
+            RoundFace.make(
+                board: board(look),
+                content: .clock,
+                line: nil,
+                now: now,
+                showsPeriod: true
+            )
+        )
         #expect(clock.value == "7:10" && clock.unit == "AM")
-        let minutes = try #require(RoundFace.make(board: board(look), content: .minutes, line: nil, now: now, showsPeriod: true))
+        let minutes = try #require(
+            RoundFace.make(
+                board: board(look),
+                content: .minutes,
+                line: nil,
+                now: now,
+                showsPeriod: true
+            )
+        )
         #expect(minutes.unit == "min")
     }
 
     @Test func minutesOrClockTimesOnEveryRoundPreset() throws {
         let plain = board(RoundLook())
         func value(_ content: RoundContent, minutes: Bool) throws -> RoundFace {
-            try #require(RoundFace.make(board: plain, look: RoundLook(content: content, showsMinutes: minutes, showsFrom: content != .twoLines), line: nil, now: now))
+            try #require(
+                RoundFace.make(
+                    board: plain,
+                    look: RoundLook(
+                        content: content,
+                        showsMinutes: minutes,
+                        showsFrom: content != .twoLines
+                    ),
+                    line: nil,
+                    now: now
+                )
+            )
         }
         // Minutes and Clock time are one layout: the option says which it writes.
         #expect(try value(.minutes, minutes: false).value == "7:10")
-        #expect(try value(.clock, minutes: true).value == "9" && value(.clock, minutes: true).unit == "min")
+        #expect(
+            try value(
+                .clock,
+                minutes: true
+            ).value == "9" && value(.clock, minutes: true).unit == "min"
+        )
         #expect(try value(.bigNumber, minutes: false).value == "7:10")
         #expect(try value(.nextTwo, minutes: false).value == "7:10 :20")
-        #expect(try value(.twoLines, minutes: false).pairs.count == 2 && value(.twoLines, minutes: false).pairs.allSatisfy { $0.value.contains(":") })
-        #expect(RoundPreset.builtIn.filter { !$0.look.showsMinutes }.map(\.id) == ["arrival", "clock", "nightowl"])
+        #expect(
+            try value(.twoLines, minutes: false).pairs.count == 2 && value(.twoLines, minutes: false).pairs.allSatisfy { $0.value.contains(":") }
+        )
+        #expect(
+            RoundPreset.builtIn.filter { !$0.look.showsMinutes }.map(\.id) == ["arrival", "clock", "nightowl"]
+        )
         // AM and PM goes under the time, or beside it when the station has taken that row.
-        let under = try #require(RoundFace.make(board: plain, look: RoundLook(content: .clock, showsPeriod: true, showsMinutes: false, showsFrom: false), line: nil, now: now))
+        let under = try #require(
+            RoundFace.make(
+                board: plain,
+                look: RoundLook(
+                    content: .clock,
+                    showsPeriod: true,
+                    showsMinutes: false,
+                    showsFrom: false
+                ),
+                line: nil,
+                now: now
+            )
+        )
         #expect(under.bottom == "AM" && under.suffix == "")
-        let beside = try #require(RoundFace.make(board: plain, look: RoundLook(content: .clock, showsPeriod: true, showsMinutes: false), line: nil, now: now))
-        #expect(beside.top == "JSQ" && beside.bottom == "33rd" && beside.suffix == "AM" && beside.valueText == "7:10 AM")
-        let two = try #require(RoundFace.make(board: plain, look: RoundLook(content: .nextTwo, showsPeriod: true, showsMinutes: false, showsFrom: false), line: nil, now: now))
+        let beside = try #require(
+            RoundFace.make(
+                board: plain,
+                look: RoundLook(content: .clock, showsPeriod: true, showsMinutes: false),
+                line: nil,
+                now: now
+            )
+        )
+        #expect(
+            beside.top == "JSQ" && beside.bottom == "33rd" && beside.suffix == "AM" && beside.valueText == "7:10 AM"
+        )
+        let two = try #require(
+            RoundFace.make(
+                board: plain,
+                look: RoundLook(
+                    content: .nextTwo,
+                    showsPeriod: true,
+                    showsMinutes: false,
+                    showsFrom: false
+                ),
+                line: nil,
+                now: now
+            )
+        )
         #expect(two.value == "7:10 :20" && two.bottom == "AM")
-        #expect(!RoundLook(content: .twoLines, showsPeriod: true, showsMinutes: false, showsFrom: false).drawsPeriod)
+        #expect(
+            !RoundLook(
+                content: .twoLines,
+                showsPeriod: true,
+                showsMinutes: false,
+                showsFrom: false
+            ).drawsPeriod
+        )
     }
 
     @Test func arrivalShowsWhenTheTrainLeavesAndArrives() throws {
         let look = RoundPreset.builtIn.first { $0.id == "arrival" }!.look
-        let face = try #require(RoundFace.make(board: board(look), look: look, line: nil, now: now))
+        let face = try #require(
+            RoundFace.make(
+                board: board(look),
+                look: look,
+                line: nil,
+                now: now
+            )
+        )
         #expect(face.top == "JSQ→33rd" && face.value == "7:10" && face.bottom == "→7:33")
     }
 
@@ -422,7 +706,9 @@ struct RoundOptionTests {
         #expect(line.text == "33rd 9 min, 19, 29", "text is \(line.text)")
         #expect(line.arrival == nil, "An arrival time has no place beside minutes")
         // A minute later every count is one less.
-        #expect(plan.board(at: now.addingTimeInterval(60)).lines(perLine: 2)[0].timesText == "8 min, 18")
+        #expect(
+            plan.board(at: now.addingTimeInterval(60)).lines(perLine: 2)[0].timesText == "8 min, 18"
+        )
     }
 
     @Test func minutesAreWrittenForReading() {
@@ -443,20 +729,37 @@ struct RoundOptionTests {
 struct InlineWidgetTests {
     let now = Fixture.date("2026-11-24 07:01")
 
-    private func face(_ look: InlineLook, line: Station? = nil, delay: DelayLevel = .none) throws -> InlineFace {
+    private func face(
+        _ look: InlineLook,
+        line: Station? = nil,
+        delay: DelayLevel = .none
+    ) throws -> InlineFace {
         var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
         plan.style = look.boardStyle
         var board = plan.board(at: now)
         board.rows[0].delay = delay
-        return try #require(InlineFace.make(board: board, look: look, line: line, now: now))
+        return try #require(
+            InlineFace.make(
+                board: board,
+                look: look,
+                line: line,
+                now: now
+            )
+        )
     }
 
-    private func preset(_ id: String) -> InlineLook { InlinePreset.builtIn.first { $0.id == id }!.look }
+    private func preset(
+        _ id: String
+    ) -> InlineLook { InlinePreset.builtIn.first { $0.id == id }!.look }
 
     @Test func sixPresetsThatAllDiffer() {
-        #expect(InlinePreset.builtIn.map(\.id) == ["default", "arrival", "minutes", "nightowl", "packed", "ridetime", "three", "bothlines"])
+        #expect(
+            InlinePreset.builtIn.map(\.id) == ["default", "arrival", "minutes", "nightowl", "packed", "ridetime", "three", "bothlines"]
+        )
         #expect(Set(InlinePreset.builtIn.map(\.look)).count == InlinePreset.builtIn.count)
-        #expect(InlinePreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["packed", "ridetime", "three", "bothlines"])
+        #expect(
+            InlinePreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["packed", "ridetime", "three", "bothlines"]
+        )
     }
 
     @Test func eachPresetReadsAsDrawn() throws {
@@ -490,18 +793,30 @@ struct InlineWidgetTests {
         #expect(plain.symbol == nil && plain.candidates.first == "JSQ → 33rd 7:10, 7:20")
         // A short delay is the same sign in outline, and the text is the same again.
         let short = try face(preset("default"), delay: .minor)
-        #expect(short.symbol == WarningSign.small && short.candidates.first == "JSQ → 33rd 7:10, 7:20")
+        #expect(
+            short.symbol == WarningSign.small && short.candidates.first == "JSQ → 33rd 7:10, 7:20"
+        )
     }
 
     @Test func itFollowsItsLineAndSkipsTheNextTrain() throws {
-        #expect(try face(preset("three"), line: .worldTradeCenter).candidates.first?.hasPrefix("WTC ") == true)
+        #expect(
+            try face(
+                preset("three"),
+                line: .worldTradeCenter
+            ).candidates.first?.hasPrefix("WTC ") == true
+        )
         var look = preset("default")
         look.skipNext = true
         #expect(try face(look).candidates.first == "JSQ → 33rd 7:20, 7:30")
     }
 
     @Test func aLookSavedBeforeAnOptionExistedStillReads() throws {
-        #expect(try JSONDecoder().decode(InlineLook.self, from: Data(#"{"showsFrom":false}"#.utf8)) == InlineLook(showsFrom: false))
+        #expect(
+            try JSONDecoder().decode(
+                InlineLook.self,
+                from: Data(#"{"showsFrom":false}"#.utf8)
+            ) == InlineLook(showsFrom: false)
+        )
     }
 
     @Test func spokenTextSaysTheArrowsAsWords() throws {
@@ -514,8 +829,18 @@ struct HeaderlessRectangleTests {
     let now = Fixture.date("2026-11-24 07:01")
 
     private func board(_ style: WidgetStyle, station: Station = .journalSquare) -> Board {
-        let targets = BoardRules.widgetTargets(from: station, hidden: [], schedule: Fixture.schedule, count: style.lineCount)
-        var plan = BoardPlan(station: station, targets: targets, schedule: Fixture.schedule, now: now)
+        let targets = BoardRules.widgetTargets(
+            from: station,
+            hidden: [],
+            schedule: Fixture.schedule,
+            count: style.lineCount
+        )
+        var plan = BoardPlan(
+            station: station,
+            targets: targets,
+            schedule: Fixture.schedule,
+            now: now
+        )
         plan.style = style
         return plan.board(at: now)
     }
@@ -537,12 +862,19 @@ struct HeaderlessRectangleTests {
 
     @Test func sixteenPresetsAndOnlyThreeLinesHidesTheStation() {
         #expect(WidgetPreset.builtIn.count == 17, "Bold times was added on 2026-12-10")
-        #expect(WidgetPreset.builtIn.filter { !$0.look.style.showsHeader }.map(\.id) == ["threelines"])
+        #expect(
+            WidgetPreset.builtIn.filter { !$0.look.style.showsHeader }.map(\.id) == ["threelines"]
+        )
     }
 
     @Test func extraLargeIsLargerThanRegular() {
-        #expect(WidgetStyle(density: .large).timesPerLine < WidgetStyle(density: .regular).timesPerLine)
-        let saved = try? JSONDecoder().decode(WidgetStyle.self, from: Data(#"{"density":"large","thirdLine":true}"#.utf8))
+        #expect(
+            WidgetStyle(density: .large).timesPerLine < WidgetStyle(density: .regular).timesPerLine
+        )
+        let saved = try? JSONDecoder().decode(
+            WidgetStyle.self,
+            from: Data(#"{"density":"large","thirdLine":true}"#.utf8)
+        )
         #expect(saved?.density == .large && saved?.lines == 3)
     }
 }

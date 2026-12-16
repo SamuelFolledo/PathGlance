@@ -8,7 +8,12 @@ struct WaitFormatTests {
     @Test func theUnitsFollowTheChoice() {
         #expect(WaitFormat(shows: true, units: .long) == .long)
         #expect(WaitFormat(shows: true, units: .short) == .short)
-        #expect(WaitFormat(shows: false, units: .long) == .bare && WaitFormat(shows: false, units: .short) == .bare)
+        #expect(
+            WaitFormat(shows: false, units: .long) == .bare && WaitFormat(
+                shows: false,
+                units: .short
+            ) == .bare
+        )
         #expect(WaitUnits.long.name == "hr min" && WaitUnits.short.name == "h m")
     }
 
@@ -21,7 +26,12 @@ struct WaitFormatTests {
         #expect(CompactTimes.wait(65 * 60) == "1 hr 5 min")
         #expect(CompactTimes.wait(65 * 60, format: .short) == "1h 5m")
         #expect(CompactTimes.wait(65 * 60, format: .bare) == "65")
-        #expect(CompactTimes.duration(60) == "1 hr" && CompactTimes.duration(120, format: .short) == "2h")
+        #expect(
+            CompactTimes.duration(60) == "1 hr" && CompactTimes.duration(
+                120,
+                format: .short
+            ) == "2h"
+        )
         #expect(CompactTimes.duration(0) == "0 min")
     }
 
@@ -63,12 +73,22 @@ struct ShapeOptionTests {
     }
 
     @Test func aLookSavedBeforeTheseOptionsReadsWithTheirDefaults() throws {
-        let style = try JSONDecoder().decode(WidgetStyle.self, from: Data(#"{"showsMinutes":true}"#.utf8))
+        let style = try JSONDecoder().decode(
+            WidgetStyle.self,
+            from: Data(#"{"showsMinutes":true}"#.utf8)
+        )
         #expect(style.showsUnits && style.unitStyle == .long && !style.showsRide)
         let inline = try JSONDecoder().decode(InlineLook.self, from: Data(#"{"maxTrains":3}"#.utf8))
-        #expect(inline.showsUnits && inline.unitStyle == .long && !inline.showsRide && !inline.showsPeriod)
-        let round = try JSONDecoder().decode(RoundLook.self, from: Data(#"{"content":"nextTwo"}"#.utf8))
-        #expect(round.unitStyle == .long && !round.showsRide && round.maxTrains == 2 && round.trainCount == 2)
+        #expect(
+            inline.showsUnits && inline.unitStyle == .long && !inline.showsRide && !inline.showsPeriod
+        )
+        let round = try JSONDecoder().decode(
+            RoundLook.self,
+            from: Data(#"{"content":"nextTwo"}"#.utf8)
+        )
+        #expect(
+            round.unitStyle == .long && !round.showsRide && round.maxTrains == 2 && round.trainCount == 2
+        )
         #expect(round.density == .regular && !round.usesRectangleFont && !round.usesRectangleSize)
         // And each survives a round trip with everything set.
         var full = RoundLook(content: .minutes, showsFrom: false)
@@ -88,7 +108,14 @@ struct ShapeOptionTests {
     }
 
     private func inlineText(_ look: InlineLook) throws -> String {
-        try #require(InlineFace.make(board: inlineBoard(look), look: look, line: nil, now: now)?.candidates.first)
+        try #require(
+            InlineFace.make(
+                board: inlineBoard(look),
+                look: look,
+                line: nil,
+                now: now
+            )?.candidates.first
+        )
     }
 
     @Test func theInlineLineFollowsEveryOption() throws {
@@ -96,29 +123,67 @@ struct ShapeOptionTests {
         #expect(try inlineText(InlineLook(showsPeriod: true)) == "JSQ → 33rd 7:10, 7:20 AM")
         #expect(try inlineText(InlineLook(timeFormat: .short)) == "JSQ → 33rd 7:10 :20")
         #expect(try inlineText(InlineLook(showArrival: true)) == "JSQ → 33rd 7:10 → 7:33, 7:20")
-        #expect(try inlineText(InlineLook(showArrival: true, showsPeriod: true)) == "JSQ → 33rd 7:10 → 7:33, 7:20 AM")
+        #expect(
+            try inlineText(
+                InlineLook(showArrival: true, showsPeriod: true)
+            ) == "JSQ → 33rd 7:10 → 7:33, 7:20 AM"
+        )
         #expect(try inlineText(InlineLook(showsMinutes: true)) == "JSQ → 33rd in 9 min, 19")
-        #expect(try inlineText(InlineLook(showsMinutes: true, unitStyle: .short)) == "JSQ → 33rd in 9m, 19")
-        #expect(try inlineText(InlineLook(showsMinutes: true, showsUnits: false)) == "JSQ → 33rd in 9, 19")
-        #expect(try inlineText(InlineLook(showsMinutes: true, showsRide: true)) == "JSQ → 33rd in 9 min → 23 min, 19")
+        #expect(
+            try inlineText(
+                InlineLook(showsMinutes: true, unitStyle: .short)
+            ) == "JSQ → 33rd in 9m, 19"
+        )
+        #expect(
+            try inlineText(
+                InlineLook(showsMinutes: true, showsUnits: false)
+            ) == "JSQ → 33rd in 9, 19"
+        )
+        #expect(
+            try inlineText(
+                InlineLook(showsMinutes: true, showsRide: true)
+            ) == "JSQ → 33rd in 9 min → 23 min, 19"
+        )
         // The ride time belongs to minutes; with clock times the look does not ask the board for it.
         #expect(!InlineLook(showsRide: true).boardStyle.showsRide)
         #expect(try inlineText(InlineLook(showsRide: true)) == "JSQ → 33rd 7:10, 7:20")
-        #expect(try inlineText(InlineLook(showsFrom: false, skipNext: true, maxTrains: 1)) == "33rd 7:20")
+        #expect(
+            try inlineText(
+                InlineLook(showsFrom: false, skipNext: true, maxTrains: 1)
+            ) == "33rd 7:20"
+        )
         // More than the line is ever asked to hold is capped.
-        #expect(try #require(InlineFace.make(board: inlineBoard(InlineLook(maxTrains: 9)), look: InlineLook(maxTrains: 9), line: nil, now: now)).candidates.count == InlineLook.mostTrains)
+        #expect(
+            try #require(
+                InlineFace.make(
+                    board: inlineBoard(InlineLook(maxTrains: 9)),
+                    look: InlineLook(maxTrains: 9),
+                    line: nil,
+                    now: now
+                )
+            ).candidates.count == InlineLook.mostTrains
+        )
     }
 
     private func roundFace(_ look: RoundLook) throws -> RoundFace {
         var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
         plan.style = look.boardStyle
-        return try #require(RoundFace.make(board: plan.board(at: now), look: look, line: nil, now: now))
+        return try #require(
+            RoundFace.make(
+                board: plan.board(at: now),
+                look: look,
+                line: nil,
+                now: now
+            )
+        )
     }
 
     @Test func theRoundFaceKeepsItsUnitWhereverTheStationSits() throws {
         // The station hidden: "min" has the row under the number.
         let under = try roundFace(RoundLook(showsFrom: false))
-        #expect(under.top == "33rd" && under.value == "9" && under.bottom == "min" && under.suffix == "")
+        #expect(
+            under.top == "33rd" && under.value == "9" && under.bottom == "min" && under.suffix == ""
+        )
         // The station shown: the line takes that row, and "min" moves beside the number.
         let beside = try roundFace(RoundLook())
         #expect(beside.top == "JSQ" && beside.bottom == "33rd" && beside.valueText == "9 min")
@@ -170,7 +235,10 @@ struct ShapeOptionTests {
         var look = RoundLook(content: .arrival, showsPeriod: true, showsMinutes: false)
         #expect(look.drawsPeriod && look.drawsArrival)
         let face = try roundFace(look)
-        #expect(face.value == "7:10" && face.bottom == "→7:33 AM" && face.suffix == "", "Both in the morning share one AM")
+        #expect(
+            face.value == "7:10" && face.bottom == "→7:33 AM" && face.suffix == "",
+            "Both in the morning share one AM"
+        )
         look.showsPeriod = false
         #expect(try roundFace(look).bottom == "→7:33")
     }
@@ -180,14 +248,22 @@ struct ShapeOptionTests {
         var look = RoundLook(font: .rounded)
         #expect(look.resolved(rectangle: rectangle) == look, "Its own by default")
         look.usesRectangleFont = true
-        #expect(look.resolved(rectangle: rectangle).font == .serif && look.resolved(rectangle: rectangle).density == .regular)
+        #expect(
+            look.resolved(
+                rectangle: rectangle
+            ).font == .serif && look.resolved(rectangle: rectangle).density == .regular
+        )
         look.usesRectangleSize = true
         #expect(look.resolved(rectangle: rectangle).density == .large)
         // What it would use of its own is kept for when it is told to choose again.
         #expect(look.font == .rounded && look.density == .regular)
-        #expect(RoundLook(density: .compact).textScale < RoundLook().textScale && RoundLook().textScale < RoundLook(density: .large).textScale)
-        #expect(RoundPreset.builtIn.allSatisfy { !$0.look.usesRectangleFont && !$0.look.usesRectangleSize && $0.look.density == .regular },
-                "Every preset looks as it did before the option existed")
+        #expect(
+            RoundLook(density: .compact).textScale < RoundLook().textScale && RoundLook().textScale < RoundLook(density: .large).textScale
+        )
+        #expect(
+            RoundPreset.builtIn.allSatisfy { !$0.look.usesRectangleFont && !$0.look.usesRectangleSize && $0.look.density == .regular },
+            "Every preset looks as it did before the option existed"
+        )
     }
 
     @MainActor @Test func theNewOptionsReachTheWidgetsThroughTheSharedStore() {
@@ -213,7 +289,13 @@ struct ShapeOptionTests {
             round.lineBelow = true
             SharedStore.roundLook = round
             #expect(SharedStore.roundLook == round && SharedStore.roundLook.maxTrains == 1)
-            let inline = InlineLook(showsMinutes: true, showsPeriod: true, showsUnits: false, unitStyle: .short, showsRide: true)
+            let inline = InlineLook(
+                showsMinutes: true,
+                showsPeriod: true,
+                showsUnits: false,
+                unitStyle: .short,
+                showsRide: true
+            )
             SharedStore.inlineLook = inline
             #expect(SharedStore.inlineLook == inline)
         }
@@ -234,7 +316,10 @@ struct ShapeOptionTests {
                 #expect(model.hasUnsavedLook, "\(name) is an edit")
                 #expect(SharedStore.inlineLook == before, "\(name) waits for Save")
                 model.saveLook()
-                #expect(SharedStore.inlineLook == model.inlineLook && SharedStore.inlineLook != before, "\(name) reaches the widget")
+                #expect(
+                    SharedStore.inlineLook == model.inlineLook && SharedStore.inlineLook != before,
+                    "\(name) reaches the widget"
+                )
             }
             // Nothing the Rectangle is set to changes what the Inline widget is sent.
             let sent = SharedStore.inlineLook
@@ -274,7 +359,11 @@ struct TextDiffTests {
     }
 
     @Test func aLineIsColoredWhereItDiffersFromTheOther() {
-        let line = TextDiff.attributed("33rd 9:20 PM", comparedTo: "33rd 9:20", color: TextDiff.addedColor)
+        let line = TextDiff.attributed(
+            "33rd 9:20 PM",
+            comparedTo: "33rd 9:20",
+            color: TextDiff.addedColor
+        )
         #expect(String(line.characters) == "33rd 9:20 PM", "Nothing of the other line is drawn")
         let colored = line.runs.filter { $0.foregroundColor == TextDiff.addedColor }.map { String(line[$0.range].characters) }.joined()
         #expect(colored.contains("PM") && !colored.contains("33rd"))
@@ -282,11 +371,17 @@ struct TextDiffTests {
 
     @Test func theMergedLineShowsBothAndCanBeReadBackwards() {
         let merged = TextDiff.merged(from: "33rd 9:20, 9:40", to: "33rd 9:40, 9:50")
-        #expect(String(merged.characters).contains("9:20") && String(merged.characters).contains("9:50"))
-        let struck = merged.runs.filter { $0.strikethroughStyle != nil }.map { String(merged[$0.range].characters) }.joined()
+        #expect(
+            String(merged.characters).contains("9:20") && String(merged.characters).contains("9:50")
+        )
+        let struck = merged.runs.filter { $0.strikethroughStyle != nil }.map { String(
+            merged[$0.range].characters
+        ) }.joined()
         #expect(struck.contains("9:20") && !struck.contains("9:50"))
         let back = TextDiff.reversed(merged)
-        let struckBack = back.runs.filter { $0.strikethroughStyle != nil }.map { String(back[$0.range].characters) }.joined()
+        let struckBack = back.runs.filter { $0.strikethroughStyle != nil }.map { String(
+            back[$0.range].characters
+        ) }.joined()
         #expect(struckBack.contains("9:50") && !struckBack.contains("9:20"))
         // Lines pair up by position; one only a side has is all one color.
         let lines = TextDiff.merged(from: ["From J Sq", "33rd 9:20"], to: ["33rd 9:20"])
@@ -294,12 +389,20 @@ struct TextDiffTests {
     }
 
     @Test func theRoundPreviewTintsThePartsThatChanged() {
-        let before = RoundFace(label: "33rd", value: "9", unit: "min", top: "33rd", bottom: "min")
+        let before = RoundFace(
+            label: "33rd",
+            value: "9",
+            unit: "min",
+            top: "33rd",
+            bottom: "min"
+        )
         var after = before
         after.bottom = "23m ride"
         after.suffix = "min"
         let tint = RoundTint(face: after, differingFrom: before, color: TextDiff.addedColor)
-        #expect(tint.top == nil && tint.value == TextDiff.addedColor && tint.bottom == TextDiff.addedColor)
+        #expect(
+            tint.top == nil && tint.value == TextDiff.addedColor && tint.bottom == TextDiff.addedColor
+        )
         #expect(RoundTint(face: before, differingFrom: before, color: .red) == RoundTint())
         #expect(RoundTint(face: nil, differingFrom: before, color: .red) == RoundTint())
         #expect(after.parts == ["33rd", "9 min", "23m ride"])
@@ -309,7 +412,9 @@ struct TextDiffTests {
 @Suite("The Widget tab's rows")
 @MainActor struct WidgetRowTests {
     @Test func theTrainsRowReadsTheSameOnEveryShape() {
-        #expect(WidgetWords.trainsTitle == "Number of trains to show" && WidgetWords.linesTitle == "Number of lines to show")
+        #expect(
+            WidgetWords.trainsTitle == "Number of trains to show" && WidgetWords.linesTitle == "Number of lines to show"
+        )
     }
 
     @Test func everyShapeHasItsLegendAllAtOnce() {
@@ -321,13 +426,23 @@ struct TextDiffTests {
     }
 
     @Test func thePreviewKnowsHowManyTrainsItsLineHolds() {
-        let long = InlineFace(symbol: nil, candidates: ["JSQ → 33rd 12:20, 12:40, 12:50, 1:00", "JSQ → 33rd 12:20, 12:40, 12:50", "JSQ → 33rd 12:20, 12:40", "JSQ → 33rd 12:20"])
+        let long = InlineFace(
+            symbol: nil,
+            candidates: ["JSQ → 33rd 12:20, 12:40, 12:50, 1:00", "JSQ → 33rd 12:20, 12:40, 12:50", "JSQ → 33rd 12:20, 12:40", "JSQ → 33rd 12:20"]
+        )
         let fitted = InlineRoom.fittedTrains(long)
-        #expect(fitted != nil && fitted! < 4 && fitted! >= 1, "fitted is \(String(describing: fitted))")
+        #expect(
+            fitted != nil && fitted! < 4 && fitted! >= 1,
+            "fitted is \(String(describing: fitted))"
+        )
         #expect(InlineRoom.fittedTrains(InlineFace(symbol: nil, candidates: ["33rd 9:20"])) == 1)
         #expect(InlineRoom.fittedTrains(nil) == nil)
         // Nothing fits: the shortest line is drawn anyway, so it counts one.
-        #expect(InlineRoom.fittedTrains(InlineFace(symbol: nil, candidates: [String(repeating: "W", count: 80)])) == 1)
+        #expect(
+            InlineRoom.fittedTrains(
+                InlineFace(symbol: nil, candidates: [String(repeating: "W", count: 80)])
+            ) == 1
+        )
     }
 
     @Test func aChangeWithMotionOffIsSimplyDrawn() {

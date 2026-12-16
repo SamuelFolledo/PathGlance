@@ -45,23 +45,35 @@ struct PageSidesTests {
     /// padding from the notch should be the same as the right side's padding to the
     /// edge of the screen." Width, the two insets, the housing's side and the margin
     /// in; where content begins and ends out.
-    @Test(arguments: [
-        // A phone on its side, the island at the left: 62 + 16 in, and 16 from the right edge.
-        (874, 62, 62, SensorHousing.left, 78, 858),
-        // The other way round: 16 from the left edge, 62 + 16 from the right.
-        (874, 62, 62, .right, 16, 796),
-        // Upright: the margin at both sides.
-        (402, 0, 0, .none, 16, 386),
-        // An iPad, or a phone with a home button on its side: no insets, no housing.
-        (1024, 0, 0, .none, 16, 1008), (667, 0, 0, .none, 16, 651),
-        // Insets, but nobody knows which side the housing is at: both stand.
-        (874, 62, 62, .none, 78, 796),
-        // A page narrower than its sides has no room, not a negative one.
-        (60, 62, 62, .left, 78, 78),
-    ] as [(CGFloat, CGFloat, CGFloat, SensorHousing, CGFloat, CGFloat)])
-    func contentStartsAMarginInsideTheHousingAndEndsAMarginFromTheOtherEdge(width: CGFloat, left: CGFloat, right: CGFloat, housing: SensorHousing,
-                                                                            leading: CGFloat, trailing: CGFloat) {
-        let edges = PageSides(left: left, right: right, housing: housing).edges(width: width, margin: 16)
+    @Test(
+        arguments: [
+            // A phone on its side, the island at the left: 62 + 16 in, and 16 from the right edge.
+            (874, 62, 62, SensorHousing.left, 78, 858),
+            // The other way round: 16 from the left edge, 62 + 16 from the right.
+            (874, 62, 62, .right, 16, 796),
+            // Upright: the margin at both sides.
+            (402, 0, 0, .none, 16, 386),
+            // An iPad, or a phone with a home button on its side: no insets, no housing.
+            (1024, 0, 0, .none, 16, 1008), (667, 0, 0, .none, 16, 651),
+            // Insets, but nobody knows which side the housing is at: both stand.
+            (874, 62, 62, .none, 78, 796),
+            // A page narrower than its sides has no room, not a negative one.
+            (60, 62, 62, .left, 78, 78),
+        ] as [(CGFloat, CGFloat, CGFloat, SensorHousing, CGFloat, CGFloat)]
+    )
+    func contentStartsAMarginInsideTheHousingAndEndsAMarginFromTheOtherEdge(
+        width: CGFloat,
+        left: CGFloat,
+        right: CGFloat,
+        housing: SensorHousing,
+        leading: CGFloat,
+        trailing: CGFloat
+    ) {
+        let edges = PageSides(
+            left: left,
+            right: right,
+            housing: housing
+        ).edges(width: width, margin: 16)
         #expect(edges.leading == leading && edges.trailing == trailing)
     }
 
@@ -69,19 +81,41 @@ struct PageSidesTests {
         let edges = PageSides(left: 62, right: 62, housing: .left).edges(width: 874, margin: 16)
         #expect(edges.leading - 62 == 874 - edges.trailing, "16 and 16")
         let sides = PageSides(left: 62, right: 62, housing: .right)
-        #expect(sides == PageSides(leading: 0, trailing: 62) && sides.total == 62 && sides.inner(874) == 812, "The columns are fitted in the 812 points between the sides")
+        #expect(
+            sides == PageSides(
+                leading: 0,
+                trailing: 62
+            ) && sides.total == 62 && sides.inner(874) == 812,
+            "The columns are fitted in the 812 points between the sides"
+        )
         #expect(PageSides.none.inner(402) == 402, "Upright nothing changes")
-        #expect(PageSides(leading: 59.6, trailing: 0).leading == 60 && PageSides(leading: -4, trailing: -1) == .none, "Whole points, never under zero")
+        #expect(
+            PageSides(
+                leading: 59.6,
+                trailing: 0
+            ).leading == 60 && PageSides(leading: -4, trailing: -1) == .none,
+            "Whole points, never under zero"
+        )
         #expect(PageSides(leading: 62, trailing: 62).inner(100) == 0)
-        #expect(PageSides(leading: 62, trailing: 0).edges(width: 874, margin: -5).leading == 62, "A margin under zero is none")
+        #expect(
+            PageSides(leading: 62, trailing: 0).edges(width: 874, margin: -5).leading == 62,
+            "A margin under zero is none"
+        )
     }
 
     /// The system's "landscape right" has the device's top at the left. A side the
     /// screen keeps nothing clear at has no housing, however the interface is turned.
-    @Test(arguments: [(ScreenTurn.landscapeRight, 62, 62, SensorHousing.left), (.landscapeLeft, 62, 62, .right), (.upright, 0, 0, .none), (.upsideDown, 0, 0, .none),
-                      (.landscapeRight, 0, 0, .none), (.landscapeLeft, 0, 0, .none), (.upright, 62, 62, .none), (.landscapeRight, 0, 62, .none)]
-          as [(ScreenTurn, CGFloat, CGFloat, SensorHousing)])
-    func theHousingIsAtTheSideTheDevicesTopIsTurnedToAndOnlyWhereTheScreenKeepsClear(turn: ScreenTurn, left: CGFloat, right: CGFloat, housing: SensorHousing) {
+    @Test(
+        arguments: [(ScreenTurn.landscapeRight, 62, 62, SensorHousing.left), (.landscapeLeft, 62, 62, .right), (.upright, 0, 0, .none), (.upsideDown, 0, 0, .none),
+                    (.landscapeRight, 0, 0, .none), (.landscapeLeft, 0, 0, .none), (.upright, 62, 62, .none), (.landscapeRight, 0, 62, .none)]
+        as [(ScreenTurn, CGFloat, CGFloat, SensorHousing)]
+    )
+    func theHousingIsAtTheSideTheDevicesTopIsTurnedToAndOnlyWhereTheScreenKeepsClear(
+        turn: ScreenTurn,
+        left: CGFloat,
+        right: CGFloat,
+        housing: SensorHousing
+    ) {
         #expect(SensorHousing(turn: turn, left: left, right: right) == housing)
     }
 
@@ -89,9 +123,23 @@ struct PageSidesTests {
     /// page's sides (a banner) reaches out by the difference, and never moves further in.
     @Test func whatStandsInsideTheScreensInsetsReachesOutToThePagesSides() {
         let screen = PageSides(leading: 62, trailing: 62)
-        #expect(PageSides(left: 62, right: 62, housing: .left).slack(inside: screen) == PageSides(leading: 0, trailing: 62))
-        #expect(PageSides(left: 62, right: 62, housing: .right).slack(inside: screen) == PageSides(leading: 62, trailing: 0))
-        #expect(PageSides(left: 62, right: 62, housing: .none).slack(inside: screen) == .none && PageSides.none.slack(inside: .none) == .none)
+        #expect(
+            PageSides(
+                left: 62,
+                right: 62,
+                housing: .left
+            ).slack(inside: screen) == PageSides(leading: 0, trailing: 62)
+        )
+        #expect(
+            PageSides(
+                left: 62,
+                right: 62,
+                housing: .right
+            ).slack(inside: screen) == PageSides(leading: 62, trailing: 0)
+        )
+        #expect(
+            PageSides(left: 62, right: 62, housing: .none).slack(inside: screen) == .none && PageSides.none.slack(inside: .none) == .none
+        )
         #expect(screen.slack(inside: .none) == .none, "Never further in")
     }
 
@@ -102,58 +150,134 @@ struct PageSidesTests {
         #expect(theme.base == 12 && theme.content == 12, "Over a full-screen page's first content")
         #expect(theme.header == 12, "All of it over a header's first row, upright and on its side")
         #expect(theme.underHeader == 14, "Seven sixths of 12 under a header")
-        #expect(Theme.Spacing.headerTop == theme.header && Theme.Spacing.underHeader == theme.underHeader)
-        #expect(HeaderFadeStyle.standard.padding == theme.underHeader, "The fade is measured from it")
+        #expect(
+            Theme.Spacing.headerTop == theme.header && Theme.Spacing.underHeader == theme.underHeader
+        )
+        #expect(
+            HeaderFadeStyle.standard.padding == theme.underHeader,
+            "The fade is measured from it"
+        )
         // A client that sets another base moves every derived padding with it.
         let larger = TopPadding(base: 18, headerShare: 2.0 / 3, underHeaderShare: 7.0 / 6)
-        #expect(TopPadding(base: 12, headerShare: 2.0 / 3, underHeaderShare: 1).header == 8, "The owner's example: two thirds of 12")
+        #expect(
+            TopPadding(base: 12, headerShare: 2.0 / 3, underHeaderShare: 1).header == 8,
+            "The owner's example: two thirds of 12"
+        )
         #expect(larger.header == 12 && larger.underHeader == 21 && larger.content == 18)
-        #expect(TopPadding(base: 10, headerShare: 0.5, underHeaderShare: 1).header == 5, "Decimal shares")
+        #expect(
+            TopPadding(base: 10, headerShare: 0.5, underHeaderShare: 1).header == 5,
+            "Decimal shares"
+        )
     }
 
     /// The list's inset is the header at rest; only what is drawn follows a part that
     /// comes and goes with the scrolling. (A banner of 80 leaving moved the inset by
     /// 80, the list's first row with it, and the banner came back: 2026-12-12.)
-    @Test(arguments: [(80, 80, 228, 0, 228), (80, 0, 228, 80, 148), (80, 92, 228, -12, 240), (0, 80, 148, -80, 228), (0, 0, 148, 0, 148), (300, 0, 228, 300, 0)]
-          as [(CGFloat, CGFloat, CGFloat, CGFloat, CGFloat)])
-    func aPartThatFollowsTheScrollingGivesItsRoomBackToWhatIsDrawnAndNeverToTheInset(rest: CGFloat, shown: CGFloat, inset: CGFloat, back: CGFloat, drawn: CGFloat) {
+    @Test(
+        arguments: [(80, 80, 228, 0, 228), (80, 0, 228, 80, 148), (80, 92, 228, -12, 240), (0, 80, 148, -80, 228), (0, 0, 148, 0, 148), (300, 0, 228, 300, 0)]
+        as [(CGFloat, CGFloat, CGFloat, CGFloat, CGFloat)]
+    )
+    func aPartThatFollowsTheScrollingGivesItsRoomBackToWhatIsDrawnAndNeverToTheInset(
+        rest: CGFloat,
+        shown: CGFloat,
+        inset: CGFloat,
+        back: CGFloat,
+        drawn: CGFloat
+    ) {
         let room = HeaderRoom(rest: rest, shown: shown)
         #expect(room.givesBack == back)
-        #expect(HeaderRoom.drawn(inset: inset, givesBack: room.givesBack) == drawn, "Never above the top of the screen")
-        #expect(HeaderRoom(rest: -3, shown: 79.6) == HeaderRoom(rest: 0, shown: 80), "Whole points, never under zero")
+        #expect(
+            HeaderRoom.drawn(inset: inset, givesBack: room.givesBack) == drawn,
+            "Never above the top of the screen"
+        )
+        #expect(
+            HeaderRoom(rest: -3, shown: 79.6) == HeaderRoom(rest: 0, shown: 80),
+            "Whole points, never under zero"
+        )
     }
 
     /// A blur held part-way cannot be held again in place (it came out as the system's
     /// whole blur after a change between light and dark, 2026-12-12): it is made new.
     @Test func theBlursAreMadeNewOnceATurnAndFromTheFirstThatIsToChange() {
         var gate = BlurRebuild()
-        #expect(gate.ask() && !gate.ask() && !gate.ask() && gate.isPending, "Asked three times in one turn (light to dark, then the app coming forward): one rebuild")
+        #expect(
+            gate.ask() && !gate.ask() && !gate.ask() && gate.isPending,
+            "Asked three times in one turn (light to dark, then the app coming forward): one rebuild"
+        )
         gate.done()
         #expect(!gate.isPending && gate.ask(), "The next change is another rebuild")
         let now = [CGFloat](repeating: 0.1237, count: 8)
-        #expect(BlurRebuild.kept(parts: now, wanted: now) == 8, "Nothing changed: every blur stays, a swipe makes none new")
-        #expect(BlurRebuild.kept(parts: now, wanted: [CGFloat](repeating: 0.2121, count: 8)) == 0, "Another setting: all new")
-        #expect(BlurRebuild.kept(parts: [], wanted: now) == 0 && BlurRebuild.kept(parts: now, wanted: []) == 0)
-        #expect(BlurRebuild.kept(parts: [0.1, 0.1, 0.3], wanted: [0.1, 0.2, 0.3]) == 1, "From the first that differs, so the order holds")
+        #expect(
+            BlurRebuild.kept(parts: now, wanted: now) == 8,
+            "Nothing changed: every blur stays, a swipe makes none new"
+        )
+        #expect(
+            BlurRebuild.kept(parts: now, wanted: [CGFloat](repeating: 0.2121, count: 8)) == 0,
+            "Another setting: all new"
+        )
+        #expect(
+            BlurRebuild.kept(
+                parts: [],
+                wanted: now
+            ) == 0 && BlurRebuild.kept(parts: now, wanted: []) == 0
+        )
+        #expect(
+            BlurRebuild.kept(parts: [0.1, 0.1, 0.3], wanted: [0.1, 0.2, 0.3]) == 1,
+            "From the first that differs, so the order holds"
+        )
         #expect(BlurRebuild.kept(parts: now, wanted: Array(now.prefix(5))) == 5)
     }
 
     /// Stopped before its animation is on the layers, a held blur keeps nothing.
     @Test func aBlurIsHeldOnceItHasASizeOnScreenAndStoppedAfterTheSecondCommit() {
-        #expect(!BlurRebuild.stops(afterCommits: 0, elapsed: 1) && !BlurRebuild.stops(afterCommits: 1, elapsed: 1), "The first commit may be the one whose layout made the hold")
-        #expect(BlurRebuild.stops(afterCommits: 2, elapsed: 0.1) && BlurRebuild.stops(afterCommits: 9, elapsed: 3))
-        #expect(!BlurRebuild.stops(afterCommits: 2, elapsed: 0.007) && !BlurRebuild.stops(afterCommits: 40, elapsed: 0.09), "Two commits within 7 ms kept nothing")
+        #expect(
+            !BlurRebuild.stops(
+                afterCommits: 0,
+                elapsed: 1
+            ) && !BlurRebuild.stops(afterCommits: 1, elapsed: 1),
+            "The first commit may be the one whose layout made the hold"
+        )
+        #expect(
+            BlurRebuild.stops(
+                afterCommits: 2,
+                elapsed: 0.1
+            ) && BlurRebuild.stops(afterCommits: 9, elapsed: 3)
+        )
+        #expect(
+            !BlurRebuild.stops(
+                afterCommits: 2,
+                elapsed: 0.007
+            ) && !BlurRebuild.stops(afterCommits: 40, elapsed: 0.09),
+            "Two commits within 7 ms kept nothing"
+        )
         #expect(BlurRebuild.leastHold == 0.1 && BlurRebuild.wait < BlurRebuild.leastHold)
         #expect(BlurRebuild.afterCommit == 2_000_001, "Right behind the system's own commit")
         let size = CGSize(width: 402, height: 228)
         #expect(BlurRebuild.holdsNow(isHeld: false, inWindow: true, size: size))
-        #expect(!BlurRebuild.holdsNow(isHeld: true, inWindow: true, size: size), "Once: a swipe that brings its page back holds nothing again")
-        #expect(!BlurRebuild.holdsNow(isHeld: false, inWindow: false, size: size) && !BlurRebuild.holdsNow(isHeld: false, inWindow: true, size: .zero))
-        #expect(!BlurRebuild.holdsNow(isHeld: false, inWindow: true, size: CGSize(width: 402, height: 0)))
+        #expect(
+            !BlurRebuild.holdsNow(isHeld: true, inWindow: true, size: size),
+            "Once: a swipe that brings its page back holds nothing again"
+        )
+        #expect(
+            !BlurRebuild.holdsNow(isHeld: false, inWindow: false, size: size) && !BlurRebuild.holdsNow(isHeld: false, inWindow: true, size: .zero)
+        )
+        #expect(
+            !BlurRebuild.holdsNow(
+                isHeld: false,
+                inWindow: true,
+                size: CGSize(width: 402, height: 0)
+            )
+        )
     }
 
-    @Test(arguments: [(PinnedPart.regular, false, true), (.regular, true, true), (.tall, false, true), (.tall, true, false)] as [(PinnedPart, Bool, Bool)])
-    func aTallPinnedPartIsReleasedInCompactHeightAndNothingElseIs(part: PinnedPart, compactHeight: Bool, pinned: Bool) {
+    @Test(
+        arguments: [(PinnedPart.regular, false, true), (.regular, true, true), (.tall, false, true), (.tall, true, false)] as [(PinnedPart, Bool, Bool)]
+    )
+    func aTallPinnedPartIsReleasedInCompactHeightAndNothingElseIs(
+        part: PinnedPart,
+        compactHeight: Bool,
+        pinned: Bool
+    ) {
         // The owner, 2026-12-12: not pinned "on landscape mode on compact iPhones only since
         // I want it to still be pinned on iPhone duo". Compact height is an iPhone on its
         // side; an iPad and a wide foldable have regular height either way up.
@@ -164,15 +288,31 @@ struct PageSidesTests {
 @Suite("The header fade")
 struct HeaderFadeStyleTests {
     @Test func oneSwitchPicksAppleSEdgeOrTheCustomFadeAndReduceTransparencyMakesEitherSolid() {
-        #expect(HeaderEffect.packageDefault == .system && HeaderEffect.fallback == .custom, "The owner, 2026-12-13: Apple's first, ours if needed")
+        #expect(
+            HeaderEffect.packageDefault == .system && HeaderEffect.fallback == .custom,
+            "The owner, 2026-12-13: Apple's first, ours if needed"
+        )
         #expect(HeaderEffect.system.drawing(reduceTransparency: false) == .init(systemEdge: true))
-        #expect(HeaderEffect.custom.drawing(reduceTransparency: false) == .init(customFade: true), "Never both at once")
+        #expect(
+            HeaderEffect.custom.drawing(reduceTransparency: false) == .init(customFade: true),
+            "Never both at once"
+        )
         for effect in HeaderEffect.allCases {
-            #expect(effect.drawing(reduceTransparency: true) == .init(solid: true), "Reduce Transparency: the page's colour, nothing shows through")
+            #expect(
+                effect.drawing(reduceTransparency: true) == .init(solid: true),
+                "Reduce Transparency: the page's colour, nothing shows through"
+            )
         }
-        #expect(HeaderEffect.custom.takesBlur && !HeaderEffect.system.takesBlur, "Only the custom fade takes a strength")
-        #expect(HeaderEffect.stored("system", standard: .custom) == .system && HeaderEffect.stored("custom", standard: .system) == .custom)
-        #expect(HeaderEffect.stored(nil, standard: .custom) == .custom && HeaderEffect.stored("soft", standard: .system) == .system)
+        #expect(
+            HeaderEffect.custom.takesBlur && !HeaderEffect.system.takesBlur,
+            "Only the custom fade takes a strength"
+        )
+        #expect(
+            HeaderEffect.stored("system", standard: .custom) == .system && HeaderEffect.stored("custom", standard: .system) == .custom
+        )
+        #expect(
+            HeaderEffect.stored(nil, standard: .custom) == .custom && HeaderEffect.stored("soft", standard: .system) == .system
+        )
         #expect(HeaderEffect.system.id == "system")
     }
 
@@ -188,14 +328,23 @@ struct HeaderFadeStyleTests {
         #expect(style.extent(header: 150, headerPadding: 8, bar: 120).height == 280.5)
         // A page with none: the room kept under the header is not counted.
         #expect(style.extent(header: 150, headerPadding: 8, bar: 0).height == 152.5)
-        #expect(style.pinned(header: 150, headerPadding: 8, bar: 0) == 142 && style.pinned(header: 150, headerPadding: 8, bar: 120) == 270)
+        #expect(
+            style.pinned(header: 150, headerPadding: 8, bar: 0) == 142 && style.pinned(
+                header: 150,
+                headerPadding: 8,
+                bar: 120
+            ) == 270
+        )
     }
 
     @Test func contentAtRestStartsHalfAPaddingClearOfWhereTheFadeEnds() {
         // The owner, 2026-12-13: "make sure there are always enough padding … between the
         // blurs and the content". The fade ends 10.5 under the pinned edge; content at 18.
         #expect(style.clearance == 7 && style.contentStart == 18)
-        #expect(style.contentStart - style.reach >= Theme.Spacing.underHeader / 2, "At least half the padding under the header is clear")
+        #expect(
+            style.contentStart - style.reach >= Theme.Spacing.underHeader / 2,
+            "At least half the padding under the header is clear"
+        )
         // No bar: the header keeps 8 under itself, so the page adds the other 10 (6 until 2026-12-13).
         #expect(style.firstContentGap(headerPadding: 8, hasBar: false) == 10)
         // A bar: the whole start under it (14 until 2026-12-13).
@@ -220,8 +369,14 @@ struct HeaderFadeStyleTests {
         let pinned = CGFloat(points)
         let extent = style.extent(header: pinned, headerPadding: 0, bar: 0)
         #expect(abs(extent.ramp - (pinned / 3 + 10.5)) < 0.0001)
-        #expect(abs((extent.height - extent.ramp) - pinned * 2 / 3) < 0.0001, "Fully on over the top two thirds, measured from the top of the screen")
-        #expect(extent.ramp > 24, "Longer than the 24 points the fade came on over until 2026-12-11")
+        #expect(
+            abs((extent.height - extent.ramp) - pinned * 2 / 3) < 0.0001,
+            "Fully on over the top two thirds, measured from the top of the screen"
+        )
+        #expect(
+            extent.ramp > 24,
+            "Longer than the 24 points the fade came on over until 2026-12-11"
+        )
     }
 
     @Test(arguments: [40.0, 120.0, 180.0, 290.0, 400.0])
@@ -232,16 +387,28 @@ struct HeaderFadeStyleTests {
         // The lowest starts at the very edge, with nothing: no line where the fade begins.
         #expect(layers[0].clearBelow == 0)
         for (lower, upper) in zip(layers, layers.dropFirst()) {
-            #expect(upper.clearBelow > lower.clearBelow, "Each blur starts higher than the one under it")
+            #expect(
+                upper.clearBelow > lower.clearBelow,
+                "Each blur starts higher than the one under it"
+            )
             #expect(upper.fullAbove >= lower.fullAbove)
-            #expect(upper.clearBelow < lower.fullAbove, "and before the one under it has finished, so no step stands out")
+            #expect(
+                upper.clearBelow < lower.fullAbove,
+                "and before the one under it has finished, so no step stands out"
+            )
         }
         for layer in layers {
-            #expect(layer.clearBelow < layer.fullAbove, "Every blur comes in over a ramp, never at a line")
+            #expect(
+                layer.clearBelow < layer.fullAbove,
+                "Every blur comes in over a ramp, never at a line"
+            )
             #expect(layer.fullAbove <= extent.ramp + 0.0001 && layer.clearBelow >= 0)
             #expect(layer.blur > 0 && layer.blur <= 1)
         }
-        #expect(abs((layers.last?.fullAbove ?? 0) - extent.ramp) < 0.0001, "Every blur is fully on where the ramp ends")
+        #expect(
+            abs((layers.last?.fullAbove ?? 0) - extent.ramp) < 0.0001,
+            "Every blur is fully on where the ramp ends"
+        )
     }
 
     @Test func theBlurComesInAlongTheWholeRampAndIsHalfWayAQuarterUp() {
@@ -249,10 +416,15 @@ struct HeaderFadeStyleTests {
         let layers = style.layers(extent)
         /// The blur at a point: the layers begun there, added like the sides of a right triangle.
         func begun(_ up: CGFloat, _ layers: [HeaderFadeStyle.Layer]) -> Double {
-            Double(layers.filter { $0.clearBelow < up }.count).squareRoot() / Double(layers.count).squareRoot()
+            Double(
+                layers.filter { $0.clearBelow < up }.count
+            ).squareRoot() / Double(layers.count).squareRoot()
         }
         #expect(begun(1, layers) < 0.4, "Barely blurred where the fade begins")
-        #expect(abs(begun(21, layers) - 0.6) < 0.15, "About half its most a quarter of the way up: a label pinned low is not read through")
+        #expect(
+            abs(begun(21, layers) - 0.6) < 0.15,
+            "About half its most a quarter of the way up: a label pinned low is not read through"
+        )
         #expect(begun(80, layers) == 1)
         let starts = layers.map(\.clearBelow)
         #expect(starts == (0..<8).map { CGFloat($0) * 10 }, "The blurs begin at even distances")
@@ -261,7 +433,10 @@ struct HeaderFadeStyleTests {
         even.spread = 0.5
         #expect(begun(21, even.layers(extent)) < begun(21, layers))
         even.spread = -3
-        #expect(even.layers(extent).count == 8, "A spread that makes no sense is held to one that does")
+        #expect(
+            even.layers(extent).count == 8,
+            "A spread that makes no sense is held to one that does"
+        )
     }
 
     @Test func theBlursAddUpToTheMostWhereTheFadeIsFullyOn() {
@@ -294,29 +469,51 @@ struct HeaderFadeStyleTests {
         #expect(style.layers(Extent(height: 0, ramp: 0)).isEmpty)
         var single = style
         single.steps = 1
-        #expect(single.layers(extent) == [HeaderFadeStyle.Layer(clearBelow: 0, fullAbove: 100, blur: single.maxBlur)])
+        #expect(
+            single.layers(extent) == [HeaderFadeStyle.Layer(
+                clearBelow: 0,
+                fullAbove: 100,
+                blur: single.maxBlur
+            )]
+        )
     }
 
     @Test func theTintFollowsTheSameCurveAndIsNeverSolid() {
         let extent = Extent(height: 300, ramp: 100)
         #expect(style.tintOpacity(up: 0, extent) == 0 && style.tintOpacity(up: -20, extent) == 0)
         #expect(abs(style.tintOpacity(up: 100, extent) - style.tintAtFull) < 0.0001)
-        #expect(abs(style.tintOpacity(up: 50, extent) - style.tintAtFull / 2) < 0.0001, "Half way up the ramp, half of it: the eased curve of the blurs' masks")
+        #expect(
+            abs(style.tintOpacity(up: 50, extent) - style.tintAtFull / 2) < 0.0001,
+            "Half way up the ramp, half of it: the eased curve of the blurs' masks"
+        )
         #expect(style.tintOpacity(up: 10, extent) < style.tintAtFull * 0.1, "Slow to begin")
         #expect(abs(style.tintOpacity(up: 300, extent) - style.tint) < 0.0001)
         #expect(style.tintOpacity(up: 350, extent) <= style.tint)
         #expect(style.tint < 1, "Never a solid block: what scrolls still shows at the very top")
-        let steps = stride(from: CGFloat(0), through: 300, by: 5).map { style.tintOpacity(up: $0, extent) }
+        let steps = stride(
+            from: CGFloat(0),
+            through: 300,
+            by: 5
+        ).map { style.tintOpacity(up: $0, extent) }
         #expect(steps == steps.sorted(), "It only grows with height")
         let stops = style.tintStops(extent)
-        #expect(stops.first == 0 && stops.last == 300 && stops.count == HeaderFadeStyle.rampStops + 2 && stops == stops.sorted())
-        #expect(style.tintStops(Extent(height: 60, ramp: 60)).last == 60 && style.tintStops(Extent(height: 0, ramp: 0)).isEmpty)
+        #expect(
+            stops.first == 0 && stops.last == 300 && stops.count == HeaderFadeStyle.rampStops + 2 && stops == stops.sorted()
+        )
+        #expect(
+            style.tintStops(
+                Extent(height: 60, ramp: 60)
+            ).last == 60 && style.tintStops(Extent(height: 0, ramp: 0)).isEmpty
+        )
     }
 
     @Test func theAppsLookIsNeverSolid() {
         // Until 2026-12-13 the owner's glass of 2026-12-11 (blur 0.35, tint 0.2 to 0.5); now Apple's, matched.
         #expect(style.tint == 0.5 && style.tintAtFull == 0.2, "The shape's own defaults")
-        #expect(HeaderFadeStyle.standard.tintOpacity(up: 300, Extent(height: 300, ramp: 100)) < 1, "At its strongest, what is under the header still shows")
+        #expect(
+            HeaderFadeStyle.standard.tintOpacity(up: 300, Extent(height: 300, ramp: 100)) < 1,
+            "At its strongest, what is under the header still shows"
+        )
     }
 
     /// Measured against Apple's soft edge on 2026-12-14: the same blur and dimming at every
@@ -330,7 +527,10 @@ struct HeaderFadeStyleTests {
         // The blurs are fully on where the ramp ends, and the same above it; none in the tail.
         #expect(apple.layers(extent).allSatisfy { $0.fullAbove <= extent.tail + extent.ramp + 0.0001 && $0.clearBelow >= extent.tail })
         let total = apple.layers(extent).reduce(0.0) { $0 + Double($1.blur * $1.blur) }.squareRoot()
-        #expect(abs(total - 0.075) < 0.0001, "0.375 of the softness: 0.075 of the system's blur, a 1.8-point blur as Apple's 1.7 to 2.0")
+        #expect(
+            abs(total - 0.075) < 0.0001,
+            "0.375 of the softness: 0.075 of the system's blur, a 1.8-point blur as Apple's 1.7 to 2.0"
+        )
         // The dimming: 0.85 over everything above the ramp, half of it about a fifth of the way up.
         #expect(apple.tintOpacity(up: extent.tail + extent.ramp, extent) == 0.85 && apple.tintOpacity(up: extent.height, extent) == 0.85)
         #expect(abs(apple.tintOpacity(up: extent.tail + extent.ramp * 0.3, extent) - 0.85 * 0.51) < 0.001, "Quick from the reach")
@@ -372,13 +572,18 @@ struct HeaderFadeStyleTests {
     }
 
     @Test func theQuickCurveRisesFastAndEndsSlow() {
-        #expect(HeaderFadeStyle.rise(0) == 0 && HeaderFadeStyle.rise(1) == 1 && HeaderFadeStyle.rise(0.5) == 0.75)
+        #expect(
+            HeaderFadeStyle.rise(0) == 0 && HeaderFadeStyle.rise(1) == 1 && HeaderFadeStyle.rise(0.5) == 0.75
+        )
         #expect(HeaderFadeStyle.rise(-1) == 0 && HeaderFadeStyle.rise(2) == 1)
         #expect(HeaderFadeStyle.Curve.quick.value(0.3) > HeaderFadeStyle.Curve.smooth.value(0.3))
         #expect(HeaderFadeStyle.Curve.smooth.value(0.5) == 0.5)
         var unscaled = HeaderFadeStyle()
         unscaled.blurScale = -1
-        #expect(unscaled.layers(Extent(height: 100, ramp: 40)).allSatisfy { $0.blur == 0 }, "A scale under zero blurs nothing")
+        #expect(
+            unscaled.layers(Extent(height: 100, ramp: 40)).allSatisfy { $0.blur == 0 },
+            "A scale under zero blurs nothing"
+        )
     }
 
     @Test func theSoftnessIsAQuarterLessBlurryThanApplesOnAStopOfTheSlider() {
@@ -419,7 +624,10 @@ struct HeaderFadeStyleTests {
         #expect(HeaderFadeStyle.ease(0) == 0 && HeaderFadeStyle.ease(1) == 1)
         #expect(HeaderFadeStyle.ease(0.5) == 0.5)
         #expect(HeaderFadeStyle.ease(-1) == 0 && HeaderFadeStyle.ease(2) == 1)
-        #expect(HeaderFadeStyle.ease(0.1) < 0.1 && HeaderFadeStyle.ease(0.9) > 0.9, "Slow at both ends")
+        #expect(
+            HeaderFadeStyle.ease(0.1) < 0.1 && HeaderFadeStyle.ease(0.9) > 0.9,
+            "Slow at both ends"
+        )
     }
 
     @Test func behindTheTabBarItIsTheSameFadeUpsideDown() {
@@ -427,7 +635,10 @@ struct HeaderFadeStyleTests {
         let extent = style.bottomExtent(bar: 96)
         #expect(extent.height == 110, "The bar and one vertical padding above it")
         #expect(abs(extent.ramp - 110.0 / 3) < 0.0001, "The ramp is the top third of that")
-        #expect(extent.height - extent.ramp > 54, "The pill itself, 54 high and 2 above the home indicator's room, lies wholly in the fully-on part")
+        #expect(
+            extent.height - extent.ramp > 54,
+            "The pill itself, 54 high and 2 above the home indicator's room, lies wholly in the fully-on part"
+        )
         #expect(style.bottomExtent(bar: 0) == Extent(height: 0, ramp: 0))
         #expect(style.layers(extent).count == style.steps)
     }
@@ -438,16 +649,34 @@ struct HeaderFadeStyleTests {
         #expect(none.layers(Extent(height: 300, ramp: 100)).count == 1, "No steps counts as one")
         none.steps = -3
         #expect(none.layers(Extent(height: 300, ramp: 100)).count == 1)
-        #expect(style.layers(Extent(height: 300, ramp: 0))[0].fullAbove >= 1, "A ramp of nothing is held to a point: still a ramp")
-        #expect(style.layers(Extent(height: 30, ramp: 500)).allSatisfy { $0.fullAbove <= 30 }, "A ramp never passes the fade's own height")
+        #expect(
+            style.layers(Extent(height: 300, ramp: 0))[0].fullAbove >= 1,
+            "A ramp of nothing is held to a point: still a ramp"
+        )
+        #expect(
+            style.layers(Extent(height: 30, ramp: 500)).allSatisfy { $0.fullAbove <= 30 },
+            "A ramp never passes the fade's own height"
+        )
         var high = style
         high.padding = -500
-        #expect(high.reach == 0 && high.extent(header: 150, headerPadding: 8, bar: 120).height == 270, "A fade never ends above the pinned edge")
-        #expect(style.extent(header: 0, headerPadding: 8, bar: 0) == Extent(height: 0, ramp: 0), "No header yet: no fade")
+        #expect(
+            high.reach == 0 && high.extent(header: 150, headerPadding: 8, bar: 120).height == 270,
+            "A fade never ends above the pinned edge"
+        )
+        #expect(
+            style.extent(header: 0, headerPadding: 8, bar: 0) == Extent(height: 0, ramp: 0),
+            "No header yet: no fade"
+        )
         #expect(style.tintOpacity(up: 5, Extent(height: 0, ramp: 0)) == 0)
-        #expect(style.tintOpacity(up: 10, Extent(height: 10, ramp: 10)) == style.tintAtFull, "With no room above the ramp the tint stops at its lower value")
+        #expect(
+            style.tintOpacity(up: 10, Extent(height: 10, ramp: 10)) == style.tintAtFull,
+            "With no room above the ramp the tint stops at its lower value"
+        )
         var all = style
         all.rampShare = 7
-        #expect(all.extent(header: 100, headerPadding: 0, bar: 0).ramp == 110.5, "The ramp is never more than the whole fade")
+        #expect(
+            all.extent(header: 100, headerPadding: 0, bar: 0).ramp == 110.5,
+            "The ramp is never more than the whole fade"
+        )
     }
 }

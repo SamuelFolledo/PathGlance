@@ -93,9 +93,18 @@ struct PresetTableTests {
     }
 
     @Test func theRectanglePresetsAreTheseSixteenInThisOrder() {
-        #expect(WidgetPreset.builtIn.map(\.id) == PresetTableTests.stripOrder(PresetTableTests.rectangles.map { ($0.id, $0.name) }))
-        #expect(Set(WidgetPreset.builtIn.map(\.name)) == Set(PresetTableTests.rectangles.map(\.name)))
-        #expect(fields(WidgetStyle()) == PresetTableTests.rectangleDefaults, "A new field needs a line in the table")
+        #expect(
+            WidgetPreset.builtIn.map(\.id) == PresetTableTests.stripOrder(
+                PresetTableTests.rectangles.map { ($0.id, $0.name) }
+            )
+        )
+        #expect(
+            Set(WidgetPreset.builtIn.map(\.name)) == Set(PresetTableTests.rectangles.map(\.name))
+        )
+        #expect(
+            fields(WidgetStyle()) == PresetTableTests.rectangleDefaults,
+            "A new field needs a line in the table"
+        )
     }
 
     @Test(arguments: PresetTableTests.rectangles.map(\.id))
@@ -103,7 +112,12 @@ struct PresetTableTests {
         let expected = try #require(PresetTableTests.rectangles.first { $0.id == id })
         let preset = try #require(WidgetPreset.builtIn.first { $0.id == id })
         #expect(preset.look.font == expected.font)
-        #expect(fields(preset.look.style) == fields(PresetTableTests.rectangleDefaults, changing: expected.changes))
+        #expect(
+            fields(preset.look.style) == fields(
+                PresetTableTests.rectangleDefaults,
+                changing: expected.changes
+            )
+        )
     }
 
     @Test(arguments: PresetTableTests.rectangles.map(\.id))
@@ -113,7 +127,12 @@ struct PresetTableTests {
         #expect(PresetTableTests.reads(preset.look) == expected.reads)
         // Nothing is wrong on the sample, so no preset shows a sign anywhere.
         let board = SampleBoard.board(style: preset.look.style)
-        #expect(board.stationSign == .none && board.signs(for: board.lines, showsStation: preset.look.style.showsHeader).allSatisfy { $0 == .none })
+        #expect(
+            board.stationSign == .none && board.signs(
+                for: board.lines,
+                showsStation: preset.look.style.showsHeader
+            ).allSatisfy { $0 == .none }
+        )
     }
 
     // MARK: Round
@@ -138,26 +157,47 @@ struct PresetTableTests {
     ]
 
     @Test func theRoundPresetsAreTheseSevenInThisOrder() {
-        #expect(RoundPreset.builtIn.map(\.id) == PresetTableTests.stripOrder(PresetTableTests.rounds.map { ($0.id, $0.name) }))
+        #expect(
+            RoundPreset.builtIn.map(\.id) == PresetTableTests.stripOrder(
+                PresetTableTests.rounds.map { ($0.id, $0.name) }
+            )
+        )
         #expect(Set(RoundPreset.builtIn.map(\.name)) == Set(PresetTableTests.rounds.map(\.name)))
-        #expect(fields(RoundLook()) == PresetTableTests.roundDefaults, "A new field needs a line in the table")
+        #expect(
+            fields(RoundLook()) == PresetTableTests.roundDefaults,
+            "A new field needs a line in the table"
+        )
         // Badge and There by were removed on 2026-12-02.
         #expect(!RoundPreset.builtIn.contains { $0.id == "badge" || $0.id == "thereby" })
-        #expect(RoundContent.allCases.map(\.rawValue) == ["minutes", "clock", "nextTwo", "twoLines", "arrival", "bigNumber"])
+        #expect(
+            RoundContent.allCases.map(\.rawValue) == ["minutes", "clock", "nextTwo", "twoLines", "arrival", "bigNumber"]
+        )
     }
 
     @Test(arguments: PresetTableTests.rounds.map(\.id))
     func aRoundPresetHasItsDefaults(id: String) throws {
         let expected = try #require(PresetTableTests.rounds.first { $0.id == id })
         let preset = try #require(RoundPreset.builtIn.first { $0.id == id })
-        #expect(fields(preset.look) == fields(PresetTableTests.roundDefaults, changing: expected.changes))
+        #expect(
+            fields(preset.look) == fields(
+                PresetTableTests.roundDefaults,
+                changing: expected.changes
+            )
+        )
     }
 
     @Test(arguments: PresetTableTests.rounds.map(\.id))
     func aRoundPresetReadsThisOnTheSample(id: String) throws {
         let expected = try #require(PresetTableTests.rounds.first { $0.id == id })
         let look = try #require(RoundPreset.builtIn.first { $0.id == id }).look
-        let face = try #require(RoundFace.make(board: SampleBoard.board(style: look.boardStyle), look: look, line: nil, now: SampleBoard.now))
+        let face = try #require(
+            RoundFace.make(
+                board: SampleBoard.board(style: look.boardStyle),
+                look: look,
+                line: nil,
+                now: SampleBoard.now
+            )
+        )
         #expect(face.parts == expected.reads)
         #expect(face.sign == .none && !face.isSuspended)
     }
@@ -185,9 +225,16 @@ struct PresetTableTests {
     ]
 
     @Test func theInlinePresetsAreTheseSixInThisOrder() {
-        #expect(InlinePreset.builtIn.map(\.id) == PresetTableTests.stripOrder(PresetTableTests.inlines.map { ($0.id, $0.name) }))
+        #expect(
+            InlinePreset.builtIn.map(\.id) == PresetTableTests.stripOrder(
+                PresetTableTests.inlines.map { ($0.id, $0.name) }
+            )
+        )
         #expect(Set(InlinePreset.builtIn.map(\.name)) == Set(PresetTableTests.inlines.map(\.name)))
-        #expect(fields(InlineLook()) == PresetTableTests.inlineDefaults, "A new field needs a line in the table")
+        #expect(
+            fields(InlineLook()) == PresetTableTests.inlineDefaults,
+            "A new field needs a line in the table"
+        )
         // "Both lines" became "Two lines" on 2026-12-02; its id did not change.
         #expect(InlinePreset.builtIn.first { $0.id == "bothlines" }?.name == "Two lines")
     }
@@ -196,14 +243,26 @@ struct PresetTableTests {
     func anInlinePresetHasItsDefaults(id: String) throws {
         let expected = try #require(PresetTableTests.inlines.first { $0.id == id })
         let preset = try #require(InlinePreset.builtIn.first { $0.id == id })
-        #expect(fields(preset.look) == fields(PresetTableTests.inlineDefaults, changing: expected.changes))
+        #expect(
+            fields(preset.look) == fields(
+                PresetTableTests.inlineDefaults,
+                changing: expected.changes
+            )
+        )
     }
 
     @Test(arguments: PresetTableTests.inlines.map(\.id))
     func anInlinePresetReadsThisOnTheSample(id: String) throws {
         let expected = try #require(PresetTableTests.inlines.first { $0.id == id })
         let look = try #require(InlinePreset.builtIn.first { $0.id == id }).look
-        let face = try #require(InlineFace.make(board: SampleBoard.board(style: look.boardStyle), look: look, line: nil, now: SampleBoard.now))
+        let face = try #require(
+            InlineFace.make(
+                board: SampleBoard.board(style: look.boardStyle),
+                look: look,
+                line: nil,
+                now: SampleBoard.now
+            )
+        )
         #expect(face.candidates == expected.reads)
         // All is well on the sample: no sign, and no train or check symbol in its place.
         #expect(face.symbol == nil)
@@ -219,66 +278,88 @@ struct PresetTableTests {
 struct SeverityTests {
     private let now = Fixture.date("2026-11-24 07:01")
 
-    @Test(arguments: [
-        "JSQ-33 service is suspended due to a track condition.",
-        "NWK-WTC suspended in both directions.",
-        "A suspension of HOB-WTC service is in effect.",
-        "Service suspensions are in effect.",
-        "PATH is suspending service between Journal Square and Newark.",
-        "There is no service between Hoboken and 33rd Street.",
-        "HOB-33 is not running this weekend.",
-        "Trains are bypassing Christopher Street.",
-        "JSQ-33 trains will bypass 9th Street.",
-        "Trains bypassed Grove Street.",
-        "JSQ-33 is single-tracking between Newport and Christopher Street.",
-        "Expect single tracking overnight.",
-        "Trains are single-tracked through the tunnel.",
-        "Journal Square station is closed due to police activity.",
-        "Christopher Street station closed until further notice.",
-        "Grove Street station remains closed.",
-    ])
+    @Test(
+        arguments: [
+            "JSQ-33 service is suspended due to a track condition.",
+            "NWK-WTC suspended in both directions.",
+            "A suspension of HOB-WTC service is in effect.",
+            "Service suspensions are in effect.",
+            "PATH is suspending service between Journal Square and Newark.",
+            "There is no service between Hoboken and 33rd Street.",
+            "HOB-33 is not running this weekend.",
+            "Trains are bypassing Christopher Street.",
+            "JSQ-33 trains will bypass 9th Street.",
+            "Trains bypassed Grove Street.",
+            "JSQ-33 is single-tracking between Newport and Christopher Street.",
+            "Expect single tracking overnight.",
+            "Trains are single-tracked through the tunnel.",
+            "Journal Square station is closed due to police activity.",
+            "Christopher Street station closed until further notice.",
+            "Grove Street station remains closed.",
+        ]
+    )
     func theseWordsMakeABigIssue(text: String) {
         #expect(IssueWording.saysBig(text))
     }
 
-    @Test(arguments: [
-        "JSQ-33 delayed. Dispatch has reported a signal problem.",
-        "Elevator at Journal Square is out of service.",
-        "Expect crowding at 33rd Street after the game.",
-        "Planned work this weekend. Allow extra time.",
-        "JSQ-33 service has resumed after an earlier suspension.",
-        "The suspension has ended. Trains are operating normally.",
-        "An unsuspended, bypassless sentence about trackwork.",
-        "The elevator at Journal Square station is out of service. The Grove Street entrance is closed.",
-        "The 9th Street stairway is closed for repairs.",
-        "",
-    ])
+    @Test(
+        arguments: [
+            "JSQ-33 delayed. Dispatch has reported a signal problem.",
+            "Elevator at Journal Square is out of service.",
+            "Expect crowding at 33rd Street after the game.",
+            "Planned work this weekend. Allow extra time.",
+            "JSQ-33 service has resumed after an earlier suspension.",
+            "The suspension has ended. Trains are operating normally.",
+            "An unsuspended, bypassless sentence about trackwork.",
+            "The elevator at Journal Square station is out of service. The Grove Street entrance is closed.",
+            "The 9th Street stairway is closed for repairs.",
+            "",
+        ]
+    )
     func theseDoNot(text: String) {
         #expect(!IssueWording.saysBig(text))
     }
 
     @Test func theWordListIsInOnePlace() {
-        #expect(IssueWording.bigWords.map(\.word) == ["suspend", "suspension", "no service", "not running", "bypass", "single[- ]track",
-                                                     "station (is |are |remains |remain |has been |will be )?closed"])
+        #expect(
+            IssueWording.bigWords.map(\.word) == ["suspend", "suspension", "no service", "not running", "bypass", "single[- ]track",
+            "station (is |are |remains |remain |has been |will be )?closed"]
+        )
     }
 
     private func issue(_ messages: [String], title: String = "PATH alert") -> PathGlance.Issue {
-        PathGlance.Issue(id: UUID().uuidString, kind: .other, title: title,
-                         updates: messages.enumerated().map { IssueUpdate(id: $0.offset, date: now, subject: "PATHAlert", message: $0.element) },
-                         startedAt: now, endedAt: nil)
+        PathGlance.Issue(
+            id: UUID().uuidString,
+            kind: .other,
+            title: title,
+            updates: messages.enumerated().map { IssueUpdate(
+                id: $0.offset,
+                date: now,
+                subject: "PATHAlert",
+                message: $0.element
+            ) },
+            startedAt: now,
+            endedAt: nil
+        )
     }
 
     @Test func onlyTheLatestUpdateDecidesTheWeight() {
         #expect(issue(["JSQ-33 delayed."]).severity == .minor)
         #expect(issue(["JSQ-33 delayed.", "JSQ-33 service is suspended."]).severity == .major)
         // Down from a suspension to residual delays: a small issue again.
-        #expect(issue(["JSQ-33 service is suspended.", "JSQ-33 running with residual delays."]).severity == .minor)
+        #expect(
+            issue(
+                ["JSQ-33 service is suspended.", "JSQ-33 running with residual delays."]
+            ).severity == .minor
+        )
         // With no update at all the title is all there is to read.
         #expect(issue([], title: "No service on HOB-33").severity == .major)
         #expect(issue([], title: "Notice").severity == .minor)
     }
 
-    @Test(arguments: [(0, DelayLevel.none), (9, .none), (10, .minor), (29, .minor), (30, .major), (75, .major)])
+    @Test(
+        arguments: [(0, DelayLevel.none), (9, .none), (10, .minor), (29, .minor), (30, .major), (75, .major)]
+    )
     func tenMinutesIsSmallAndThirtyIsBig(minutes: Int, expected: DelayLevel) {
         #expect(BoardPlan.delayLevel(minutes: minutes) == expected)
         #expect(BoardPlan.smallDelay == 10 && BoardPlan.bigDelay == 30)
@@ -290,7 +371,14 @@ struct SeverityTests {
     func aLiveTrainThisLateGetsThisSign(minutes: Int, expected: DelayLevel) {
         let saturday = Fixture.date("2026-11-28 07:15")
         var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: saturday)
-        plan.apply(realtime: [Fixture.arrival(.journalSquare, "33rd Street", at: Fixture.date("2026-11-28 07:23").addingTimeInterval(TimeInterval(minutes * 60)))], now: saturday)
+        plan.apply(
+            realtime: [Fixture.arrival(
+                .journalSquare,
+                "33rd Street",
+                at: Fixture.date("2026-11-28 07:23").addingTimeInterval(TimeInterval(minutes * 60))
+            )],
+            now: saturday
+        )
         #expect(plan.groups[0].delay == expected)
         #expect(plan.board(at: saturday).lines[0].delay == expected)
     }
@@ -298,8 +386,20 @@ struct SeverityTests {
     /// Thirty minutes or more behind used to be ignored as "a break in service".
     @Test func halfAnHourBehindIsTheFilledSign() {
         let sunday = Fixture.date("2026-11-29 07:35")
-        var plan = BoardPlan(station: .hoboken, targets: [.worldTradeCenter], schedule: Fixture.schedule, now: sunday)
-        plan.apply(realtime: [Fixture.arrival(.hoboken, "World Trade Center", at: Fixture.date("2026-11-29 08:45"))], now: sunday)
+        var plan = BoardPlan(
+            station: .hoboken,
+            targets: [.worldTradeCenter],
+            schedule: Fixture.schedule,
+            now: sunday
+        )
+        plan.apply(
+            realtime: [Fixture.arrival(
+                .hoboken,
+                "World Trade Center",
+                at: Fixture.date("2026-11-29 08:45")
+            )],
+            now: sunday
+        )
         #expect(plan.groups[0].delay == .major)
         let board = plan.board(at: sunday)
         #expect(board.signs(for: board.lines, showsStation: true).first == .major)
@@ -310,13 +410,32 @@ struct SeverityTests {
 struct SignPlacementTests {
     private let now = Fixture.date("2026-11-24 07:01")
 
-    private func issue(_ message: String, kind: IssueKind = .other, lines: [String] = []) -> PathGlance.Issue {
-        PathGlance.Issue(id: UUID().uuidString, kind: kind, title: "PATH alert",
-                         updates: [IssueUpdate(id: 1, date: now, subject: "PATHAlert", message: message)],
-                         startedAt: now, endedAt: nil, affectedLines: lines)
+    private func issue(
+        _ message: String,
+        kind: IssueKind = .other,
+        lines: [String] = []
+    ) -> PathGlance.Issue {
+        PathGlance.Issue(
+            id: UUID().uuidString,
+            kind: kind,
+            title: "PATH alert",
+            updates: [IssueUpdate(
+                id: 1,
+                date: now,
+                subject: "PATHAlert",
+                message: message
+            )],
+            startedAt: now,
+            endedAt: nil,
+            affectedLines: lines
+        )
     }
 
-    private func board(_ issues: [PathGlance.Issue], style: WidgetStyle = WidgetStyle(), station: Station = .journalSquare) -> Board {
+    private func board(
+        _ issues: [PathGlance.Issue],
+        style: WidgetStyle = WidgetStyle(),
+        station: Station = .journalSquare
+    ) -> Board {
         var plan = BoardPlan(station: station, schedule: Fixture.schedule, now: now)
         plan.style = style
         plan.apply(issues: issues, muted: [])
@@ -327,10 +446,23 @@ struct SignPlacementTests {
         board.signs(for: board.lines, showsStation: showsStation)
     }
 
-    private var stationIssue: PathGlance.Issue { issue("Elevator at Journal Square is out of service.", kind: .elevator) }
-    private var bypass: PathGlance.Issue { issue("Trains are bypassing Journal Square due to police activity.") }
-    private var lineDelay: PathGlance.Issue { issue("JSQ-33 delayed. Dispatch has reported a signal problem.", kind: .delay, lines: ["JSQ-33"]) }
-    private var suspension: PathGlance.Issue { issue("JSQ-33 service is suspended.", kind: .suspension, lines: ["JSQ-33"]) }
+    private var stationIssue: PathGlance.Issue { issue(
+        "Elevator at Journal Square is out of service.",
+        kind: .elevator
+    ) }
+    private var bypass: PathGlance.Issue { issue(
+        "Trains are bypassing Journal Square due to police activity."
+    ) }
+    private var lineDelay: PathGlance.Issue { issue(
+        "JSQ-33 delayed. Dispatch has reported a signal problem.",
+        kind: .delay,
+        lines: ["JSQ-33"]
+    ) }
+    private var suspension: PathGlance.Issue { issue(
+        "JSQ-33 service is suspended.",
+        kind: .suspension,
+        lines: ["JSQ-33"]
+    ) }
 
     @Test func nothingWrongMeansNoSignAnywhere() {
         let board = board([])
@@ -339,8 +471,12 @@ struct SignPlacementTests {
     }
 
     @Test func theTwoWeightsAreOneSymbolOutlineAndFilled() {
-        #expect(DelayLevel.minor.symbolName == "exclamationmark.triangle" && WarningSign.small == "exclamationmark.triangle")
-        #expect(DelayLevel.major.symbolName == "exclamationmark.triangle.fill" && WarningSign.big == "exclamationmark.triangle.fill")
+        #expect(
+            DelayLevel.minor.symbolName == "exclamationmark.triangle" && WarningSign.small == "exclamationmark.triangle"
+        )
+        #expect(
+            DelayLevel.major.symbolName == "exclamationmark.triangle.fill" && WarningSign.big == "exclamationmark.triangle.fill"
+        )
     }
 
     @Test func aStationIssueGoesLeftOfFromOnly() {
@@ -356,7 +492,9 @@ struct SignPlacementTests {
         #expect(board.stationSign == .none)
         #expect(board.lines.map(\.label) == ["33rd", "WTC"] && signs(board) == [.minor, .none])
         // Big by its wording, with no delay or suspension word for PATH's line list to catch.
-        let tracks = self.board([issue("JSQ-33 is single-tracking between Newport and Christopher Street.")])
+        let tracks = self.board(
+            [issue("JSQ-33 is single-tracking between Newport and Christopher Street.")]
+        )
         #expect(signs(tracks) == [.major, .none] && tracks.stationSign == .none)
     }
 
@@ -386,10 +524,22 @@ struct SignPlacementTests {
         // With the row shown the same board keeps the sign off the lines.
         #expect(signs(station, showsStation: true) == [.none, .none])
         // The first line's own sign and the station's share the place: the heavier shows.
-        #expect(signs(board([bypass, lineDelay], style: style), showsStation: false) == [.major, .none])
-        #expect(signs(board([stationIssue, issue("JSQ-33 is single-tracking.")], style: style), showsStation: false) == [.major, .none])
+        #expect(
+            signs(board([bypass, lineDelay], style: style), showsStation: false) == [.major, .none]
+        )
+        #expect(
+            signs(
+                board([stationIssue, issue("JSQ-33 is single-tracking.")], style: style),
+                showsStation: false
+            ) == [.major, .none]
+        )
         // A suspended first line carries none, so the station's goes to the next line.
-        #expect(signs(board([stationIssue, suspension], style: style), showsStation: false) == [.none, .minor])
+        #expect(
+            signs(
+                board([stationIssue, suspension], style: style),
+                showsStation: false
+            ) == [.none, .minor]
+        )
     }
 
     @Test func aLineThatFillsTheRoomHasItsSignOnItsFirstRowOnly() {
@@ -400,8 +550,13 @@ struct SignPlacementTests {
     }
 
     @Test func anIssueElsewhereIsNotShownAndOneThatNamesNoPlaceIs() {
-        #expect(!board([issue("Elevator at Harrison is out of service.", kind: .elevator)]).hasAlert)
-        let other = board([issue("NWK-WTC delayed.", kind: .delay, lines: ["NWK-WTC"])], station: .ninthStreet)
+        #expect(
+            !board([issue("Elevator at Harrison is out of service.", kind: .elevator)]).hasAlert
+        )
+        let other = board(
+            [issue("NWK-WTC delayed.", kind: .delay, lines: ["NWK-WTC"])],
+            station: .ninthStreet
+        )
         #expect(!other.hasAlert && signs(other).allSatisfy { $0 == .none })
         // Nothing named: taken to be about all of PATH, this station included.
         #expect(board([issue("Expect crowding after tonight's game.")]).stationSign == .minor)
@@ -426,13 +581,22 @@ struct SignPlacementTests {
     @Test func voiceOverSaysTheSignInWords() {
         let board = board([lineDelay, issue("JSQ-33 is single-tracking.")])
         #expect(board.lines[0].spokenText.hasPrefix("To 33rd Street, big issue or long delay: "))
-        #expect(self.board([lineDelay]).lines[0].spokenText.hasPrefix("To 33rd Street, small issue or short delay: "))
+        #expect(
+            self.board([lineDelay]).lines[0].spokenText.hasPrefix(
+                "To 33rd Street, small issue or short delay: "
+            )
+        )
         #expect(self.board([]).lines[0].spokenText.hasPrefix("To 33rd Street: "))
     }
 
     // MARK: Round and Inline
 
-    private func sample(station: DelayLevel = .none, first: DelayLevel = .none, second: DelayLevel = .none, status: LineStatus? = nil) -> Board {
+    private func sample(
+        station: DelayLevel = .none,
+        first: DelayLevel = .none,
+        second: DelayLevel = .none,
+        status: LineStatus? = nil
+    ) -> Board {
         var board = SampleBoard.board(style: WidgetStyle())
         board.stationSign = station
         board.rows[0].delay = first
@@ -442,11 +606,21 @@ struct SignPlacementTests {
     }
 
     private func round(_ board: Board, _ look: RoundLook = RoundLook()) -> RoundFace? {
-        RoundFace.make(board: board, look: look, line: nil, now: SampleBoard.now)
+        RoundFace.make(
+            board: board,
+            look: look,
+            line: nil,
+            now: SampleBoard.now
+        )
     }
 
     private func inline(_ board: Board, _ look: InlineLook = InlineLook()) -> InlineFace? {
-        InlineFace.make(board: board, look: look, line: nil, now: SampleBoard.now)
+        InlineFace.make(
+            board: board,
+            look: look,
+            line: nil,
+            now: SampleBoard.now
+        )
     }
 
     @Test func theCircleHasOneSignOnTopByWeight() {
@@ -462,7 +636,11 @@ struct SignPlacementTests {
         #expect(round(sample(second: .major), two)?.sign == .major)
         // The name is never marked, and the sign is said in words.
         #expect(round(sample(first: .minor))?.label == "33rd")
-        #expect(round(sample(first: .minor))?.spokenText == "From JSQ, 33rd, 4 min, small issue or short delay")
+        #expect(
+            round(
+                sample(first: .minor)
+            )?.spokenText == "From JSQ, 33rd, 4 min, small issue or short delay"
+        )
     }
 
     @Test(arguments: RoundPreset.builtIn.map(\.id))
@@ -489,22 +667,41 @@ struct SignPlacementTests {
         #expect(inline(sample(station: .minor, first: .major))?.symbol == WarningSign.big)
         #expect(inline(sample(second: .major))?.symbol == nil)
         // No word is added, and the name carries no mark.
-        #expect(inline(sample(first: .major))?.candidates == ["JSQ → 33rd 9:20, 9:30", "JSQ → 33rd 9:20"])
+        #expect(
+            inline(
+                sample(first: .major)
+            )?.candidates == ["JSQ → 33rd 9:20, 9:30", "JSQ → 33rd 9:20"]
+        )
         // Two lines in the row: one sign for both.
-        var two = InlineLook(showsFrom: false, showsMinutes: true, maxTrains: 1, unitStyle: .short, lines: 2)
+        var two = InlineLook(
+            showsFrom: false,
+            showsMinutes: true,
+            maxTrains: 1,
+            unitStyle: .short,
+            lines: 2
+        )
         // Two lines in the row: the second line's sign stands in front of it (2026-12-10).
-        #expect(inline(sample(second: .minor), two)?.symbol == nil && inline(sample(second: .minor), two)?.middleSymbol == WarningSign.small)
+        #expect(
+            inline(sample(second: .minor), two)?.symbol == nil && inline(sample(second: .minor), two)?.middleSymbol == WarningSign.small
+        )
         // "Show a warning sign" off: never a sign.
         two.showsIssueMark = false
         #expect(inline(sample(station: .major, first: .major, second: .major), two)?.symbol == nil)
-        #expect(inline(sample(station: .major, first: .major, second: .major), two)?.middleSymbol == nil)
+        #expect(
+            inline(sample(station: .major, first: .major, second: .major), two)?.middleSymbol == nil
+        )
     }
 
     @Test func aSuspendedLineAboveTheClock() {
         let face = inline(sample(status: .suspended))
         #expect(face?.candidates == ["JSQ → 33rd Suspended"] && face?.symbol == WarningSign.big)
         #expect(face?.spokenText == "JSQ to 33rd Suspended, big issue or long delay")
-        #expect(inline(sample(status: .suspended), InlineLook(showsFrom: false))?.candidates == ["33rd Suspended"])
+        #expect(
+            inline(
+                sample(status: .suspended),
+                InlineLook(showsFrom: false)
+            )?.candidates == ["33rd Suspended"]
+        )
     }
 }
 
@@ -524,11 +721,21 @@ struct NoTildeTests {
         for preset in WidgetPreset.builtIn {
             let board = doubtful(preset.look.style)
             for count in 1...Board.mostPerLine {
-                #expect(board.lines(perLine: count).allSatisfy { !$0.text.contains("~") }, "\(preset.id)")
+                #expect(
+                    board.lines(perLine: count).allSatisfy { !$0.text.contains("~") },
+                    "\(preset.id)"
+                )
             }
-            #expect(board.signs(for: board.lines, showsStation: true).first == .minor, "\(preset.id): the outline sign says it instead")
+            #expect(
+                board.signs(for: board.lines, showsStation: true).first == .minor,
+                "\(preset.id): the outline sign says it instead"
+            )
         }
-        #expect(!BoardHeader.updated(nil).contains("~") && !BoardHeader.updated(SampleBoard.now).contains("~"))
+        #expect(
+            !BoardHeader.updated(nil).contains("~") && !BoardHeader.updated(
+                SampleBoard.now
+            ).contains("~")
+        )
     }
 
     @Test func noRoundPresetWritesOne() throws {
@@ -536,7 +743,14 @@ struct NoTildeTests {
             for minutes in [true, false] {
                 var look = preset.look
                 look.showsMinutes = minutes
-                let face = try #require(RoundFace.make(board: doubtful(look.boardStyle), look: look, line: nil, now: SampleBoard.now))
+                let face = try #require(
+                    RoundFace.make(
+                        board: doubtful(look.boardStyle),
+                        look: look,
+                        line: nil,
+                        now: SampleBoard.now
+                    )
+                )
                 #expect(!(face.parts + [face.spokenText]).joined().contains("~"), "\(preset.id)")
                 #expect(face.sign == .minor)
             }
@@ -548,8 +762,20 @@ struct NoTildeTests {
             for minutes in [true, false] {
                 var look = preset.look
                 look.showsMinutes = minutes
-                let face = try #require(InlineFace.make(board: doubtful(look.boardStyle), look: look, line: nil, now: SampleBoard.now))
-                #expect(face.candidates.allSatisfy { !$0.contains("~") } && !face.spokenText.contains("~"), "\(preset.id)")
+                let face = try #require(
+                    InlineFace.make(
+                        board: doubtful(look.boardStyle),
+                        look: look,
+                        line: nil,
+                        now: SampleBoard.now
+                    )
+                )
+                #expect(
+                    face.candidates.allSatisfy { !$0.contains(
+                        "~"
+                    ) } && !face.spokenText.contains("~"),
+                    "\(preset.id)"
+                )
                 #expect(face.symbol == WarningSign.small)
             }
         }
@@ -559,7 +785,10 @@ struct NoTildeTests {
         for shape in WidgetShape.allCases {
             for item in WidgetWords.legend(shape) {
                 let text = ([item.title, item.subtitle] + WidgetWords.legendTips(item.id, shape: shape)).joined(separator: " ")
-                #expect(!text.contains("~") && !text.contains("33rd?") && !text.contains("33rd!"), "\(shape) \(item.id)")
+                #expect(
+                    !text.contains("~") && !text.contains("33rd?") && !text.contains("33rd!"),
+                    "\(shape) \(item.id)"
+                )
             }
         }
     }
@@ -594,12 +823,21 @@ struct TrainCountTests {
         round.maxTrains = 9
         #expect(round.trainCount == 2)
         // Two lines hold one train each and the arrival follows one train: the 2 is kept.
-        for look in [RoundLook(content: .twoLines, showsFrom: false, maxTrains: 2), RoundLook(content: .arrival, maxTrains: 2)] {
+        for look in [RoundLook(
+            content: .twoLines,
+            showsFrom: false,
+            maxTrains: 2
+        ), RoundLook(content: .arrival, maxTrains: 2)] {
             #expect(look.trains == 2 && look.trainCount == 1 && look.trainsLimit != nil)
         }
         for asked in 1...6 {
             let look = InlineLook(showsFrom: false, maxTrains: asked)
-            let face = InlineFace.make(board: SampleBoard.board(style: look.boardStyle), look: look, line: nil, now: SampleBoard.now)
+            let face = InlineFace.make(
+                board: SampleBoard.board(style: look.boardStyle),
+                look: look,
+                line: nil,
+                now: SampleBoard.now
+            )
             #expect(face?.candidates.count == min(asked, 4))
         }
     }
@@ -627,7 +865,9 @@ struct LineCountTests {
             for showsHeader in [true, false] {
                 let style = WidgetStyle(density: density, showsHeader: showsHeader, lines: 3)
                 let offered = !showsHeader && density != .large
-                #expect(style.hasRoomForThree == offered && style.mostLinesNow == (offered ? 3 : 2) && style.lineCount == (offered ? 3 : 2))
+                #expect(
+                    style.hasRoomForThree == offered && style.mostLinesNow == (offered ? 3 : 2) && style.lineCount == (offered ? 3 : 2)
+                )
             }
         }
     }
@@ -656,8 +896,18 @@ struct LineCountTests {
     @Test func aRealPlanDrawsTheLinesAskedFor() {
         let now = Fixture.date("2026-11-24 07:01")
         func rows(_ style: WidgetStyle) -> [String] {
-            let targets = BoardRules.widgetTargets(from: .journalSquare, hidden: [], schedule: Fixture.schedule, count: style.lineCount)
-            var plan = BoardPlan(station: .journalSquare, targets: targets, schedule: Fixture.schedule, now: now)
+            let targets = BoardRules.widgetTargets(
+                from: .journalSquare,
+                hidden: [],
+                schedule: Fixture.schedule,
+                count: style.lineCount
+            )
+            var plan = BoardPlan(
+                station: .journalSquare,
+                targets: targets,
+                schedule: Fixture.schedule,
+                now: now
+            )
             plan.style = style
             return plan.board(at: now).rows.map(\.label)
         }
@@ -668,23 +918,60 @@ struct LineCountTests {
     }
 
     @Test func theLineAboveTheClockShowsOneOrTwoAndFallsBack() throws {
-        var look = InlineLook(showsFrom: false, showsMinutes: true, maxTrains: 2, unitStyle: .short)
+        var look = InlineLook(
+            showsFrom: false,
+            showsMinutes: true,
+            maxTrains: 2,
+            unitStyle: .short
+        )
         #expect(look.lines == 1 && !look.showsTwoLines)
         let board = SampleBoard.board(style: look.boardStyle)
-        let one = try #require(InlineFace.make(board: board, look: look, line: nil, now: SampleBoard.now))
+        let one = try #require(
+            InlineFace.make(
+                board: board,
+                look: look,
+                line: nil,
+                now: SampleBoard.now
+            )
+        )
         #expect(one.leading == 0 && one.candidates == ["33rd in 4m, 14", "33rd in 4m"])
         look.lines = 2
-        let two = try #require(InlineFace.make(board: board, look: look, line: nil, now: SampleBoard.now))
+        let two = try #require(
+            InlineFace.make(
+                board: board,
+                look: look,
+                line: nil,
+                now: SampleBoard.now
+            )
+        )
         // Both lines first; then the one line with as many trains as set, for when both do not fit.
         // Both lines with two trains each, then one each, then the one line (2026-12-10).
-        #expect(two.leading == 2 && two.candidates == ["33rd 4m, 14 · WTC 7m, 17", "33rd 4m · WTC 7m", "33rd in 4m, 14", "33rd in 4m"])
+        #expect(
+            two.leading == 2 && two.candidates == ["33rd 4m, 14 · WTC 7m, 17", "33rd 4m · WTC 7m", "33rd in 4m, 14", "33rd in 4m"]
+        )
         // In a room too narrow for the first, the widget draws the next that fits.
         let widths = two.candidates.map { InlineRoom.width(of: $0) }
         #expect(widths[0] > widths[2])
-        #expect(InlineRoom.fittedTrains(widths: Array(widths.dropFirst()), room: widths[0] - 1) != nil)
+        #expect(
+            InlineRoom.fittedTrains(widths: Array(widths.dropFirst()), room: widths[0] - 1) != nil
+        )
         // A station with one line has nothing to pair.
-        let lone = Board(station: .newark, rows: [BoardRow(label: "WTC", target: .worldTradeCenter, times: [SampleBoard.now.addingTimeInterval(240)])])
-        #expect(InlineFace.make(board: lone, look: look, line: nil, now: SampleBoard.now)?.leading == 0)
+        let lone = Board(
+            station: .newark,
+            rows: [BoardRow(
+                label: "WTC",
+                target: .worldTradeCenter,
+                times: [SampleBoard.now.addingTimeInterval(240)]
+            )]
+        )
+        #expect(
+            InlineFace.make(
+                board: lone,
+                look: look,
+                line: nil,
+                now: SampleBoard.now
+            )?.leading == 0
+        )
         // More than two is two.
         let many = try JSONDecoder().decode(InlineLook.self, from: Data(#"{"lines":5}"#.utf8))
         #expect(InlineLook.mostLines == 2 && many.lines == 2)
@@ -707,23 +994,36 @@ struct FillTheRoomTests {
         #expect(WidgetStyle(lines: 1).fillsOneLine)
         #expect(!WidgetStyle(lines: 1, fillsRoom: false).fillsOneLine)
         // Two lines are two lines whatever it is set to.
-        #expect(lines(WidgetStyle(lines: 2, fillsRoom: true)) == lines(WidgetStyle(lines: 2, fillsRoom: false)))
+        #expect(
+            lines(WidgetStyle(lines: 2, fillsRoom: true)) == lines(
+                WidgetStyle(lines: 2, fillsRoom: false)
+            )
+        )
     }
 
     @Test func onTheLineCarriesOnWithoutRepeatingItsName() {
         let style = WidgetStyle(lines: 1)
         #expect(lines(style) == ["33rd 9:20, 9:30, 9:40", "9:50, 10:00, 10:10"])
         let board = SampleBoard.board(style: style)
-        #expect(board.rows.count == 1 && !board.singleLine && board.fillRows == 2 && board.fillCap == nil)
+        #expect(
+            board.rows.count == 1 && !board.singleLine && board.fillRows == 2 && board.fillCap == nil
+        )
         #expect(board.lines(perLine: 3)[1].nameLength == 0)
     }
 
     @Test func aThirdRowTooWhenTheStationIsHidden() {
         let style = WidgetStyle(showsHeader: false, lines: 1)
-        #expect(lines(style) == ["33rd 9:20, 9:30, 9:40", "9:50, 10:00, 10:10", "10:20, 10:30, 10:40"])
+        #expect(
+            lines(style) == ["33rd 9:20, 9:30, 9:40", "9:50, 10:00, 10:10", "10:20, 10:30, 10:40"]
+        )
         // Not at Extra large, where three rows do not fit.
         #expect(lines(WidgetStyle(density: .large, showsHeader: false, lines: 1)).count == 2)
-        #expect(WidgetStyle(showsHeader: false, lines: 1).fillRows == 3 && WidgetStyle(lines: 1).fillRows == 2)
+        #expect(
+            WidgetStyle(
+                showsHeader: false,
+                lines: 1
+            ).fillRows == 3 && WidgetStyle(lines: 1).fillRows == 2
+        )
     }
 
     @Test(arguments: 1...7)
@@ -733,8 +1033,16 @@ struct FillTheRoomTests {
         #expect(board.fillCap == cap)
         for perLine in 1...Board.mostPerLine {
             let drawn = board.lines(perLine: perLine)
-            #expect(drawn.map(\.times.count).reduce(0, +) == min(cap, perLine * 3), "\(cap) asked, \(perLine) a row")
-            #expect(drawn.count == min(3, Int((Double(min(cap, perLine * 3)) / Double(perLine)).rounded(.up))))
+            #expect(
+                drawn.map(\.times.count).reduce(0, +) == min(cap, perLine * 3),
+                "\(cap) asked, \(perLine) a row"
+            )
+            #expect(
+                drawn.count == min(
+                    3,
+                    Int((Double(min(cap, perLine * 3)) / Double(perLine)).rounded(.up))
+                )
+            )
         }
         // Each row may hold as many as fit: the number is for the line as a whole.
         #expect(board.counts(cap: cap) == Array((1...Board.mostPerLine).reversed()))
@@ -758,7 +1066,9 @@ struct FillTheRoomTests {
         var plan = BoardPlan(station: .journalSquare, schedule: Fixture.schedule, now: now)
         plan.style = WidgetStyle(maxTimes: 5, showsHeader: false, lines: 1)
         let filled = plan.board(at: now)
-        #expect(filled.rows.map(\.label) == ["33rd"] && !filled.singleLine && filled.fillRows == 3 && filled.fillCap == 5)
+        #expect(
+            filled.rows.map(\.label) == ["33rd"] && !filled.singleLine && filled.fillRows == 3 && filled.fillCap == 5
+        )
         #expect(filled.lines(perLine: 2).map(\.times.count) == [2, 2, 1])
         #expect(filled.lines(perLine: 2).map(\.label) == ["33rd", "", ""])
         plan.style = WidgetStyle(maxTimes: 5, lines: 1, fillsRoom: false)
@@ -820,13 +1130,22 @@ struct LookMigrationTests {
     @Test func theOlderTicksAreNotWrittenAgain() throws {
         let data = try JSONEncoder().encode(WidgetStyle(showsHeader: false, lines: 3))
         let keys = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any]).keys
-        #expect(keys.contains("lines") && keys.contains("fillsRoom") && !keys.contains("thirdLine") && !keys.contains("onlyFirstLine"))
-        let inline = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(InlineLook(lines: 2))) as? [String: Any]).keys
+        #expect(
+            keys.contains("lines") && keys.contains("fillsRoom") && !keys.contains("thirdLine") && !keys.contains("onlyFirstLine")
+        )
+        let inline = try #require(
+            JSONSerialization.jsonObject(
+                with: JSONEncoder().encode(InlineLook(lines: 2))
+            ) as? [String: Any]
+        ).keys
         #expect(inline.contains("lines") && !inline.contains("bothLines"))
     }
 
     @Test func showTwoLinesBecomesTwo() throws {
-        func look(_ json: String) throws -> InlineLook { try JSONDecoder().decode(InlineLook.self, from: Data(json.utf8)) }
+        func look(_ json: String) throws -> InlineLook { try JSONDecoder().decode(
+            InlineLook.self,
+            from: Data(json.utf8)
+        ) }
         #expect(try look(#"{"bothLines":true,"showsMinutes":true}"#).lines == 2)
         #expect(try look(#"{"bothLines":false}"#).lines == 1)
         #expect(try look("{}") == InlineLook())
@@ -837,10 +1156,20 @@ struct LookMigrationTests {
 
     @Test func theRemovedRoundFacesReadAsMinutes() throws {
         for removed in ["badge", "thereBy", "ring", "waitAndTime"] {
-            let look = try JSONDecoder().decode(RoundLook.self, from: Data(#"{"content":"\#(removed)","font":"serif","showsFrom":false}"#.utf8))
+            let look = try JSONDecoder().decode(
+                RoundLook.self,
+                from: Data(#"{"content":"\#(removed)","font":"serif","showsFrom":false}"#.utf8)
+            )
             #expect(look == RoundLook(font: .serif, showsFrom: false), "\(removed)")
             // And it draws.
-            #expect(RoundFace.make(board: SampleBoard.board(style: look.boardStyle), look: look, line: nil, now: SampleBoard.now)?.parts == ["33rd", "4", "min"])
+            #expect(
+                RoundFace.make(
+                    board: SampleBoard.board(style: look.boardStyle),
+                    look: look,
+                    line: nil,
+                    now: SampleBoard.now
+                )?.parts == ["33rd", "4", "min"]
+            )
         }
     }
 
@@ -848,10 +1177,23 @@ struct LookMigrationTests {
         let rounds = RoundPreset.builtIn.map { (id: $0.id, look: $0.look) }
         for removed in ["badge", "thereby"] {
             let edited = RoundLook(content: .minutes, font: .serif, showsFrom: false)
-            let book = PresetBook.resolve(saved: edited, storedID: removed, storedEdits: [removed: edited, "clock": RoundLook(content: .clock, font: .serif, showsMinutes: false)],
-                                          custom: nil, builtIn: rounds, fallback: "default")
+            let book = PresetBook.resolve(
+                saved: edited,
+                storedID: removed,
+                storedEdits: [removed: edited, "clock": RoundLook(
+                    content: .clock,
+                    font: .serif,
+                    showsMinutes: false
+                )],
+                custom: nil,
+                builtIn: rounds,
+                fallback: "default"
+            )
             #expect(book.selected == "default", "\(removed)")
-            #expect(book.edits.keys.sorted() == ["clock"], "Edits to a preset that is gone go with it; the others stay")
+            #expect(
+                book.edits.keys.sorted() == ["clock"],
+                "Edits to a preset that is gone go with it; the others stay"
+            )
         }
     }
 }
@@ -868,16 +1210,26 @@ extension StoredState {
             defaults.removeObject(forKey: "widgetOnlyFirstLine")
             defaults.set(true, forKey: "widgetThirdLine")
             defaults.set(false, forKey: "widgetShowsHeader")
-            #expect(SharedStore.widgetStyle.lines == 3 && SharedStore.widgetStyle.lineCount == 3 && SharedStore.widgetStyle.fillsRoom)
+            #expect(
+                SharedStore.widgetStyle.lines == 3 && SharedStore.widgetStyle.lineCount == 3 && SharedStore.widgetStyle.fillsRoom
+            )
             // Saving writes the new keys and drops the old, so they are not read twice.
             var style = SharedStore.widgetStyle
             style.lines = 2
             SharedStore.widgetStyle = style
-            #expect(defaults.object(forKey: "widgetThirdLine") == nil && defaults.object(forKey: "widgetOnlyFirstLine") == nil)
-            #expect(SharedStore.widgetStyle.lines == 2 && defaults.integer(forKey: "widgetLines") == 2)
+            #expect(
+                defaults.object(forKey: "widgetThirdLine") == nil && defaults.object(
+                    forKey: "widgetOnlyFirstLine"
+                ) == nil
+            )
+            #expect(
+                SharedStore.widgetStyle.lines == 2 && defaults.integer(forKey: "widgetLines") == 2
+            )
             // With nothing stored at all: two lines, filling, as many trains as fit.
             SharedStore.restoreDefaults()
-            #expect(SharedStore.widgetStyle == WidgetStyle() && SharedStore.widgetStyle.maxTimes == Board.mostPerLine)
+            #expect(
+                SharedStore.widgetStyle == WidgetStyle() && SharedStore.widgetStyle.maxTimes == Board.mostPerLine
+            )
         }
     }
 
@@ -898,17 +1250,32 @@ extension StoredState {
             SharedStore.defaults.set(false, forKey: "roundShowsFrom")
             let model = AppModel()
             #expect(model.roundPresetID == "default" && model.roundLook == RoundLook())
-            #expect(SharedStore.roundLook == RoundLook(), "The lock screen is sent the preset the app now shows")
+            #expect(
+                SharedStore.roundLook == RoundLook(),
+                "The lock screen is sent the preset the app now shows"
+            )
             #expect(!model.hasUnsavedLook)
         }
     }
 
     @Test func anInlineLookStoredWithTheOldTickKeepsItsTwoLines() {
         StoredState.fresh {
-            SharedStore.defaults.set(Data(#"{"showsFrom":false,"showsMinutes":true,"maxTrains":1,"unitStyle":"short","bothLines":true}"#.utf8), forKey: "inlineLook")
-            #expect(SharedStore.inlineLook == InlinePreset.builtIn.first { $0.id == "bothlines" }?.look)
+            SharedStore.defaults.set(
+                Data(
+                    #"{"showsFrom":false,"showsMinutes":true,"maxTrains":1,"unitStyle":"short","bothLines":true}"#.utf8
+                ),
+                forKey: "inlineLook"
+            )
+            #expect(
+                SharedStore.inlineLook == InlinePreset.builtIn.first { $0.id == "bothlines" }?.look
+            )
             let model = AppModel()
-            #expect(model.inlinePresetID == "bothlines" && !model.isEdited(preset: "bothlines", shape: .inline))
+            #expect(
+                model.inlinePresetID == "bothlines" && !model.isEdited(
+                    preset: "bothlines",
+                    shape: .inline
+                )
+            )
         }
     }
 
@@ -923,7 +1290,10 @@ extension StoredState {
             defaults.set(true, forKey: "widgetOnlyFirstLine")
             UserDefaults.standard.set("myline", forKey: "widgetPresetID")
             let model = AppModel()
-            #expect(model.presetID == "myline" && !model.isEdited(preset: "myline", shape: .rectangle), "It reads as the preset as built, not as edited")
+            #expect(
+                model.presetID == "myline" && !model.isEdited(preset: "myline", shape: .rectangle),
+                "It reads as the preset as built, not as edited"
+            )
         }
     }
 }
@@ -932,18 +1302,28 @@ extension StoredState {
 @Suite("Major holidays run the weekend schedule")
 struct HolidayRuleTests {
     @Test func theMajorHolidaysAreTheseEleven() {
-        #expect(Holiday.allCases.filter(\.isMajor).map(\.name) == [
-            "New Year's Day", "Martin Luther King Jr. Day", "Presidents' Day", "Memorial Day", "Juneteenth", "Independence Day", "Labor Day",
-            "Columbus Day", "Veterans Day", "Thanksgiving", "Christmas",
-        ])
-        #expect(Holiday.allCases.filter { !$0.isMajor }.map(\.name) == ["Day after Thanksgiving", "Christmas Eve", "New Year's Eve"])
+        #expect(
+            Holiday.allCases.filter(\.isMajor).map(\.name) == [
+                "New Year's Day", "Martin Luther King Jr. Day", "Presidents' Day", "Memorial Day", "Juneteenth", "Independence Day", "Labor Day",
+                "Columbus Day", "Veterans Day", "Thanksgiving", "Christmas",
+            ]
+        )
+        #expect(
+            Holiday.allCases.filter { !$0.isMajor }.map(\.name) == ["Day after Thanksgiving", "Christmas Eve", "New Year's Eve"]
+        )
     }
 
     @Test func columbusDayAndVeteransDayFallWhereTheyShould() {
         // The second Monday of October, and November 11.
-        #expect(Holiday.columbusDay.ymd(in: 2026) == 20_261_012 && Holiday.columbusDay.ymd(in: 2027) == 20_271_011)
+        #expect(
+            Holiday.columbusDay.ymd(in: 2026) == 20_261_012 && Holiday.columbusDay.ymd(in: 2027) == 20_271_011
+        )
         #expect(Holiday.veteransDay.ymd(in: 2026) == 20_261_111)
-        #expect(Holiday.on(ymd: 20_261_012) == .columbusDay && Holiday.on(ymd: 20_261_111) == .veteransDay)
+        #expect(
+            Holiday.on(
+                ymd: 20_261_012
+            ) == .columbusDay && Holiday.on(ymd: 20_261_111) == .veteransDay
+        )
     }
 
     /// Every major holiday of 2026 and 2027 that falls on a weekday, with nothing learned.
@@ -959,8 +1339,12 @@ struct HolidayRuleTests {
             }
             let found = try #require(resolution, "\(holiday.name) \(year)")
             #expect(found.type == .sunday && found.holiday == holiday && !found.isUnsure)
-            if case .assumedWeekend = found.source {} else { Issue.record("\(holiday.name) \(year): expected the weekend assumption") }
-            #expect(found.note == "\(holiday.name): showing the Sunday schedule, as on most major holidays")
+            if case .assumedWeekend = found.source {} else { Issue.record(
+                "\(holiday.name) \(year): expected the weekend assumption"
+            ) }
+            #expect(
+                found.note == "\(holiday.name): showing the Sunday schedule, as on most major holidays"
+            )
             let noon = try #require(PathTime.date(fromYMD: ymd)).addingTimeInterval(12 * 60 * 60)
             #expect(DayTypeLog().overrides(around: noon)[ymd] == DayType.sunday.rawValue)
         }
@@ -974,7 +1358,9 @@ struct HolidayRuleTests {
         for (ymd, name) in [(20_261_127, "Day after Thanksgiving"), (20_261_224, "Christmas Eve"), (20_261_231, "New Year's Eve")] {
             let found = try #require(DayTypeLog().resolution(forYMD: ymd))
             #expect(found.type == .weekday && found.isUnsure && found.holiday?.name == name)
-            if case .unknownHoliday = found.source {} else { Issue.record("\(name): expected an unknown holiday") }
+            if case .unknownHoliday = found.source {} else { Issue.record(
+                "\(name): expected an unknown holiday"
+            ) }
         }
         // An ordinary day has nothing to resolve.
         #expect(DayTypeLog().resolution(forYMD: 20_261_124) == nil)
@@ -983,14 +1369,30 @@ struct HolidayRuleTests {
     @Test func whatWasLearnedBeatsTheAssumption() throws {
         // Live trains seen on the day itself.
         var log = DayTypeLog()
-        log.days["20261126"] = DayObservation(ymd: 20_261_126, samples: 100, errorSum: [500, 80, 400])
+        log.days["20261126"] = DayObservation(
+            ymd: 20_261_126,
+            samples: 100,
+            errorSum: [500, 80, 400]
+        )
         let seen = try #require(log.resolution(forYMD: 20_261_126))
         #expect(seen.type == .saturday && !seen.isUnsure)
         // Live trains that match the ordinary weekday schedule: the calendar stands.
-        log.days["20261126"] = DayObservation(ymd: 20_261_126, samples: 100, errorSum: [80, 500, 400])
+        log.days["20261126"] = DayObservation(
+            ymd: 20_261_126,
+            samples: 100,
+            errorSum: [80, 500, 400]
+        )
         #expect(log.resolution(forYMD: 20_261_126) == nil)
         // Last year's answer for the same holiday is used before the assumption, and flagged as a guess.
-        let carried = try #require(DayTypeLog(days: ["20251127": DayObservation(ymd: 20_251_127, samples: 200, errorSum: [900, 150, 700])]).resolution(forYMD: 20_261_126))
+        let carried = try #require(
+            DayTypeLog(
+                days: ["20251127": DayObservation(
+                    ymd: 20_251_127,
+                    samples: 200,
+                    errorSum: [900, 150, 700]
+                )]
+            ).resolution(forYMD: 20_261_126)
+        )
         #expect(carried.type == .saturday && carried.isUnsure)
     }
 
@@ -998,18 +1400,35 @@ struct HolidayRuleTests {
         // Thanksgiving 2026, a Thursday: the trains listed are Sunday's.
         var schedule = Fixture.schedule
         let noon = Fixture.date("2026-11-26 12:00")
-        let weekday = schedule.departures(from: .journalSquare, to: .thirtyThirdStreet, after: noon, limit: 6).map(\.time)
+        let weekday = schedule.departures(
+            from: .journalSquare,
+            to: .thirtyThirdStreet,
+            after: noon,
+            limit: 6
+        ).map(\.time)
         schedule.dayOverrides = DayTypeLog().overrides(around: noon)
-        let holiday = schedule.departures(from: .journalSquare, to: .thirtyThirdStreet, after: noon, limit: 6).map(\.time)
-        let sunday = Fixture.schedule.departures(from: .journalSquare, to: .thirtyThirdStreet, after: Fixture.date("2026-11-29 12:00"), limit: 6)
-            .map { $0.time.addingTimeInterval(-3 * 24 * 60 * 60) }
+        let holiday = schedule.departures(
+            from: .journalSquare,
+            to: .thirtyThirdStreet,
+            after: noon,
+            limit: 6
+        ).map(\.time)
+        let sunday = Fixture.schedule.departures(
+            from: .journalSquare,
+            to: .thirtyThirdStreet,
+            after: Fixture.date("2026-11-29 12:00"),
+            limit: 6
+        )
+        .map { $0.time.addingTimeInterval(-3 * 24 * 60 * 60) }
         #expect(holiday == sunday && holiday != weekday)
     }
 }
 
 extension StoredState {
 @MainActor @Suite struct HolidayWidgetTests {
-    @Test(arguments: ["2026-11-26 09:00", "2026-12-25 09:00", "2026-10-12 09:00", "2026-11-11 09:00", "2026-01-19 09:00"])
+    @Test(
+        arguments: ["2026-11-26 09:00", "2026-12-25 09:00", "2026-10-12 09:00", "2026-11-11 09:00", "2026-01-19 09:00"]
+    )
     func aMajorHolidayPutsNoSignOnTheWidgets(day: String) async throws {
         try await StoredState.keepingFiles {
             await StoredState.freshAsync {
@@ -1017,11 +1436,35 @@ extension StoredState {
                 SharedStore.remove("issues.json")
                 SharedStore.remove(IssueLog.activeFileName)
                 let now = Fixture.date(day)
-                let plan = WidgetPlanner.plan(now: now, style: WidgetStyle(), station: .journalSquare, schedule: Fixture.schedule, arrivals: [], alerts: nil)
+                let plan = WidgetPlanner.plan(
+                    now: now,
+                    style: WidgetStyle(),
+                    station: .journalSquare,
+                    schedule: Fixture.schedule,
+                    arrivals: [],
+                    alerts: nil
+                )
                 let board = plan.board(at: now)
-                #expect(!plan.dayIsUnsure && board.stationSign == .none && !board.hasAlert, "\(day)")
-                #expect(RoundFace.make(board: board, look: RoundLook(), line: nil, now: now)?.sign == DelayLevel.none)
-                #expect(InlineFace.make(board: board, look: InlineLook(), line: nil, now: now)?.symbol == nil)
+                #expect(
+                    !plan.dayIsUnsure && board.stationSign == .none && !board.hasAlert,
+                    "\(day)"
+                )
+                #expect(
+                    RoundFace.make(
+                        board: board,
+                        look: RoundLook(),
+                        line: nil,
+                        now: now
+                    )?.sign == DelayLevel.none
+                )
+                #expect(
+                    InlineFace.make(
+                        board: board,
+                        look: InlineLook(),
+                        line: nil,
+                        now: now
+                    )?.symbol == nil
+                )
             }
         }
     }
@@ -1033,10 +1476,24 @@ extension StoredState {
                 SharedStore.remove("issues.json")
                 SharedStore.remove(IssueLog.activeFileName)
                 let eve = Fixture.date("2026-12-31 09:00")
-                let plan = WidgetPlanner.plan(now: eve, style: WidgetStyle(), station: .journalSquare, schedule: Fixture.schedule, arrivals: [], alerts: nil)
+                let plan = WidgetPlanner.plan(
+                    now: eve,
+                    style: WidgetStyle(),
+                    station: .journalSquare,
+                    schedule: Fixture.schedule,
+                    arrivals: [],
+                    alerts: nil
+                )
                 let board = plan.board(at: eve)
                 #expect(plan.dayIsUnsure && board.stationSign == .minor)
-                #expect(InlineFace.make(board: board, look: InlineLook(), line: nil, now: eve)?.symbol == WarningSign.small)
+                #expect(
+                    InlineFace.make(
+                        board: board,
+                        look: InlineLook(),
+                        line: nil,
+                        now: eve
+                    )?.symbol == WarningSign.small
+                )
             }
         }
     }
@@ -1048,7 +1505,9 @@ struct TopRowTests {
     @Test func fromAtTheLeftWithNoColon() {
         #expect(BoardHeader.from(.journalSquare) == "From J Sq")
         for station in Station.allCases {
-            #expect(BoardHeader.from(station) == "From \(station.shortName)" && !BoardHeader.from(station).contains(":"))
+            #expect(
+                BoardHeader.from(station) == "From \(station.shortName)" && !BoardHeader.from(station).contains(":")
+            )
         }
     }
 
@@ -1058,10 +1517,26 @@ struct TopRowTests {
         #expect(BoardHeader.refreshSymbol == "arrow.clockwise")
     }
 
-    private func size(_ board: Board, fetchedAt: Date?, style: WidgetStyle = WidgetStyle(), width: CGFloat = 160) -> CGSize {
-        let view = BoardWidgetView(board: board, fetchedAt: fetchedAt, fontStyle: .standard, style: style, header: { $0 }, tapArea: { _ in EmptyView() })
-            .frame(width: width)
-        return UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: 1000))
+    private func size(
+        _ board: Board,
+        fetchedAt: Date?,
+        style: WidgetStyle = WidgetStyle(),
+        width: CGFloat = 160
+    ) -> CGSize {
+        let view = BoardWidgetView(
+            board: board,
+            fetchedAt: fetchedAt,
+            fontStyle: .standard,
+            style: style
+        ) {
+            $0
+        } tapArea: { _ in
+            EmptyView()
+        }
+        .frame(width: width)
+        return UIHostingController(rootView: view).sizeThatFits(
+            in: CGSize(width: width, height: 1000)
+        )
     }
 
     /// The row is drawn with a sign, with "Schedule", and with signs on every line, and
@@ -1096,12 +1571,24 @@ struct LegendEntryTests {
             let items = WidgetWords.legend(shape)
             let small = items.first { $0.id == "legend-small" }
             let big = items.first { $0.id == "legend-big" }
-            #expect(small?.symbol == WarningSign.small && small?.subtitle == "Small issue or short delay", "\(shape)")
-            #expect(big?.symbol == WarningSign.big && big?.subtitle == "Big issue or long delay", "\(shape)")
+            #expect(
+                small?.symbol == WarningSign.small && small?.subtitle == "Small issue or short delay",
+                "\(shape)"
+            )
+            #expect(
+                big?.symbol == WarningSign.big && big?.subtitle == "Big issue or long delay",
+                "\(shape)"
+            )
         }
-        #expect(WidgetWords.legend(.rectangle).map(\.id) == ["legend-refresh", "legend-small", "legend-big", "legend-arrival"])
-        #expect(WidgetWords.legend(.round).map(\.id) == ["legend-now", "legend-small", "legend-big", "legend-from"])
-        #expect(WidgetWords.legend(.inline).map(\.id) == ["legend-from", "legend-arrival", "legend-small", "legend-big", "legend-fit"])
+        #expect(
+            WidgetWords.legend(.rectangle).map(\.id) == ["legend-refresh", "legend-small", "legend-big", "legend-arrival"]
+        )
+        #expect(
+            WidgetWords.legend(.round).map(\.id) == ["legend-now", "legend-small", "legend-big", "legend-from"]
+        )
+        #expect(
+            WidgetWords.legend(.inline).map(\.id) == ["legend-from", "legend-arrival", "legend-small", "legend-big", "legend-fit"]
+        )
     }
 
     @Test func everyEntryHasOneOrTwoSentencesOfItsOwn() {
@@ -1109,8 +1596,14 @@ struct LegendEntryTests {
             for item in WidgetWords.legend(shape) {
                 let tips = WidgetWords.legendTips(item.id, shape: shape)
                 #expect((1...2).contains(tips.count), "\(shape) \(item.id)")
-                #expect(tips.allSatisfy { $0.count > 20 && $0.hasSuffix(".") }, "\(shape) \(item.id)")
-                #expect(!tips.contains(item.subtitle), "The explanation says more than the entry does")
+                #expect(
+                    tips.allSatisfy { $0.count > 20 && $0.hasSuffix(".") },
+                    "\(shape) \(item.id)"
+                )
+                #expect(
+                    !tips.contains(item.subtitle),
+                    "The explanation says more than the entry does"
+                )
             }
         }
         #expect(WidgetWords.legendTips("legend-nothing", shape: .rectangle).isEmpty)
@@ -1119,8 +1612,14 @@ struct LegendEntryTests {
     @Test func theSignsExplanationsNameTheMinutesAndTheWords() {
         let small = WidgetWords.legendTips("legend-small", shape: .rectangle).joined(separator: " ")
         let big = WidgetWords.legendTips("legend-big", shape: .rectangle).joined(separator: " ")
-        #expect(small.contains("10 to 29 minutes") && big.contains("30 minutes") && big.contains("suspended"))
-        #expect(small.contains("left of From") && WidgetWords.legendTips("legend-small", shape: .round).joined().contains("It leads the small top row of the circle, or sits alone at the top when there is no top row."),
-                "Round: the sign leads the top row since 2026-12-11 (`RoundFace.signPlace`)")
+        #expect(
+            small.contains(
+                "10 to 29 minutes"
+            ) && big.contains("30 minutes") && big.contains("suspended")
+        )
+        #expect(
+            small.contains("left of From") && WidgetWords.legendTips("legend-small", shape: .round).joined().contains("It leads the small top row of the circle, or sits alone at the top when there is no top row."),
+            "Round: the sign leads the top row since 2026-12-11 (`RoundFace.signPlace`)"
+        )
     }
 }

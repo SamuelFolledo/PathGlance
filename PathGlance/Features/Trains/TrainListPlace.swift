@@ -16,7 +16,11 @@ struct TrainListHeader: Equatable {
 extension TrainListHeader {
     /// The header before any list has reported: the day the lists stand at.
     static func resting(anchor: Date, now: Date) -> TrainListHeader {
-        TrainListHeader(title: TrainList.dayTitle(anchor, now: now), isAhead: false, day: PathTime.ymd(of: anchor))
+        TrainListHeader(
+            title: TrainList.dayTitle(anchor, now: now),
+            isAhead: false,
+            day: PathTime.ymd(of: anchor)
+        )
     }
 }
 
@@ -26,7 +30,12 @@ extension TrainList {
     /// What the tab's header should show while the row `top` leads this list.
     func header(top: Double?, now: Date) -> TrainListHeader? {
         guard let day = day(containing: top) else { return nil }
-        return TrainListHeader(title: day.title, isAhead: isAhead(top: top, now: now), day: day.id, note: day.note)
+        return TrainListHeader(
+            title: day.title,
+            isAhead: isAhead(top: top, now: now),
+            day: day.id,
+            note: day.note
+        )
     }
 
     /// The time a rebuilt list has to be moved to, or `nil` when it stays where it is.
@@ -37,7 +46,14 @@ extension TrainList {
     /// the next train could end up above the top of the list and the header would say it
     /// had been scrolled past. By the hour, an hour's heading can lead the list, and
     /// that is no missing row.
-    static func move(from old: TrainList?, to built: TrainList, top: Double?, anchor: Date, now: Date, byHour: Bool) -> Date? {
+    static func move(
+        from old: TrainList?,
+        to built: TrainList,
+        top: Double?,
+        anchor: Date,
+        now: Date,
+        byHour: Bool
+    ) -> Date? {
         guard let old else { return anchor }
         if old.rowID(for: now) == top {
             return built.rowID(for: now) != top ? now : nil

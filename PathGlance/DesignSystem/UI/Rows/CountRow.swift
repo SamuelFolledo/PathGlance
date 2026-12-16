@@ -45,8 +45,16 @@ struct CountRow: View {
 
     @EnvironmentObject private var session: CountEditSession
 
-    init(id: String, title: String, note: String? = nil, count: Binding<Int>, saved: Int, most: Int, isEnabled: Bool = true,
-         onEditing: @escaping (Bool) -> Void = { _ in }) {
+    init(
+        id: String,
+        title: String,
+        note: String? = nil,
+        count: Binding<Int>,
+        saved: Int,
+        most: Int,
+        isEnabled: Bool = true,
+        onEditing: @escaping (Bool) -> Void = { _ in }
+    ) {
         self.id = id
         self.title = title
         self.note = note
@@ -77,13 +85,17 @@ struct CountRow: View {
                 field
                     .frame(maxHeight: .infinity)
                 // The stepper counts from the count as it stands; the field follows it.
-                Stepper(title, value: Binding { shown } set: { stepped in
-                    let value = entry.clamped(stepped)
-                    session.step(id, to: value)
-                    if value != count { count = value }
-                }, in: 1...entry.most)
-                    .labelsHidden()
-                    .disabled(!isEnabled)
+                Stepper(
+                    title,
+                    value: Binding { shown } set: { stepped in
+                        let value = entry.clamped(stepped)
+                        session.step(id, to: value)
+                        if value != count { count = value }
+                    },
+                    in: 1...entry.most
+                )
+                .labelsHidden()
+                .disabled(!isEnabled)
             }
             .fixedSize()
         }
@@ -112,13 +124,26 @@ struct CountRow: View {
             }
             .overlay {
                 // What was typed, or the count: empty only while it is being typed into.
-                DigitField(text: session.text(id, count: shown), isFocused: isTyping, isEnabled: isEnabled,
-                           label: title, identifier: "\(id)-field", barFrame: { session.barFrame },
-                           onBegin: { session.begin(id) }, onEnd: { session.end(id) }) { proposed in
+                DigitField(
+                    text: session.text(id, count: shown),
+                    isFocused: isTyping,
+                    isEnabled: isEnabled,
+                    label: title,
+                    identifier: "\(id)-field"
+                ) {
+                    session.barFrame
+                } onBegin: {
+                    session.begin(id)
+                } onEnd: {
+                    session.end(id)
+                } change: { proposed in
                     let typed = entry.typed(proposed, from: session.text(id, count: shown))
                     session.type(id, text: typed.text)
                     // The count follows the field at once; an erased field is the saved number.
-                    if let value = entry.count(after: typed, saved: saved), value != count { count = value }
+                    if let value = entry.count(
+                        after: typed,
+                        saved: saved
+                    ), value != count { count = value }
                     if typed.warns { CountRow.saysItChanged() }
                     return typed
                 }
@@ -182,7 +207,11 @@ private struct DigitField: UIViewRepresentable {
         field.smartInsertDeleteType = .no
         field.inputAssistantItem.leadingBarButtonGroups = []
         field.inputAssistantItem.trailingBarButtonGroups = []
-        field.addTarget(context.coordinator, action: #selector(Coordinator.edited(_:)), for: .editingChanged)
+        field.addTarget(
+            context.coordinator,
+            action: #selector(Coordinator.edited(_:)),
+            for: .editingChanged
+        )
         // The row gives it its size; it never asks for more.
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -207,17 +236,25 @@ private struct DigitField: UIViewRepresentable {
         coordinator.stopWatching()
     }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextField, context: Context) -> CGSize? {
+    func sizeThatFits(
+        _ proposal: ProposedViewSize,
+        uiView: UITextField,
+        context: Context
+    ) -> CGSize? {
         CGSize(width: proposal.width ?? CountRow.fieldSide, height: proposal.height ?? 32)
     }
 
     /// The body font with every digit the same width, as the row's own text.
     private static var font: UIFont {
         let body = UIFont.preferredFont(forTextStyle: .body)
-        let descriptor = body.fontDescriptor.addingAttributes([.featureSettings: [[
-            UIFontDescriptor.FeatureKey.type: kNumberSpacingType, UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector,
-        ]]])
-        return UIFontMetrics(forTextStyle: .body).scaledFont(for: UIFont(descriptor: descriptor, size: UIFont.systemFont(ofSize: 17).pointSize))
+        let descriptor = body.fontDescriptor.addingAttributes(
+            [.featureSettings: [[
+                UIFontDescriptor.FeatureKey.type: kNumberSpacingType, UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector,
+            ]]]
+        )
+        return UIFontMetrics(forTextStyle: .body).scaledFont(
+            for: UIFont(descriptor: descriptor, size: UIFont.systemFont(ofSize: 17).pointSize)
+        )
     }
 
     final class Coordinator: NSObject, UITextFieldDelegate, UIGestureRecognizerDelegate {
@@ -244,8 +281,17 @@ private struct DigitField: UIViewRepresentable {
         }
 
         /// Every change passes through here before it is made, and is made by hand.
-        func textField(_ field: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
-            guard let proposed = CountEntry.proposed(current: field.text ?? "", range: range, replacement: string, isFresh: isFresh) else { return false }
+        func textField(
+            _ field: UITextField,
+            shouldChangeCharactersIn range: NSRange,
+            replacementString string: String
+        ) -> Bool {
+            guard let proposed = CountEntry.proposed(
+                current: field.text ?? "",
+                range: range,
+                replacement: string,
+                isFresh: isFresh
+            ) else { return false }
             apply(proposed, to: field)
             return false
         }
@@ -279,7 +325,11 @@ private struct DigitField: UIViewRepresentable {
                 let closes: Bool
                 switch phase {
                 case .began:
-                    self.outside.began(at: point, field: field.convert(field.bounds, to: nil), bar: self.parent.barFrame())
+                    self.outside.began(
+                        at: point,
+                        field: field.convert(field.bounds, to: nil),
+                        bar: self.parent.barFrame()
+                    )
                     closes = false
                 case .moved: closes = self.outside.moved(to: point)
                 case .ended: closes = self.outside.ended()
@@ -296,7 +346,10 @@ private struct DigitField: UIViewRepresentable {
             watcher = nil
         }
 
-        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+        func gestureRecognizer(
+            _ recognizer: UIGestureRecognizer,
+            shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+        ) -> Bool { true }
     }
 }
 

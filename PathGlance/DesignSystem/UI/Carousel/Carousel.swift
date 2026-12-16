@@ -31,18 +31,35 @@ struct PageDots: View {
                             onSelect(dot)
                         } label: {
                             Circle()
-                                .fill(dot == index ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                                .fill(
+                                    dot == index ? AnyShapeStyle(.primary) : AnyShapeStyle(
+                                        .tertiary
+                                    )
+                                )
                                 .frame(width: PageDotMetrics.dot, height: PageDotMetrics.dot)
                                 // The first and last dots take the touch a little past
                                 // the row's ends too.
-                                .padding(.leading, PageDotMetrics.sidePadding(dot: dot, count: count).leading)
-                                .padding(.trailing, PageDotMetrics.sidePadding(dot: dot, count: count).trailing)
+                                .padding(
+                                    .leading,
+                                    PageDotMetrics.sidePadding(dot: dot, count: count).leading
+                                )
+                                .padding(
+                                    .trailing,
+                                    PageDotMetrics.sidePadding(dot: dot, count: count).trailing
+                                )
                                 .padding(.top, PageDotMetrics.reachAbove)
                                 .padding(.bottom, PageDotMetrics.reachBelow)
                                 .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(PageDotMetrics.label(noun: noun, page: dot, count: count, names: names))
+                        .accessibilityLabel(
+                            PageDotMetrics.label(
+                                noun: noun,
+                                page: dot,
+                                count: count,
+                                names: names
+                            )
+                        )
                         .accessibilityAddTraits(dot == index ? .isSelected : [])
                         .accessibilityIdentifier("pageDot-\(dot)")
                     }
@@ -119,13 +136,23 @@ struct Carousel<Item: Identifiable, Card: View>: View {
     /// sides are alike (upright, an iPad), and the strip is laid out as `metrics` says.
     private var rest: StripRest? {
         guard sides.leading != sides.trailing, width > 0 else { return nil }
-        return StripRest(width: width, leading: sides.leading + margin, trailing: sides.trailing + margin, itemWidth: metrics.itemWidth,
-                         baseSpacing: metrics.spacing, basePeek: max(metrics.sideMargin - metrics.spacing, 0), count: items.count)
+        return StripRest(
+            width: width,
+            leading: sides.leading + margin,
+            trailing: sides.trailing + margin,
+            itemWidth: metrics.itemWidth,
+            baseSpacing: metrics.spacing,
+            basePeek: max(metrics.sideMargin - metrics.spacing, 0),
+            count: items.count
+        )
     }
 
     var body: some View {
         let rest = rest
-        let visible = rest.map { whole ?? $0.wholeCards(at: scrolled.offset) } ?? metrics.visible(first: first, count: items.count)
+        let visible = rest.map { whole ?? $0.wholeCards(at: scrolled.offset) } ?? metrics.visible(
+            first: first,
+            count: items.count
+        )
         VStack(spacing: Theme.Spacing.sm) {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: rest?.spacing ?? metrics.spacing) {
@@ -154,7 +181,11 @@ struct Carousel<Item: Identifiable, Card: View>: View {
             }
             .contentMargins(.leading, rest?.leading ?? metrics.sideMargin, for: .scrollContent)
             .contentMargins(.trailing, rest?.trailing ?? metrics.sideMargin, for: .scrollContent)
-            .scrollTargetBehavior(rest.map { AnyScrollTargetBehavior(StripRestBehavior(rest: $0)) } ?? AnyScrollTargetBehavior(.viewAligned))
+            .scrollTargetBehavior(
+                rest.map { AnyScrollTargetBehavior(
+                    StripRestBehavior(rest: $0)
+                ) } ?? AnyScrollTargetBehavior(.viewAligned)
+            )
             .scrollPosition($position)
             .scrollIndicators(.hidden)
             // Every card fits: there is nothing to scroll to.
@@ -165,10 +196,15 @@ struct Carousel<Item: Identifiable, Card: View>: View {
                 // Turned or resized: back to the chosen card once the new size is laid
                 // out, whatever the strip says meanwhile.
                 turn.sizeChanged()
-                DispatchQueue.main.asyncAfter(deadline: .now() + PagerTurn.settleDelay) { realignIfDue() }
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + PagerTurn.settleDelay
+                ) { realignIfDue() }
             }
             .onScrollGeometryChange(for: Int.self) { geometry in
-                metrics.firstVisible(offset: geometry.contentOffset.x + geometry.contentInsets.leading, count: items.count)
+                metrics.firstVisible(
+                    offset: geometry.contentOffset.x + geometry.contentInsets.leading,
+                    count: items.count
+                )
             } action: { _, leading in
                 withAnimation(reduceMotion ? nil : Theme.Motion.mark) { first = leading }
             }
@@ -178,17 +214,27 @@ struct Carousel<Item: Identifiable, Card: View>: View {
                 scrolled.offset = offset
                 guard let rest else { return }
                 let cards = rest.wholeCards(at: offset)
-                if cards != whole { withAnimation(reduceMotion ? nil : Theme.Motion.mark) { whole = cards } }
+                if cards != whole { withAnimation(
+                    reduceMotion ? nil : Theme.Motion.mark
+                ) { whole = cards } }
             }
             .onScrollPhaseChange { _, phase in
-                turn.phase(isFinger: phase == .interacting || phase == .tracking, isMoving: phase != .idle)
+                turn.phase(
+                    isFinger: phase == .interacting || phase == .tracking,
+                    isMoving: phase != .idle
+                )
                 guard phase == .idle else { return }
                 if turn.needsRealign { realignIfDue() } else if turn.choosesOnRest() { settle() }
             }
 
             // A dot goes to its card and chooses it, as a tap on the card does. Under the
             // dots is the room their touch reaches down into (`PageDotMetrics.reachBelow`).
-            PageDots(count: items.count, index: index, noun: noun, names: names) { place in
+            PageDots(
+                count: items.count,
+                index: index,
+                noun: noun,
+                names: names
+            ) { place in
                 if items.indices.contains(place), place != index { choose(place) }
             }
         }
@@ -198,7 +244,9 @@ struct Carousel<Item: Identifiable, Card: View>: View {
             // the page): its scroll view may not take that first place, so it is put at
             // the chosen card again once laid out, and nothing chooses meanwhile.
             turn.sizeChanged()
-            DispatchQueue.main.asyncAfter(deadline: .now() + PagerTurn.settleDelay) { realignIfDue() }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + PagerTurn.settleDelay
+            ) { realignIfDue() }
         }
         .onChange(of: selection) { show(index, animated: true) }
         // Turned on its side, to the other side or back: the strip takes its rest for
@@ -226,7 +274,11 @@ struct Carousel<Item: Identifiable, Card: View>: View {
             }
             return
         }
-        guard let leading = metrics.scrollTarget(showing: place, from: first, count: items.count) else { return }
+        guard let leading = metrics.scrollTarget(
+            showing: place,
+            from: first,
+            count: items.count
+        ) else { return }
         withAnimation(animated && !reduceMotion ? Theme.Motion.page : nil) {
             // By distance, not by card: asked to bring a far card to the leading edge
             // (a tap on a dot), the strip came to rest one card short.
@@ -238,10 +290,17 @@ struct Carousel<Item: Identifiable, Card: View>: View {
     /// chosen card whole, without an animation of its own.
     private func align(to rest: StripRest?) {
         if let rest {
-            let offset = rest.rest(showing: index, from: scrolled.offset) ?? rest.rest(nearest: scrolled.offset)
+            let offset = rest.rest(
+                showing: index,
+                from: scrolled.offset
+            ) ?? rest.rest(nearest: scrolled.offset)
             position.scrollTo(x: offset)
         } else {
-            let leading = metrics.first(showing: index, from: metrics.firstVisible(offset: scrolled.offset, count: items.count), count: items.count)
+            let leading = metrics.first(
+                showing: index,
+                from: metrics.firstVisible(offset: scrolled.offset, count: items.count),
+                count: items.count
+            )
             position.scrollTo(x: metrics.offset(leading: leading))
         }
     }
@@ -259,10 +318,17 @@ struct Carousel<Item: Identifiable, Card: View>: View {
     private func settle() {
         guard !turn.ignoresPlace else { return }
         if let rest {
-            if let chosen = rest.handover(current: index, at: scrolled.offset) { selection = items[chosen].id }
+            if let chosen = rest.handover(
+                current: index,
+                at: scrolled.offset
+            ) { selection = items[chosen].id }
             return
         }
-        if let chosen = metrics.handover(current: index, first: first, count: items.count) { selection = items[chosen].id }
+        if let chosen = metrics.handover(
+            current: index,
+            first: first,
+            count: items.count
+        ) { selection = items[chosen].id }
     }
 }
 

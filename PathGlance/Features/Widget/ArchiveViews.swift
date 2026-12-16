@@ -101,7 +101,10 @@ struct DayTypeLogView: View {
             }
             ForEach(log.observations, id: \.ymd) { day in
                 HoldSafeButton {
-                    withMotion(Theme.Motion.several) { opened = DayTypeText.toggled(day.ymd, opened: opened) }
+                    withMotion(Theme.Motion.several) { opened = DayTypeText.toggled(
+                        day.ymd,
+                        opened: opened
+                    ) }
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
@@ -116,7 +119,9 @@ struct DayTypeLogView: View {
                             }
                             Text(DayTypeText.summary(day))
                                 .font(.caption)
-                                .foregroundStyle(DayTypeText.isUnusual(day) ? Color.orange : Color.secondary)
+                                .foregroundStyle(
+                                    DayTypeText.isUnusual(day) ? Color.orange : Color.secondary
+                                )
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: opened == day.ymd ? "chevron.down" : "chevron.right")
@@ -132,7 +137,10 @@ struct DayTypeLogView: View {
                 .accessibilityIdentifier("dayType-\(day.ymd)")
                 if opened == day.ymd {
                     VStack(alignment: .leading, spacing: 4) {
-                        ForEach(DayTypeText.details(day, schedule: model.schedule), id: \.self) { line in
+                        ForEach(
+                            DayTypeText.details(day, schedule: model.schedule),
+                            id: \.self
+                        ) { line in
                             Text(line)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -145,11 +153,13 @@ struct DayTypeLogView: View {
                 Divider()
             }
         }
-        .infoPopover("Learned day types",
-                     "Each day's live arrivals are compared with the weekday, Saturday and Sunday schedules.",
-                     "The closest one is taken as the schedule PATH ran that day.",
-                     "That is how a holiday is recognised, and what next year's holiday starts from.",
-                     "Tap a day to see how it differed from its usual schedule.")
+        .infoPopover(
+            "Learned day types",
+            "Each day's live arrivals are compared with the weekday, Saturday and Sunday schedules.",
+            "The closest one is taken as the schedule PATH ran that day.",
+            "That is how a holiday is recognised, and what next year's holiday starts from.",
+            "Tap a day to see how it differed from its usual schedule."
+        )
         .onAppear { log = DayTypeLog.load() }
     }
 }

@@ -77,7 +77,12 @@ struct TrainsView: View {
     }
 
     private func destinations(_ schedule: ScheduleData) -> [Station] {
-        BoardRules.destinations(from: origin, hidden: model.hiddenTargets, order: model.lineOrder, schedule: schedule)
+        BoardRules.destinations(
+            from: origin,
+            hidden: model.hiddenTargets,
+            order: model.lineOrder,
+            schedule: schedule
+        )
     }
 
     private func selected(in destinations: [Station]) -> Station? {
@@ -112,13 +117,22 @@ struct TrainsView: View {
                 }
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomCover = $0 }
+        .onGeometryChange(
+            for: CGFloat.self
+        ) { $0.safeAreaInsets.bottom } action: { bottomCover = $0 }
         // A station picked by hand with location on waits for Save: Cancel and Save
         // slide up above the tab bar, as the Widget tab's do.
-        .pinnedFooter(id: "station", isShown: model.tab == .trains && StationPick.showsButtons(draft: model.stationDraft), buttons: [
-            .cancel(id: "cancelStation", spoken: "Cancel the station change") { model.cancelStation() },
-            .save(id: "saveStation") { model.saveStation() },
-        ])
+        .pinnedFooter(
+            id: "station",
+            isShown: model.tab == .trains && StationPick.showsButtons(draft: model.stationDraft),
+            buttons: [
+                .cancel(
+                    id: "cancelStation",
+                    spoken: "Cancel the station change"
+                ) { model.cancelStation() },
+                .save(id: "saveStation") { model.saveStation() },
+            ]
+        )
         // "Now" is the tab bar's trailing accessory (`AppTabBar`): this list says when it
         // is offered and hears when it is tapped.
         .onChange(of: isAway, initial: true) { _, away in model.nowIsOffered = away }
@@ -127,10 +141,19 @@ struct TrainsView: View {
             switch sheet {
             case .stops(let train, let target, let trains):
                 if let schedule = model.schedule {
-                    StopsView(schedule: schedule, origin: origin, target: target, train: train, trains: trains, now: now,
-                              banners: issueBanners(target: target), effects: effects(to: target),
-                              onOpenBanner: open,
-                              onDismissBanner: { model.dismissBanner($0.id, now: now) }) { other in
+                    StopsView(
+                        schedule: schedule,
+                        origin: origin,
+                        target: target,
+                        train: train,
+                        trains: trains,
+                        now: now,
+                        banners: issueBanners(target: target),
+                        effects: effects(to: target),
+                        onOpenBanner: open
+                    ) {
+                        model.dismissBanner($0.id, now: now)
+                    } show: { other in
                         // The mark in the list follows the sheet from train to train.
                         chosen = TrainChoice.after(.stepped(other), current: chosen)
                         leads += 1
@@ -151,8 +174,12 @@ struct TrainsView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .appSheet(item: $datePicker, style: .popup, title: { _ in "Go to date" }) { _ in
-            DateJumpView(now: now, viewing: model.listAnchor, onStay: { datePicker = nil }) { date in
+        .appSheet(item: $datePicker, style: .popup) { _ in
+            "Go to date"
+        } content: { _ in
+            DateJumpView(now: now, viewing: model.listAnchor) {
+                datePicker = nil
+            } onPick: { date in
                 datePicker = nil
                 ListAimLog.note("calendar picked \(date)")
                 now = Date()
@@ -171,8 +198,17 @@ struct TrainsView: View {
             // the old list while they load (seen in a probe, 2026-12-13).
             isAway = false
         }
-        .task(id: WaitKey(origin: origin, hidden: model.hiddenTargets, order: model.lineOrder, imported: model.schedule?.importedAt, now: now,
-                          arrivalCount: arrivals.count, firstArrival: arrivals.first?.arrival)) {
+        .task(
+            id: WaitKey(
+                origin: origin,
+                hidden: model.hiddenTargets,
+                order: model.lineOrder,
+                imported: model.schedule?.importedAt,
+                now: now,
+                arrivalCount: arrivals.count,
+                firstArrival: arrivals.first?.arrival
+            )
+        ) {
             updateWaits()
         }
         .task(id: origin) {
@@ -200,7 +236,12 @@ struct TrainsView: View {
     /// between the arrows, since that is what changes from train to train.
     private func sheetTitle(_ sheet: Sheet) -> String {
         switch sheet {
-        case .stops(let train, let target, _): return TrainStops.title(train: train, origin: origin, target: target, now: now)
+        case .stops(let train, let target, _): return TrainStops.title(
+            train: train,
+            origin: origin,
+            target: target,
+            now: now
+        )
         case .note(let item): return TrainBanners.note(item).title
         }
     }
@@ -213,9 +254,22 @@ struct TrainsView: View {
     /// a line PATH has suspended is that issue's banner under the title "Suspended".
     private func issueBanners(target: Station?) -> [IssueBannerItem] {
         let relevant = model.relevantIssues(station: origin, target: target)
-        let shown = relevant.filter { !model.isBannerDismissed($0.issue.id, issue: $0.issue, now: now) }.map { $0.issue.banner(now: now) }
-        return TrainBanners.issues(shown, status: status(of: target), target: target, day: PathTime.ymd(of: now),
-                                   suspension: target.flatMap { TrainsBoard.suspension(origin: origin, target: $0, issues: relevant.map(\.issue)) })
+        let shown = relevant.filter { !model.isBannerDismissed(
+            $0.issue.id,
+            issue: $0.issue,
+            now: now
+        ) }.map { $0.issue.banner(now: now) }
+        return TrainBanners.issues(
+            shown,
+            status: status(of: target),
+            target: target,
+            day: PathTime.ymd(of: now),
+            suspension: target.flatMap { TrainsBoard.suspension(
+                origin: origin,
+                target: $0,
+                issues: relevant.map(\.issue)
+            ) }
+        )
     }
 
     /// The issues, then the holiday note for `day` (a day's `note` and its `yyyymmdd`).
@@ -227,31 +281,55 @@ struct TrainsView: View {
             // A line PATH has suspended is one banner, not the app's and PATH's.
             status: target.flatMap { target in
                 status(of: target).flatMap { status in
-                    TrainBanners.status(status, target: target, day: today, shown: issues,
-                                        suspension: TrainsBoard.suspension(origin: origin, target: target,
-                                                                           issues: model.relevantIssues(station: origin, target: target).map(\.issue)))
+                    TrainBanners.status(
+                        status,
+                        target: target,
+                        day: today,
+                        shown: issues,
+                        suspension: TrainsBoard.suspension(
+                            origin: origin,
+                            target: target,
+                            issues: model.relevantIssues(
+                                station: origin,
+                                target: target
+                            ).map(\.issue)
+                        )
+                    )
                 }
             },
             note: note.map { TrainBanners.dayNote($0, day: day) },
-            warning: model.scheduleWarning(now: now).map { TrainBanners.scheduleWarning($0, today: today) },
-            isDismissed: { model.isBannerDismissed($0, now: now) })
+            warning: model.scheduleWarning(now: now).map { TrainBanners.scheduleWarning(
+                $0,
+                today: today
+            ) }
+        ) { model.isBannerDismissed($0, now: now) }
     }
 
     /// The banners for the day on screen, and the ones the header has at rest, with
     /// the list at the next train: today's. They differ only by a day's own note.
-    private func bannerSets(target: Station?) -> (shown: [IssueBannerItem], rest: [IssueBannerItem]) {
+    private func bannerSets(
+        target: Station?
+    ) -> (shown: [IssueBannerItem], rest: [IssueBannerItem]) {
         let today = PathTime.ymd(of: now)
         let todayNote = dayTypes.resolution(forYMD: today)?.note
         let rest = banners(target: target, note: todayNote, day: today)
-        if TrainBanners.isRest(note: shown.note, day: shown.day, todayNote: todayNote, today: today) { return (rest, rest) }
+        if TrainBanners.isRest(
+            note: shown.note,
+            day: shown.day,
+            todayNote: todayNote,
+            today: today
+        ) { return (rest, rest) }
         return (banners(target: target, note: shown.note, day: shown.day), rest)
     }
 
     /// A banner was tapped: its issue's details, or the note's.
     private func open(_ item: IssueBannerItem) {
-        switch TrainBanners.opened(id: item.id, here: model.relevantIssues(station: origin, target: nil),
-                                   onLine: model.relevantIssues(station: origin, target: model.browseTarget),
-                                   all: model.openIssues + model.sampleIssues) {
+        switch TrainBanners.opened(
+            id: item.id,
+            here: model.relevantIssues(station: origin, target: nil),
+            onLine: model.relevantIssues(station: origin, target: model.browseTarget),
+            all: model.openIssues + model.sampleIssues
+        ) {
         // An issue's details are the app's one sheet for them, the same as on the
         // Issues tab; opened from a train's stops, it lies over them.
         case .issue(let issue, _): model.present(.issue(issue))
@@ -265,7 +343,11 @@ struct TrainsView: View {
         let usesRealtime = model.useRealtime
         // One look shared with the widgets. Whoever made it writes down which schedule
         // today's trains match, so the app learns a holiday without a widget installed.
-        let look = usesRealtime ? await SharedFeed.look(now: now, maxAge: SharedFeed.appAge, usesRealtime: true) : nil
+        let look = usesRealtime ? await SharedFeed.look(
+            now: now,
+            maxAge: SharedFeed.appAge,
+            usesRealtime: true
+        ) : nil
         let moment = now
         dayTypes = await Task.detached(priority: .userInitiated) {
             if let look, TrainsBoard.learnsDayType(from: look), let schedule {
@@ -278,9 +360,19 @@ struct TrainsView: View {
         if let look, TrainsBoard.saysQuiet(look), let schedule {
             let station = origin, targets = destinations(schedule), live = model.staged(look.arrivals), learns = look.isFresh
             quietTargets = await Task.detached(priority: .utility) {
-                LiveGapLog.targets(station: station, targets: targets, arrivals: live,
-                                   scheduled: { schedule.departures(from: station, to: $0, after: moment, limit: 6).map(\.time) },
-                                   now: moment, learns: learns)
+                LiveGapLog.targets(
+                    station: station,
+                    targets: targets,
+                    arrivals: live,
+                    scheduled: { schedule.departures(
+                        from: station,
+                        to: $0,
+                        after: moment,
+                        limit: 6
+                    ).map(\.time) },
+                    now: moment,
+                    learns: learns
+                )
             }.value
         } else {
             quietTargets = []
@@ -290,14 +382,29 @@ struct TrainsView: View {
     /// What the line to `target` says beyond its times: PATH has it suspended and no
     /// live train says otherwise, or the live feed has nothing for it.
     private func status(of target: Station?) -> LineStatus? {
-        TrainsBoard.status(of: target, origin: origin, arrivals: arrivals,
-                           issues: target == nil ? [] : model.relevantIssues(station: origin, target: target).map(\.issue),
-                           quiet: quietTargets, now: now)
+        TrainsBoard.status(
+            of: target,
+            origin: origin,
+            arrivals: arrivals,
+            issues: target == nil ? [] : model.relevantIssues(
+                station: origin,
+                target: target
+            ).map(\.issue),
+            quiet: quietTargets,
+            now: now
+        )
     }
 
     /// What PATH's open issues mean for the trip to `target` (`IssueEffect.Answer`).
     private func answer(to target: Station?) -> IssueEffect.Answer {
-        TrainsBoard.answer(origin: origin, target: target, issues: target == nil ? [] : model.relevantIssues(station: origin, target: target).map(\.issue))
+        TrainsBoard.answer(
+            origin: origin,
+            target: target,
+            issues: target == nil ? [] : model.relevantIssues(
+                station: origin,
+                target: target
+            ).map(\.issue)
+        )
     }
 
     /// The open issues' effects on the trip to `target`, for a train's stops.
@@ -319,9 +426,15 @@ struct TrainsView: View {
             return
         }
         // What has been learned about today since the app came to the front.
-        nextTrains = TrainsBoard.nextTrains(station: origin, targets: destinations(schedule), schedule: schedule,
-                                            overrides: dayTypes.overrides(around: now), arrivals: arrivals,
-                                            usesRealtime: model.useRealtime, now: now)
+        nextTrains = TrainsBoard.nextTrains(
+            station: origin,
+            targets: destinations(schedule),
+            schedule: schedule,
+            overrides: dayTypes.overrides(around: now),
+            arrivals: arrivals,
+            usesRealtime: model.useRealtime,
+            now: now
+        )
     }
 
     /// The header's state: what the list on screen reports, or today until it has loaded.
@@ -385,22 +498,35 @@ struct TrainsView: View {
     /// The round button at the header's top right: a menu of the looks the list can
     /// take. The choice is kept (`AppModel.trainsLook`).
     private var lookButton: some View {
-        RoundButton(symbol: HeaderSymbol.look, label: "Look of the list", isOn: showsLooks, identifier: "trainsLookButton") {
+        RoundButton(
+            symbol: HeaderSymbol.look,
+            label: "Look of the list",
+            isOn: showsLooks,
+            identifier: "trainsLookButton"
+        ) {
             showsLooks.toggle()
         }
         .accessibilityValue(model.trainsLook.name)
         .popover(isPresented: $showsLooks) {
             PopoverMenu {
                 ForEach(TrainsLook.allCases) { look in
-                    PopoverRadioRow(title: look.name, detail: look.detail, isOn: model.trainsLook == look, identifier: "trainsLook-\(look.rawValue)") {
+                    PopoverRadioRow(
+                        title: look.name,
+                        detail: look.detail,
+                        isOn: model.trainsLook == look,
+                        identifier: "trainsLook-\(look.rawValue)"
+                    ) {
                         model.trainsLook = look
                         showsLooks = false
                     }
                 }
             }
         }
-        .infoPopover("Look of the list", "Chooses how the trains are drawn: on a card or plain, on a timeline, with large times, in small rows, by the hour, or a card for each train.",
-                     "Every look shows the same trains and times and works the same way. Your choice is remembered.")
+        .infoPopover(
+            "Look of the list",
+            "Chooses how the trains are drawn: on a card or plain, on a timeline, with large times, in small rows, by the hour, or a card for each train.",
+            "Every look shows the same trains and times and works the same way. Your choice is remembered."
+        )
     }
 
     /// "Today · Thu, Dec 3 ›": small under the station, title-sized once it stands alone.
@@ -445,7 +571,12 @@ struct TrainsView: View {
 
     /// The wait under a line's name on its tab.
     private func tab(_ station: Station) -> UnderlineTab<Station> {
-        let wait = TrainsBoard.tabWait(next: nextTrains[station], now: now, status: status(of: station), closure: answer(to: station))
+        let wait = TrainsBoard.tabWait(
+            next: nextTrains[station],
+            now: now,
+            status: status(of: station),
+            closure: answer(to: station)
+        )
         let color: Color
         switch wait.tone {
         case .none: color = .secondary
@@ -454,7 +585,13 @@ struct TrainsView: View {
         // The red of the banner over the line's list.
         case .suspended: color = .red
         }
-        return UnderlineTab(id: station, title: station.lineLabel, detail: wait.text, detailColor: color, spokenTitle: station.name)
+        return UnderlineTab(
+            id: station,
+            title: station.lineLabel,
+            detail: wait.text,
+            detailColor: color,
+            spokenTitle: station.name
+        )
     }
 
     /// The destination tabs and, under them, what PATH says about the line showing.
@@ -463,7 +600,11 @@ struct TrainsView: View {
         let current = selected(in: destinations)
 
         return VStack(spacing: 0) {
-            UnderlineTabs(tabs: destinations.map(tab), selection: current, progress: swipe) { target in
+            UnderlineTabs(
+                tabs: destinations.map(tab),
+                selection: current,
+                progress: swipe
+            ) { target in
                 model.browse(target, from: origin)
                 withMotion(Theme.Motion.page) { page = target }
             }
@@ -484,7 +625,9 @@ struct TrainsView: View {
                     .allowsHitTesting(false)
             }
             .frame(maxWidth: .infinity)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { bannerRoom.rest = $0 }
+            .onGeometryChange(
+                for: CGFloat.self
+            ) { $0.size.height.rounded() } action: { bannerRoom.rest = $0 }
             .overlay(alignment: .top) {
                 VStack(spacing: 0) {
                     // On its side the banners leave with the station title, by the
@@ -496,7 +639,9 @@ struct TrainsView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 // As the title leaves and comes back, and in the same time.
                 .animation(reduceMotion ? nil : Theme.Motion.several, value: shown.isAhead)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { height in
+                .onGeometryChange(
+                    for: CGFloat.self
+                ) { $0.size.height.rounded() } action: { height in
                     withMotion(Theme.Motion.content) { bannerRoom.shown = height }
                 }
             }
@@ -504,11 +649,20 @@ struct TrainsView: View {
     }
 
     /// The banners over the list, one a page.
-    private func bannerStack(_ items: [IssueBannerItem], hiding: BannerHiding = .never) -> some View {
+    private func bannerStack(
+        _ items: [IssueBannerItem],
+        hiding: BannerHiding = .never
+    ) -> some View {
         // The dots' room is kept under a single banner too: a line with one banner
         // and a line with several then have the same header, and the column names
         // and the list do not move when the destination changes.
-        IssueBannerStack(items: items, onOpen: open, reservesDots: true, hiding: hiding, titleIsShown: !shown.isAhead) { item in
+        IssueBannerStack(
+            items: items,
+            onOpen: open,
+            reservesDots: true,
+            hiding: hiding,
+            titleIsShown: !shown.isAhead
+        ) { item in
             model.dismissBanner(item.id, now: now)
         }
         .padding(.horizontal, Theme.Spacing.contentSide)
@@ -531,21 +685,34 @@ struct TrainsView: View {
         return ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(destinations, id: \.self) { target in
-                    TrainListPage(origin: origin, target: target, isSelected: target == current, now: now,
-                                  arrivals: arrivals, dayTypes: dayTypes,
-                                  dimsScheduled: TrainsBoard.dimsTrains(status: status(of: target), answer: answer(to: target)),
-                                  chosenID: chosen?.row(origin: origin, target: target), leads: leads,
-                                  onSelectTrain: { train, trains in
-                                      chosen = TrainChoice.after(.opened(train, origin: origin, target: target), current: chosen)
-                                      sheet = .stops(train, target: target, trains: trains)
-                                      leads += 1
-                                  },
-                                  onHeader: { header = $0 },
-                                  onAway: { isAway = $0 }, bottomCover: bottomCover,
-                                  onRefresh: {
+                    TrainListPage(
+                        origin: origin,
+                        target: target,
+                        isSelected: target == current,
+                        now: now,
+                        arrivals: arrivals,
+                        dayTypes: dayTypes,
+                        dimsScheduled: TrainsBoard.dimsTrains(
+                            status: status(of: target),
+                            answer: answer(to: target)
+                        ),
+                        chosenID: chosen?.row(origin: origin, target: target),
+                        leads: leads,
+                        onSelectTrain: { train, trains in
+                            chosen = TrainChoice.after(
+                                .opened(train, origin: origin, target: target),
+                                current: chosen
+                            )
+                            sheet = .stops(train, target: target, trains: trains)
+                            leads += 1
+                        },
+                        onHeader: { header = $0 },
+                        onAway: { isAway = $0 },
+                        bottomCover: bottomCover
+                    ) {
                                       await reload()
                                       await model.refreshIssues()
-                                  })
+                                  }
                         .containerRelativeFrame(.horizontal)
                         .id(target)
                 }
@@ -574,7 +741,10 @@ struct TrainsView: View {
         .onScrollPhaseChange { _, phase in
             // Only once the swipe has come to rest: changing the selection while the
             // page is still moving stops it and it springs back.
-            if phase == .idle, let landed = swipe.landed(page: page, selection: current) { model.browse(landed, from: origin) }
+            if phase == .idle, let landed = swipe.landed(
+                page: page,
+                selection: current
+            ) { model.browse(landed, from: origin) }
         }
         .onChange(of: current) { _, target in
             // Another destination's list is on screen: the mark does not follow there.
@@ -673,10 +843,19 @@ struct StopsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            IssueBannerStack(items: banners, onOpen: onOpenBanner, surface: Color(.secondarySystemBackground), onDismiss: onDismissBanner)
+            IssueBannerStack(
+                items: banners,
+                onOpen: onOpenBanner,
+                surface: Color(.secondarySystemBackground),
+                onDismiss: onDismissBanner
+            )
             // Between the arrows: the one thing that changes from train to train.
             HStack {
-                RoundButton(symbol: "chevron.left", label: "Earlier train", identifier: "earlierTrain") { step(-1) }
+                RoundButton(
+                    symbol: "chevron.left",
+                    label: "Earlier train",
+                    identifier: "earlierTrain"
+                ) { step(-1) }
                     .disabled(!canStep(-1))
                 Spacer()
                 VStack(spacing: 2) {
@@ -686,7 +865,10 @@ struct StopsView: View {
                             .monospacedDigit()
                             .contentTransition(.numericText())
                         if train.isLive {
-                            StatusDot(color: train.isLate ? .yellow : .green, label: train.liveLabel)
+                            StatusDot(
+                                color: train.isLate ? .yellow : .green,
+                                label: train.liveLabel
+                            )
                         }
                     }
                     let route = schedule.routeName(of: train, from: origin)
@@ -699,17 +881,28 @@ struct StopsView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("stopsTime")
                 Spacer()
-                RoundButton(symbol: "chevron.right", label: "Later train", identifier: "laterTrain") { step(1) }
+                RoundButton(
+                    symbol: "chevron.right",
+                    label: "Later train",
+                    identifier: "laterTrain"
+                ) { step(1) }
                     .disabled(!canStep(1))
             }
             .animation(reduceMotion ? nil : Theme.Motion.content, value: train)
 
             // A sideways scroll of lazy pages guesses its own height and can come out short,
             // cutting off the last stop, so the height is taken from this train's own page.
-            StopsPage(schedule: schedule, origin: origin, target: target, train: train, hasLeft: train.hasLeft(now: now), effects: effects)
-                .hidden()
-                .accessibilityHidden(true)
-                .overlay(alignment: .top) { pager }
+            StopsPage(
+                schedule: schedule,
+                origin: origin,
+                target: target,
+                train: train,
+                hasLeft: train.hasLeft(now: now),
+                effects: effects
+            )
+            .hidden()
+            .accessibilityHidden(true)
+            .overlay(alignment: .top) { pager }
         }
     }
 
@@ -718,10 +911,16 @@ struct StopsView: View {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: 0) {
                     ForEach(trains, id: \.time) { other in
-                        StopsPage(schedule: schedule, origin: origin, target: target, train: other,
-                                  hasLeft: other.hasLeft(now: now), effects: effects)
-                            .containerRelativeFrame(.horizontal)
-                            .id(id(other))
+                        StopsPage(
+                            schedule: schedule,
+                            origin: origin,
+                            target: target,
+                            train: other,
+                            hasLeft: other.hasLeft(now: now),
+                            effects: effects
+                        )
+                        .containerRelativeFrame(.horizontal)
+                        .id(id(other))
                     }
                 }
                 .scrollTargetLayout()
@@ -778,25 +977,42 @@ private struct StopsPage: View {
             case nil:
                 EmptyView()
             }
-            let rows = TrainStops.rows(origin: origin, departs: train.time, stops: stops.map { ($0.station, $0.time) }, target: target,
-                                       effects: effects, isLive: train.isLive, line: train.line)
+            let rows = TrainStops.rows(
+                origin: origin,
+                departs: train.time,
+                stops: stops.map { ($0.station, $0.time) },
+                target: target,
+                effects: effects,
+                isLive: train.isLive,
+                line: train.line
+            )
             ForEach(rows) { stop in
-                row(stop, lateBy: delay, isFavorite: stop.station != origin && model.favoriteStops.contains(stop.station))
-                    .contextMenu {
-                        if stop.station != origin {
-                            Button {
-                                model.toggleFavorite(stop.station)
-                            } label: {
-                                let action = TrainStops.favoriteAction(stop.station, isFavorite: model.favoriteStops.contains(stop.station))
-                                Label(action.title, systemImage: action.symbol)
-                            }
-                        }
+                row(
+                    stop,
+                    lateBy: delay,
+                    isFavorite: stop.station != origin && model.favoriteStops.contains(stop.station)
+                )
+                .contextMenu {
+                    if stop.station != origin {
                         Button {
-                            model.showsPeriod.toggle()
+                            model.toggleFavorite(stop.station)
                         } label: {
-                            Label(TrainStops.periodAction(showsPeriod: model.showsPeriod), systemImage: "clock")
+                            let action = TrainStops.favoriteAction(
+                                stop.station,
+                                isFavorite: model.favoriteStops.contains(stop.station)
+                            )
+                            Label(action.title, systemImage: action.symbol)
                         }
                     }
+                    Button {
+                        model.showsPeriod.toggle()
+                    } label: {
+                        Label(
+                            TrainStops.periodAction(showsPeriod: model.showsPeriod),
+                            systemImage: "clock"
+                        )
+                    }
+                }
             }
             if stops.isEmpty {
                 Text("Stop times are not available for this train.")
@@ -845,7 +1061,12 @@ private struct StopsPage: View {
                         .foregroundStyle(.secondary)
                 }
                 Text(model.clock(stop.time))
-                    .foregroundStyle(TrainStops.timeStandsOut(isEnd: stop.isEnd, isFavorite: isFavorite) ? .primary : .secondary)
+                    .foregroundStyle(
+                        TrainStops.timeStandsOut(
+                            isEnd: stop.isEnd,
+                            isFavorite: isFavorite
+                        ) ? .primary : .secondary
+                    )
             }
         }
         .monospacedDigit()
@@ -865,7 +1086,12 @@ struct DateJumpView: View {
 
     @State private var date: Date
 
-    init(now: Date, viewing: Date, onStay: @escaping () -> Void = {}, onPick: @escaping (Date) -> Void) {
+    init(
+        now: Date,
+        viewing: Date,
+        onStay: @escaping () -> Void = {},
+        onPick: @escaping (Date) -> Void
+    ) {
         self.now = now
         self.onStay = onStay
         self.onPick = onPick
@@ -874,22 +1100,32 @@ struct DateJumpView: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            DatePicker("Date", selection: $date, in: DateJump.range(now: now), displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .labelsHidden()
-                .environment(\.timeZone, PathTime.calendar.timeZone)
-                .environment(\.calendar, PathTime.calendar)
-                .onChange(of: date) { _, picked in
-                    // Today lands on the next train; any other day on its first.
-                    onPick(DateJump.landing(picked: picked, now: now, moment: Date()))
-                }
+            DatePicker(
+                "Date",
+                selection: $date,
+                in: DateJump.range(now: now),
+                displayedComponents: .date
+            )
+            .datePickerStyle(.graphical)
+            .labelsHidden()
+            .environment(\.timeZone, PathTime.calendar.timeZone)
+            .environment(\.calendar, PathTime.calendar)
+            .onChange(of: date) { _, picked in
+                // Today lands on the next train; any other day on its first.
+                onPick(DateJump.landing(picked: picked, now: now, moment: Date()))
+            }
             HStack(spacing: 12) {
                 // The calendar does not report a tap on the day it already shows, so
                 // staying on that day has a button of its own.
                 WideButton(title: DateJump.stayTitle(date), identifier: "stayOnDay") {
                     onStay()
                 }
-                WideButton(title: "Back to now", symbol: "clock.arrow.circlepath", isProminent: true, identifier: "calendarBackToNow") {
+                WideButton(
+                    title: "Back to now",
+                    symbol: "clock.arrow.circlepath",
+                    isProminent: true,
+                    identifier: "calendarBackToNow"
+                ) {
                     onPick(Date())
                 }
             }

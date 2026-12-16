@@ -16,16 +16,26 @@ enum DayTypeText {
             .joined(separator: ", ")
         var lines = ["How far live trains were from each schedule, on average: \(fit). From \(day.samples) live arrivals."]
         guard let matched = day.matched else {
-            lines.append("At least \(DayTypeLog.minimumSamples) live arrivals are needed before the app decides.")
+            lines.append(
+                "At least \(DayTypeLog.minimumSamples) live arrivals are needed before the app decides."
+            )
             return lines
         }
         guard matched != normal else {
-            lines.append("Nothing changed: the \(normal.name) schedule is the usual one for this day.")
+            lines.append(
+                "Nothing changed: the \(normal.name) schedule is the usual one for this day."
+            )
             return lines
         }
         guard let schedule else { return lines }
         let differences = ScheduleSummary.pairs.compactMap {
-            ScheduleSummary.difference(schedule, from: $0.0, to: $0.1, ran: matched, normal: normal)
+            ScheduleSummary.difference(
+                schedule,
+                from: $0.0,
+                to: $0.1,
+                ran: matched,
+                normal: normal
+            )
         }
         lines.append("\(matched.name) schedule against the usual \(normal.name):")
         lines += differences.isEmpty ? ["The two schedules run the same trains on every line."] : differences

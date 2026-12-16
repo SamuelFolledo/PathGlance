@@ -67,7 +67,12 @@ enum Holiday: String, Codable, CaseIterable, Sendable {
         func fixed(_ month: Int, _ day: Int) -> Int { year * 10_000 + month * 100 + day }
         /// The `ordinal`th `weekday` of `month` (Calendar weekday numbers; -1 for the last).
         func nth(_ ordinal: Int, _ weekday: Int, _ month: Int) -> Int {
-            var parts = DateComponents(year: year, month: month, weekday: weekday, weekdayOrdinal: ordinal)
+            var parts = DateComponents(
+                year: year,
+                month: month,
+                weekday: weekday,
+                weekdayOrdinal: ordinal
+            )
             parts.timeZone = PathTime.calendar.timeZone
             guard let date = PathTime.calendar.date(from: parts) else { return fixed(month, 1) }
             return PathTime.ymd(of: date)
@@ -85,7 +90,13 @@ enum Holiday: String, Codable, CaseIterable, Sendable {
         case .thanksgiving: return nth(4, 5, 11)
         case .dayAfterThanksgiving:
             let thanksgiving = PathTime.date(fromYMD: nth(4, 5, 11)) ?? Date()
-            return PathTime.ymd(of: PathTime.calendar.date(byAdding: .day, value: 1, to: thanksgiving) ?? thanksgiving)
+            return PathTime.ymd(
+                of: PathTime.calendar.date(
+                    byAdding: .day,
+                    value: 1,
+                    to: thanksgiving
+                ) ?? thanksgiving
+            )
         case .christmasEve: return fixed(12, 24)
         case .christmas: return fixed(12, 25)
         case .newYearsEve: return fixed(12, 31)
@@ -156,7 +167,9 @@ struct DayObservation: Codable, Hashable, Sendable {
     var matched: DayType? {
         guard samples >= DayTypeLog.minimumSamples, isSpreadOut else { return nil }
         let normal = DayType.normal(forYMD: ymd)
-        guard let best = DayType.allCases.min(by: { meanError($0) < meanError($1) }) else { return nil }
+        guard let best = DayType.allCases.min(
+            by: { meanError($0) < meanError($1) }
+        ) else { return nil }
         // Only leave the calendar's answer when another timetable fits clearly better.
         if best != normal, meanError(best) <= 2.5, meanError(normal) - meanError(best) >= 1.5 {
             return best
@@ -256,7 +269,11 @@ struct DayTypeLog: Codable, Sendable {
     /// Reads the log, scores `arrivals` into it and writes it back as one step, so the
     /// app and a widget doing this at once do not undo each other.
     @discardableResult
-    static func learn(arrivals: [RealtimeArrival], schedule: ScheduleData, now: Date) -> DayTypeLog {
+    static func learn(
+        arrivals: [RealtimeArrival],
+        schedule: ScheduleData,
+        now: Date
+    ) -> DayTypeLog {
         var result = DayTypeLog()
         SharedStore.coordinate(fileName) {
             var log = load()
@@ -288,17 +305,26 @@ struct DayTypeLog: Codable, Sendable {
             guard minute >= 5 * 60, minute < 24 * 60 else { continue }
             var targets = 0
             for target in Station.allCases where target != arrival.station
-                && RealtimeFeed.serves(headSign: arrival.headSign, from: arrival.station, to: target) {
+                && RealtimeFeed.serves(
+                    headSign: arrival.headSign,
+                    from: arrival.station,
+                    to: target
+                ) {
                 targets |= target.bit
             }
             guard targets != 0, let list = schedule.departures[arrival.station.rawValue] else { continue }
             // The same train shows in look after look, its time drifting a little: once is enough.
-            guard seen.insert("\(arrival.station.rawValue)|\(arrival.headSign)|\(minute / 10)").inserted else { continue }
+            guard seen.insert(
+                "\(arrival.station.rawValue)|\(arrival.headSign)|\(minute / 10)"
+            ).inserted else { continue }
             counted = true
 
             var gaps = Array(repeating: DayTypeLog.gapCap, count: DayType.allCases.count)
             for departure in list where departure.downstream & targets != 0 && gaps.indices.contains(departure.service) {
-                gaps[departure.service] = min(gaps[departure.service], Double(abs(departure.minute - minute)))
+                gaps[departure.service] = min(
+                    gaps[departure.service],
+                    Double(abs(departure.minute - minute))
+                )
             }
             day.samples += 1
             for index in gaps.indices { day.errorSum[index] += gaps[index] }
@@ -345,7 +371,11 @@ struct DayTypeLog: Codable, Sendable {
         // A major holiday nothing has been learned about: the weekend schedule, and no
         // sign. One that falls on a Saturday or Sunday already runs it.
         if holiday.isMajor {
-            return normal == .weekday ? DayResolution(type: DayResolution.holidaySchedule, source: .assumedWeekend, holiday: holiday) : nil
+            return normal == .weekday ? DayResolution(
+                type: DayResolution.holidaySchedule,
+                source: .assumedWeekend,
+                holiday: holiday
+            ) : nil
         }
         return DayResolution(type: normal, source: .unknownHoliday, holiday: holiday)
     }
@@ -354,9 +384,15 @@ struct DayTypeLog: Codable, Sendable {
     func overrides(around date: Date) -> [Int: Int] {
         var result: [Int: Int] = [:]
         for offset in -1...2 {
-            guard let day = PathTime.calendar.date(byAdding: .day, value: offset, to: date) else { continue }
+            guard let day = PathTime.calendar.date(
+                byAdding: .day,
+                value: offset,
+                to: date
+            ) else { continue }
             let ymd = PathTime.ymd(of: day)
-            if let resolution = resolution(forYMD: ymd), resolution.type != DayType.normal(forYMD: ymd) {
+            if let resolution = resolution(
+                forYMD: ymd
+            ), resolution.type != DayType.normal(forYMD: ymd) {
                 result[ymd] = resolution.type.rawValue
             }
         }

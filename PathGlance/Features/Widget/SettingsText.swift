@@ -47,7 +47,12 @@ enum SettingsText {
 
     /// Where the station comes from, and what the phone last found nearest. `shown` is
     /// the station the app is showing.
-    static func stationDetail(nearest: String?, isFarFromPath: Bool, isManual: Bool, shown: String) -> String {
+    static func stationDetail(
+        nearest: String?,
+        isFarFromPath: Bool,
+        isManual: Bool,
+        shown: String
+    ) -> String {
         // Too far from PATH for "nearest" to mean anything.
         if isFarFromPath {
             return isManual ? "Chosen by you. You are far from PATH." : "You are far from PATH. Showing \(shown)."
@@ -63,12 +68,19 @@ enum SettingsText {
     /// whether it was believed or the room measured for the screen size is used. `nil` for a shape with no
     /// slot of its own (Inline).
     /// The debug card's rows as one text to copy and send: the screen, then each row.
-    static func roomCopy(screenWidth: CGFloat, screenHeight: CGFloat, rows: [(title: String, detail: String)]) -> String {
+    static func roomCopy(
+        screenWidth: CGFloat,
+        screenHeight: CGFloat,
+        rows: [(title: String, detail: String)]
+    ) -> String {
         (["PathGlance widget room, \(Int(screenWidth)) × \(Int(screenHeight)) pt screen"] + rows.map { "\($0.title): \($0.detail)" })
             .joined(separator: "\n")
     }
 
-    static func roomRow(_ shape: WidgetShape, report: LockScreenRoom.Report?) -> (title: String, detail: String)? {
+    static func roomRow(
+        _ shape: WidgetShape,
+        report: LockScreenRoom.Report?
+    ) -> (title: String, detail: String)? {
         guard let report else { return nil }
         func size(_ size: CGSize) -> String { "\(Int(size.width)) × \(Int(size.height))" }
         let slot = "slot \(size(report.slot))"
@@ -128,7 +140,10 @@ enum SettingsText {
 
     /// Asks for the next step up. iOS shows each question once, so after that the only
     /// way is the Settings app.
-    static func locationStep(_ status: CLAuthorizationStatus, askedForAlways: Bool) -> LocationStep {
+    static func locationStep(
+        _ status: CLAuthorizationStatus,
+        askedForAlways: Bool
+    ) -> LocationStep {
         switch status {
         case .notDetermined: return .request
         case .authorizedWhenInUse: return askedForAlways ? .openSettings : .requestAlways
@@ -140,7 +155,9 @@ enum SettingsText {
     /// The kinds muted, in the app's own order.
     static func mutedDetail(_ muted: Set<IssueKind>) -> String {
         let kinds = IssueKind.allCases.filter(muted.contains)
-        return kinds.isEmpty ? "None. Every kind counts." : kinds.map(\.pluralTitle).joined(separator: ", ")
+        return kinds.isEmpty ? "None. Every kind counts." : kinds.map(\.pluralTitle).joined(
+            separator: ", "
+        )
     }
 
     /// The lines shown, in order: "WTC, 33rd, HOB".
@@ -150,7 +167,12 @@ enum SettingsText {
     }
 
     /// What a problem report says about the phone it comes from.
-    static func reportDetails(station: String, isNearest: Bool, status: CLAuthorizationStatus, feedVersion: String?) -> [String] {
+    static func reportDetails(
+        station: String,
+        isNearest: Bool,
+        status: CLAuthorizationStatus,
+        feedVersion: String?
+    ) -> [String] {
         [
             "Station: \(station)\(isNearest ? " (nearest)" : "")",
             "Location access: \(accessName(status))",
@@ -174,13 +196,19 @@ enum SettingsText {
             isDestructive: true,
             canBeSilenced: false,
             options: [
-                Guide.Option(id: SharedStore.Kept.favoriteStops.rawValue, title: "Keep favorite stops, line order and hidden lines"),
+                Guide.Option(
+                    id: SharedStore.Kept.favoriteStops.rawValue,
+                    title: "Keep favorite stops, line order and hidden lines"
+                ),
                 Guide.Option(id: SharedStore.Kept.mutedIssues.rawValue, title: "Keep muted issues"),
-                Guide.Option(id: SharedStore.Kept.presets.rawValue, title: "Keep lock screen presets"),
-            ],
-            onConfirm: { restore(Set($0.compactMap(SharedStore.Kept.init(rawValue:)))) },
-            action: {}
-        )
+                Guide.Option(
+                    id: SharedStore.Kept.presets.rawValue,
+                    title: "Keep lock screen presets"
+                ),
+            ]
+        ) {
+            restore(Set($0.compactMap(SharedStore.Kept.init(rawValue:))))
+        } action: {}
     }
 
     /// Hiding a line changes the widgets and the tabs, so it is explained first.

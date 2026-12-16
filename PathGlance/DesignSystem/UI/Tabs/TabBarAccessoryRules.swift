@@ -107,7 +107,11 @@ struct TabBarRowLayout: Equatable, Sendable {
         switch (side, placement) {
         case (.leading, .inner):
             let x = barMinX - spacing - w
-            return x >= safeLeft + edgeRoom ? Spot(minX: x, width: w, isInRow: true) : Spot(minX: barMinX, width: w, isInRow: false)
+            return x >= safeLeft + edgeRoom ? Spot(minX: x, width: w, isInRow: true) : Spot(
+                minX: barMinX,
+                width: w,
+                isInRow: false
+            )
         case (.trailing, .inner):
             let x = barMaxX + spacing
             return x + w <= width - safeRight - edgeRoom ? Spot(minX: x, width: w, isInRow: true) : Spot(minX: barMaxX - w, width: w, isInRow: false)
@@ -132,7 +136,9 @@ struct TabBarRowLayout: Equatable, Sendable {
     /// "pin rules stay the same, but animate from and to from the screen's edge"). With
     /// Reduce Motion nothing moves and it only fades.
     func hiddenOffset(_ side: TabBarAccessorySide, reduceMotion: Bool = false) -> CGSize {
-        guard !reduceMotion, let placement = placement(side), let spot = spot(side) else { return .zero }
+        guard !reduceMotion, let placement = placement(
+            side
+        ), let spot = spot(side) else { return .zero }
         if placement == .inner, spot.isInRow {
             let dx = spot.width + spacing
             return CGSize(width: side == .leading ? dx : -dx, height: 0)

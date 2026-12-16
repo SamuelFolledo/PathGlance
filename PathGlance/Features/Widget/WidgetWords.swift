@@ -7,35 +7,92 @@ enum WidgetWords {
     /// The marks each widget can show, most often seen first. The warning sign has two
     /// entries, one for each weight; with no sign, all is well.
     static func legend(_ shape: WidgetShape) -> [IssueBannerItem] {
-        func item(_ id: String, _ symbol: String, _ title: String, _ subtitle: String) -> IssueBannerItem {
-            IssueBannerItem(id: "legend-\(id)", symbol: symbol, color: .gray, title: title, subtitle: subtitle, time: "")
+        func item(
+            _ id: String,
+            _ symbol: String,
+            _ title: String,
+            _ subtitle: String
+        ) -> IssueBannerItem {
+            IssueBannerItem(
+                id: "legend-\(id)",
+                symbol: symbol,
+                color: .gray,
+                title: title,
+                subtitle: subtitle,
+                time: ""
+            )
         }
         // Until 2026-12-02 these were "33rd?" and "33rd!", and a third entry for the
         // triangle in the top row. One sign in two weights says all three now.
-        let small = item("small", WarningSign.small, "Outline warning sign", "Small issue or short delay")
-        let big = item("big", WarningSign.big, "Filled warning sign", "Big issue or long delay")
+        let small = item(
+            "small",
+            WarningSign.small,
+            "Outline warning sign",
+            "Small issue or short delay"
+        )
+        let big = item(
+            "big",
+            WarningSign.big,
+            "Filled warning sign",
+            "Big issue or long delay"
+        )
         switch shape {
         case .rectangle:
             return [
-                item("refresh", "arrow.clockwise", "Refresh button", "Refreshes the times shown."),
+                item(
+                    "refresh",
+                    "arrow.clockwise",
+                    "Refresh button",
+                    "Refreshes the times shown."
+                ),
                 small,
                 big,
-                item("arrival", "arrow.right", "7:16→7:35", "Arrival time at that line's last stop."),
+                item(
+                    "arrival",
+                    "arrow.right",
+                    "7:16→7:35",
+                    "Arrival time at that line's last stop."
+                ),
             ]
         case .round:
             return [
-                item("now", "clock", "Now", "Under a minute away."),
+                item(
+                    "now",
+                    "clock",
+                    "Now",
+                    "Under a minute away."
+                ),
                 small,
                 big,
-                item("from", "arrow.up", "JSQ above the number", "The station you leave from."),
+                item(
+                    "from",
+                    "arrow.up",
+                    "JSQ above the number",
+                    "The station you leave from."
+                ),
             ]
         case .inline:
             return [
-                item("from", "arrow.right", "JSQ → 33rd", "Your station, then the line's last stop."),
-                item("arrival", "arrow.right", "9:20 → 9:42", "Arrival time at that line's last stop."),
+                item(
+                    "from",
+                    "arrow.right",
+                    "JSQ → 33rd",
+                    "Your station, then the line's last stop."
+                ),
+                item(
+                    "arrival",
+                    "arrow.right",
+                    "9:20 → 9:42",
+                    "Arrival time at that line's last stop."
+                ),
                 small,
                 big,
-                item("fit", "scissors", "Fewer trains than you set", "The line ran out of room."),
+                item(
+                    "fit",
+                    "scissors",
+                    "Fewer trains than you set",
+                    "The line ran out of room."
+                ),
             ]
         }
     }
@@ -154,14 +211,30 @@ enum WidgetWords {
     ///   the one that asks for something to be done wins. Saved, it reads "· Edited".
     /// - **Otherwise**: no outline, and "· Edited" when its saved look differs from the
     ///   way it is built.
-    static func presetMark(_ name: String, isViewed: Bool, isEdited: Bool, isUnsaved: Bool, style: UnsavedStyle = unsavedStyle) -> PresetMark {
+    static func presetMark(
+        _ name: String,
+        isViewed: Bool,
+        isEdited: Bool,
+        isUnsaved: Bool,
+        style: UnsavedStyle = unsavedStyle
+    ) -> PresetMark {
         if isViewed {
             let named = presetName(name, isEdited: isEdited)
-            return PresetMark(outline: .viewed, showsDot: false, text: named.text, spoken: named.spoken)
+            return PresetMark(
+                outline: .viewed,
+                showsDot: false,
+                text: named.text,
+                spoken: named.spoken
+            )
         }
         guard isUnsaved else {
             let named = presetName(name, isEdited: isEdited)
-            return PresetMark(outline: .none, showsDot: false, text: named.text, spoken: named.spoken)
+            return PresetMark(
+                outline: .none,
+                showsDot: false,
+                text: named.text,
+                spoken: named.spoken
+            )
         }
         let outline: PresetOutline
         switch style {
@@ -169,7 +242,12 @@ enum WidgetWords {
         case .colouredOutline: outline = .coloured
         case .dot: outline = .none
         }
-        return PresetMark(outline: outline, showsDot: style == .dot, text: "\(name) · Unsaved", spoken: "\(name), unsaved changes")
+        return PresetMark(
+            outline: outline,
+            showsDot: style == .dot,
+            text: "\(name) · Unsaved",
+            spoken: "\(name), unsaved changes"
+        )
     }
 
     /// The last line of every preset strip's explanation: what the unsaved mark means.
@@ -229,7 +307,10 @@ enum WidgetWords {
 
     /// What an option does, for its long-press explanation: the widget's lines with the
     /// option off and on. `set` is handed `false` for the first and `true` for the second.
-    static func pair<Look>(_ look: Look, _ set: (inout Look, Bool) -> Void) -> (off: Look, on: Look) {
+    static func pair<Look>(
+        _ look: Look,
+        _ set: (inout Look, Bool) -> Void
+    ) -> (off: Look, on: Look) {
         var before = look, after = look
         set(&before, false)
         set(&after, true)

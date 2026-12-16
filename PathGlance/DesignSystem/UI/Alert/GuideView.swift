@@ -82,7 +82,12 @@ struct GuideView: View {
                         guide.onCancel?()
                     }
                 }
-                WideButton(title: guide.confirm, role: guide.isDestructive ? .destructive : nil, isProminent: true, identifier: "guideConfirm") {
+                WideButton(
+                    title: guide.confirm,
+                    role: guide.isDestructive ? .destructive : nil,
+                    isProminent: true,
+                    identifier: "guideConfirm"
+                ) {
                     // It leaves the screen first: what it does may open the next guide.
                     close()
                     guide.confirmed(dontShowAgain: dontShowAgain, chosen: chosen)

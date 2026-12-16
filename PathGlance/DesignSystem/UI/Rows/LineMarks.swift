@@ -5,7 +5,12 @@ import SwiftUI
 extension Color {
     /// A colour from its red, green and blue, two hexadecimal digits each: `0xEF3941`.
     init(hex: UInt32) {
-        self.init(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+        self.init(
+            .sRGB,
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
+        )
     }
 }
 
@@ -103,15 +108,37 @@ struct RailColumn: View {
                 var row = context
                 row.opacity = stop.opacity
                 let top = CGFloat(index) * rowHeight, middle = top + rowHeight / 2
-                if let above = stop.above { band(above, from: top, to: middle, x: x, in: row) }
-                if let below = stop.below { band(below, from: middle, to: top + rowHeight, x: x, in: row) }
-                if let mark = stop.mark { draw(mark, at: CGPoint(x: x, y: middle), width: size.width, in: row) }
+                if let above = stop.above { band(
+                    above,
+                    from: top,
+                    to: middle,
+                    x: x,
+                    in: row
+                ) }
+                if let below = stop.below { band(
+                    below,
+                    from: middle,
+                    to: top + rowHeight,
+                    x: x,
+                    in: row
+                ) }
+                if let mark = stop.mark { draw(
+                    mark,
+                    at: CGPoint(x: x, y: middle),
+                    width: size.width,
+                    in: row
+                ) }
             }
         }
         .accessibilityHidden(true)
     }
 
-    private func draw(_ mark: Mark, at center: CGPoint, width: CGFloat, in context: GraphicsContext) {
+    private func draw(
+        _ mark: Mark,
+        at center: CGPoint,
+        width: CGFloat,
+        in context: GraphicsContext
+    ) {
         switch mark {
         case .ring(let colors, let diameter, let lineWidth):
             context.fill(circle(center, diameter / 2), with: .color(cutout))
@@ -120,8 +147,18 @@ struct RailColumn: View {
                 context.stroke(ring, with: .color(colors.first ?? .gray), lineWidth: lineWidth)
                 return
             }
-            for (color, side) in [(first, CGRect(x: 0, y: center.y - diameter, width: center.x, height: diameter * 2)),
-                                  (last, CGRect(x: center.x, y: center.y - diameter, width: width - center.x, height: diameter * 2))] {
+            for (color, side) in [(first, CGRect(
+                x: 0,
+                y: center.y - diameter,
+                width: center.x,
+                height: diameter * 2
+            )),
+                                  (last, CGRect(
+                                      x: center.x,
+                                      y: center.y - diameter,
+                                      width: width - center.x,
+                                      height: diameter * 2
+                                  ))] {
                 var half = context
                 half.clip(to: Path(side))
                 half.stroke(ring, with: .color(color), lineWidth: lineWidth)
@@ -133,15 +170,38 @@ struct RailColumn: View {
     }
 
     private func circle(_ center: CGPoint, _ radius: CGFloat) -> Path {
-        Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+        Path(
+            ellipseIn: CGRect(
+                x: center.x - radius,
+                y: center.y - radius,
+                width: radius * 2,
+                height: radius * 2
+            )
+        )
     }
 
-    private func band(_ colors: [Color], from top: CGFloat, to bottom: CGFloat, x: CGFloat, in context: GraphicsContext) {
+    private func band(
+        _ colors: [Color],
+        from top: CGFloat,
+        to bottom: CGFloat,
+        x: CGFloat,
+        in context: GraphicsContext
+    ) {
         guard !colors.isEmpty, bottom > top else { return }
         let total = colors.count > 1 ? splitWidth : width
         let each = total / CGFloat(colors.count)
         for (index, color) in colors.enumerated() {
-            context.fill(Path(CGRect(x: x - total / 2 + each * CGFloat(index), y: top, width: each, height: bottom - top)), with: .color(color))
+            context.fill(
+                Path(
+                    CGRect(
+                        x: x - total / 2 + each * CGFloat(index),
+                        y: top,
+                        width: each,
+                        height: bottom - top
+                    )
+                ),
+                with: .color(color)
+            )
         }
     }
 }

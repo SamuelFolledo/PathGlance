@@ -72,9 +72,14 @@ extension Issue {
 
     /// The issue as a banner: its title, PATH's latest words, and when they came.
     func banner(now: Date) -> IssueBannerItem {
-        IssueBannerItem(id: id, symbol: symbolName, color: color, title: title,
-                        subtitle: updates.last?.body ?? "",
-                        time: latestTime(now: now))
+        IssueBannerItem(
+            id: id,
+            symbol: symbolName,
+            color: color,
+            title: title,
+            subtitle: updates.last?.body ?? "",
+            time: latestTime(now: now)
+        )
     }
 
     /// The line codes its sheet tags it with: the ones PATH's latest update reports, or
@@ -103,7 +108,12 @@ extension Issue {
     var rail: [RailUpdate] {
         let newest = Array(updates.reversed())
         return newest.enumerated().map { index, update in
-            RailUpdate(update: update, isNewest: update.id == updates.last?.id && isActive, isFirst: index == 0, isLast: index == newest.count - 1)
+            RailUpdate(
+                update: update,
+                isNewest: update.id == updates.last?.id && isActive,
+                isFirst: index == 0,
+                isLast: index == newest.count - 1
+            )
         }
     }
 }
@@ -129,7 +139,13 @@ extension IssueKind {
         /// Unmuting just happens.
         case unmute
         /// A guide explains it first, then mutes (`mutes`) or unmutes.
-        case ask(id: String, title: String, points: [String], confirm: String, mutes: Bool)
+        case ask(
+            id: String,
+            title: String,
+            points: [String],
+            confirm: String,
+            mutes: Bool
+        )
     }
 
     /// What muting this kind does not hide, said plainly in its guide. "Notice" is
@@ -143,18 +159,30 @@ extension IssueKind {
     func muteStep(isMuted: Bool) -> MuteStep {
         if isMuted {
             guard self == .elevator else { return .unmute }
-            return .ask(id: "unmute-elevator", title: "Unmute elevator and escalator notices?", points: [
-                "PATH posts these often, and several are usually open at once.",
-                "Each will count on the Issues badge, show as a banner on Trains and put a warning sign on the lock screen widgets.",
-            ], confirm: "Unmute", mutes: false)
+            return .ask(
+                id: "unmute-elevator",
+                title: "Unmute elevator and escalator notices?",
+                points: [
+                    "PATH posts these often, and several are usually open at once.",
+                    "Each will count on the Issues badge, show as a banner on Trains and put a warning sign on the lock screen widgets.",
+                ],
+                confirm: "Unmute",
+                mutes: false
+            )
         }
-        return .ask(id: "mute-issues", title: "Mute \(pluralTitle.lowercased())?", points: [
-            "Issues of this kind will still be listed in the Issues tab.",
-            "They will no longer count on the Issues badge or show as banners on Trains.",
-            "They will no longer show on the lock screen widgets." + (self == .delay ? " That includes the warning signs for late trains." : ""),
-        ] + muteLimit + [
-            "Unmute here or in Settings, under Muted issues.",
-        ], confirm: "Mute", mutes: true)
+        return .ask(
+            id: "mute-issues",
+            title: "Mute \(pluralTitle.lowercased())?",
+            points: [
+                "Issues of this kind will still be listed in the Issues tab.",
+                "They will no longer count on the Issues badge or show as banners on Trains.",
+                "They will no longer show on the lock screen widgets." + (self == .delay ? " That includes the warning signs for late trains." : ""),
+            ] + muteLimit + [
+                "Unmute here or in Settings, under Muted issues.",
+            ],
+            confirm: "Mute",
+            mutes: true
+        )
     }
 }
 
@@ -165,7 +193,14 @@ extension AppModel {
         case .unmute:
             setMuted(kind, false)
         case .ask(let id, let title, let points, let confirm, let mutes):
-            ask(Guide(id: id, title: title, points: points, confirm: confirm) { self.setMuted(kind, mutes) })
+            ask(
+                Guide(
+                    id: id,
+                    title: title,
+                    points: points,
+                    confirm: confirm
+                ) { self.setMuted(kind, mutes) }
+            )
         }
     }
 }

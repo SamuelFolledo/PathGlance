@@ -28,8 +28,15 @@ struct FullScreenView<Header: View, Content: View, Bottom: View>: View {
     let content: Content
     let bottom: Bottom
 
-    init(scrolls: Bool = true, color: Color = Color(uiColor: .systemGroupedBackground), givesBack: CGFloat = 0, effect: HeaderEffect? = nil,
-         @ViewBuilder header: () -> Header, @ViewBuilder content: () -> Content, @ViewBuilder bottom: () -> Bottom) {
+    init(
+        scrolls: Bool = true,
+        color: Color = Color(uiColor: .systemGroupedBackground),
+        givesBack: CGFloat = 0,
+        effect: HeaderEffect? = nil,
+        @ViewBuilder header: () -> Header,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder bottom: () -> Bottom
+    ) {
         self.scrolls = scrolls
         self.color = color
         self.givesBack = givesBack
@@ -65,9 +72,22 @@ struct FullScreenView<Header: View, Content: View, Bottom: View>: View {
 
 extension FullScreenView where Bottom == EmptyView {
     /// A full screen with no bar of its own at the bottom: a tab, whose tab bar the root holds.
-    init(scrolls: Bool = true, color: Color = Color(uiColor: .systemGroupedBackground), givesBack: CGFloat = 0, effect: HeaderEffect? = nil,
-         @ViewBuilder header: () -> Header, @ViewBuilder content: () -> Content) {
-        self.init(scrolls: scrolls, color: color, givesBack: givesBack, effect: effect, header: header, content: content) { EmptyView() }
+    init(
+        scrolls: Bool = true,
+        color: Color = Color(uiColor: .systemGroupedBackground),
+        givesBack: CGFloat = 0,
+        effect: HeaderEffect? = nil,
+        @ViewBuilder header: () -> Header,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.init(
+            scrolls: scrolls,
+            color: color,
+            givesBack: givesBack,
+            effect: effect,
+            header: header,
+            content: content
+        ) { EmptyView() }
     }
 }
 
@@ -95,8 +115,17 @@ private struct BottomRoomModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .contentMargins(.bottom, BottomRoom.margin(room: room, scrollSafeBottom: safeBottom, padding: Theme.Spacing.top.content),
-                            for: .scrollContent)
-            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom.rounded() } action: { safeBottom = $0 }
+            .contentMargins(
+                .bottom,
+                BottomRoom.margin(
+                    room: room,
+                    scrollSafeBottom: safeBottom,
+                    padding: Theme.Spacing.top.content
+                ),
+                for: .scrollContent
+            )
+            .onGeometryChange(
+                for: CGFloat.self
+            ) { $0.safeAreaInsets.bottom.rounded() } action: { safeBottom = $0 }
     }
 }

@@ -111,7 +111,10 @@ enum IssueBoard {
     /// - An issue that names stations and no line (an elevator) belongs at those stops on
     ///   every line that calls there.
     /// - An issue that names neither belongs to no line (`other`).
-    static func stations(of issue: Issue, on code: String) -> (isOnLine: Bool, stops: Set<Station>) {
+    static func stations(
+        of issue: Issue,
+        on code: String
+    ) -> (isOnLine: Bool, stops: Set<Station>) {
         let place = IssueMatcher.place(of: issue)
         let lineStops = Set(PathLines.stations[code] ?? [])
         if place.lines.isEmpty {
@@ -143,7 +146,12 @@ enum IssueBoard {
         let stops = stops(of: code, naming: named).map { station -> IssueStop in
             let status = effects.map(\.effect).status(at: station, on: [code])
             let cause = status.flatMap { status in effects.first { $0.effect.status(at: station, on: [code]) == status }?.issue }
-            return IssueStop(station: station, issues: byStop[station] ?? [], status: status, statusIssue: cause)
+            return IssueStop(
+                station: station,
+                issues: byStop[station] ?? [],
+                status: status,
+                statusIssue: cause
+            )
         }
         return IssueStrip(code: code, wholeLine: whole, stops: stops)
     }

@@ -48,9 +48,13 @@ enum StationChoice {
     static func guide(_ station: Station?, change: @escaping () -> Void) -> Guide {
         let name = station?.name ?? "the nearest station"
         let stays = station == nil ? "The station follows your location from now on." : "It stays on this station until you choose another."
-        return Guide(id: "change-station", title: "Start from \(name)?",
-                     points: ["The Trains tab and the lock screen widgets will show trains from \(name).", stays],
-                     confirm: "Change", action: change)
+        return Guide(
+            id: "change-station",
+            title: "Start from \(name)?",
+            points: ["The Trains tab and the lock screen widgets will show trains from \(name).", stays],
+            confirm: "Change",
+            action: change
+        )
     }
 
     /// The star beside a station: its symbol and what a tap on it does, for VoiceOver.

@@ -46,7 +46,12 @@ extension TrainTime {
 enum TrainStops {
     /// "Today · J Sq to 33rd": the day, then where from and to. The time is in the sheet,
     /// between the arrows, since that is what changes from train to train.
-    static func title(train: TrainTime, origin: Station, target: Station, now: Date) -> String {
+    static func title(
+        train: TrainTime,
+        origin: Station,
+        target: Station,
+        now: Date
+    ) -> String {
         "\(PathFormat.relativeDay(train.time, now: now)) · \(origin.shortName) to \(target.shortName)"
     }
 
@@ -59,7 +64,9 @@ enum TrainStops {
     /// A late train says by how much; one that has gone says so; any other says nothing.
     static func notice(train: TrainTime, hasLeft: Bool) -> Notice? {
         if train.isLate {
-            return .late("Running \(TrainTime.delayText(train.delayMinutes)) late. Later stops are moved by the same amount.")
+            return .late(
+                "Running \(TrainTime.delayText(train.delayMinutes)) late. Later stops are moved by the same amount."
+            )
         }
         return hasLeft ? .left : nil
     }
@@ -98,15 +105,34 @@ enum TrainStops {
     ///   else any line that runs from `origin` to `target`.
     /// - The stops after the first **closed** one are schedule-only unless the train is
     ///   live. A suspended line marks every stop, so nothing is "after".
-    static func rows(origin: Station, departs: Date, stops: [(station: Station, time: Date)], target: Station,
-                     effects: [IssueEffect], isLive: Bool, line: ScheduleLine? = nil) -> [Row] {
+    static func rows(
+        origin: Station,
+        departs: Date,
+        stops: [(station: Station, time: Date)],
+        target: Station,
+        effects: [IssueEffect],
+        isLive: Bool,
+        line: ScheduleLine? = nil
+    ) -> [Row] {
         let codes = Set(IssueMatcher.lines(from: origin, to: target, of: line))
-        var rows = [Row(station: origin, time: departs, isEnd: true, status: effects.status(at: origin, on: codes))]
+        var rows = [Row(
+            station: origin,
+            time: departs,
+            isEnd: true,
+            status: effects.status(at: origin, on: codes)
+        )]
         var passedClosed = rows[0].status == .closed
         for stop in stops {
             let status = effects.status(at: stop.station, on: codes)
-            rows.append(Row(station: stop.station, time: stop.time, isEnd: stop.station == target, status: status,
-                            isScheduleOnly: status == nil && passedClosed && !isLive))
+            rows.append(
+                Row(
+                    station: stop.station,
+                    time: stop.time,
+                    isEnd: stop.station == target,
+                    status: status,
+                    isScheduleOnly: status == nil && passedClosed && !isLive
+                )
+            )
             if status == .closed { passedClosed = true }
         }
         return rows
@@ -119,7 +145,10 @@ enum TrainStops {
     }
 
     /// The menu's line for a stop: adds it to the favorite stops or takes it out.
-    static func favoriteAction(_ station: Station, isFavorite: Bool) -> (title: String, symbol: String) {
+    static func favoriteAction(
+        _ station: Station,
+        isFavorite: Bool
+    ) -> (title: String, symbol: String) {
         isFavorite ? ("Unfavorite \(station.name)", "star.slash") : ("Favorite \(station.name)", "star")
     }
 

@@ -60,30 +60,54 @@ enum ClosureDates {
             guard written.count == count, let from, let to, to > from else { return nil }
             return [DateInterval(start: from, end: to)]
         }
-        if let m = matches("(?:from\\s+)?" + time + "\\s+" + day + joins + time + "\\s+" + day, in: lowered).first {
+        if let m = matches(
+            "(?:from\\s+)?" + time + "\\s+" + day + joins + time + "\\s+" + day,
+            in: lowered
+        ).first {
             let first = day(from: m, at: 4), second = day(from: m, at: 16)
-            return window(date(first, posted: posted, minutes: minutes(m, at: 1)), date(second, posted: posted, minutes: minutes(m, at: 13)),
-                          uses: [first.month, first.day] == [second.month, second.day] ? 1 : 2)
+            return window(
+                date(first, posted: posted, minutes: minutes(m, at: 1)),
+                date(second, posted: posted, minutes: minutes(m, at: 13)),
+                uses: [first.month, first.day] == [second.month, second.day] ? 1 : 2
+            )
         }
         // The same with each day before its time: "from 12-01, 11:00pm to 12-02, 1:00am".
-        if let m = matches(day + ",?\\s+" + time + joins + day + ",?\\s+" + time, in: lowered).first {
+        if let m = matches(
+            day + ",?\\s+" + time + joins + day + ",?\\s+" + time,
+            in: lowered
+        ).first {
             let first = day(from: m, at: 1), second = day(from: m, at: 13)
-            return window(date(first, posted: posted, minutes: minutes(m, at: 10)), date(second, posted: posted, minutes: minutes(m, at: 22)),
-                          uses: [first.month, first.day] == [second.month, second.day] ? 1 : 2)
+            return window(
+                date(first, posted: posted, minutes: minutes(m, at: 10)),
+                date(second, posted: posted, minutes: minutes(m, at: 22)),
+                uses: [first.month, first.day] == [second.month, second.day] ? 1 : 2
+            )
         }
         if let m = matches(day + joins + day, in: lowered).first {
             let first = day(from: m, at: 1), second = day(from: m, at: 10)
             guard [first.month, first.day] != [second.month, second.day] else { return nil }
-            return window(date(first, posted: posted, minutes: 0), date(second, posted: posted, minutes: 24 * 60), uses: 2)
+            return window(
+                date(first, posted: posted, minutes: 0),
+                date(second, posted: posted, minutes: 24 * 60),
+                uses: 2
+            )
         }
         let hours = "(\\d{1,2})(?::(\\d{2}))?\\s*(?:([ap])\\.?m?\\.?)?" + joins + time
         if let m = matches(day + ",?\\s+(?:from\\s+)?" + hours, in: lowered).first {
             let first = day(from: m, at: 1)
             let end = minutes(m, at: 13)
             let begin = minutes(hour: m[10], minute: m[11], meridiem: m[12].isEmpty ? m[15] : m[12])
-            return window(date(first, posted: posted, minutes: begin), date(first, posted: posted, minutes: end), uses: 1)
+            return window(
+                date(first, posted: posted, minutes: begin),
+                date(first, posted: posted, minutes: end),
+                uses: 1
+            )
         }
-        return window(date(only, posted: posted, minutes: 0), date(only, posted: posted, minutes: 24 * 60), uses: 1)
+        return window(
+            date(only, posted: posted, minutes: 0),
+            date(only, posted: posted, minutes: 24 * 60),
+            uses: 1
+        )
     }
 
     /// Whether a closure announced by `text`, posted at `posted`, holds at `now`.
@@ -96,8 +120,14 @@ enum ClosureDates {
     /// The capture groups of every match of `pattern`, the whole match first; a group
     /// that took no part is empty.
     private static func matches(_ pattern: String, in text: String) -> [[String]] {
-        IssueEffect.regex(pattern).matches(in: text, range: NSRange(text.startIndex..., in: text)).map { match in
-            (0..<match.numberOfRanges).map { Range(match.range(at: $0), in: text).map { String(text[$0]) } ?? "" }
+        IssueEffect.regex(pattern).matches(
+            in: text,
+            range: NSRange(text.startIndex..., in: text)
+        ).map { match in
+            (0..<match.numberOfRanges).map { Range(
+                match.range(at: $0),
+                in: text
+            ).map { String(text[$0]) } ?? "" }
         }
     }
 
@@ -109,10 +139,19 @@ enum ClosureDates {
         let weekday = weekdays.firstIndex(of: groups[index]).map { $0 + 1 }
         let year = number(groups[index + 3]) + number(groups[index + 8])
         if let month = months.firstIndex(of: String(groups[index + 1].prefix(3))) {
-            return Day(month: month + 1, day: number(groups[index + 2]), year: year == 0 ? nil : year, weekday: weekday)
+            return Day(
+                month: month + 1,
+                day: number(groups[index + 2]),
+                year: year == 0 ? nil : year,
+                weekday: weekday
+            )
         }
-        return Day(month: number(groups[index + 4]) + number(groups[index + 6]), day: number(groups[index + 5]) + number(groups[index + 7]),
-                   year: year == 0 ? nil : year, weekday: weekday)
+        return Day(
+            month: number(groups[index + 4]) + number(groups[index + 6]),
+            day: number(groups[index + 5]) + number(groups[index + 7]),
+            year: year == 0 ? nil : year,
+            weekday: weekday
+        )
     }
 
     /// Minutes after midnight of the time whose groups begin at `index`; `nil` for an hour no clock has.
@@ -144,7 +183,10 @@ enum ClosureDates {
         // More than two months before the posting: it is next year's.
         if day.year == nil, let this = found, this < posted.addingTimeInterval(-60 * 86400) { found = midnight(year: postedYear + 1) }
         guard let start = found else { return nil }
-        if let weekday = day.weekday, calendar.component(.weekday, from: start) != weekday { return nil }
+        if let weekday = day.weekday, calendar.component(
+            .weekday,
+            from: start
+        ) != weekday { return nil }
         return calendar.date(byAdding: .minute, value: minutes, to: start)
     }
 }

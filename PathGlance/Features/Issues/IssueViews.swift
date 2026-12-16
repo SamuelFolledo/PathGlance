@@ -85,7 +85,12 @@ struct IssueDetailView: View {
             // Newest first, as PATH's own page lists them; the newest is the filled dot.
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(issue.rail) { row in
-                    RailRow(update: row.update, isNewest: row.isNewest, isFirst: row.isFirst, isLast: row.isLast)
+                    RailRow(
+                        update: row.update,
+                        isNewest: row.isNewest,
+                        isFirst: row.isFirst,
+                        isLast: row.isLast
+                    )
                 }
             }
             .accessibilityIdentifier("issueUpdates")
@@ -141,8 +146,17 @@ private struct RailRow: View {
                             .padding(.top, isFirst ? Theme.Spacing.tight : 0)
                             .opacity(isFirst && isLast ? 0 : 1)
                         Circle()
-                            .fill(isNewest ? AnyShapeStyle(Theme.Colors.brand) : AnyShapeStyle(Color(.secondarySystemGroupedBackground)))
-                            .overlay { Circle().strokeBorder(isNewest ? AnyShapeStyle(Theme.Colors.brand) : AnyShapeStyle(.secondary), lineWidth: 2) }
+                            .fill(
+                                isNewest ? AnyShapeStyle(Theme.Colors.brand) : AnyShapeStyle(
+                                    Color(.secondarySystemGroupedBackground)
+                                )
+                            )
+                            .overlay { Circle().strokeBorder(
+                                isNewest ? AnyShapeStyle(
+                                    Theme.Colors.brand
+                                ) : AnyShapeStyle(.secondary),
+                                lineWidth: 2
+                            ) }
                             .frame(width: 12, height: 12)
                             .padding(.top, Theme.Spacing.nudge)
                     }

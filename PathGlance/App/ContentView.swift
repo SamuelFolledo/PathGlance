@@ -35,7 +35,10 @@ struct ContentView: View {
         var tops = [row]
         if let footerFrame { tops.append(region + Theme.Spacing.md + footerFrame.height) }
         if let liftedReach { tops.append(row + liftedReach) }
-        return BottomRoom(safeBottom: screenBottom.safe, tops: tops).inset(padding: Theme.Spacing.top.content)
+        return BottomRoom(
+            safeBottom: screenBottom.safe,
+            tops: tops
+        ).inset(padding: Theme.Spacing.top.content)
     }
 
     var body: some View {
@@ -66,7 +69,12 @@ struct ContentView: View {
         // puts it under them (`ScreenLayers`, the owner, 2026-12-13).
         .safeAreaInset(edge: .bottom, spacing: 0) {
             let showsBar = Theme.Layers.screen.showsBar(isSheetUp: isSheetUp)
-            BottomBar(counts: counts, footer: footer, footerHeight: footerFrame?.height, isSheetUp: isSheetUp) { liftedReach = $0 }
+            BottomBar(
+                counts: counts,
+                footer: footer,
+                footerHeight: footerFrame?.height,
+                isSheetUp: isSheetUp
+            ) { liftedReach = $0 }
                 // The screen's side insets, which the bottom inset is not told.
                 .environment(\.screenSideInsets, screenBottom.sides)
                 .opacity(showsBar ? 1 : 0)
@@ -74,8 +82,14 @@ struct ContentView: View {
                 .accessibilityHidden(!showsBar)
         }
         .onGeometryChange(for: ScreenBottom.self) { proxy in
-            ScreenBottom(isMeasured: true, safe: proxy.safeAreaInsets.bottom.rounded(),
-                         sides: PageSides(leading: proxy.safeAreaInsets.leading, trailing: proxy.safeAreaInsets.trailing))
+            ScreenBottom(
+                isMeasured: true,
+                safe: proxy.safeAreaInsets.bottom.rounded(),
+                sides: PageSides(
+                    leading: proxy.safeAreaInsets.leading,
+                    trailing: proxy.safeAreaInsets.trailing
+                )
+            )
         } action: { screenBottom = $0 }
         // Under the loading screen nothing is there for VoiceOver or a UI test to find.
         .accessibilityHidden(coveredByLoadingScreen)
@@ -102,7 +116,10 @@ struct ContentView: View {
         model.startsWithLoadingScreen && !loadingScreenDone
     }
 
-    private func page<Content: View>(_ tab: AppTab, @ViewBuilder content: () -> Content) -> some View {
+    private func page<Content: View>(
+        _ tab: AppTab,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
         let isShowing = model.tab == tab
         return content()
             .opacity(isShowing ? 1 : 0)
@@ -169,16 +186,36 @@ struct AppTabBar: View {
 
     /// The tabs, in order. The loading screen draws the same names and symbols.
     static let items = [
-        Item(tab: .trains, title: "Trains", symbol: "tram.fill", id: "tab-trains"),
-        Item(tab: .issues, title: "Issues", symbol: "exclamationmark.triangle.fill", id: "tab-issues"),
-        Item(tab: .widget, title: "Widget", symbol: "rectangle.on.rectangle", id: "tab-widget"),
+        Item(
+            tab: .trains,
+            title: "Trains",
+            symbol: "tram.fill",
+            id: "tab-trains"
+        ),
+        Item(
+            tab: .issues,
+            title: "Issues",
+            symbol: "exclamationmark.triangle.fill",
+            id: "tab-issues"
+        ),
+        Item(
+            tab: .widget,
+            title: "Widget",
+            symbol: "rectangle.on.rectangle",
+            id: "tab-widget"
+        ),
     ]
 
     var body: some View {
-        TabBarRow(barWidth: Self.pillWidth, height: Theme.Size.tabBar,
-                  leading: TabBarAccessory(.inner) { stationButton },
-                  trailing: TabBarAccessory(.outer, isHidden: !showsNow) { nowButton },
-                  isSheetUp: isSheetUp, footerHeight: footerHeight, onLifted: onLifted) {
+        TabBarRow(
+            barWidth: Self.pillWidth,
+            height: Theme.Size.tabBar,
+            leading: TabBarAccessory(.inner) { stationButton },
+            trailing: TabBarAccessory(.outer, isHidden: !showsNow) { nowButton },
+            isSheetUp: isSheetUp,
+            footerHeight: footerHeight,
+            onLifted: onLifted
+        ) {
             pill
         }
         .padding(.top, Theme.Spacing.tight)
@@ -209,7 +246,11 @@ struct AppTabBar: View {
         .accessibilityLabel(AppTabBar.nowTitle)
         .accessibilityHint(AppTabBar.nowHint)
         .accessibilityIdentifier("backToNow")
-        .infoPopover(AppTabBar.nowTitle, AppTabBar.nowHint, "It shows once the list has moved some way from the next train.")
+        .infoPopover(
+            AppTabBar.nowTitle,
+            AppTabBar.nowHint,
+            "It shows once the list has moved some way from the next train."
+        )
     }
 
     /// The word on the button that takes the list back to the next train.
@@ -234,14 +275,26 @@ struct AppTabBar: View {
         return Button {
             // Choosing a station is about the trains, so the list it changes comes forward
             // first and the menu opens over it.
-            if StationChoice.bringsTrainsForward(tab: model.tab, isShowing: showsStations) { model.select(.trains) }
+            if StationChoice.bringsTrainsForward(
+                tab: model.tab,
+                isShowing: showsStations
+            ) { model.select(.trains) }
             showsStations.toggle()
         } label: {
             Text(station.badge)
-                .font(.system(size: StationChoice.badgeFontSize(station.badge), weight: .bold, design: .rounded))
+                .font(
+                    .system(
+                        size: StationChoice.badgeFontSize(station.badge),
+                        weight: .bold,
+                        design: .rounded
+                    )
+                )
                 .foregroundStyle(showsStations ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 .frame(width: Theme.Size.tabBar, height: Theme.Size.tabBar)
-                .background(showsStations ? AnyShapeStyle(.tint.opacity(0.15)) : AnyShapeStyle(.clear), in: .circle)
+                .background(
+                    showsStations ? AnyShapeStyle(.tint.opacity(0.15)) : AnyShapeStyle(.clear),
+                    in: .circle
+                )
                 .barGlass(in: .circle)
                 .contentShape(.circle)
         }
@@ -260,7 +313,9 @@ struct AppTabBar: View {
         let isSelected = model.tab == item.tab
         let badge = TabBadge.count(tab: item.tab, issues: model.badgeIssues.count)
         return Button {
-            if isSelected { ListAimLog.note("tab \(item.title) tapped again: back to now on Trains") }
+            if isSelected { ListAimLog.note(
+                "tab \(item.title) tapped again: back to now on Trains"
+            ) }
             model.select(item.tab)
         } label: {
             VStack(spacing: 2) {
@@ -284,7 +339,10 @@ struct AppTabBar: View {
             }
             .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(isSelected ? AnyShapeStyle(.tint.opacity(0.15)) : AnyShapeStyle(.clear), in: .capsule)
+            .background(
+                isSelected ? AnyShapeStyle(.tint.opacity(0.15)) : AnyShapeStyle(.clear),
+                in: .capsule
+            )
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)

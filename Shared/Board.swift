@@ -96,10 +96,22 @@ struct BoardLine: Hashable, Sendable {
         // schedule's; its warning sign says the rest.
         if status == .suspended { return LineStatus.suspendedText }
         if let minutesFrom {
-            return CompactTimes.minutes(times, from: minutesFrom, format: waitFormat, compress: isCompact, ride: ride)
+            return CompactTimes.minutes(
+                times,
+                from: minutesFrom,
+                format: waitFormat,
+                compress: isCompact,
+                ride: ride
+            )
         }
-        return CompactTimes.string(times, arrivalOfFirst: arrival, format: timeFormat, showsPeriod: showsPeriod, compress: compress,
-                                   periodOnEvery: periodOnEvery)
+        return CompactTimes.string(
+            times,
+            arrivalOfFirst: arrival,
+            format: timeFormat,
+            showsPeriod: showsPeriod,
+            compress: compress,
+            periodOnEvery: periodOnEvery
+        )
     }
 
     /// "33rd 7:16 :30 :50 8:00 :10". The warning sign is drawn before it, not written in it.
@@ -186,19 +198,42 @@ struct Board: Hashable, Sendable {
             let most = carriesOn || free == 0 ? count : min(count, lineCap ?? count)
             let first = Array(left.prefix(most))
             left.removeFirst(first.count)
-            result.append(BoardLine(label: row.label, times: first, delay: row.delay, target: row.target, arrival: row.arrival,
-                                    timeFormat: row.timeFormat, showsPeriod: row.showsPeriod, periodOnEvery: row.periodOnEvery,
-                                    compress: row.compress, minutesFrom: row.minutesFrom,
-                                    waitFormat: row.waitFormat, ride: row.ride, status: row.status))
+            result.append(
+                BoardLine(
+                    label: row.label,
+                    times: first,
+                    delay: row.delay,
+                    target: row.target,
+                    arrival: row.arrival,
+                    timeFormat: row.timeFormat,
+                    showsPeriod: row.showsPeriod,
+                    periodOnEvery: row.periodOnEvery,
+                    compress: row.compress,
+                    minutesFrom: row.minutesFrom,
+                    waitFormat: row.waitFormat,
+                    ride: row.ride,
+                    status: row.status
+                )
+            )
             guard carriesOn, row.status != .suspended else { continue }
             var extra = 0
             while !left.isEmpty, extra < free {
                 let more = Array(left.prefix(count))
                 left.removeFirst(more.count)
                 extra += 1
-                result.append(BoardLine(label: "", times: more, target: row.target, timeFormat: row.timeFormat,
-                                        showsPeriod: row.showsPeriod, periodOnEvery: row.periodOnEvery, compress: row.compress,
-                                        minutesFrom: row.minutesFrom, waitFormat: row.waitFormat))
+                result.append(
+                    BoardLine(
+                        label: "",
+                        times: more,
+                        target: row.target,
+                        timeFormat: row.timeFormat,
+                        showsPeriod: row.showsPeriod,
+                        periodOnEvery: row.periodOnEvery,
+                        compress: row.compress,
+                        minutesFrom: row.minutesFrom,
+                        waitFormat: row.waitFormat
+                    )
+                )
             }
         }
         return result
@@ -220,8 +255,8 @@ struct Board: Hashable, Sendable {
     /// that can carry one, the heavier of the two when that line has its own.
     func signs(for lines: [BoardLine], showsStation: Bool) -> [DelayLevel] {
         var signs = lines.map { $0.label.isEmpty || $0.status == .suspended ? DelayLevel.none : $0.delay }
-        if !showsStation, stationSign != .none,
-           let first = lines.firstIndex(where: { !$0.label.isEmpty && $0.status != .suspended }) {
+        let carriesSign = { (line: BoardLine) in !line.label.isEmpty && line.status != .suspended }
+        if !showsStation, stationSign != .none, let first = lines.firstIndex(where: carriesSign) {
             signs[first] = max(signs[first], stationSign)
         }
         return signs
@@ -258,7 +293,9 @@ extension BoardRules {
     /// added at the end, so a stored order survives a change to the list.
     static func completed(_ order: [Station]) -> [Station] {
         var result: [Station] = []
-        for station in order + terminals where terminals.contains(station) && !result.contains(station) {
+        for station in order + terminals where terminals.contains(
+            station
+        ) && !result.contains(station) {
             result.append(station)
         }
         return result
@@ -273,7 +310,11 @@ extension BoardRules {
 
     /// The widget's lines: the station's rules without the destinations the user has
     /// turned off, in the user's order. If that would leave nothing, the rules stand.
-    static func widgetTargets(from station: Station, hidden: Set<Station>, order: [Station] = terminals) -> [Station] {
+    static func widgetTargets(
+        from station: Station,
+        hidden: Set<Station>,
+        order: [Station] = terminals
+    ) -> [Station] {
         let rules = targets(from: station)
         let kept = rules.filter { !hidden.contains($0) }
         return arranged(kept.isEmpty ? rules : kept, by: order)
@@ -281,10 +322,21 @@ extension BoardRules {
 
     /// The widget's lines when it has room for `count` of them: the usual ones, then the
     /// other stations where trains from `station` end, in the user's order.
-    static func widgetTargets(from station: Station, hidden: Set<Station>, order: [Station] = terminals, schedule: ScheduleData, count: Int) -> [Station] {
+    static func widgetTargets(
+        from station: Station,
+        hidden: Set<Station>,
+        order: [Station] = terminals,
+        schedule: ScheduleData,
+        count: Int
+    ) -> [Station] {
         let usual = widgetTargets(from: station, hidden: hidden, order: order)
         guard count > usual.count else { return usual }
-        let more = destinations(from: station, hidden: hidden, order: order, schedule: schedule).filter { !usual.contains($0) }
+        let more = destinations(
+            from: station,
+            hidden: hidden,
+            order: order,
+            schedule: schedule
+        ).filter { !usual.contains($0) }
         return Array((usual + more).prefix(count))
     }
 
@@ -292,7 +344,12 @@ extension BoardRules {
     /// trains from `station` end, without the ones turned off. Hoboken is not a tab at
     /// Journal Square: trains only pass through it there. A preferred order of the user's
     /// own sorts all of them together.
-    static func destinations(from station: Station, hidden: Set<Station>, order: [Station] = terminals, schedule: ScheduleData) -> [Station] {
+    static func destinations(
+        from station: Station,
+        hidden: Set<Station>,
+        order: [Station] = terminals,
+        schedule: ScheduleData
+    ) -> [Station] {
         var result = widgetTargets(from: station, hidden: hidden)
         let ends = schedule.terminals(from: station)
         for terminal in terminals where !result.contains(terminal) && !hidden.contains(terminal) && ends.contains(terminal) {
@@ -485,7 +542,10 @@ extension WidgetStyle {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         self.init()
         density = try values.decodeIfPresent(WidgetDensity.self, forKey: .density) ?? density
-        timeFormat = try values.decodeIfPresent(WidgetTimeFormat.self, forKey: .timeFormat) ?? timeFormat
+        timeFormat = try values.decodeIfPresent(
+            WidgetTimeFormat.self,
+            forKey: .timeFormat
+        ) ?? timeFormat
         showArrival = try values.decodeIfPresent(Bool.self, forKey: .showArrival) ?? showArrival
         maxTimes = try values.decodeIfPresent(Int.self, forKey: .maxTimes) ?? maxTimes
         skipNext = try values.decodeIfPresent(Bool.self, forKey: .skipNext) ?? skipNext
@@ -499,12 +559,18 @@ extension WidgetStyle {
         // Saved before Font style existed: names bold, times not, as it was drawn then.
         boldStations = try values.decodeIfPresent(Bool.self, forKey: .boldStations) ?? boldStations
         boldTimes = try values.decodeIfPresent(Bool.self, forKey: .boldTimes) ?? boldTimes
-        periodOnEvery = try values.decodeIfPresent(Bool.self, forKey: .periodOnEvery) ?? periodOnEvery
+        periodOnEvery = try values.decodeIfPresent(
+            Bool.self,
+            forKey: .periodOnEvery
+        ) ?? periodOnEvery
         // Saved before "Number of lines to show": the two ticks it replaced. "Show only my
         // first line" was one row, so such a look does not start filling the room.
         let onlyFirst = (try? values.decodeIfPresent(Bool.self, forKey: .onlyFirstLine)) ?? false
         let third = (try? values.decodeIfPresent(Bool.self, forKey: .thirdLine)) ?? false
-        let stored = try values.decodeIfPresent(Int.self, forKey: .lines) ?? WidgetStyle.lines(onlyFirstLine: onlyFirst, thirdLine: third)
+        let stored = try values.decodeIfPresent(Int.self, forKey: .lines) ?? WidgetStyle.lines(
+            onlyFirstLine: onlyFirst,
+            thirdLine: third
+        )
         lines = min(max(stored, 1), WidgetStyle.mostLines)
         fillsRoom = try values.decodeIfPresent(Bool.self, forKey: .fillsRoom) ?? !onlyFirst
     }
@@ -568,31 +634,52 @@ enum CompactTimes {
     /// reads with the next AM or PM to its right. `compress` drops the space after each
     /// comma of the full form. `arrow` joins the first time to its arrival. `periodOnEvery`
     /// writes AM or PM after every time instead: "11:50 PM, 12:10 AM".
-    static func string(_ times: [Date], arrivalOfFirst: Date? = nil, format: WidgetTimeFormat = .short,
-                       showsPeriod: Bool = false, compress: Bool = false, arrow: String = "→", periodOnEvery: Bool = false) -> String {
+    static func string(
+        _ times: [Date],
+        arrivalOfFirst: Date? = nil,
+        format: WidgetTimeFormat = .short,
+        showsPeriod: Bool = false,
+        compress: Bool = false,
+        arrow: String = "→",
+        periodOnEvery: Bool = false
+    ) -> String {
         guard !times.isEmpty else { return "" }
         // The hour is dropped only for the very same hour of the same day: 1:05 AM is
         // never written ":05" after 1:50 PM, nor 12:39 after 12:10 the day before.
         var lastHour: DateComponents?
         func written(_ time: Date) -> String {
             guard format == .short else { return clock(time) }
-            let components = PathTime.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: time)
-            let hour = DateComponents(year: components.year, month: components.month, day: components.day, hour: components.hour)
+            let components = PathTime.calendar.dateComponents(
+                [.year, .month, .day, .hour, .minute],
+                from: time
+            )
+            let hour = DateComponents(
+                year: components.year,
+                month: components.month,
+                day: components.day,
+                hour: components.hour
+            )
             defer { lastHour = hour }
             return hour == lastHour ? ":\(twoDigits(components.minute ?? 0))" : clock(time)
         }
         // Every time in reading order, the first train's arrival straight after it.
         var moments: [(time: Date, joiner: String)] = []
         for (index, time) in times.enumerated() {
-            moments.append((time, index == 0 ? "" : (format == .short ? " " : (compress ? "," : ", "))))
+            moments.append(
+                (time, index == 0 ? "" : (format == .short ? " " : (compress ? "," : ", ")))
+            )
             if index == 0, let arrivalOfFirst { moments.append((arrivalOfFirst, arrow)) }
         }
         func isMorning(_ time: Date) -> Bool { PathTime.calendar.component(.hour, from: time) < 12 }
         var text = ""
         for (index, moment) in moments.enumerated() {
             text += moment.joiner + written(moment.time)
-            let closesRun = index == moments.count - 1 || isMorning(moments[index + 1].time) != isMorning(moment.time)
-            if showsPeriod, closesRun || periodOnEvery { text += isMorning(moment.time) ? " AM" : " PM" }
+            let closesRun = index == moments.count - 1 || isMorning(
+                moments[index + 1].time
+            ) != isMorning(moment.time)
+            if showsPeriod, closesRun || periodOnEvery { text += isMorning(
+                moment.time
+            ) ? " AM" : " PM" }
         }
         return text
     }
@@ -622,8 +709,14 @@ enum CompactTimes {
     /// or more included: "20, 50, 80". A wait is never written as a clock time. `ride` is
     /// how long the first train takes to its last stop, joined to its wait by `arrow`:
     /// "20m→23m, 50". `compress` takes every space out: "20m,50,1h20m,1h50".
-    static func minutes(_ times: [Date], from now: Date, format: WaitFormat = .long, compress: Bool = false,
-                        ride: Int? = nil, arrow: String = "→") -> String {
+    static func minutes(
+        _ times: [Date],
+        from now: Date,
+        format: WaitFormat = .long,
+        compress: Bool = false,
+        ride: Int? = nil,
+        arrow: String = "→"
+    ) -> String {
         var saidMinutes = false, saidHours = false
         var parts: [String] = []
         for (index, time) in times.enumerated() {
@@ -724,11 +817,22 @@ struct BoardPlan: Sendable {
     private let schedule: ScheduleData
 
     /// `targets` defaults to the station's board rules.
-    init(station: Station, targets: [Station]? = nil, schedule: ScheduleData, now: Date, limit: Int = 60) {
+    init(
+        station: Station,
+        targets: [Station]? = nil,
+        schedule: ScheduleData,
+        now: Date,
+        limit: Int = 60
+    ) {
         self.station = station
         self.schedule = schedule
         self.groups = (targets ?? BoardRules.targets(from: station)).map { target in
-            let all = schedule.departures(from: station, to: target, after: now.addingTimeInterval(-30 * 60), limit: limit + 40)
+            let all = schedule.departures(
+                from: station,
+                to: target,
+                after: now.addingTimeInterval(-30 * 60),
+                limit: limit + 40
+            )
             let visibleFrom = now.addingTimeInterval(-BoardPlan.grace)
             return Group(
                 target: target,
@@ -764,18 +868,26 @@ struct BoardPlan: Sendable {
                 .filter { RealtimeFeed.serves(headSign: $0.headSign, from: station, to: target) }
                 .map { arrival in
                     var downstream = 0
-                    for other in targets where RealtimeFeed.serves(headSign: arrival.headSign, from: station, to: other) {
+                    for other in targets where RealtimeFeed.serves(
+                        headSign: arrival.headSign,
+                        from: station,
+                        to: other
+                    ) {
                         downstream |= other.bit
                     }
                     // The feed has no stop list, so borrow the routing (direct or via
                     // Hoboken) of the scheduled train this prediction is closest to.
                     let nearest = groups[index].trains.min {
-                        abs($0.time.timeIntervalSince(arrival.arrival)) < abs($1.time.timeIntervalSince(arrival.arrival))
+                        abs(
+                            $0.time.timeIntervalSince(arrival.arrival)
+                        ) < abs($1.time.timeIntervalSince(arrival.arrival))
                     }
                     // Its line is borrowed the same way: the feed's head sign is where the
                     // train ends, which two lines can share.
                     var line: ScheduleLine?
-                    if let nearest, abs(nearest.time.timeIntervalSince(arrival.arrival)) <= 15 * 60 {
+                    if let nearest, abs(
+                        nearest.time.timeIntervalSince(arrival.arrival)
+                    ) <= 15 * 60 {
                         downstream |= nearest.downstream
                         line = nearest.line
                     }
@@ -784,12 +896,20 @@ struct BoardPlan: Sendable {
                     let scheduled = groups[index].timetable
                         .last { $0 <= arrival.arrival.addingTimeInterval(3 * 60) }
                         .flatMap { arrival.arrival.timeIntervalSince($0) < 30 * 60 ? $0 : nil }
-                    return TrainTime(time: arrival.arrival, downstream: downstream, isLive: true, scheduled: scheduled, line: line)
+                    return TrainTime(
+                        time: arrival.arrival,
+                        downstream: downstream,
+                        isLive: true,
+                        scheduled: scheduled,
+                        line: line
+                    )
                 }
                 .sorted { $0.time < $1.time }
                 // Two signs can predict the same second; one row is enough.
                 .reduce(into: [TrainTime]()) { kept, train in
-                    if let last = kept.last, abs(train.time.timeIntervalSince(last.time)) < 1 { return }
+                    if let last = kept.last, abs(
+                        train.time.timeIntervalSince(last.time)
+                    ) < 1 { return }
                     kept.append(train)
                 }
             guard let firstLive = live.first else { continue }
@@ -797,7 +917,9 @@ struct BoardPlan: Sendable {
             // The next live train is the latest scheduled one it could be: trains rarely
             // run more than three minutes early. On a frequent line a long delay looks
             // like the following train on time, which is why PATH's alerts count as well.
-            if let scheduled = groups[index].timetable.last(where: { $0 <= firstLive.time.addingTimeInterval(3 * 60) }) {
+            if let scheduled = groups[index].timetable.last(
+                where: { $0 <= firstLive.time.addingTimeInterval(3 * 60) }
+            ) {
                 let minutes = Int(firstLive.time.timeIntervalSince(scheduled) / 60)
                 // Half an hour or more used to be left unmarked as "a break in service, not
                 // a late train". To a rider it is the same thing, only worse: the train the
@@ -848,7 +970,9 @@ struct BoardPlan: Sendable {
                 groups[index].delay = .none
             }
         }
-        for issue in issues where issue.isActive && !issue.detected && !issue.isSilenced(by: muted) {
+        for issue in issues where issue.isActive && !issue.detected && !issue.isSilenced(
+            by: muted
+        ) {
             let weight = issue.severity
             // One reading of the issue for every surface (`IssueEffect`).
             let effect = IssueEffect(issue)
@@ -856,7 +980,9 @@ struct BoardPlan: Sendable {
                 let answer = effect.answer(from: station, to: groups[index].target)
                 // The station you leave from being closed is the station's sign, below,
                 // not every line's, unless PATH names the line with it.
-                guard answer != .nothing, !(answer == .originClosed && effect.lines.isEmpty) else { continue }
+                guard answer != .nothing, !(
+                    answer == .originClosed && effect.lines.isEmpty
+                ) else { continue }
                 groups[index].delay = max(groups[index].delay, weight)
                 // Only a sentence that reports the suspension itself takes the times away.
                 if answer == .lineSuspended { groups[index].isSuspended = true }
@@ -895,26 +1021,57 @@ struct BoardPlan: Sendable {
             .filter { !$0.trains.isEmpty }
 
         guard let first = upcoming.first else {
-            return Board(station: station, rows: [], perLine: style.timesPerLine, stationSign: stationSign)
+            return Board(
+                station: station,
+                rows: [],
+                perLine: style.timesPerLine,
+                stationSign: stationSign
+            )
         }
 
-        func row(_ group: Group, label: String? = nil, delay: DelayLevel? = nil, count: Int) -> BoardRow {
-            BoardRow(label: label ?? group.target.lineLabel, target: group.target, delay: delay ?? group.sign,
-                     times: group.trains.prefix(count).map(\.time), arrival: arrival(in: group), timeFormat: style.timeFormat,
-                     showsPeriod: style.showsPeriod, periodOnEvery: style.periodOnEvery, compress: style.compress,
-                     minutesFrom: style.showsMinutes ? date : nil,
-                     waitFormat: style.waitFormat, ride: ride(in: group), status: group.status)
+        func row(
+            _ group: Group,
+            label: String? = nil,
+            delay: DelayLevel? = nil,
+            count: Int
+        ) -> BoardRow {
+            BoardRow(
+                label: label ?? group.target.lineLabel,
+                target: group.target,
+                delay: delay ?? group.sign,
+                times: group.trains.prefix(count).map(\.time),
+                arrival: arrival(in: group),
+                timeFormat: style.timeFormat,
+                showsPeriod: style.showsPeriod,
+                periodOnEvery: style.periodOnEvery,
+                compress: style.compress,
+                minutesFrom: style.showsMinutes ? date : nil,
+                waitFormat: style.waitFormat,
+                ride: ride(in: group),
+                status: group.status
+            )
         }
 
         // One line asked for: the first line with a train coming, alone. It runs on over
         // the other rows up to the number of trains set, or stays on one row.
         if style.lineCount == 1 {
             if style.fillsRoom {
-                return Board(station: station, rows: [row(first, count: Board.mostPerLine * WidgetStyle.mostLines)], perLine: style.timesPerLine,
-                             stationSign: stationSign, fillRows: style.fillRows, fillCap: style.fillCap)
+                return Board(
+                    station: station,
+                    rows: [row(first, count: Board.mostPerLine * WidgetStyle.mostLines)],
+                    perLine: style.timesPerLine,
+                    stationSign: stationSign,
+                    fillRows: style.fillRows,
+                    fillCap: style.fillCap
+                )
             }
-            return Board(station: station, rows: [row(first, count: Board.mostPerLine)], perLine: style.timesPerLine,
-                         stationSign: stationSign, singleLine: true)
+            return Board(
+                station: station,
+                rows: [row(first, count: Board.mostPerLine)],
+                perLine: style.timesPerLine,
+                stationSign: stationSign,
+                singleLine: true
+            )
         }
 
         if upcoming.count >= 2 {
@@ -927,24 +1084,49 @@ struct BoardPlan: Sendable {
                 && a.allSatisfy { $0.serves(second.target) }
                 && b.allSatisfy { $0.serves(first.target) }
             if sameTrains {
-                let both = row(first, label: "\(first.target.lineLabel)+\(second.target.lineLabel)",
-                               delay: max(first.sign, second.sign), count: Board.mostPerLine * 2)
-                return Board(station: station, rows: [both], perLine: style.timesPerLine, stationSign: stationSign, singleLine: !style.fillsRoom)
+                let both = row(
+                    first,
+                    label: "\(first.target.lineLabel)+\(second.target.lineLabel)",
+                    delay: max(first.sign, second.sign),
+                    count: Board.mostPerLine * 2
+                )
+                return Board(
+                    station: station,
+                    rows: [both],
+                    perLine: style.timesPerLine,
+                    stationSign: stationSign,
+                    singleLine: !style.fillsRoom
+                )
             }
             // A station with fewer lines than were asked for: the first line carries on
             // over the rows the missing ones would have had, while "Fill the room" is on.
             let shown = upcoming.prefix(style.lineCount).enumerated().map { index, group in
-                row(group, count: index == 0 ? Board.mostPerLine * WidgetStyle.mostLines : Board.mostPerLine)
+                row(
+                    group,
+                    count: index == 0 ? Board.mostPerLine * WidgetStyle.mostLines : Board.mostPerLine
+                )
             }
-            return Board(station: station, rows: shown, perLine: style.timesPerLine, stationSign: stationSign,
-                         singleLine: !style.fillsRoom, fillRows: style.lineCount,
-                         lineCap: style.maxTimes >= Board.mostPerLine ? nil : max(style.maxTimes, 1))
+            return Board(
+                station: station,
+                rows: shown,
+                perLine: style.timesPerLine,
+                stationSign: stationSign,
+                singleLine: !style.fillsRoom,
+                fillRows: style.lineCount,
+                lineCap: style.maxTimes >= Board.mostPerLine ? nil : max(style.maxTimes, 1)
+            )
         }
 
         // The station has one line with a train coming and more were asked for: it runs
         // on over the rows asked for with as many as fit, or stays on its row.
-        return Board(station: station, rows: [row(first, count: Board.mostPerLine * WidgetStyle.mostLines)], perLine: style.timesPerLine,
-                     stationSign: stationSign, singleLine: !style.fillsRoom, fillRows: style.lineCount)
+        return Board(
+            station: station,
+            rows: [row(first, count: Board.mostPerLine * WidgetStyle.mostLines)],
+            perLine: style.timesPerLine,
+            stationSign: stationSign,
+            singleLine: !style.fillsRoom,
+            fillRows: style.lineCount
+        )
     }
 
     private func arrival(in group: Group) -> Date? {
@@ -956,12 +1138,20 @@ struct BoardPlan: Sendable {
     /// Minutes the group's first train takes to the end of its line, when the look shows it.
     private func ride(in group: Group) -> Int? {
         guard style.showsRide, let train = group.trains.first,
-              let arrival = schedule.arrival(of: train, from: station, to: group.target) else { return nil }
+              let arrival = schedule.arrival(
+                  of: train,
+                  from: station,
+                  to: group.target
+              ) else { return nil }
         return max(0, Int((arrival.timeIntervalSince(train.time) / 60).rounded()))
     }
 
     /// Moments at which the board changes: now, then one minute after each departure.
-    func refreshDates(from now: Date, horizon: TimeInterval = 2 * 60 * 60, maxCount: Int = 200) -> [Date] {
+    func refreshDates(
+        from now: Date,
+        horizon: TimeInterval = 2 * 60 * 60,
+        maxCount: Int = 200
+    ) -> [Date] {
         var moments = Set<Date>()
         for group in groups {
             for train in group.trains {

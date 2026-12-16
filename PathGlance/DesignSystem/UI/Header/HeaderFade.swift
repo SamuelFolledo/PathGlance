@@ -63,9 +63,20 @@ extension View {
     ///
     /// `effect` is what softens the pages under this header (`HeaderEffect`); `nil` takes
     /// the one set above it (`\.headerEffect`, set once at the app's root).
-    func glassHeader<Header: View>(bottomPadding: CGFloat = 8, topPadding: CGFloat = Theme.Spacing.headerTop, givesBack: CGFloat = 0,
-                                   effect: HeaderEffect? = nil, @ViewBuilder _ header: () -> Header) -> some View {
-        HeaderContainerView(content: self, header: header(), place: .screen(top: topPadding, givesBack: givesBack), bottomPadding: bottomPadding, effect: effect)
+    func glassHeader<Header: View>(
+        bottomPadding: CGFloat = 8,
+        topPadding: CGFloat = Theme.Spacing.headerTop,
+        givesBack: CGFloat = 0,
+        effect: HeaderEffect? = nil,
+        @ViewBuilder _ header: () -> Header
+    ) -> some View {
+        HeaderContainerView(
+            content: self,
+            header: header(),
+            place: .screen(top: topPadding, givesBack: givesBack),
+            bottomPadding: bottomPadding,
+            effect: effect
+        )
     }
 
     /// The same header for something that is not the whole screen: a sheet's card, a
@@ -80,8 +91,18 @@ extension View {
     /// frame: the fade and the first content are measured from above it, as on a tab.
     ///
     /// `effect`: as `glassHeader`'s.
-    func glassHeaderInContainer<Header: View>(bottomPadding: CGFloat = 0, effect: HeaderEffect? = nil, @ViewBuilder _ header: () -> Header) -> some View {
-        HeaderContainerView(content: self, header: header(), place: .card, bottomPadding: bottomPadding, effect: effect)
+    func glassHeaderInContainer<Header: View>(
+        bottomPadding: CGFloat = 0,
+        effect: HeaderEffect? = nil,
+        @ViewBuilder _ header: () -> Header
+    ) -> some View {
+        HeaderContainerView(
+            content: self,
+            header: header(),
+            place: .card,
+            bottomPadding: bottomPadding,
+            effect: effect
+        )
     }
 
     /// For a page's scroll view inside a `glassHeader` screen: starts its content clear
@@ -95,12 +116,18 @@ extension View {
     /// with `firstUnderGlassHeader` on its content or `insidePageSides` on its rows.
     /// (Not as margins of the scroll view: turned on its side, a scroll view kept its
     /// old sideways offset and the page stood 62 points to the left, 2026-12-12.)
-    func underGlassHeader<Bar: View>(color: Color = Color(uiColor: .systemGroupedBackground), style: HeaderFadeStyle = .standard,
-                                     @ViewBuilder bar: () -> Bar) -> some View {
+    func underGlassHeader<Bar: View>(
+        color: Color = Color(uiColor: .systemGroupedBackground),
+        style: HeaderFadeStyle = .standard,
+        @ViewBuilder bar: () -> Bar
+    ) -> some View {
         modifier(UnderGlassHeaderModifier(bar: bar(), color: color, style: style))
     }
 
-    func underGlassHeader(color: Color = Color(uiColor: .systemGroupedBackground), style: HeaderFadeStyle = .standard) -> some View {
+    func underGlassHeader(
+        color: Color = Color(uiColor: .systemGroupedBackground),
+        style: HeaderFadeStyle = .standard
+    ) -> some View {
         modifier(UnderGlassHeaderModifier(bar: EmptyView(), color: color, style: style))
     }
 
@@ -129,7 +156,10 @@ extension View {
     /// thing, half a padding clear of where the fade ends, which is the header, or
     /// the page's own bar when it has one (`hasBar`). It also keeps the content, cards
     /// and all, inside the page's sides (`PageSides`).
-    func firstUnderGlassHeader(style: HeaderFadeStyle = .standard, hasBar: Bool = false) -> some View {
+    func firstUnderGlassHeader(
+        style: HeaderFadeStyle = .standard,
+        hasBar: Bool = false
+    ) -> some View {
         modifier(FirstUnderHeaderModifier(style: style, hasBar: hasBar))
     }
 
@@ -146,10 +176,21 @@ extension View {
     /// screen lies in no scroll view's bar, so there the custom fade stands in for it.
     // TODO: iOS-65 FolledoUI's FooterContainerView: clear by default; its blur is BlurView at the bottom edge, Apple's effect by
     // default with `.custom` as the parameter (the owner, 2026-12-13), taking the header's strength unless it keeps its own.
-    func footerContainer(blurs: Bool = BlurSetting.footerIsOnByDefault, effect: HeaderEffect? = nil,
-                         color: Color = Color(uiColor: .systemGroupedBackground), style: HeaderFadeStyle = .standard,
-                         followsHeaderBlur: Bool = true) -> some View {
-        FooterContainerView(content: self, blurs: blurs, effect: effect, color: color, style: style, followsHeaderBlur: followsHeaderBlur)
+    func footerContainer(
+        blurs: Bool = BlurSetting.footerIsOnByDefault,
+        effect: HeaderEffect? = nil,
+        color: Color = Color(uiColor: .systemGroupedBackground),
+        style: HeaderFadeStyle = .standard,
+        followsHeaderBlur: Bool = true
+    ) -> some View {
+        FooterContainerView(
+            content: self,
+            blurs: blurs,
+            effect: effect,
+            color: color,
+            style: style,
+            followsHeaderBlur: followsHeaderBlur
+        )
     }
 }
 
@@ -215,9 +256,21 @@ struct HeaderContainerView<Content: View, Header: View>: View {
     var body: some View {
         switch place {
         case .screen(let top, let givesBack):
-            ScreenHeaderBody(content: content, header: header, bottomPadding: bottomPadding, givesBack: givesBack, top: top, effect: effect)
+            ScreenHeaderBody(
+                content: content,
+                header: header,
+                bottomPadding: bottomPadding,
+                givesBack: givesBack,
+                top: top,
+                effect: effect
+            )
         case .card:
-            CardHeaderBody(content: content, header: header, bottomPadding: bottomPadding, effect: effect)
+            CardHeaderBody(
+                content: content,
+                header: header,
+                bottomPadding: bottomPadding,
+                effect: effect
+            )
         }
     }
 }
@@ -239,8 +292,16 @@ private struct ScreenHeaderBody<Content: View, Header: View>: View {
 
     var body: some View {
         // The page's sides: the housing's inset on its side, nothing on the other.
-        let housing = SensorHousing(turn: turn, left: screen.sides.leading, right: screen.sides.trailing)
-        let sides = PageSides(left: screen.sides.leading, right: screen.sides.trailing, housing: housing)
+        let housing = SensorHousing(
+            turn: turn,
+            left: screen.sides.leading,
+            right: screen.sides.trailing
+        )
+        let sides = PageSides(
+            left: screen.sides.leading,
+            right: screen.sides.trailing,
+            housing: housing
+        )
         ZStack(alignment: .top) {
             content
                 // The pages reach the top of the screen, so rows pass under the status bar
@@ -261,11 +322,19 @@ private struct ScreenHeaderBody<Content: View, Header: View>: View {
                 // follows the page's sides reaches out by this (`reachingPageSides`).
                 .environment(\.pageSideSlack, sides.slack(inside: screen.sides))
                 // Where the header ends, measured from the top of the screen.
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY.rounded() } action: { inset = $0 }
+                .onGeometryChange(
+                    for: CGFloat.self
+                ) { $0.frame(in: .global).maxY.rounded() } action: { inset = $0 }
         }
         // What the screen keeps clear, for the pages' content to stay inside.
         .onGeometryChange(for: ScreenRoom.self) {
-            ScreenRoom(sides: PageSides(leading: $0.safeAreaInsets.leading, trailing: $0.safeAreaInsets.trailing), top: $0.safeAreaInsets.top.rounded())
+            ScreenRoom(
+                sides: PageSides(
+                    leading: $0.safeAreaInsets.leading,
+                    trailing: $0.safeAreaInsets.trailing
+                ),
+                top: $0.safeAreaInsets.top.rounded()
+            )
         } action: { screen = $0 }
         // Turned from one side to the other, the sides change places in step.
         .animation(reduceMotion ? nil : Theme.Motion.page, value: housing)
@@ -372,7 +441,9 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
                     }
                     bar
                         .insidePageSides()
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { barHeight = $0 }
+                        .onGeometryChange(
+                            for: CGFloat.self
+                        ) { $0.size.height.rounded() } action: { barHeight = $0 }
                         // Drawn right under the header as it stands now; its room in
                         // the inset stays where it is.
                         .offset(y: drawn - inset)
@@ -381,8 +452,17 @@ private struct UnderGlassHeaderModifier<Bar: View>: ViewModifier {
                 .background(alignment: .top) {
                     // From the top of the screen to a little past the last pinned thing;
                     // with Reduce Transparency, the page's colour behind the header and bar.
-                    BlurView(setting: setting, extent: style.extent(header: drawn, headerPadding: headerPadding, bar: barHeight),
-                             solidHeight: drawn + barHeight, style: style, color: color)
+                    BlurView(
+                        setting: setting,
+                        extent: style.extent(
+                            header: drawn,
+                            headerPadding: headerPadding,
+                            bar: barHeight
+                        ),
+                        solidHeight: drawn + barHeight,
+                        style: style,
+                        color: color
+                    )
                 }
             }
     }
@@ -418,17 +498,30 @@ struct FooterContainerView<Content: View>: View {
     @State private var room = BarRoom()
 
     var body: some View {
-        let setting = BlurSetting.footer(effect: effect ?? inherited, headerStrength: headerBlur, isOn: blurs,
-                                         ownStrength: followsHeaderBlur ? nil : Double(style.maxBlur))
+        let setting = BlurSetting.footer(
+            effect: effect ?? inherited,
+            headerStrength: headerBlur,
+            isOn: blurs,
+            ownStrength: followsHeaderBlur ? nil : Double(style.maxBlur)
+        )
         content
             .onGeometryChange(for: BarRoom.self) { proxy in
-                BarRoom(bar: proxy.size.height.rounded(), below: proxy.safeAreaInsets.bottom.rounded())
+                BarRoom(
+                    bar: proxy.size.height.rounded(),
+                    below: proxy.safeAreaInsets.bottom.rounded()
+                )
             } action: { room = $0 }
             .background(alignment: .bottom) {
                 if setting.isOn, room.bar > 0 {
                     // The header's blur, upside down: fully on at the bottom edge.
-                    BlurView(setting: setting, extent: style.bottomExtent(bar: room.bar + room.below),
-                             solidHeight: room.bar + room.below, style: style, color: color, inScrollBar: false)
+                    BlurView(
+                        setting: setting,
+                        extent: style.bottomExtent(bar: room.bar + room.below),
+                        solidHeight: room.bar + room.below,
+                        style: style,
+                        color: color,
+                        inScrollBar: false
+                    )
                         // Down to the very bottom of the screen, under the home indicator.
                         .offset(y: room.below)
                 }
@@ -471,7 +564,10 @@ struct HeaderFade: View {
 
     private var stops: [Gradient.Stop] {
         style.tintStops(extent).map { up in
-            Gradient.Stop(color: color.opacity(style.tintOpacity(up: up, extent)), location: up / extent.height)
+            Gradient.Stop(
+                color: color.opacity(style.tintOpacity(up: up, extent)),
+                location: up / extent.height
+            )
         }
     }
 }
@@ -523,11 +619,23 @@ private final class ProgressiveBlurView: UIView {
         // appearance, and it changes appearance by itself for the app switcher's two
         // pictures each time the app leaves the screen. So the blurs are never set up
         // again in place: they are thrown away and made new, once the change is over.
-        registerForTraitChanges(UITraitCollection.systemTraitsAffectingColorAppearance) { (view: ProgressiveBlurView, _: UITraitCollection) in
+        registerForTraitChanges(
+            UITraitCollection.systemTraitsAffectingColorAppearance
+        ) { (view: ProgressiveBlurView, _: UITraitCollection) in
             view.rebuildSoon()
         }
-        NotificationCenter.default.addObserver(self, selector: #selector(rebuildSoon), name: UIApplication.willEnterForegroundNotification, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(rebuildSoon), name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(rebuildSoon),
+            name: UIApplication.willEnterForegroundNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(rebuildSoon),
+            name: UIApplication.didBecomeActiveNotification,
+            object: nil
+        )
     }
 
     @available(*, unavailable)
@@ -541,7 +649,9 @@ private final class ProgressiveBlurView: UIView {
         let kept = BlurRebuild.kept(parts: blurs.map(\.part), wanted: layers.map(\.blur))
         while blurs.count > kept { blurs.removeLast().removeFromSuperview() }
         while blurs.count < layers.count {
-            let blur = PartBlurView(part: layers[blurs.count].blur) { [weak self] in self?.rebuildSoon() }
+            let blur = PartBlurView(
+                part: layers[blurs.count].blur
+            ) { [weak self] in self?.rebuildSoon() }
             blurs.append(blur)
             addSubview(blur)
         }
@@ -585,7 +695,9 @@ private final class PartBlurView: UIVisualEffectView {
         // The system hands a change of appearance down to each view in its own time,
         // and works this view's effect out again when it gets here, which undoes the
         // hold: whoever owns the blurs makes them new, after this one too.
-        registerForTraitChanges(UITraitCollection.systemTraitsAffectingColorAppearance) { (view: PartBlurView, _: UITraitCollection) in
+        registerForTraitChanges(
+            UITraitCollection.systemTraitsAffectingColorAppearance
+        ) { (view: PartBlurView, _: UITraitCollection) in
             // Held already or about to be: either way the system's turn may come after
             // the hold. Until it is made new it shows nothing, rather than the whole blur.
             view.isHidden = true
@@ -607,7 +719,11 @@ private final class PartBlurView: UIVisualEffectView {
         // Held once, when it first has a size on screen. (A page of a sideways pager
         // leaves and re-enters the window at every swipe; holding the blur again each
         // time re-ran the system's animation in the middle of the swipe.)
-        if BlurRebuild.holdsNow(isHeld: isHeld, inWindow: window != nil, size: bounds.size) { hold() }
+        if BlurRebuild.holdsNow(
+            isHeld: isHeld,
+            inWindow: window != nil,
+            size: bounds.size
+        ) { hold() }
     }
 
     override func didMoveToWindow() {
@@ -639,13 +755,21 @@ private final class PartBlurView: UIVisualEffectView {
         // out goes with the next one, so it is the second time round that counts.
         var passes = 0
         let began = CACurrentMediaTime()
-        let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, BlurRebuild.afterCommit) { [weak self] observer, _ in
+        let observer = CFRunLoopObserverCreateWithHandler(
+            nil,
+            CFRunLoopActivity.beforeWaiting.rawValue,
+            true,
+            BlurRebuild.afterCommit
+        ) { [weak self] observer, _ in
             passes += 1
             guard let self, self.animator === animator else {
                 CFRunLoopObserverInvalidate(observer)
                 return
             }
-            guard BlurRebuild.stops(afterCommits: passes, elapsed: CACurrentMediaTime() - began) else {
+            guard BlurRebuild.stops(
+                afterCommits: passes,
+                elapsed: CACurrentMediaTime() - began
+            ) else {
                 // Round again soon, rather than when something else wakes the loop.
                 DispatchQueue.main.asyncAfter(deadline: .now() + BlurRebuild.wait) {}
                 return

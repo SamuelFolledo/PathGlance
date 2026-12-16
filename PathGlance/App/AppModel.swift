@@ -54,7 +54,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var firstLoadEndedAt: Date?
 
     private func endFirstLoad() {
-        guard startsWithLoadingScreen, firstLoadEndedAt == nil, !FirstLoad.isForced(UserDefaults.standard) else { return }
+        guard startsWithLoadingScreen, firstLoadEndedAt == nil, !FirstLoad.isForced(
+            UserDefaults.standard
+        ) else { return }
         firstLoadEndedAt = Date()
     }
     @Published var errorMessage: String?
@@ -141,7 +143,10 @@ final class AppModel: ObservableObject {
     /// custom fade ("Header blur" in Settings; `HeaderEffect`). Stored; the default is
     /// the theme's (`Theme.Header.effect`).
     @Published var headerEffect: HeaderEffect {
-        didSet { UserDefaults.standard.set(headerEffect.rawValue, forKey: AppModel.headerEffectKey) }
+        didSet { UserDefaults.standard.set(
+            headerEffect.rawValue,
+            forKey: AppModel.headerEffectKey
+        ) }
     }
     nonisolated static let headerEffectKey = "headerEffect"
     /// How softly the custom fade blurs ("Header" in Settings, its slider; `HeaderBlur` has
@@ -163,7 +168,10 @@ final class AppModel: ObservableObject {
     }
 
     /// The station picked by hand as the app shows it; `nil` follows the nearest.
-    var shownManualStation: Station? { StationPick.shown(saved: manualStation, draft: stationDraft) }
+    var shownManualStation: Station? { StationPick.shown(
+        saved: manualStation,
+        draft: stationDraft
+    ) }
 
     /// Live arrivals are always used: the first train or two on each line is PATH's prediction.
     let useRealtime = true
@@ -210,13 +218,25 @@ final class AppModel: ObservableObject {
     /// widget has saved, the preset being viewed, and the unsaved changes each preset
     /// holds. Only `saveLook(_:)` changes what is saved and what the widgets draw.
     @Published private(set) var rectangleDesk: PresetDesk<WidgetLook> {
-        didSet { if rectangleDesk.book != oldValue.book { AppModel.store(rectangleDesk.book, id: "widgetPresetID", edits: "widgetPresetEdits") } }
+        didSet { if rectangleDesk.book != oldValue.book { AppModel.store(
+            rectangleDesk.book,
+            id: "widgetPresetID",
+            edits: "widgetPresetEdits"
+        ) } }
     }
     @Published private(set) var roundDesk: PresetDesk<RoundLook> {
-        didSet { if roundDesk.book != oldValue.book { AppModel.store(roundDesk.book, id: "roundPresetID", edits: "roundPresetEdits") } }
+        didSet { if roundDesk.book != oldValue.book { AppModel.store(
+            roundDesk.book,
+            id: "roundPresetID",
+            edits: "roundPresetEdits"
+        ) } }
     }
     @Published private(set) var inlineDesk: PresetDesk<InlineLook> {
-        didSet { if inlineDesk.book != oldValue.book { AppModel.store(inlineDesk.book, id: "inlinePresetID", edits: "inlinePresetEdits") } }
+        didSet { if inlineDesk.book != oldValue.book { AppModel.store(
+            inlineDesk.book,
+            id: "inlinePresetID",
+            edits: "inlinePresetEdits"
+        ) } }
     }
 
     /// The Rectangle preset being viewed, as it is being edited: saved plus its draft.
@@ -304,12 +324,18 @@ final class AppModel: ObservableObject {
     }
 
     private static func storedEdits<Look: Codable>(_ key: String) -> [String: Look] {
-        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode([String: Look].self, from: $0) } ?? [:]
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(
+            [String: Look].self,
+            from: $0
+        ) } ?? [:]
     }
 
     /// The custom look an older build kept under `key`, wrapped with the date it was saved.
     private static func oldCustom<Look: Codable>(_ key: String) -> Look? {
-        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(OldCustomPreset<Look>.self, from: $0) }?.look
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(
+            OldCustomPreset<Look>.self,
+            from: $0
+        ) }?.look
     }
 
     private static func builtInLook(_ id: String) -> WidgetLook {
@@ -413,9 +439,20 @@ final class AppModel: ObservableObject {
     /// The desks as a launch finds them: what is stored, and no drafts.
     private static func loadDesks() -> (rectangle: PresetDesk<WidgetLook>, round: PresetDesk<RoundLook>, inline: PresetDesk<InlineLook>) {
         let books = loadPresets()
-        return (PresetDesk(book: books.rectangle, builtIn: WidgetPreset.builtIn.map { (id: $0.id, look: $0.look) }),
-                PresetDesk(book: books.round, line: SharedStore.roundLine, builtIn: RoundPreset.builtIn.map { (id: $0.id, look: $0.look) }),
-                PresetDesk(book: books.inline, line: SharedStore.inlineLine, builtIn: InlinePreset.builtIn.map { (id: $0.id, look: $0.look) }))
+        return (PresetDesk(
+            book: books.rectangle,
+            builtIn: WidgetPreset.builtIn.map { (id: $0.id, look: $0.look) }
+        ),
+                PresetDesk(
+                    book: books.round,
+                    line: SharedStore.roundLine,
+                    builtIn: RoundPreset.builtIn.map { (id: $0.id, look: $0.look) }
+                ),
+                PresetDesk(
+                    book: books.inline,
+                    line: SharedStore.inlineLine,
+                    builtIn: InlinePreset.builtIn.map { (id: $0.id, look: $0.look) }
+                ))
     }
 
     /// Reads every shape's presets, taking over what an older build left: its look that
@@ -424,27 +461,51 @@ final class AppModel: ObservableObject {
     private static func loadPresets() -> (rectangle: PresetBook<WidgetLook>, round: PresetBook<RoundLook>, inline: PresetBook<InlineLook>) {
         let defaults = UserDefaults.standard
         let rectangle = PresetBook.resolve(
-            saved: SharedStore.widgetLook, storedID: defaults.string(forKey: "widgetPresetID"), storedEdits: storedEdits("widgetPresetEdits"),
-            custom: oldCustom("customWidgetPreset"), builtIn: WidgetPreset.builtIn.map { (id: $0.id, look: $0.look) }, fallback: WidgetPreset.builtIn[0].id)
+            saved: SharedStore.widgetLook,
+            storedID: defaults.string(forKey: "widgetPresetID"),
+            storedEdits: storedEdits("widgetPresetEdits"),
+            custom: oldCustom("customWidgetPreset"),
+            builtIn: WidgetPreset.builtIn.map { (id: $0.id, look: $0.look) },
+            fallback: WidgetPreset.builtIn[0].id
+        )
         // Presets removed because Default draws the same: whoever is on one moves to
         // Default with its edits, before anything else is worked out.
-        let storedRound = PresetBook<RoundLook>.retiring(RoundPreset.retired, storedID: defaults.string(forKey: "roundPresetID"),
-                                                          storedEdits: storedEdits("roundPresetEdits"))
-        let storedInline = PresetBook<InlineLook>.retiring(InlinePreset.retired, storedID: defaults.string(forKey: "inlinePresetID"),
-                                                            storedEdits: storedEdits("inlinePresetEdits"))
+        let storedRound = PresetBook<RoundLook>.retiring(
+            RoundPreset.retired,
+            storedID: defaults.string(forKey: "roundPresetID"),
+            storedEdits: storedEdits("roundPresetEdits")
+        )
+        let storedInline = PresetBook<InlineLook>.retiring(
+            InlinePreset.retired,
+            storedID: defaults.string(forKey: "inlinePresetID"),
+            storedEdits: storedEdits("inlinePresetEdits")
+        )
         let round = PresetBook.resolve(
-            saved: SharedStore.roundLook, storedID: storedRound.id, storedEdits: storedRound.edits,
-            custom: oldCustom("customRoundPreset"), builtIn: RoundPreset.builtIn.map { (id: $0.id, look: $0.look) }, fallback: RoundPreset.builtIn[0].id)
+            saved: SharedStore.roundLook,
+            storedID: storedRound.id,
+            storedEdits: storedRound.edits,
+            custom: oldCustom("customRoundPreset"),
+            builtIn: RoundPreset.builtIn.map { (id: $0.id, look: $0.look) },
+            fallback: RoundPreset.builtIn[0].id
+        )
         defaults.removeObject(forKey: "customWidgetPreset")
         defaults.removeObject(forKey: "customRoundPreset")
         store(rectangle, id: "widgetPresetID", edits: "widgetPresetEdits")
         store(round, id: "roundPresetID", edits: "roundPresetEdits")
         let inline = PresetBook.resolve(
-            saved: SharedStore.inlineLook, storedID: storedInline.id, storedEdits: storedInline.edits,
-            custom: nil, builtIn: InlinePreset.builtIn.map { (id: $0.id, look: $0.look) }, fallback: InlinePreset.builtIn[0].id)
+            saved: SharedStore.inlineLook,
+            storedID: storedInline.id,
+            storedEdits: storedInline.edits,
+            custom: nil,
+            builtIn: InlinePreset.builtIn.map { (id: $0.id, look: $0.look) },
+            fallback: InlinePreset.builtIn[0].id
+        )
         store(inline, id: "inlinePresetID", edits: "inlinePresetEdits")
         // A removed preset left the widget on its look: send the preset it fell back to.
-        let rectangleLook = rectangle.look(rectangle.selected, builtIn: builtInLook(rectangle.selected))
+        let rectangleLook = rectangle.look(
+            rectangle.selected,
+            builtIn: builtInLook(rectangle.selected)
+        )
         let roundLook = round.look(round.selected, builtIn: builtInRoundLook(round.selected))
         let inlineLook = inline.look(inline.selected, builtIn: builtInInlineLook(inline.selected))
         if rectangleLook != SharedStore.widgetLook || roundLook != SharedStore.roundLook || inlineLook != SharedStore.inlineLook {
@@ -486,7 +547,10 @@ final class AppModel: ObservableObject {
     /// Banners put away with their X, by id. They stay away for the rest of that day,
     /// unless PATH posts something new about the issue (`BannerRules`).
     @Published private(set) var dismissedBanners: [String: BannerDismissal] {
-        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(dismissedBanners), forKey: "bannerDismissals") }
+        didSet { UserDefaults.standard.set(
+            try? JSONEncoder().encode(dismissedBanners),
+            forKey: "bannerDismissals"
+        ) }
     }
 
     /// The Issues tab lists each line's issues plainly instead of drawing them on its stops.
@@ -574,9 +638,11 @@ final class AppModel: ObservableObject {
         }
         let storedSchedule = SharedStore.loadSchedule()
         schedule = storedSchedule
-        startsWithLoadingScreen = FirstLoad.shows(usable: FirstLoad.isUsable(storedSchedule, now: Date()),
-                                                  firstTryFinished: false,
-                                                  forced: FirstLoad.isForced(UserDefaults.standard))
+        startsWithLoadingScreen = FirstLoad.shows(
+            usable: FirstLoad.isUsable(storedSchedule, now: Date()),
+            firstTryFinished: false,
+            forced: FirstLoad.isForced(UserDefaults.standard)
+        )
         issues = IssueLog.load()
         manualStation = SharedStore.manualStation
         mutedKinds = SharedStore.mutedKinds
@@ -587,16 +653,25 @@ final class AppModel: ObservableObject {
         headerSoftness = AppModel.loadHeaderSoftness()
         headerEffect = HeaderEffect.stored(UserDefaults.standard.string(forKey: AppModel.headerEffectKey), standard: Theme.Header.effect)
         let offset = UserDefaults.standard.object(forKey: "textSizeOffset") as? Int ?? 0
-        textSizeOffset = min(max(offset, AppModel.textSizeOffsets.lowerBound), AppModel.textSizeOffsets.upperBound)
+        textSizeOffset = min(
+            max(offset, AppModel.textSizeOffsets.lowerBound),
+            AppModel.textSizeOffsets.upperBound
+        )
         let desks = AppModel.loadDesks()
         rectangleDesk = desks.rectangle
         roundDesk = desks.round
         inlineDesk = desks.inline
         legendHidden = UserDefaults.standard.bool(forKey: "widgetLegendHidden")
         // "-sampleWidgetData YES": tests and screenshots draw the same trains every time.
-        showsLiveData = AppModel.showsLiveData(stored: UserDefaults.standard.object(forKey: "widgetPreviewLive") as? Bool,
-                                               sampleArgument: UserDefaults.standard.bool(forKey: "sampleWidgetData"))
-        hiddenColumns = Set((UserDefaults.standard.stringArray(forKey: "hiddenColumns") ?? []).compactMap(Station.init(rawValue:)))
+        showsLiveData = AppModel.showsLiveData(
+            stored: UserDefaults.standard.object(forKey: "widgetPreviewLive") as? Bool,
+            sampleArgument: UserDefaults.standard.bool(forKey: "sampleWidgetData")
+        )
+        hiddenColumns = Set(
+            (UserDefaults.standard.stringArray(
+                forKey: "hiddenColumns"
+            ) ?? []).compactMap(Station.init(rawValue:))
+        )
         showsPeriod = UserDefaults.standard.object(forKey: "showsPeriod") as? Bool ?? true
         trainsLook = TrainsLook.stored(UserDefaults.standard.string(forKey: TrainsLook.key))
         var folded = UserDefaults.standard.stringArray(forKey: "foldedSections").map(Set.init) ?? AppModel.defaultFoldedSections
@@ -624,8 +699,14 @@ final class AppModel: ObservableObject {
         lineOrder = SharedStore.lineOrder
         // The tab last showing, or "-startTab issues" on the command line for screenshots
         // and UI tests; "-forgetChoices YES" opens every screen on its default.
-        remembered = RememberedChoices.load(from: .standard, forgets: UserDefaults.standard.bool(forKey: "forgetChoices"))
-        tab = RememberedChoices.startTab(argument: UserDefaults.standard.string(forKey: "startTab"), remembered: remembered.tab)
+        remembered = RememberedChoices.load(
+            from: .standard,
+            forgets: UserDefaults.standard.bool(forKey: "forgetChoices")
+        )
+        tab = RememberedChoices.startTab(
+            argument: UserDefaults.standard.string(forKey: "startTab"),
+            remembered: remembered.tab
+        )
         if Guide.showsWelcomeAtLaunch() { showWelcome() }
         // "-showLoadingScreen 3": the wait ends after 3 seconds, to see the train leave.
         if let seconds = FirstLoad.forcedSeconds(UserDefaults.standard) {
@@ -669,7 +750,11 @@ final class AppModel: ObservableObject {
     /// it is stored at once, as it always was.
     func chooseStation(_ station: Station?, hasLocation: Bool = false) {
         visitingStation = nil
-        switch StationPick.outcome(picking: station, saved: manualStation, hasLocation: hasLocation) {
+        switch StationPick.outcome(
+            picking: station,
+            saved: manualStation,
+            hasLocation: hasLocation
+        ) {
         case .save(let station):
             stationDraft = nil
             manualStation = station
@@ -727,9 +812,16 @@ final class AppModel: ObservableObject {
 
     /// Open, unmuted issues that name `station` or a line from it to `target`, with why.
     /// The station's own come first. Issues the text does not place stay on the Issues tab.
-    func relevantIssues(station: Station, target: Station?) -> [(issue: Issue, relevance: IssueRelevance)] {
+    func relevantIssues(
+        station: Station,
+        target: Station?
+    ) -> [(issue: Issue, relevance: IssueRelevance)] {
         let matched = badgeIssues.compactMap { issue in
-            IssueMatcher.relevance(of: issue, station: station, target: target).map { (issue: issue, relevance: $0) }
+            IssueMatcher.relevance(
+                of: issue,
+                station: station,
+                target: target
+            ).map { (issue: issue, relevance: $0) }
         }
         let samples = sampleIssues.map { (issue: $0, relevance: IssueRelevance.line) }
         return (matched + samples).sorted { $0.relevance == .station && $1.relevance != .station }
@@ -746,7 +838,9 @@ final class AppModel: ObservableObject {
         let today = PathTime.ymd(of: now)
         let issue = (openIssues + sampleIssues).first { $0.id == id }
         dismissedBanners = dismissedBanners.filter { $0.value.day == today }
-            .merging([id: BannerDismissal(day: today, update: issue?.updates.last?.id)]) { _, new in new }
+            .merging(
+                [id: BannerDismissal(day: today, update: issue?.updates.last?.id)]
+            ) { _, new in new }
     }
 
     func setMuted(_ kind: IssueKind, _ muted: Bool) {
@@ -786,7 +880,9 @@ final class AppModel: ObservableObject {
     /// The step after the welcome note: says what location is for and asks for it, unless
     /// that has been settled already. Waits for the welcome note to leave the screen.
     func offerLocation(service: LocationService = .shared) {
-        guard Guide.offersLocation(undetermined: service.authorization == .notDetermined) else { return }
+        guard Guide.offersLocation(
+            undetermined: service.authorization == .notDetermined
+        ) else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
             self?.guide = .location { service.requestPermission() }
         }
@@ -859,19 +955,21 @@ final class AppModel: ObservableObject {
 
     /// Asks first, then drops every favorite stop and its column.
     func clearFavorites() {
-        ask(Guide(
-            id: "clear-favorites",
-            title: "Clear all favorite stops?",
-            points: [
-                "The train list goes back to two columns: your station and the destination.",
-                "You can pick favorites again at any time, with the star beside a station.",
-            ],
-            confirm: "Clear",
-            isDestructive: true
-        ) {
-            self.favoriteStops = []
-            self.hiddenColumns = []
-        })
+        ask(
+            Guide(
+                id: "clear-favorites",
+                title: "Clear all favorite stops?",
+                points: [
+                    "The train list goes back to two columns: your station and the destination.",
+                    "You can pick favorites again at any time, with the star beside a station.",
+                ],
+                confirm: "Clear",
+                isDestructive: true
+            ) {
+                self.favoriteStops = []
+                self.hiddenColumns = []
+            }
+        )
     }
 
     func setTarget(_ station: Station, shown: Bool) {
@@ -900,7 +998,11 @@ final class AppModel: ObservableObject {
     /// PATH changes schedules without notice, and the page is a small download: once a
     /// day. A file from an older build has no ride times, so it is replaced too. A file
     /// dated in the future (the clock was wrong when it was saved) counts as old.
-    nonisolated static func needsDownload(_ schedule: ScheduleData?, now: Date, after age: TimeInterval = 24 * 60 * 60) -> Bool {
+    nonisolated static func needsDownload(
+        _ schedule: ScheduleData?,
+        now: Date,
+        after age: TimeInterval = 24 * 60 * 60
+    ) -> Bool {
         guard let schedule else { return true }
         return abs(now.timeIntervalSince(schedule.importedAt)) > age || schedule.travel == nil
     }
@@ -923,12 +1025,20 @@ final class AppModel: ObservableObject {
 
     /// "Nov 26", in New York time.
     nonisolated static func dayText(_ date: Date) -> String {
-        date.formatted(Date.FormatStyle(timeZone: PathTime.calendar.timeZone).month(.abbreviated).day())
+        date.formatted(
+            Date.FormatStyle(timeZone: PathTime.calendar.timeZone).month(.abbreviated).day()
+        )
     }
 
     /// "Nov 26, 2026 at 9:04 PM", in New York time whatever zone the phone is in.
     nonisolated static func stampText(_ date: Date) -> String {
-        date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: PathTime.calendar.timeZone))
+        date.formatted(
+            Date.FormatStyle(
+                date: .abbreviated,
+                time: .shortened,
+                timeZone: PathTime.calendar.timeZone
+            )
+        )
     }
 
     /// Reads the schedule from PATH's website. On failure the schedule already on the
@@ -951,7 +1061,9 @@ final class AppModel: ObservableObject {
             errorMessage = nil
             reloadWidgets()
         } catch {
-            Log.schedule.error("Schedule download failed: \(error.localizedDescription, privacy: .public)")
+            Log.schedule.error(
+                "Schedule download failed: \(error.localizedDescription, privacy: .public)"
+            )
             errorMessage = error.localizedDescription
         }
     }

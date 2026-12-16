@@ -18,7 +18,10 @@ struct StationMenu: View {
     }
 
     private var followsNearest: Bool {
-        StationChoice.followsNearest(manual: model.shownManualStation, visiting: model.visitingStation)
+        StationChoice.followsNearest(
+            manual: model.shownManualStation,
+            visiting: model.visitingStation
+        )
     }
 
     private var current: Station {
@@ -47,7 +50,11 @@ struct StationMenu: View {
             switch StationChoice.nearest(location.authorization) {
             case .follow:
                 PopoverSectionTitle(title: "Nearest to you")
-                PopoverRadioRow(title: location.station?.name ?? "Nearest station", detail: "Follows you", isOn: followsNearest) {
+                PopoverRadioRow(
+                    title: location.station?.name ?? "Nearest station",
+                    detail: "Follows you",
+                    isOn: followsNearest
+                ) {
                     choose(nil)
                 }
                 .accessibilityIdentifier("station-nearest")
@@ -64,7 +71,9 @@ struct StationMenu: View {
                 PopoverSectionTitle(title: "Nearest to you")
                 PopoverActionRow(title: "Turn on location in Settings", symbol: "arrow.up.right") {
                     isShowing = false
-                    if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) }
+                    if let settings = URL(
+                        string: UIApplication.openSettingsURLString
+                    ) { openURL(settings) }
                 }
                 .accessibilityIdentifier("station-openSettings")
                 Divider().padding(.vertical, Theme.Spacing.xs)
@@ -78,17 +87,29 @@ struct StationMenu: View {
                 // It is its own button: the menu stays open and the station is not changed.
                 let isFavorite = model.favoriteStops.contains(station)
                 let star = StationChoice.star(station, isFavorite: isFavorite)
-                PopoverRadioRow(title: station.name, isOn: station == current,
-                                accessory: PopoverAccessory(symbol: star.symbol, isOn: isFavorite, label: star.label,
-                                                            identifier: "star-\(station.rawValue)") {
-                    model.toggleFavorite(station)
-                }, identifier: "station-\(station.rawValue)") {
+                PopoverRadioRow(
+                    title: station.name,
+                    isOn: station == current,
+                    accessory: PopoverAccessory(
+                        symbol: star.symbol,
+                        isOn: isFavorite,
+                        label: star.label,
+                        identifier: "star-\(station.rawValue)"
+                    ) {
+        model.toggleFavorite(station)
+    },
+                    identifier: "station-\(station.rawValue)"
+                ) {
                     choose(station)
                 }
             }
             if !model.favoriteStops.isEmpty {
                 Divider().padding(.vertical, Theme.Spacing.xs)
-                PopoverActionRow(title: "Clear favorite stops", symbol: "star.slash", isDestructive: true) {
+                PopoverActionRow(
+                    title: "Clear favorite stops",
+                    symbol: "star.slash",
+                    isDestructive: true
+                ) {
                     isShowing = false
                     model.clearFavorites()
                 }

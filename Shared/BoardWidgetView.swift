@@ -54,9 +54,13 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
             if let sign = board.stationSign.symbolName {
                 Image(systemName: sign)
             }
-            Text("\(Text("From "))\(Text(board.station.shortName).font(fontStyle.headerNameFont(style)))")
+            Text(
+                "\(Text("From "))\(Text(board.station.shortName).font(fontStyle.headerNameFont(style)))"
+            )
             Spacer(minLength: 4)
-            Text("\(BoardHeader.updated(fetchedAt)) \(Image(systemName: BoardHeader.refreshSymbol))")
+            Text(
+                "\(BoardHeader.updated(fetchedAt)) \(Image(systemName: BoardHeader.refreshSymbol))"
+            )
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
@@ -128,28 +132,50 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
     /// that keeps its identity from one look to the next. Only the app's preview draws it.
     private func partsBlock(_ count: Int, scale: CGFloat = 1) -> some View {
         let lines = board.lines(perLine: count)
-        let nameFont = fontStyle.nameFont(style, scale: scale), timesFont = fontStyle.timesFont(style, scale: scale)
+        let nameFont = fontStyle.nameFont(
+            style,
+            scale: scale
+        ), timesFont = fontStyle.timesFont(style, scale: scale)
         let signs = board.signs(for: lines, showsStation: style.showsHeader)
-        let ids = LineParts.rowIDs(lines.map { (name: $0.target.map { "\($0.rawValue)" } ?? $0.label, continues: $0.label.isEmpty) })
-        let rows = lines.indices.map { PartsRow(id: ids[$0], index: $0, line: lines[$0], sign: signs[$0]) }
+        let ids = LineParts.rowIDs(
+            lines.map { (name: $0.target.map { "\($0.rawValue)" } ?? $0.label, continues: $0.label.isEmpty) }
+        )
+        let rows = lines.indices.map { PartsRow(
+            id: ids[$0],
+            index: $0,
+            line: lines[$0],
+            sign: signs[$0]
+        ) }
         return VStack(alignment: .leading, spacing: lineSpacing(lines.count)) {
             ForEach(rows) { row in
-                let colors = decorate.map { LineParts.colors(of: $0(row.index, count, row.line.text)) } ?? []
+                let colors = decorate.map { LineParts.colors(
+                    of: $0(row.index, count, row.line.text)
+                ) } ?? []
                 PartsRowLayout {
                     // The row as the widget draws it, unseen: it sets the room and the baseline.
-                    rowText(row.line, index: row.index, count: count, sign: row.sign, scale: scale)
-                        .font(timesFont)
-                        .hidden()
+                    rowText(
+                        row.line,
+                        index: row.index,
+                        count: count,
+                        sign: row.sign,
+                        scale: scale
+                    )
+                    .font(timesFont)
+                    .hidden()
                     if let symbol = row.sign.symbolName {
                         Text("\(Image(systemName: symbol)) ")
                             .font(timesFont)
                             .transition(.opacity)
                     }
-                    ForEach(LineParts.parts(row.line.text, nameLength: row.line.nameLength)) { part in
+                    ForEach(
+                        LineParts.parts(row.line.text, nameLength: row.line.nameLength)
+                    ) { part in
                         Text(verbatim: part.text)
                             // The destination is heavier than its times.
                             .font(part.offset < row.line.nameLength ? nameFont : timesFont)
-                            .foregroundStyle((part.offset < colors.count ? colors[part.offset] : nil).map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
+                            .foregroundStyle(
+                                (part.offset < colors.count ? colors[part.offset] : nil).map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary)
+                            )
                             .fixedSize()
                             .transition(.opacity)
                     }
@@ -162,7 +188,13 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
     }
 
     /// One line of a block as one text: its warning sign, its name heavier, its times.
-    private func rowText(_ line: BoardLine, index: Int, count: Int, sign: DelayLevel, scale: CGFloat = 1) -> Text {
+    private func rowText(
+        _ line: BoardLine,
+        index: Int,
+        count: Int,
+        sign: DelayLevel,
+        scale: CGFloat = 1
+    ) -> Text {
         var styled = decorate?(index, count, line.text) ?? AttributedString(line.text)
         // The destination is heavier than its times, so the eye finds the line first.
         let name = line.nameLength
@@ -171,7 +203,9 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
             styled[styled.startIndex..<end].font = fontStyle.nameFont(style, scale: scale)
         }
         // The line's warning sign stands at the left of its name.
-        return sign.symbolName.map { Text("\(Image(systemName: $0)) \(Text(styled))") } ?? Text(styled)
+        return sign.symbolName.map { Text(
+            "\(Image(systemName: $0)) \(Text(styled))"
+        ) } ?? Text(styled)
     }
 
     private func block(_ count: Int, scale: CGFloat = 1) -> some View {
@@ -179,7 +213,13 @@ struct BoardWidgetView<Header: View, TapArea: View>: View {
         let signs = board.signs(for: lines, showsStation: style.showsHeader)
         var text = Text(verbatim: "")
         for (index, line) in lines.enumerated() {
-            let row = rowText(line, index: index, count: count, sign: signs[index], scale: scale)
+            let row = rowText(
+                line,
+                index: index,
+                count: count,
+                sign: signs[index],
+                scale: scale
+            )
             text = index == 0 ? row : Text("\(text)\n\(row)")
         }
         return text
@@ -210,7 +250,10 @@ struct BoardFit: Hashable, Sendable {
 
     /// The tries in order, the most trains first, each full size and then shrunk.
     static func tries(counts: [Int]) -> [BoardFit] {
-        counts.flatMap { count in count > 1 ? [BoardFit(count: count, isShrunk: false), BoardFit(count: count, isShrunk: true)]
+        counts.flatMap { count in count > 1 ? [BoardFit(
+            count: count,
+            isShrunk: false
+        ), BoardFit(count: count, isShrunk: true)]
                                             : [BoardFit(count: count, isShrunk: false)] }
     }
 

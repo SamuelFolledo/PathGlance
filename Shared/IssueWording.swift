@@ -22,7 +22,10 @@ enum IssueWording {
     /// "planned" is in "planned work" and not in "unplanned".
     static func hasWord(_ word: String, endings: [String] = [], in text: String) -> Bool {
         let tail = endings.isEmpty ? "" : "(" + endings.joined(separator: "|") + ")?"
-        return text.range(of: "\\b\(word)\(tail)\\b", options: [.regularExpression, .caseInsensitive]) != nil
+        return text.range(
+            of: "\\b\(word)\(tail)\\b",
+            options: [.regularExpression, .caseInsensitive]
+        ) != nil
     }
 
     /// The wording that makes an issue a BIG one: trains are not running, or not running
@@ -63,12 +66,20 @@ enum IssueWording {
 
     static func saysBig(_ text: String) -> Bool {
         text.components(separatedBy: ". ").contains { sentence in
-            !saysOver(sentence) && bigWords.contains { hasWord($0.word, endings: $0.endings, in: sentence) }
+            !saysOver(sentence) && bigWords.contains { hasWord(
+                $0.word,
+                endings: $0.endings,
+                in: sentence
+            ) }
         }
     }
 
     static func saysSuspended(_ text: String) -> Bool { hasWord("suspend", endings: ["s", "ed", "ing"], in: text) || hasWord("suspension", endings: ["s"], in: text) }
-    static func saysDelayed(_ text: String) -> Bool { hasWord("delay", endings: ["s", "ed", "ing"], in: text) }
+    static func saysDelayed(_ text: String) -> Bool { hasWord(
+        "delay",
+        endings: ["s", "ed", "ing"],
+        in: text
+    ) }
     static func saysPlanned(_ text: String) -> Bool { hasWord("planned", in: text) }
     static func saysElevator(_ text: String) -> Bool { hasWord("elevator", endings: ["s"], in: text) || hasWord("escalator", endings: ["s"], in: text) }
 }

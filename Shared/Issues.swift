@@ -169,7 +169,11 @@ struct PathAlert: Decodable, Sendable {
         isOpen = ((try? container.decode(String.self, forKey: .state)) ?? "").lowercased() == "open"
         let stamp = try container.decode(String.self, forKey: .sentdate2)
         guard let date = PathAlert.date(fromStamp: stamp) else {
-            throw DecodingError.dataCorruptedError(forKey: .sentdate2, in: container, debugDescription: stamp)
+            throw DecodingError.dataCorruptedError(
+                forKey: .sentdate2,
+                in: container,
+                debugDescription: stamp
+            )
         }
         sent = date
     }
@@ -256,7 +260,10 @@ struct IssueLog: Codable, Sendable {
 
     /// The open issues only, from the small file kept beside the log.
     static func loadActive(now: Date = Date()) -> [Issue] {
-        guard var log = SharedStore.read(IssueLog.self, from: activeFileName) else { return load(now: now).active }
+        guard var log = SharedStore.read(
+            IssueLog.self,
+            from: activeFileName
+        ) else { return load(now: now).active }
         log.expireDetected(now: now)
         return log.active
     }
@@ -293,7 +300,12 @@ struct IssueLog: Codable, Sendable {
                 id: incidentID,
                 kind: kind,
                 title: IssueLog.title(of: first, kind: kind),
-                updates: messages.map { IssueUpdate(id: $0.messageID, date: $0.sent, subject: $0.subject, message: $0.message) },
+                updates: messages.map { IssueUpdate(
+                    id: $0.messageID,
+                    date: $0.sent,
+                    subject: $0.subject,
+                    message: $0.message
+                ) },
                 startedAt: first.sent,
                 endedAt: isOpen ? nil : last.sent,
                 affectedLines: isOpen ? PathLines.affected(in: last.message) : []
@@ -328,8 +340,12 @@ struct IssueLog: Codable, Sendable {
     /// at least `BoardPlan.smallDelay` behind. Of the lines in `checked` (the ones this
     /// look at `origin` actually measured; all of them when `nil`), those no longer late
     /// are closed. A line nobody looked at this time is left as it is.
-    mutating func noteDetectedDelays(_ delays: [(origin: Station, target: Station, minutes: Int)], at origin: Station,
-                                     checked: [Station]? = nil, now: Date) {
+    mutating func noteDetectedDelays(
+        _ delays: [(origin: Station, target: Station, minutes: Int)],
+        at origin: Station,
+        checked: [Station]? = nil,
+        now: Date
+    ) {
         for delay in delays {
             let key = "live-\(delay.origin.rawValue)-\(delay.target.rawValue)"
             let update = IssueUpdate(
@@ -338,7 +354,9 @@ struct IssueLog: Codable, Sendable {
                 subject: "Running late",
                 message: "Live arrivals from \(delay.origin.name) to \(delay.target.name) are about \(delay.minutes) min behind the schedule."
             )
-            if let index = issues.firstIndex(where: { $0.isActive && $0.detected && $0.id.hasPrefix(key) }) {
+            if let index = issues.firstIndex(
+                where: { $0.isActive && $0.detected && $0.id.hasPrefix(key) }
+            ) {
                 // The first measurement stays as the start; the newest replaces the one before.
                 if issues[index].updates.count > 1 {
                     issues[index].updates[issues[index].updates.count - 1] = update
@@ -346,21 +364,27 @@ struct IssueLog: Codable, Sendable {
                     issues[index].updates.append(update)
                 }
             } else {
-                issues.append(Issue(
-                    id: "\(key)-\(Int(now.timeIntervalSince1970))",
-                    kind: .delay,
-                    title: "\(delay.origin.shortName) to \(delay.target.shortName) running late",
-                    updates: [update],
-                    startedAt: now,
-                    detected: true
-                ))
+                issues.append(
+                    Issue(
+                        id: "\(key)-\(Int(now.timeIntervalSince1970))",
+                        kind: .delay,
+                        title: "\(delay.origin.shortName) to \(delay.target.shortName) running late",
+                        updates: [update],
+                        startedAt: now,
+                        detected: true
+                    )
+                )
             }
         }
         for index in issues.indices where issues[index].isActive && issues[index].detected {
             let id = issues[index].id
-            let looked = (checked ?? Station.allCases).contains { id.hasPrefix("live-\(origin.rawValue)-\($0.rawValue)-") }
+            let looked = (checked ?? Station.allCases).contains { id.hasPrefix(
+                "live-\(origin.rawValue)-\($0.rawValue)-"
+            ) }
             guard looked else { continue }
-            let stillLate = delays.contains { id.hasPrefix("live-\($0.origin.rawValue)-\($0.target.rawValue)-") }
+            let stillLate = delays.contains { id.hasPrefix(
+                "live-\($0.origin.rawValue)-\($0.target.rawValue)-"
+            ) }
             if !stillLate { issues[index].endedAt = now }
         }
     }
@@ -385,7 +409,9 @@ struct IssueLog: Codable, Sendable {
     /// out muted). Words are matched whole: "unplanned" is not "planned".
     static func kind(of messages: [PathAlert]) -> IssueKind {
         let headings = messages.map { "\($0.template) \($0.subject)" }.joined(separator: " ")
-        let text = messages.map { "\($0.template) \($0.subject) \($0.message)" }.joined(separator: " ")
+        let text = messages.map { "\($0.template) \($0.subject) \($0.message)" }.joined(
+            separator: " "
+        )
         if IssueWording.saysPlanned(headings) { return .plannedWork }
         if IssueWording.saysElevator(headings), !IssueWording.saysSuspended(headings), !IssueWording.saysDelayed(headings) { return .elevator }
         if IssueWording.saysSuspended(text) { return .suspension }

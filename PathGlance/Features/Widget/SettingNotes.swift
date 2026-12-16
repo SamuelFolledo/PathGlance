@@ -100,6 +100,9 @@ enum SettingNotes {
 
     /// Under an Inline option of one time format while two lines may be drawn.
     static func inline(needsClock: Bool, look: InlineLook, showsBoth: Bool) -> String? {
-        timeFormat(needsClock: needsClock, countsMinutes: look.showsMinutes) ?? (showsBoth ? inlineTwoLinesHide : nil)
+        timeFormat(
+            needsClock: needsClock,
+            countsMinutes: look.showsMinutes
+        ) ?? (showsBoth ? inlineTwoLinesHide : nil)
     }
 }

@@ -57,7 +57,11 @@ enum AppInfo {
     /// and differ only in the store they were issued by: the sandbox. `store` is nil
     /// until StoreKit has answered, and when it cannot say; the copy is then taken for
     /// the App Store's, which is the one that offers least.
-    static func distribution(isDebug: Bool, isSimulator: Bool, store: StoreEnvironment?) -> Distribution {
+    static func distribution(
+        isDebug: Bool,
+        isSimulator: Bool,
+        store: StoreEnvironment?
+    ) -> Distribution {
         if isDebug || isSimulator { return .development }
         switch store {
         case .xcode: return .development
@@ -98,10 +102,34 @@ enum AppInfo {
     }
 
     static let donations = [
-        Donation(id: "coffee", title: "Buy Me a Coffee", symbol: "cup.and.saucer.fill", color: .yellow, url: URL(string: "https://buymeacoffee.com/samuelfolledo")!),
-        Donation(id: "paypal", title: "PayPal", symbol: "p.circle.fill", color: .blue, url: URL(string: "https://paypal.me/samuelfolledo")!),
-        Donation(id: "venmo", title: "Venmo", symbol: "v.circle.fill", color: .indigo, url: URL(string: "https://venmo.com/u/samuelfolledo")!),
-        Donation(id: "cashapp", title: "Cash App", symbol: "dollarsign.circle.fill", color: .green, url: URL(string: "https://cash.app/$SamuelFolledo")!),
+        Donation(
+            id: "coffee",
+            title: "Buy Me a Coffee",
+            symbol: "cup.and.saucer.fill",
+            color: .yellow,
+            url: URL(string: "https://buymeacoffee.com/samuelfolledo")!
+        ),
+        Donation(
+            id: "paypal",
+            title: "PayPal",
+            symbol: "p.circle.fill",
+            color: .blue,
+            url: URL(string: "https://paypal.me/samuelfolledo")!
+        ),
+        Donation(
+            id: "venmo",
+            title: "Venmo",
+            symbol: "v.circle.fill",
+            color: .indigo,
+            url: URL(string: "https://venmo.com/u/samuelfolledo")!
+        ),
+        Donation(
+            id: "cashapp",
+            title: "Cash App",
+            symbol: "dollarsign.circle.fill",
+            color: .green,
+            url: URL(string: "https://cash.app/$SamuelFolledo")!
+        ),
     ]
 
     /// An email to the developer. Every message ends with the app version, the iOS
@@ -133,13 +161,21 @@ enum AppInfo {
 final class AppOrigin: ObservableObject {
     static let shared = AppOrigin()
 
-    @Published private(set) var distribution = AppInfo.distribution(isDebug: AppInfo.isDebug, isSimulator: AppInfo.isSimulator, store: nil)
+    @Published private(set) var distribution = AppInfo.distribution(
+        isDebug: AppInfo.isDebug,
+        isSimulator: AppInfo.isSimulator,
+        store: nil
+    )
     private var hasAsked = false
 
     /// Asks StoreKit which store this copy was issued by. A debug build or a simulator
     /// is development whatever the answer, so those do not ask.
     func load() async {
-        await load(isDebug: AppInfo.isDebug, isSimulator: AppInfo.isSimulator, ask: AppOrigin.storeEnvironment)
+        await load(
+            isDebug: AppInfo.isDebug,
+            isSimulator: AppInfo.isSimulator,
+            ask: AppOrigin.storeEnvironment
+        )
     }
 
     /// The same, told what kind of build this is and how to ask the store: StoreKit has

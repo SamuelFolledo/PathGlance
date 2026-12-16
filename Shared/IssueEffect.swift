@@ -51,7 +51,14 @@ struct IssueEffect: Equatable, Sendable {
 
     // MARK: Reading it
 
-    init(kind: Kind, lines: Set<String> = [], stops: Set<Station> = [], stretches: [[Station]] = [], isPartial: Bool = false, toward: Station? = nil) {
+    init(
+        kind: Kind,
+        lines: Set<String> = [],
+        stops: Set<Station> = [],
+        stretches: [[Station]] = [],
+        isPartial: Bool = false,
+        toward: Station? = nil
+    ) {
         self.kind = kind
         self.lines = lines
         self.stops = stops
@@ -74,7 +81,9 @@ struct IssueEffect: Equatable, Sendable {
             return
         }
         let latest = issue.updates.last.map { "\($0.subject). \($0.message)" } ?? issue.title
-        let all = ([issue.title] + issue.updates.flatMap { [$0.subject, $0.message] }).joined(separator: ". ")
+        let all = ([issue.title] + issue.updates.flatMap { [$0.subject, $0.message] }).joined(
+            separator: ". "
+        )
         let toward = IssueEffect.toward(in: all)
 
         // A stretch PATH says is suspended, in its latest word: only that stretch.
@@ -86,7 +95,14 @@ struct IssueEffect: Equatable, Sendable {
                 stops.formUnion(IssueEffect.between(ends[0], ends[1], lines: []))
                 lines.formUnion(IssueMatcher.lines(from: ends[0], to: ends[1]))
             }
-            self.init(kind: .suspended, lines: lines, stops: stops, stretches: cut, isPartial: true, toward: toward)
+            self.init(
+                kind: .suspended,
+                lines: lines,
+                stops: stops,
+                stretches: cut,
+                isPartial: true,
+                toward: toward
+            )
             return
         }
 
@@ -94,7 +110,9 @@ struct IssueEffect: Equatable, Sendable {
         let recent = IssueEffect.stretches(in: latest)
         let stretches = recent.isEmpty ? IssueEffect.stretches(in: all) : recent
         var stops = place.stations
-        for ends in stretches { stops.formUnion(IssueEffect.between(ends[0], ends[1], lines: place.lines)) }
+        for ends in stretches { stops.formUnion(
+            IssueEffect.between(ends[0], ends[1], lines: place.lines)
+        ) }
 
         let kind: Kind
         if issue.kind == .suspension, !issue.affectedLines.isEmpty, !suspending.isEmpty || issue.updates.isEmpty {
@@ -102,17 +120,29 @@ struct IssueEffect: Equatable, Sendable {
             // line makes it one: "resuming with delays" after a suspension is delays.
             kind = .suspended
         } else if IssueWording.saysClosed(latest), !stops.isEmpty,
-                  !IssueWording.namesDate(latest) || ClosureDates.isOn(latest, posted: issue.updates.last?.date ?? issue.startedAt, now: now) {
+                  !IssueWording.namesDate(latest) || ClosureDates.isOn(
+                      latest,
+                      posted: issue.updates.last?.date ?? issue.startedAt,
+                      now: now
+                  ) {
             kind = .closed
             // The stations the latest word names are the closed ones, when it names any.
             let now = IssueMatcher.place(in: latest).stations
             if !now.isEmpty { stops = now }
-        } else if issue.kind == .delay || issue.kind == .suspension || IssueWording.saysDelayed(latest) {
+        } else if issue.kind == .delay || issue.kind == .suspension || IssueWording.saysDelayed(
+            latest
+        ) {
             kind = .delayed
         } else {
             kind = .information
         }
-        self.init(kind: kind, lines: place.lines, stops: stops, stretches: stretches, toward: toward)
+        self.init(
+            kind: kind,
+            lines: place.lines,
+            stops: stops,
+            stretches: stretches,
+            toward: toward
+        )
     }
 
     /// `text` cut where a sentence ends: a full stop and a space, or a line break.
@@ -148,11 +178,16 @@ struct IssueEffect: Equatable, Sendable {
     static func stretches(in text: String) -> [[Station]] {
         var found: [[Station]] = []
         func add(_ a: Station?, _ b: Station?) {
-            guard let a, let b, a != b, !found.contains([a, b]), !found.contains([b, a]) else { return }
+            guard let a, let b, a != b, !found.contains(
+                [a, b]
+            ), !found.contains([b, a]) else { return }
             found.append([a, b])
         }
         func pairs(_ pattern: String, in source: String, swapped: Bool = false) {
-            for match in IssueEffect.regex(pattern).matches(in: source, range: NSRange(source.startIndex..., in: source)) {
+            for match in IssueEffect.regex(pattern).matches(
+                in: source,
+                range: NSRange(source.startIndex..., in: source)
+            ) {
                 let a = Range(match.range(at: 1), in: source).flatMap { station(named: source[$0]) }
                 let b = Range(match.range(at: 2), in: source).flatMap { station(named: source[$0]) }
                 if swapped { add(b, a) } else { add(a, b) }
@@ -162,9 +197,16 @@ struct IssueEffect: Equatable, Sendable {
         for code in PathLines.stations.keys { raw = raw.replacingOccurrences(of: code, with: " ") }
         let lowered = IssueMatcher.withoutAsides(raw.lowercased())
         let name = "(?<![a-z0-9])(\(anyName))(?![a-z0-9])"
-        pairs(name + "\\s*[-\u{2010}-\u{2015}]?\\s*bound\\s+(?:trains?\\s+|service\\s+)?from\\s+" + name, in: lowered, swapped: true)
+        pairs(
+            name + "\\s*[-\u{2010}-\u{2015}]?\\s*bound\\s+(?:trains?\\s+|service\\s+)?from\\s+" + name,
+            in: lowered,
+            swapped: true
+        )
         let plain = IssueMatcher.withoutDirections(lowered)
-        pairs("\\bbetween\\s+" + name + "(?:\\s+stations?)?\\s*(?:,|\\band\\b|&)\\s*" + name, in: plain)
+        pairs(
+            "\\bbetween\\s+" + name + "(?:\\s+stations?)?\\s*(?:,|\\band\\b|&)\\s*" + name,
+            in: plain
+        )
         pairs(name + "(?:\\s+stations?)?\\s+(?:to|through|thru)\\s+" + name, in: plain)
         pairs(name + "\\s*[-\u{2010}-\u{2015}]\\s*" + name, in: plain)
         return found
@@ -177,7 +219,10 @@ struct IssueEffect: Equatable, Sendable {
         for (station, names) in IssueMatcher.names {
             for name in names {
                 let pattern = "(?<![a-z0-9])" + NSRegularExpression.escapedPattern(for: name) + "\\s*[-\u{2010}-\u{2015}]?\\s*bound\\b"
-                if lowered.range(of: pattern, options: .regularExpression) != nil { found.insert(station) }
+                if lowered.range(
+                    of: pattern,
+                    options: .regularExpression
+                ) != nil { found.insert(station) }
             }
         }
         return found.count == 1 ? found.first : nil
@@ -190,7 +235,9 @@ struct IssueEffect: Equatable, Sendable {
         func stops(on codes: Set<String>?) -> Set<Station> {
             var stops: Set<Station> = []
             for (code, line) in PathLines.stations where codes?.contains(code) ?? true {
-                guard let i = line.firstIndex(of: a), let j = line.firstIndex(of: b) else { continue }
+                guard let i = line.firstIndex(
+                    of: a
+                ), let j = line.firstIndex(of: b) else { continue }
                 stops.formUnion(line[min(i, j)...max(i, j)])
             }
             return stops
@@ -246,24 +293,49 @@ struct IssueEffect: Equatable, Sendable {
     func answer(from origin: Station, to target: Station) -> Answer {
         let between = Set(IssueMatcher.lines(from: origin, to: target))
         guard !between.isEmpty else { return stops.contains(origin) ? here : .nothing }
-        guard kind == .suspended else { return onStretch(origin, target, between, kind: kind) }
+        guard kind == .suspended else { return onStretch(
+            origin,
+            target,
+            between,
+            kind: kind
+        ) }
         if isPartial {
             // Suspended along a stretch: a trip that runs over two stops of it in a row
             // cannot be made; one that only touches it has delays to expect.
             let runs = lines.intersection(between).contains { code in
                 let trip = IssueEffect.trip(from: origin, to: target, on: code)
-                return zip(trip, trip.dropFirst()).contains { stops.contains($0) && stops.contains($1) }
+                return zip(
+                    trip,
+                    trip.dropFirst()
+                ).contains { stops.contains($0) && stops.contains($1) }
             }
-            return runs ? .lineSuspended : onStretch(origin, target, between, kind: .delayed)
+            return runs ? .lineSuspended : onStretch(
+                origin,
+                target,
+                between,
+                kind: .delayed
+            )
         }
-        return lines.isDisjoint(with: between) ? onStretch(origin, target, between, kind: .delayed) : .lineSuspended
+        return lines.isDisjoint(with: between) ? onStretch(
+            origin,
+            target,
+            between,
+            kind: .delayed
+        ) : .lineSuspended
     }
 
-    private func onStretch(_ origin: Station, _ target: Station, _ between: Set<String>, kind: Kind) -> Answer {
+    private func onStretch(
+        _ origin: Station,
+        _ target: Station,
+        _ between: Set<String>,
+        kind: Kind
+    ) -> Answer {
         let codes = lines.isEmpty ? between : lines.intersection(between)
         guard !codes.isEmpty else { return .nothing }
         var stretch: Set<Station> = []
-        for code in codes { stretch.formUnion(IssueEffect.trip(from: origin, to: target, on: code)) }
+        for code in codes { stretch.formUnion(
+            IssueEffect.trip(from: origin, to: target, on: code)
+        ) }
         var hit = stops.intersection(stretch)
         // A stop-only issue at the station you leave from is that station's own
         // business (its tag, its sign), not the line's, unless the station is closed.
@@ -314,7 +386,9 @@ struct IssueEffect: Equatable, Sendable {
     }
 
     /// Whether the whole of line `code` is suspended by this issue.
-    func suspends(_ code: String) -> Bool { kind == .suspended && !isPartial && lines.contains(code) }
+    func suspends(
+        _ code: String
+    ) -> Bool { kind == .suspended && !isPartial && lines.contains(code) }
 }
 
 extension Sequence where Element == IssueEffect {

@@ -36,11 +36,28 @@ struct BackToTop: Equatable, Sendable {
     /// the room lies (the content offset plus what covers the top), `home` the same
     /// figure with the list at home, `height` the scroll view's own height and `covered`
     /// what lies over it at the top and the bottom together.
-    init(top: CGFloat, home: CGFloat = 0, height: CGFloat, covered: CGFloat, homeHeight: CGFloat = 0, itemHeight: CGFloat? = nil) {
-        self.init(distance: top - home, room: max(height - covered, 0), homeHeight: homeHeight, itemHeight: itemHeight)
+    init(
+        top: CGFloat,
+        home: CGFloat = 0,
+        height: CGFloat,
+        covered: CGFloat,
+        homeHeight: CGFloat = 0,
+        itemHeight: CGFloat? = nil
+    ) {
+        self.init(
+            distance: top - home,
+            room: max(height - covered, 0),
+            homeHeight: homeHeight,
+            itemHeight: itemHeight
+        )
     }
 
-    init(distance: CGFloat, room: CGFloat, homeHeight: CGFloat = 0, itemHeight: CGFloat? = nil) {
+    init(
+        distance: CGFloat,
+        room: CGFloat,
+        homeHeight: CGFloat = 0,
+        itemHeight: CGFloat? = nil
+    ) {
         self.distance = distance
         self.room = room
         self.homeHeight = max(homeHeight, 0)

@@ -21,7 +21,10 @@ struct BlurView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        let drawing = setting.drawing(reduceTransparency: reduceTransparency, inScrollBar: inScrollBar)
+        let drawing = setting.drawing(
+            reduceTransparency: reduceTransparency,
+            inScrollBar: inScrollBar
+        )
         Group {
             if drawing.solid {
                 color.frame(height: solidHeight)
@@ -52,7 +55,10 @@ private struct BlurEdgeEffectModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let edge: Edge.Set = setting.edge == .top ? .top : .bottom
-        let shows = setting.drawing(reduceTransparency: reduceTransparency, inScrollBar: inScrollBar).systemEdge
+        let shows = setting.drawing(
+            reduceTransparency: reduceTransparency,
+            inScrollBar: inScrollBar
+        ).systemEdge
         content
             .scrollEdgeEffectStyle(.soft, for: edge)
             .scrollEdgeEffectHidden(!shows, for: edge)

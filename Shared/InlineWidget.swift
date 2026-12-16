@@ -82,9 +82,15 @@ extension InlineLook {
         showsFrom = try values.decodeIfPresent(Bool.self, forKey: .showsFrom) ?? showsFrom
         showsMinutes = try values.decodeIfPresent(Bool.self, forKey: .showsMinutes) ?? showsMinutes
         skipNext = try values.decodeIfPresent(Bool.self, forKey: .skipNext) ?? skipNext
-        showsIssueMark = try values.decodeIfPresent(Bool.self, forKey: .showsIssueMark) ?? showsIssueMark
+        showsIssueMark = try values.decodeIfPresent(
+            Bool.self,
+            forKey: .showsIssueMark
+        ) ?? showsIssueMark
         showArrival = try values.decodeIfPresent(Bool.self, forKey: .showArrival) ?? showArrival
-        timeFormat = try values.decodeIfPresent(WidgetTimeFormat.self, forKey: .timeFormat) ?? timeFormat
+        timeFormat = try values.decodeIfPresent(
+            WidgetTimeFormat.self,
+            forKey: .timeFormat
+        ) ?? timeFormat
         maxTrains = try values.decodeIfPresent(Int.self, forKey: .maxTrains) ?? maxTrains
         showsPeriod = try values.decodeIfPresent(Bool.self, forKey: .showsPeriod) ?? showsPeriod
         showsUnits = try values.decodeIfPresent(Bool.self, forKey: .showsUnits) ?? showsUnits
@@ -92,7 +98,10 @@ extension InlineLook {
         showsRide = try values.decodeIfPresent(Bool.self, forKey: .showsRide) ?? showsRide
         // Saved before "Number of lines to show": the "Show two lines" tick.
         let both = (try? values.decodeIfPresent(Bool.self, forKey: .bothLines)) ?? false
-        lines = min(max(try values.decodeIfPresent(Int.self, forKey: .lines) ?? (both ? 2 : 1), 1), InlineLook.mostLines)
+        lines = min(
+            max(try values.decodeIfPresent(Int.self, forKey: .lines) ?? (both ? 2 : 1), 1),
+            InlineLook.mostLines
+        )
     }
 
     func encode(to encoder: Encoder) throws {
@@ -126,25 +135,74 @@ struct InlinePreset: Identifiable, Hashable, Sendable {
 
     /// Every preset, in any order: `builtIn` puts Default first and the rest by name.
     private static let all: [InlinePreset] = [
-        InlinePreset(id: "default", name: "Default", detail: "From, the line and its next two trains, as the widget starts",
-                     look: InlineLook()),
-        InlinePreset(id: "arrival", name: "Arrival", detail: "When the next train leaves and arrives",
-                     look: InlineLook(showArrival: true, maxTrains: 1)),
-        InlinePreset(id: "minutes", name: "Minutes", detail: "Minutes until the next two trains",
-                     look: InlineLook(showsMinutes: true)),
+        InlinePreset(
+            id: "default",
+            name: "Default",
+            detail: "From, the line and its next two trains, as the widget starts",
+            look: InlineLook()
+        ),
+        InlinePreset(
+            id: "arrival",
+            name: "Arrival",
+            detail: "When the next train leaves and arrives",
+            look: InlineLook(showArrival: true, maxTrains: 1)
+        ),
+        InlinePreset(
+            id: "minutes",
+            name: "Minutes",
+            detail: "Minutes until the next two trains",
+            look: InlineLook(showsMinutes: true)
+        ),
         // Both lines, then as many trains on each as fit (the owner, 2026-12-10: until then
         // it named one line only, whatever was changed).
-        InlinePreset(id: "packed", name: "Packed", detail: "No station, shortened times, both lines",
-                     look: InlineLook(showsFrom: false, timeFormat: .short, maxTrains: 4, lines: 2)),
-        InlinePreset(id: "three", name: "Three trains", detail: "No station, the next three trains",
-                     look: InlineLook(showsFrom: false, maxTrains: 3)),
-        InlinePreset(id: "bothlines", name: "Two lines", detail: "No station, the next train of two lines",
-                     look: InlineLook(showsFrom: false, showsMinutes: true, maxTrains: 1, unitStyle: .short, lines: 2)),
+        InlinePreset(
+            id: "packed",
+            name: "Packed",
+            detail: "No station, shortened times, both lines",
+            look: InlineLook(
+                showsFrom: false,
+                timeFormat: .short,
+                maxTrains: 4,
+                lines: 2
+            )
+        ),
+        InlinePreset(
+            id: "three",
+            name: "Three trains",
+            detail: "No station, the next three trains",
+            look: InlineLook(showsFrom: false, maxTrains: 3)
+        ),
+        InlinePreset(
+            id: "bothlines",
+            name: "Two lines",
+            detail: "No station, the next train of two lines",
+            look: InlineLook(
+                showsFrom: false,
+                showsMinutes: true,
+                maxTrains: 1,
+                unitStyle: .short,
+                lines: 2
+            )
+        ),
         // Added 2026-12-10: combinations no other preset draws.
-        InlinePreset(id: "ridetime", name: "Ride time", detail: "The wait, then how long the ride is",
-                     look: InlineLook(showsFrom: false, showsMinutes: true, maxTrains: 2, unitStyle: .short, showsRide: true)),
-        InlinePreset(id: "nightowl", name: "Night owl", detail: "AM or PM after the times",
-                     look: InlineLook(showsPeriod: true)),
+        InlinePreset(
+            id: "ridetime",
+            name: "Ride time",
+            detail: "The wait, then how long the ride is",
+            look: InlineLook(
+                showsFrom: false,
+                showsMinutes: true,
+                maxTrains: 2,
+                unitStyle: .short,
+                showsRide: true
+            )
+        ),
+        InlinePreset(
+            id: "nightowl",
+            name: "Night owl",
+            detail: "AM or PM after the times",
+            look: InlineLook(showsPeriod: true)
+        ),
     ]
 
     /// Presets that were removed because another draws the same, by id, with the id of
@@ -200,11 +258,18 @@ struct InlineFace: Hashable, Sendable {
     }
 
     /// The sign a row brings to the line. A suspended line is always the filled one.
-    private static func sign(of row: BoardRow) -> DelayLevel { row.status == .suspended ? .major : row.delay }
+    private static func sign(
+        of row: BoardRow
+    ) -> DelayLevel { row.status == .suspended ? .major : row.delay }
 
     /// The face following `line` if the board has it, and the board's first line
     /// otherwise. `nil` when the board has no trains.
-    static func make(board: Board, look: InlineLook, line: Station?, now: Date) -> InlineFace? {
+    static func make(
+        board: Board,
+        look: InlineLook,
+        line: Station?,
+        now: Date
+    ) -> InlineFace? {
         let rows = board.rows.filter { !$0.times.isEmpty }
         guard let row = rows.first(where: { $0.target == line }) ?? rows.first else { return nil }
         let lead = look.showsFrom ? "\(board.station.lineLabel) → \(row.label)" : row.label
@@ -214,19 +279,34 @@ struct InlineFace: Hashable, Sendable {
         // word such as "delays" repeats it.
         let own = shown(max(sign(of: row), board.stationSign))
         if row.status == .suspended {
-            return InlineFace(symbol: own.symbolName, candidates: ["\(lead) \(LineStatus.suspendedText)"], spokenSign: own.spoken)
+            return InlineFace(
+                symbol: own.symbolName,
+                candidates: ["\(lead) \(LineStatus.suspendedText)"],
+                spokenSign: own.spoken
+            )
         }
         let candidates = (1...most).reversed().map { count -> String in
             let times = Array(row.times.prefix(count))
             let text: String
             if look.showsMinutes {
-                let minutes = CompactTimes.minutes(times, from: now, format: look.waitFormat, compress: look.isCompact,
-                                                   ride: row.ride, arrow: look.isCompact ? "→" : " → ")
+                let minutes = CompactTimes.minutes(
+                    times,
+                    from: now,
+                    format: look.waitFormat,
+                    compress: look.isCompact,
+                    ride: row.ride,
+                    arrow: look.isCompact ? "→" : " → "
+                )
                 // "in 4 min, 24", but "Now, 10 min" stands alone.
                 text = minutes.first?.isNumber == true ? "in \(minutes)" : minutes
             } else {
-                text = CompactTimes.string(times, arrivalOfFirst: look.showArrival ? row.arrival : nil, format: look.timeFormat,
-                                           showsPeriod: look.showsPeriod, arrow: look.isCompact ? "→" : " → ")
+                text = CompactTimes.string(
+                    times,
+                    arrivalOfFirst: look.showArrival ? row.arrival : nil,
+                    format: look.timeFormat,
+                    showsPeriod: look.showsPeriod,
+                    arrow: look.isCompact ? "→" : " → "
+                )
             }
             return "\(lead) \(text)"
         }
@@ -236,7 +316,13 @@ struct InlineFace: Hashable, Sendable {
         let ordered = [row] + rows.filter { $0.target != row.target }
         if look.showsTwoLines {
             let most = max(min(look.maxTrains, InlineLook.mostTrains), 1)
-            let both = (1...most).reversed().compactMap { twoLines(rows: ordered, board: board, look: look, now: now, trains: $0) }
+            let both = (1...most).reversed().compactMap { twoLines(
+                rows: ordered,
+                board: board,
+                look: look,
+                now: now,
+                trains: $0
+            ) }
                 .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
             if !both.isEmpty {
                 // The station's sign and the first line's lead; the second line's own sign
@@ -244,8 +330,14 @@ struct InlineFace: Hashable, Sendable {
                 let first = shown(max(board.stationSign, sign(of: ordered[0])))
                 let second = shown(sign(of: ordered[1]))
                 let middle: DelayLevel = second > shown(board.stationSign) ? second : .none
-                return InlineFace(symbol: first.symbolName, candidates: both + candidates, leading: both.count,
-                                  spokenSign: max(first, middle).spoken, middleSymbol: middle.symbolName, fallbackSymbol: own.symbolName)
+                return InlineFace(
+                    symbol: first.symbolName,
+                    candidates: both + candidates,
+                    leading: both.count,
+                    spokenSign: max(first, middle).spoken,
+                    middleSymbol: middle.symbolName,
+                    fallbackSymbol: own.symbolName
+                )
             }
         }
         return InlineFace(symbol: own.symbolName, candidates: candidates, spokenSign: own.spoken)
@@ -254,7 +346,13 @@ struct InlineFace: Hashable, Sendable {
     /// The first two of `rows` in one row of text, each with up to `trains` trains. `nil`
     /// with fewer than two lines. A wait and a clock time are never mixed: both lines are
     /// written the way the look says.
-    private static func twoLines(rows: [BoardRow], board: Board, look: InlineLook, now: Date, trains: Int) -> String? {
+    private static func twoLines(
+        rows: [BoardRow],
+        board: Board,
+        look: InlineLook,
+        now: Date,
+        trains: Int
+    ) -> String? {
         guard rows.count >= 2 else { return nil }
         let parts = rows.prefix(2).compactMap { row -> String? in
             guard !row.times.isEmpty else { return nil }
@@ -266,7 +364,9 @@ struct InlineFace: Hashable, Sendable {
             return "\(row.label) \(CompactTimes.string(times, format: look.timeFormat, compress: look.isCompact))"
         }
         guard parts.count == 2 else { return nil }
-        return (look.showsFrom ? "\(board.station.lineLabel) → " : "") + parts.joined(separator: lineSeparator)
+        return (look.showsFrom ? "\(board.station.lineLabel) → " : "") + parts.joined(
+            separator: lineSeparator
+        )
     }
 
     /// For VoiceOver: the fullest line, with the arrows said as words and the sign named.

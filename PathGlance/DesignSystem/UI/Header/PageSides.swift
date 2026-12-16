@@ -95,6 +95,9 @@ struct PageSides: Equatable, Sendable {
     /// ones (a header inside the screen's own insets): how far it has to reach out, at
     /// each side, to stand at these. Never under zero: it does not move further in.
     func slack(inside inner: PageSides) -> PageSides {
-        PageSides(leading: max(0, inner.leading - leading), trailing: max(0, inner.trailing - trailing))
+        PageSides(
+            leading: max(0, inner.leading - leading),
+            trailing: max(0, inner.trailing - trailing)
+        )
     }
 }

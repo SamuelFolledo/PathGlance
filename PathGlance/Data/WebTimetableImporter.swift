@@ -20,7 +20,9 @@ enum WebTimetableError: LocalizedError {
 /// The page has one table per line and direction for weekdays, Saturdays and Sundays.
 /// Each row is one train, each column a station.
 enum WebTimetableImporter {
-    static let pageURL = URL(string: "https://www.panynj.gov/content/path/en/schedules-maps.model.json")!
+    static let pageURL = URL(
+        string: "https://www.panynj.gov/content/path/en/schedules-maps.model.json"
+    )!
 
     static func download(timeout: TimeInterval? = nil) async throws -> ScheduleData {
         let (data, response) = try await Net.fetch(Net.request(pageURL, timeout: timeout))
@@ -65,7 +67,9 @@ enum WebTimetableImporter {
             throw WebTimetableError.unexpectedFormat("no pages")
         }
         func page(endingWith suffix: String) throws -> [String: Any] {
-            guard let match = pages.first(where: { $0.key.hasSuffix(suffix) })?.value as? [String: Any] else {
+            guard let match = pages.first(
+                where: { $0.key.hasSuffix(suffix) }
+            )?.value as? [String: Any] else {
                 throw WebTimetableError.unexpectedFormat("missing \(suffix)")
             }
             return match
@@ -86,7 +90,12 @@ enum WebTimetableImporter {
                 var html: [String] = []
                 collectText(in: list, into: &html)
                 for table in html.flatMap(tables(in:)) {
-                    trainCounts[day, default: 0] += try add(table: table, service: day.rawValue, to: &departures, travel: &travelSamples)
+                    trainCounts[day, default: 0] += try add(
+                        table: table,
+                        service: day.rawValue,
+                        to: &departures,
+                        travel: &travelSamples
+                    )
                 }
             }
         }
@@ -100,7 +109,9 @@ enum WebTimetableImporter {
         }
 
         for day in DayType.allCases where trainCounts[day, default: 0] < 100 {
-            throw WebTimetableError.unexpectedFormat("only \(trainCounts[day, default: 0]) trains for day type \(day)")
+            throw WebTimetableError.unexpectedFormat(
+                "only \(trainCounts[day, default: 0]) trains for day type \(day)"
+            )
         }
         for station in Station.allCases where (departures[station.rawValue] ?? []).isEmpty {
             throw WebTimetableError.unexpectedFormat("no trains from \(station.name)")
@@ -109,10 +120,14 @@ enum WebTimetableImporter {
         // would otherwise pass and that line would quietly vanish. (Hoboken to World Trade
         // Center is a weekday line.)
         for day in DayType.allCases {
-            for (origin, target) in requiredRuns where day == .weekday || !weekdayOnly.contains(where: { $0 == (origin, target) }) {
+            for (origin, target) in requiredRuns where day == .weekday || !weekdayOnly.contains(
+                where: { $0 == (origin, target) }
+            ) {
                 let runs = (departures[origin.rawValue] ?? []).contains { $0.service == day.rawValue && $0.downstream & target.bit != 0 }
                 if !runs {
-                    throw WebTimetableError.unexpectedFormat("no \(day) trains from \(origin.name) to \(target.name)")
+                    throw WebTimetableError.unexpectedFormat(
+                        "no \(day) trains from \(origin.name) to \(target.name)"
+                    )
                 }
             }
         }
@@ -127,7 +142,10 @@ enum WebTimetableImporter {
         let effective = pageText.lazy
             .map(plainText)
             .compactMap { text -> String? in
-                guard let range = text.range(of: "Effective [A-Za-z]+ [0-9]{1,2}, [0-9]{4}", options: .regularExpression) else {
+                guard let range = text.range(
+                    of: "Effective [A-Za-z]+ [0-9]{1,2}, [0-9]{4}",
+                    options: .regularExpression
+                ) else {
                     return nil
                 }
                 return String(text[range])
@@ -180,9 +198,18 @@ enum WebTimetableImporter {
 
     // MARK: Tables
 
-    private static let tablePattern = try! NSRegularExpression(pattern: "<table[^>]*>(.*?)</table>", options: [.caseInsensitive, .dotMatchesLineSeparators])
-    private static let rowPattern = try! NSRegularExpression(pattern: "<tr[^>]*>(.*?)</tr>", options: [.caseInsensitive, .dotMatchesLineSeparators])
-    private static let cellPattern = try! NSRegularExpression(pattern: "<t[dh][^>]*>(.*?)</t[dh]>", options: [.caseInsensitive, .dotMatchesLineSeparators])
+    private static let tablePattern = try! NSRegularExpression(
+        pattern: "<table[^>]*>(.*?)</table>",
+        options: [.caseInsensitive, .dotMatchesLineSeparators]
+    )
+    private static let rowPattern = try! NSRegularExpression(
+        pattern: "<tr[^>]*>(.*?)</tr>",
+        options: [.caseInsensitive, .dotMatchesLineSeparators]
+    )
+    private static let cellPattern = try! NSRegularExpression(
+        pattern: "<t[dh][^>]*>(.*?)</t[dh]>",
+        options: [.caseInsensitive, .dotMatchesLineSeparators]
+    )
 
     private static func captures(of pattern: NSRegularExpression, in text: String) -> [String] {
         let range = NSRange(text.startIndex..., in: text)
@@ -210,7 +237,12 @@ enum WebTimetableImporter {
     }
 
     /// Adds one table's trains and returns how many it held.
-    private static func add(table: [[String]], service: Int, to departures: inout [String: [Departure]], travel: inout [String: [Int]]) throws -> Int {
+    private static func add(
+        table: [[String]],
+        service: Int,
+        to departures: inout [String: [Departure]],
+        travel: inout [String: [Int]]
+    ) throws -> Int {
         guard let header = table.first, header.count >= 2 else { return 0 }
         let stations = try header.map { cell -> Station in
             guard let station = station(forHeader: cell) else {
@@ -221,19 +253,25 @@ enum WebTimetableImporter {
         // The table is one line in one direction: its header says which.
         let line = ScheduleLine.of(header: stations)
         if line == nil {
-            Log.schedule.notice("A schedule table of no known line: \(header.joined(separator: ", "), privacy: .public)")
+            Log.schedule.notice(
+                "A schedule table of no known line: \(header.joined(separator: ", "), privacy: .public)"
+            )
         }
 
         var trains = 0
         for row in table.dropFirst() {
             guard row.count == stations.count else {
-                throw WebTimetableError.unexpectedFormat("row with \(row.count) of \(stations.count) columns")
+                throw WebTimetableError.unexpectedFormat(
+                    "row with \(row.count) of \(stations.count) columns"
+                )
             }
             // Stops in travel order. A train that runs past midnight keeps counting up.
             var calls: [(station: Station, minute: Int)] = []
             var previous = -1
             for (station, cell) in zip(stations, row) {
-                if cell.isEmpty || cell.allSatisfy({ $0 == "-" || $0 == "–" || $0 == "—" }) { continue } // skips this stop
+                if cell.isEmpty || cell.allSatisfy(
+                    { $0 == "-" || $0 == "–" || $0 == "—" }
+                ) { continue } // skips this stop
                 guard var minute = minutes(fromClock: cell) else {
                     throw WebTimetableError.unexpectedFormat("unreadable time \"\(cell)\"")
                 }
@@ -244,7 +282,9 @@ enum WebTimetableImporter {
             guard calls.count >= 2 else { continue }
             // No PATH run takes anything like this long: a mistyped AM or PM in the row.
             if let first = calls.first, let last = calls.last, last.minute - first.minute > longestRun {
-                throw WebTimetableError.unexpectedFormat("a train taking \(last.minute - first.minute) minutes")
+                throw WebTimetableError.unexpectedFormat(
+                    "a train taking \(last.minute - first.minute) minutes"
+                )
             }
             trains += 1
 
@@ -254,12 +294,27 @@ enum WebTimetableImporter {
                 let reachable = downstream & ~call.station.bit
                 if reachable != 0 {
                     departures[call.station.rawValue, default: []]
-                        .append(Departure(minute: call.minute, service: service, downstream: reachable, line: line))
+                        .append(
+                            Departure(
+                                minute: call.minute,
+                                service: service,
+                                downstream: reachable,
+                                line: line
+                            )
+                        )
                     // Ride times to each later stop, both for this exact routing and in general.
                     for later in calls[(index + 1)...] where later.station != call.station {
                         let minutes = later.minute - call.minute
-                        travel[ScheduleData.travelKey(from: call.station, to: later.station, downstream: reachable), default: []].append(minutes)
-                        travel[ScheduleData.travelKey(from: call.station, to: later.station, downstream: nil), default: []].append(minutes)
+                        travel[ScheduleData.travelKey(
+                            from: call.station,
+                            to: later.station,
+                            downstream: reachable
+                        ), default: []].append(minutes)
+                        travel[ScheduleData.travelKey(
+                            from: call.station,
+                            to: later.station,
+                            downstream: nil
+                        ), default: []].append(minutes)
                     }
                 }
                 downstream |= call.station.bit
@@ -292,7 +347,10 @@ enum WebTimetableImporter {
         let upper = text.uppercased()
         let isPM = upper.contains("PM")
         guard isPM || upper.contains("AM") else { return nil }
-        let digits = upper.replacingOccurrences(of: "AM", with: "").replacingOccurrences(of: "PM", with: "")
+        let digits = upper.replacingOccurrences(
+            of: "AM",
+            with: ""
+        ).replacingOccurrences(of: "PM", with: "")
             .trimmingCharacters(in: .whitespaces)
         let parts = digits.split(separator: ":")
         guard parts.count == 2, let hour = Int(parts[0]), let minute = Int(parts[1]),

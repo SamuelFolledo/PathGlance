@@ -43,13 +43,23 @@ enum SharedFeed {
     private actor Gate {
         private var inFlight: Task<FeedSnapshot, Never>?
 
-        func snapshot(now: Date, maxAge: TimeInterval, usesRealtime: Bool) async -> (FeedSnapshot, isFresh: Bool) {
+        func snapshot(
+            now: Date,
+            maxAge: TimeInterval,
+            usesRealtime: Bool
+        ) async -> (FeedSnapshot, isFresh: Bool) {
             if let inFlight { return (await inFlight.value, false) }
             let stored = SharedStore.read(FeedSnapshot.self, from: SharedFeed.fileName)
-            if let stored, abs(now.timeIntervalSince(stored.fetchedAt)) < maxAge, stored.askedLive || !usesRealtime {
+            if let stored, abs(
+                now.timeIntervalSince(stored.fetchedAt)
+            ) < maxAge, stored.askedLive || !usesRealtime {
                 return (stored, false)
             }
-            let task = Task { await SharedFeed.fetch(now: now, usesRealtime: usesRealtime, previous: stored) }
+            let task = Task { await SharedFeed.fetch(
+                now: now,
+                usesRealtime: usesRealtime,
+                previous: stored
+            ) }
             inFlight = task
             let snapshot = await task.value
             inFlight = nil
@@ -61,11 +71,25 @@ enum SharedFeed {
 
     /// The current look: the stored one if it is under `maxAge` old, a new one otherwise.
     static func look(now: Date = Date(), maxAge: TimeInterval, usesRealtime: Bool) async -> Look {
-        let (snapshot, isFresh) = await gate.snapshot(now: now, maxAge: maxAge, usesRealtime: usesRealtime)
-        return look(from: snapshot, now: now, usesRealtime: usesRealtime, isFresh: isFresh)
+        let (snapshot, isFresh) = await gate.snapshot(
+            now: now,
+            maxAge: maxAge,
+            usesRealtime: usesRealtime
+        )
+        return look(
+            from: snapshot,
+            now: now,
+            usesRealtime: usesRealtime,
+            isFresh: isFresh
+        )
     }
 
-    static func look(from snapshot: FeedSnapshot, now: Date, usesRealtime: Bool, isFresh: Bool) -> Look {
+    static func look(
+        from snapshot: FeedSnapshot,
+        now: Date,
+        usesRealtime: Bool,
+        isFresh: Bool
+    ) -> Look {
         var look = Look(isFresh: isFresh)
         look.arrivals = usesRealtime ? (snapshot.arrivals ?? []) : []
         look.alerts = snapshot.alerts.flatMap(PathAlertFeed.alerts(in:))
@@ -78,11 +102,20 @@ enum SharedFeed {
 
     /// Asks PATH for both feeds at once and stores what came back, failures included, so
     /// a failure is not retried by the next widget a moment later.
-    static func fetch(now: Date, usesRealtime: Bool, previous: FeedSnapshot?) async -> FeedSnapshot {
+    static func fetch(
+        now: Date,
+        usesRealtime: Bool,
+        previous: FeedSnapshot?
+    ) async -> FeedSnapshot {
         async let alerts = PathAlertFeed.fetchData()
         let arrivals = usesRealtime ? await RealtimeFeed.fetchResult() : nil
-        let snapshot = FeedSnapshot(fetchedAt: now, askedLive: usesRealtime, arrivals: arrivals, alerts: await alerts,
-                                    liveAt: arrivals != nil ? now : previous?.liveAt)
+        let snapshot = FeedSnapshot(
+            fetchedAt: now,
+            askedLive: usesRealtime,
+            arrivals: arrivals,
+            alerts: await alerts,
+            liveAt: arrivals != nil ? now : previous?.liveAt
+        )
         SharedStore.write(snapshot, to: fileName)
         return snapshot
     }

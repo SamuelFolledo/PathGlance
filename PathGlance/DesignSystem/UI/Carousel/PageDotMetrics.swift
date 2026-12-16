@@ -17,7 +17,12 @@ enum PageDotMetrics {
     static var pitch: CGFloat { dot + spacing }
 
     /// "Preset 2 of 17, Packed": which page a dot goes to.
-    static func label(noun: String, page: Int, count: Int, names: [String]) -> String {
+    static func label(
+        noun: String,
+        page: Int,
+        count: Int,
+        names: [String]
+    ) -> String {
         let place = "\(noun) \(page + 1) of \(count)"
         guard names.indices.contains(page), !names[page].isEmpty else { return place }
         return "\(place), \(names[page])"
@@ -25,7 +30,12 @@ enum PageDotMetrics {
 
     /// What the dots say as one, where they are not buttons: "Notice 2 of 3".
     static func place(noun: String, index: Int, count: Int) -> String {
-        label(noun: noun, page: index, count: count, names: [])
+        label(
+            noun: noun,
+            page: index,
+            count: count,
+            names: []
+        )
     }
 
     /// The room a dot's touch takes at its sides: half the gap to its neighbour, and at

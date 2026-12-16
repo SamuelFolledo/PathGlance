@@ -21,7 +21,11 @@ enum PathFormat {
     /// "Today", "Tomorrow", "Yesterday", or "Sat, Nov 21".
     static func relativeDay(_ date: Date, now: Date) -> String {
         let calendar = PathTime.calendar
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
+        let days = calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: now),
+            to: calendar.startOfDay(for: date)
+        ).day ?? 0
         switch days {
         case 0: return "Today"
         case 1: return "Tomorrow"

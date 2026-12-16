@@ -98,13 +98,18 @@ extension Guide {
 
     /// Whether the app asks about location by itself: only while iOS has never been
     /// asked, and the user has not already said "Not now".
-    static func offersLocation(undetermined: Bool, declined: Bool = UserDefaults.standard.bool(forKey: locationDeclinedKey)) -> Bool {
+    static func offersLocation(
+        undetermined: Bool,
+        declined: Bool = UserDefaults.standard.bool(forKey: locationDeclinedKey)
+    ) -> Bool {
         undetermined && !declined
     }
 
     /// Whether the welcome note opens with the app. `skip` is the "-skipWelcome YES"
     /// launch argument, for UI tests and screenshots.
-    static func showsWelcomeAtLaunch(skip: Bool = UserDefaults.standard.bool(forKey: "skipWelcome")) -> Bool {
+    static func showsWelcomeAtLaunch(
+        skip: Bool = UserDefaults.standard.bool(forKey: "skipWelcome")
+    ) -> Bool {
         !skip && !isSilenced(welcomeID)
     }
 }

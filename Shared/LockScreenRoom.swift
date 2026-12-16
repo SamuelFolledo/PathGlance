@@ -236,9 +236,17 @@ struct MeasuredRoom: Codable, Equatable, Sendable {
 
     /// The measurement to keep for a view given `size` on a screen `screenWidth` wide, or
     /// `nil` when there is nothing to keep: no size yet, or the same as `previous`.
-    static func noting(size: CGSize, screenWidth: CGFloat, previous: MeasuredRoom?) -> MeasuredRoom? {
+    static func noting(
+        size: CGSize,
+        screenWidth: CGFloat,
+        previous: MeasuredRoom?
+    ) -> MeasuredRoom? {
         guard size.width >= 1, size.height >= 1, screenWidth >= 1 else { return nil }
-        let found = MeasuredRoom(width: Double(size.width.rounded()), height: Double(size.height.rounded()), screenWidth: Double(screenWidth.rounded()))
+        let found = MeasuredRoom(
+            width: Double(size.width.rounded()),
+            height: Double(size.height.rounded()),
+            screenWidth: Double(screenWidth.rounded())
+        )
         return found == previous ? nil : found
     }
 

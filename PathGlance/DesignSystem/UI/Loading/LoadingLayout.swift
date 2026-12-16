@@ -53,6 +53,9 @@ enum LoadingLayout {
     /// the track.
     static func trainSize(trackWidth width: CGFloat, cars: Int) -> CGSize {
         let length = min(width, width * 96 / 176)
-        return CGSize(width: length, height: length * TrainFigure.height / TrainFigure.width(cars: cars))
+        return CGSize(
+            width: length,
+            height: length * TrainFigure.height / TrainFigure.width(cars: cars)
+        )
     }
 }

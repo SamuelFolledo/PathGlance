@@ -66,7 +66,10 @@ enum LiveGap {
                 self.init(since: first, seen: first)
             } else {
                 let values = try decoder.container(keyedBy: CodingKeys.self)
-                self.init(since: try values.decode(Date.self, forKey: .since), seen: try values.decode(Date.self, forKey: .seen))
+                self.init(
+                    since: try values.decode(Date.self, forKey: .since),
+                    seen: try values.decode(Date.self, forKey: .seen)
+                )
             }
         }
     }
@@ -83,7 +86,12 @@ enum LiveGap {
     ///    reaches past the moment our train was due, our train would have been listed.
     ///
     /// `scheduled` are the departures towards the line's end from now on.
-    static func isMissing(liveForTarget: Int, othersHere: [Date], scheduled: [Date], now: Date) -> Bool {
+    static func isMissing(
+        liveForTarget: Int,
+        othersHere: [Date],
+        scheduled: [Date],
+        now: Date
+    ) -> Bool {
         guard liveForTarget == 0 else { return false }
         let soon = scheduled.filter { $0 > now && $0 <= now.addingTimeInterval(window) }.sorted()
         // Outside the line's hours, or between two trains far apart, a gap is normal.
@@ -101,12 +109,19 @@ enum LiveGap {
     ///
     /// Until 2026-12-05 the 40 minutes were counted from the first sighting, so a gap
     /// that was still there stopped showing after 40 minutes and came back 4 minutes on.
-    static func confirm(missing: Bool, sighting: Sighting?, now: Date) -> (shows: Bool, sighting: Sighting?) {
+    static func confirm(
+        missing: Bool,
+        sighting: Sighting?,
+        now: Date
+    ) -> (shows: Bool, sighting: Sighting?) {
         guard missing else { return (false, nil) }
         guard let sighting, now >= sighting.since, now >= sighting.seen, now.timeIntervalSince(sighting.seen) <= forgetAfter else {
             return (false, Sighting(since: now, seen: now))
         }
-        return (now.timeIntervalSince(sighting.since) >= confirmAfter, Sighting(since: sighting.since, seen: now))
+        return (now.timeIntervalSince(sighting.since) >= confirmAfter, Sighting(
+            since: sighting.since,
+            seen: now
+        ))
     }
 }
 
@@ -114,15 +129,31 @@ enum LiveGap {
 enum LiveGapLog {
     static let fileName = "livegaps.json"
 
-    static func key(_ station: Station, _ target: Station) -> String { "\(station.rawValue)>\(target.rawValue)" }
+    static func key(
+        _ station: Station,
+        _ target: Station
+    ) -> String { "\(station.rawValue)>\(target.rawValue)" }
 
     /// The targets from `station` with no live trains, by the rule above. `arrivals` must
     /// be a look that the live feed really answered. With `learns` the sightings are
     /// written down; without, they are only read.
-    static func targets(station: Station, targets: [Station], arrivals: [RealtimeArrival], scheduled: (Station) -> [Date],
-                        now: Date, learns: Bool) -> Set<Station> {
+    static func targets(
+        station: Station,
+        targets: [Station],
+        arrivals: [RealtimeArrival],
+        scheduled: (Station) -> [Date],
+        now: Date,
+        learns: Bool
+    ) -> Set<Station> {
         var log = SharedStore.read([String: LiveGap.Sighting].self, from: fileName) ?? [:]
-        guard let shown = look(station: station, targets: targets, arrivals: arrivals, scheduled: scheduled, now: now, log: &log) else { return [] }
+        guard let shown = look(
+            station: station,
+            targets: targets,
+            arrivals: arrivals,
+            scheduled: scheduled,
+            now: now,
+            log: &log
+        ) else { return [] }
         if learns { SharedStore.write(log, to: fileName) }
         return shown
     }
@@ -130,16 +161,41 @@ enum LiveGapLog {
     /// One look at one station, against what earlier looks left in `log`, which it
     /// brings up to date. `nil` when the feed lists no train at the station at all:
     /// then nothing is inferred and nothing remembered is touched.
-    static func look(station: Station, targets: [Station], arrivals: [RealtimeArrival], scheduled: (Station) -> [Date],
-                     now: Date, log: inout [String: LiveGap.Sighting]) -> Set<Station>? {
-        let here = arrivals.filter { $0.station == station && $0.arrival > now.addingTimeInterval(-30) }
+    static func look(
+        station: Station,
+        targets: [Station],
+        arrivals: [RealtimeArrival],
+        scheduled: (Station) -> [Date],
+        now: Date,
+        log: inout [String: LiveGap.Sighting]
+    ) -> Set<Station>? {
+        let here = arrivals.filter { $0.station == station && $0.arrival > now.addingTimeInterval(
+            -30
+        ) }
         guard !here.isEmpty else { return nil }
         var shown: Set<Station> = []
         for target in targets {
-            let mine = here.filter { RealtimeFeed.serves(headSign: $0.headSign, from: station, to: target) }
-            let others = here.filter { !RealtimeFeed.serves(headSign: $0.headSign, from: station, to: target) }.map(\.arrival)
-            let missing = LiveGap.isMissing(liveForTarget: mine.count, othersHere: others, scheduled: scheduled(target), now: now)
-            let result = LiveGap.confirm(missing: missing, sighting: log[key(station, target)], now: now)
+            let mine = here.filter { RealtimeFeed.serves(
+                headSign: $0.headSign,
+                from: station,
+                to: target
+            ) }
+            let others = here.filter { !RealtimeFeed.serves(
+                headSign: $0.headSign,
+                from: station,
+                to: target
+            ) }.map(\.arrival)
+            let missing = LiveGap.isMissing(
+                liveForTarget: mine.count,
+                othersHere: others,
+                scheduled: scheduled(target),
+                now: now
+            )
+            let result = LiveGap.confirm(
+                missing: missing,
+                sighting: log[key(station, target)],
+                now: now
+            )
             log[key(station, target)] = result.sighting
             if result.shows { shown.insert(target) }
         }

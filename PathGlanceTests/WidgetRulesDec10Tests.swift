@@ -14,8 +14,17 @@ struct WidgetRulesDec10Tests {
         try #require(InlinePreset.builtIn.first { $0.id == id }).look
     }
 
-    private func face(_ look: InlineLook, board: Board? = nil, line: Station? = nil) -> InlineFace? {
-        InlineFace.make(board: board ?? SampleBoard.board(style: look.boardStyle), look: look, line: line, now: now)
+    private func face(
+        _ look: InlineLook,
+        board: Board? = nil,
+        line: Station? = nil
+    ) -> InlineFace? {
+        InlineFace.make(
+            board: board ?? SampleBoard.board(style: look.boardStyle),
+            look: look,
+            line: line,
+            now: now
+        )
     }
 
     private func rectangleText(_ look: WidgetLook) -> [String] {
@@ -28,7 +37,10 @@ struct WidgetRulesDec10Tests {
         func check(_ names: [String], _ ids: [String]) {
             #expect(ids.first == "default")
             let rest = Array(names.dropFirst())
-            #expect(rest == rest.sorted { $0.localizedStandardCompare($1) == .orderedAscending }, "\(rest)")
+            #expect(
+                rest == rest.sorted { $0.localizedStandardCompare($1) == .orderedAscending },
+                "\(rest)"
+            )
         }
         check(WidgetPreset.builtIn.map(\.name), WidgetPreset.builtIn.map(\.id))
         check(RoundPreset.builtIn.map(\.name), RoundPreset.builtIn.map(\.id))
@@ -37,7 +49,11 @@ struct WidgetRulesDec10Tests {
 
     @Test func theOrderRuleItself() {
         struct P { let id: String; let name: String }
-        let ordered = PresetOrder.ordered([P(id: "z", name: "Zed"), P(id: "default", name: "Default"), P(id: "a", name: "apple")], id: \.id, name: \.name)
+        let ordered = PresetOrder.ordered(
+            [P(id: "z", name: "Zed"), P(id: "default", name: "Default"), P(id: "a", name: "apple")],
+            id: \.id,
+            name: \.name
+        )
         #expect(ordered.map(\.id) == ["default", "a", "z"])
     }
 
@@ -50,7 +66,12 @@ struct WidgetRulesDec10Tests {
         #expect(Set(WidgetPreset.builtIn.map(\.look)).count == WidgetPreset.builtIn.count)
         // Round: what the circle says and how.
         let rounds = RoundPreset.builtIn.map { preset -> String in
-            let made = RoundFace.make(board: SampleBoard.board(style: preset.look.boardStyle), look: preset.look, line: nil, now: now)
+            let made = RoundFace.make(
+                board: SampleBoard.board(style: preset.look.boardStyle),
+                look: preset.look,
+                line: nil,
+                now: now
+            )
             return "\(preset.look.font)|\(preset.look.showsCircle)|\(preset.look.lineBelow)|\(String(describing: made))"
         }
         #expect(Set(rounds).count == rounds.count)
@@ -64,15 +85,26 @@ struct WidgetRulesDec10Tests {
     @Test func everyPresetOnEveryShapeShowsTrains() {
         for preset in WidgetPreset.builtIn {
             let text = rectangleText(preset.look)
-            #expect(!text.isEmpty && text.allSatisfy { line in line.contains(where: { $0.isNumber }) }, "\(preset.name): \(text)")
+            #expect(
+                !text.isEmpty && text.allSatisfy { line in line.contains { $0.isNumber } },
+                "\(preset.name): \(text)"
+            )
         }
         for preset in RoundPreset.builtIn {
-            let made = RoundFace.make(board: SampleBoard.board(style: preset.look.boardStyle), look: preset.look, line: nil, now: now)
+            let made = RoundFace.make(
+                board: SampleBoard.board(style: preset.look.boardStyle),
+                look: preset.look,
+                line: nil,
+                now: now
+            )
             let said = made.map { "\($0.value)\($0.parts.joined())" } ?? ""
-            #expect(said.contains(where: { $0.isNumber }), "\(preset.name): \(said)")
+            #expect(said.contains { $0.isNumber }, "\(preset.name): \(said)")
         }
         for preset in InlinePreset.builtIn {
-            #expect(face(preset.look)?.candidates.first?.contains(where: { $0.isNumber }) == true, "\(preset.name)")
+            #expect(
+                face(preset.look)?.candidates.first?.contains { $0.isNumber } == true,
+                "\(preset.name)"
+            )
         }
     }
 
@@ -90,7 +122,11 @@ struct WidgetRulesDec10Tests {
         // Lines before trains: every two-line form is tried before the line alone.
         #expect(made.candidates.dropFirst(made.leading).allSatisfy { !$0.contains("·") })
         // On a real phone's room at least one two-line form fits.
-        #expect(InlineRoom.showsBothLines(made, date: now) || InlineRoom.width(of: made.candidates[made.leading - 1]) > 0)
+        #expect(
+            InlineRoom.showsBothLines(made, date: now) || InlineRoom.width(
+                of: made.candidates[made.leading - 1]
+            ) > 0
+        )
     }
 
     @Test func twoLinesKeepsOneTrainEach() throws {
@@ -116,17 +152,24 @@ struct WidgetRulesDec10Tests {
         let split = try #require(made.split(at: 0))
         #expect(split.before.hasSuffix(" · ") && split.after.hasPrefix("WTC "))
         // The line alone (the followed one, 33rd) carries no sign.
-        #expect(made.leadSymbol(at: made.leading) == nil && made.middleSymbol(at: made.leading) == nil)
+        #expect(
+            made.leadSymbol(at: made.leading) == nil && made.middleSymbol(at: made.leading) == nil
+        )
     }
 
     @Test func theFirstLinesSignLeads() throws {
         let made = try #require(face(try inline("packed"), board: board(firstDelay: .major)))
         #expect(made.symbol == WarningSign.big && made.middleSymbol == nil)
-        #expect(made.leadSymbol(at: made.leading) == WarningSign.big, "The line alone keeps its own sign")
+        #expect(
+            made.leadSymbol(at: made.leading) == WarningSign.big,
+            "The line alone keeps its own sign"
+        )
     }
 
     @Test func bothLinesEachKeepTheirOwnSign() throws {
-        let made = try #require(face(try inline("packed"), board: board(firstDelay: .minor, secondDelay: .major)))
+        let made = try #require(
+            face(try inline("packed"), board: board(firstDelay: .minor, secondDelay: .major))
+        )
         #expect(made.symbol == WarningSign.small && made.middleSymbol == WarningSign.big)
         #expect(made.spokenSign == DelayLevel.major.spoken)
     }
@@ -146,22 +189,55 @@ struct WidgetRulesDec10Tests {
     }
 
     @Test func theRoomCountsBothSigns() throws {
-        let made = try #require(face(try inline("packed"), board: board(firstDelay: .minor, secondDelay: .minor)))
-        #expect(InlineRoom.width(of: made, at: 0) == InlineRoom.width(of: made.candidates[0]) + 2 * InlineRoom.symbolWidth)
+        let made = try #require(
+            face(try inline("packed"), board: board(firstDelay: .minor, secondDelay: .minor))
+        )
+        #expect(
+            InlineRoom.width(of: made, at: 0) == InlineRoom.width(
+                of: made.candidates[0]
+            ) + 2 * InlineRoom.symbolWidth
+        )
     }
 
     // MARK: Compact text never loses the hour
 
     @Test func theHourIsDroppedOnlyForTheSameHour() {
         let calendar = PathTime.calendar
-        let base = calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 0, minute: 39))!
+        let base = calendar.date(
+            from: DateComponents(
+                year: 2026,
+                month: 12,
+                day: 10,
+                hour: 0,
+                minute: 39
+            )
+        )!
         let late = [base, base.addingTimeInterval(40 * 60)]   // 12:39, 1:19
         #expect(CompactTimes.string(late, format: .short) == "12:39 1:19")
-        let morning = calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 1, minute: 50))!
+        let morning = calendar.date(
+            from: DateComponents(
+                year: 2026,
+                month: 12,
+                day: 10,
+                hour: 1,
+                minute: 50
+            )
+        )!
         let afternoon = morning.addingTimeInterval(12 * 3600 + 15 * 60)   // 1:50 AM, 2:05 PM
-        #expect(CompactTimes.string([morning, morning.addingTimeInterval(12 * 3600)], format: .short) == "1:50 1:50", "12 hours apart keeps the hour")
+        #expect(
+            CompactTimes.string(
+                [morning, morning.addingTimeInterval(12 * 3600)],
+                format: .short
+            ) == "1:50 1:50",
+            "12 hours apart keeps the hour"
+        )
         #expect(CompactTimes.string([morning, afternoon], format: .short) == "1:50 2:05")
-        #expect(CompactTimes.string([base, base.addingTimeInterval(10 * 60)], format: .short) == "12:39 :49")
+        #expect(
+            CompactTimes.string(
+                [base, base.addingTimeInterval(10 * 60)],
+                format: .short
+            ) == "12:39 :49"
+        )
     }
 
     // MARK: Options under the radio not chosen are ignored
@@ -203,7 +279,10 @@ struct WidgetRulesDec10Tests {
         var style = WidgetStyle(showsPeriod: false)
         let plain = SampleBoard.board(style: style).lines(perLine: 2).map(\.text)
         style.periodOnEvery = true
-        #expect(SampleBoard.board(style: style).lines(perLine: 2).map(\.text) == plain, "After every time means nothing while AM and PM are off")
+        #expect(
+            SampleBoard.board(style: style).lines(perLine: 2).map(\.text) == plain,
+            "After every time means nothing while AM and PM are off"
+        )
     }
 
     // MARK: The dependent-row rule
@@ -214,7 +293,10 @@ struct WidgetRulesDec10Tests {
         #expect(DependentRule.tap(sectionOff: true, canTurnSectionOn: false) == .ignored)
         #expect(DependentRule.tap(sectionOff: true, canTurnSectionOn: true) == .parentFirst)
         #expect(DependentRule.looksDisabled(sectionOff: true, canTurnSectionOn: false))
-        #expect(!DependentRule.looksDisabled(sectionOff: true, canTurnSectionOn: true), "Usable rows do not look disabled")
+        #expect(
+            !DependentRule.looksDisabled(sectionOff: true, canTurnSectionOn: true),
+            "Usable rows do not look disabled"
+        )
         #expect(!DependentRule.looksDisabled(sectionOff: false, canTurnSectionOn: false))
         // After the parent is turned on, the row is turned on, never off.
         #expect(DependentRule.runsOwnAfterParent(rowIsOn: false))
@@ -228,7 +310,12 @@ struct WidgetRulesDec10Tests {
         #expect(tries.map(\.count) == [3, 3, 2, 2, 1])
         #expect(tries.map(\.isShrunk) == [false, true, false, true, false])
         #expect(tries.allSatisfy { BoardFit(key: $0.key) == $0 })
-        #expect(BoardFit(count: 3, isShrunk: true).scale == BoardFit.shrunk && BoardFit.shrunk < 1 && BoardFit.shrunk > 0.8)
+        #expect(
+            BoardFit(
+                count: 3,
+                isShrunk: true
+            ).scale == BoardFit.shrunk && BoardFit.shrunk < 1 && BoardFit.shrunk > 0.8
+        )
     }
 
     // MARK: The stops sheet

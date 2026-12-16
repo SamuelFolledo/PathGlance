@@ -13,8 +13,12 @@ struct TabBarAccessory {
     var showsOverSheets: Bool
     let content: AnyView
 
-    init<Content: View>(_ placement: TabBarAccessoryPlacement, isHidden: Bool = false, showsOverSheets: Bool = false,
-                        @ViewBuilder content: () -> Content) {
+    init<Content: View>(
+        _ placement: TabBarAccessoryPlacement,
+        isHidden: Bool = false,
+        showsOverSheets: Bool = false,
+        @ViewBuilder content: () -> Content
+    ) {
         self.placement = placement
         self.isHidden = isHidden
         self.showsOverSheets = showsOverSheets
@@ -52,22 +56,42 @@ struct TabBarRow<Bar: View>: View {
 
     private var layout: TabBarRowLayout {
         // The screen's own side insets: the row's, or the root's where the row is told none.
-        let left = max(room.left, screenSides.leading), right = max(room.right, screenSides.trailing)
+        let left = max(room.left, screenSides.leading), right = max(
+            room.right,
+            screenSides.trailing
+        )
         let housing = SensorHousing(turn: turn, left: left, right: right)
-        return TabBarRowLayout(width: room.width, safeLeft: left, safeRight: right,
-                               sides: PageSides(left: left, right: right, housing: housing),
-                               margin: Theme.Spacing.contentSide, barWidth: barWidth, spacing: Theme.Spacing.sm,
-                               edgeRoom: Theme.Spacing.xs,
-                               leading: leading.map { .init(placement: $0.placement, width: widths[.leading] ?? height) },
-                               trailing: trailing.map { .init(placement: $0.placement, width: widths[.trailing] ?? height) },
-                               // Upright on a phone an outer one stands beside the bar too (2026-12-13).
-                               outerFollowsBar: TabBarRowLayout.outerFollowsBar(horizontalCompact: widthClass == .compact,
-                                                                                verticalCompact: heightClass == .compact))
+        return TabBarRowLayout(
+            width: room.width,
+            safeLeft: left,
+            safeRight: right,
+            sides: PageSides(left: left, right: right, housing: housing),
+            margin: Theme.Spacing.contentSide,
+            barWidth: barWidth,
+            spacing: Theme.Spacing.sm,
+            edgeRoom: Theme.Spacing.xs,
+            leading: leading.map { .init(
+                placement: $0.placement,
+                width: widths[.leading] ?? height
+            ) },
+            trailing: trailing.map { .init(
+                placement: $0.placement,
+                width: widths[.trailing] ?? height
+            ) },
+            outerFollowsBar: TabBarRowLayout.outerFollowsBar(
+                horizontalCompact: widthClass == .compact,
+                verticalCompact: heightClass == .compact
+            )
+        )
     }
 
     /// How far above the row's top a lifted accessory's lower edge stands.
     private var lift: CGFloat {
-        TabBarStack.liftedBottom(footerHeight: footerHeight, footerGap: Theme.Spacing.md, gap: Theme.Spacing.md)
+        TabBarStack.liftedBottom(
+            footerHeight: footerHeight,
+            footerGap: Theme.Spacing.md,
+            gap: Theme.Spacing.md
+        )
     }
 
     var body: some View {
@@ -80,7 +104,12 @@ struct TabBarRow<Bar: View>: View {
             if room.width > 0 {
                 ForEach(TabBarAccessorySide.allCases, id: \.self) { side in
                     if let accessory = side == .leading ? leading : trailing, let spot = layout.spot(side) {
-                        accessoryView(accessory, side: side, spot: spot, layout: layout)
+                        accessoryView(
+                            accessory,
+                            side: side,
+                            spot: spot,
+                            layout: layout
+                        )
                     }
                 }
             }
@@ -90,17 +119,31 @@ struct TabBarRow<Bar: View>: View {
         // The row is the whole screen's width: an outer accessory is placed from the
         // screen's edges and the page's sides.
         .onGeometryChange(for: RowRoom.self) { proxy in
-            RowRoom(width: proxy.size.width.rounded(), left: proxy.safeAreaInsets.leading.rounded(),
-                    right: proxy.safeAreaInsets.trailing.rounded())
+            RowRoom(
+                width: proxy.size.width.rounded(),
+                left: proxy.safeAreaInsets.leading.rounded(),
+                right: proxy.safeAreaInsets.trailing.rounded()
+            )
         } action: { room = $0 }
-        .onChange(of: layout.hasLifted ? lift + height : nil, initial: true) { _, reach in onLifted(reach) }
+        .onChange(
+            of: layout.hasLifted ? lift + height : nil,
+            initial: true
+        ) { _, reach in onLifted(reach) }
         .ignoresSafeArea(.container, edges: .horizontal)
     }
 
     @ViewBuilder
-    private func accessoryView(_ accessory: TabBarAccessory, side: TabBarAccessorySide, spot: TabBarRowLayout.Spot,
-                               layout: TabBarRowLayout) -> some View {
-        let shows = TabBarStack.showsAccessory(isHidden: accessory.isHidden, isSheetUp: isSheetUp, showsOverSheets: accessory.showsOverSheets)
+    private func accessoryView(
+        _ accessory: TabBarAccessory,
+        side: TabBarAccessorySide,
+        spot: TabBarRowLayout.Spot,
+        layout: TabBarRowLayout
+    ) -> some View {
+        let shows = TabBarStack.showsAccessory(
+            isHidden: accessory.isHidden,
+            isSheetUp: isSheetUp,
+            showsOverSheets: accessory.showsOverSheets
+        )
         let hidden = layout.hiddenOffset(side, reduceMotion: reduceMotion)
         accessory.content
             .fixedSize()
@@ -109,9 +152,14 @@ struct TabBarRow<Bar: View>: View {
             // 2026-12-14 a second, hidden copy was laid out for it, and a popover the
             // accessory carries (the station list) was asked of both copies and never
             // appeared: the button turned blue and nothing opened.
-            .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded(.up) } action: { widths[side] = $0 }
+            .onGeometryChange(
+                for: CGFloat.self
+            ) { $0.size.width.rounded(.up) } action: { widths[side] = $0 }
             .frame(width: spot.width, height: height)
-            .position(x: spot.minX + spot.width / 2, y: spot.isInRow ? height / 2 : -lift - height / 2)
+            .position(
+                x: spot.minX + spot.width / 2,
+                y: spot.isInRow ? height / 2 : -lift - height / 2
+            )
             .offset(shows ? .zero : hidden)
             .opacity(shows ? 1 : 0)
             .allowsHitTesting(shows)

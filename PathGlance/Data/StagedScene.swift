@@ -24,25 +24,78 @@ enum StagedScene: String, CaseIterable, Sendable {
 
     /// The open issue PATH would have posted, with two updates so its sheet has a history.
     func issues(now: Date) -> [Issue] {
-        func update(_ id: Int, _ minutesAgo: Double, _ subject: String, _ message: String) -> IssueUpdate {
-            IssueUpdate(id: id, date: now.addingTimeInterval(-minutesAgo * 60), subject: subject, message: message)
+        func update(
+            _ id: Int,
+            _ minutesAgo: Double,
+            _ subject: String,
+            _ message: String
+        ) -> IssueUpdate {
+            IssueUpdate(
+                id: id,
+                date: now.addingTimeInterval(-minutesAgo * 60),
+                subject: subject,
+                message: message
+            )
         }
         switch self {
         case .suspended:
-            return [Issue(id: "staged-suspended", kind: .suspension, title: "Service Suspended",
-                          updates: [update(901, 26, "PATHAlert: Police Activity", "JSQ-33 delayed due to police activity at 14th Street."),
-                                    update(902, 12, "PATHAlert Update: Service Suspended", "JSQ-33 service is suspended in both directions due to police activity at 14th Street. NJ Transit is cross-honoring PATH fares.")],
-                          startedAt: now.addingTimeInterval(-26 * 60), affectedLines: ["JSQ-33"])]
+            return [Issue(
+                id: "staged-suspended",
+                kind: .suspension,
+                title: "Service Suspended",
+                updates: [update(
+                    901,
+                    26,
+                    "PATHAlert: Police Activity",
+                    "JSQ-33 delayed due to police activity at 14th Street."
+                ),
+                          update(
+                              902,
+                              12,
+                              "PATHAlert Update: Service Suspended",
+                              "JSQ-33 service is suspended in both directions due to police activity at 14th Street. NJ Transit is cross-honoring PATH fares."
+                          )],
+                startedAt: now.addingTimeInterval(-26 * 60),
+                affectedLines: ["JSQ-33"]
+            )]
         case .stopClosed:
-            return [Issue(id: "staged-stop-closed", kind: .other, title: "Station Closed",
-                          updates: [update(911, 34, "PATHAlert: Station Closed", "Christopher Street station is closed due to a water main break."),
-                                    update(912, 15, "PATHAlert Update: Station Closed", "Christopher Street station remains closed. JSQ-33 and HOB-33 trains are bypassing Christopher Street.")],
-                          startedAt: now.addingTimeInterval(-34 * 60))]
+            return [Issue(
+                id: "staged-stop-closed",
+                kind: .other,
+                title: "Station Closed",
+                updates: [update(
+                    911,
+                    34,
+                    "PATHAlert: Station Closed",
+                    "Christopher Street station is closed due to a water main break."
+                ),
+                          update(
+                              912,
+                              15,
+                              "PATHAlert Update: Station Closed",
+                              "Christopher Street station remains closed. JSQ-33 and HOB-33 trains are bypassing Christopher Street."
+                          )],
+                startedAt: now.addingTimeInterval(-34 * 60)
+            )]
         case .stationClosed:
-            return [Issue(id: "staged-station-closed", kind: .other, title: "Station Closed",
-                          updates: [update(921, 40, "PATHAlert: Station Closed", "Journal Square station is closed due to police activity."),
-                                    update(922, 18, "PATHAlert Update: Station Closed", "Journal Square station remains closed. Trains are bypassing Journal Square.")],
-                          startedAt: now.addingTimeInterval(-40 * 60))]
+            return [Issue(
+                id: "staged-station-closed",
+                kind: .other,
+                title: "Station Closed",
+                updates: [update(
+                    921,
+                    40,
+                    "PATHAlert: Station Closed",
+                    "Journal Square station is closed due to police activity."
+                ),
+                          update(
+                              922,
+                              18,
+                              "PATHAlert Update: Station Closed",
+                              "Journal Square station remains closed. Trains are bypassing Journal Square."
+                          )],
+                startedAt: now.addingTimeInterval(-40 * 60)
+            )]
         }
     }
 
@@ -53,9 +106,19 @@ enum StagedScene: String, CaseIterable, Sendable {
     func arrivals(_ live: [RealtimeArrival]) -> [RealtimeArrival] {
         guard self == .suspended, let line = PathLines.stations["JSQ-33"] else { return live }
         return live.filter { arrival in
-            !(line.contains(arrival.station)
-                && (RealtimeFeed.serves(headSign: arrival.headSign, from: arrival.station, to: .thirtyThirdStreet)
-                    || RealtimeFeed.serves(headSign: arrival.headSign, from: arrival.station, to: .journalSquare)))
+            !(
+                line.contains(arrival.station)
+                && (RealtimeFeed.serves(
+                    headSign: arrival.headSign,
+                    from: arrival.station,
+                    to: .thirtyThirdStreet
+                )
+                    || RealtimeFeed.serves(
+                        headSign: arrival.headSign,
+                        from: arrival.station,
+                        to: .journalSquare
+                    ))
+            )
         }
     }
 }

@@ -40,7 +40,11 @@ final class PreviewFeed: ObservableObject {
         liveNow = Date()
         refreshedAt = liveNow
         let moment = liveNow
-        let look = await SharedFeed.look(now: moment, maxAge: SharedFeed.appAge, usesRealtime: SharedStore.useRealtime)
+        let look = await SharedFeed.look(
+            now: moment,
+            maxAge: SharedFeed.appAge,
+            usesRealtime: SharedStore.useRealtime
+        )
         arrivals = look.arrivals
         overrides = await Task.detached { DayTypeLog.load().overrides(around: moment) }.value
         isRefreshing = false
@@ -52,9 +56,19 @@ final class PreviewFeed: ObservableObject {
         if usesSample { return SampleBoard.board(style: style, now: now) }
         guard var schedule = model.schedule else { return nil }
         if !overrides.isEmpty { schedule.dayOverrides = overrides }
-        let targets = BoardRules.widgetTargets(from: station, hidden: model.hiddenTargets, order: model.lineOrder,
-                                               schedule: schedule, count: style.lineCount)
-        var plan = BoardPlan(station: station, targets: targets, schedule: schedule, now: now)
+        let targets = BoardRules.widgetTargets(
+            from: station,
+            hidden: model.hiddenTargets,
+            order: model.lineOrder,
+            schedule: schedule,
+            count: style.lineCount
+        )
+        var plan = BoardPlan(
+            station: station,
+            targets: targets,
+            schedule: schedule,
+            now: now
+        )
         plan.style = style
         plan.apply(realtime: model.staged(arrivals), now: now)
         plan.apply(issues: model.openIssues, muted: model.mutedKinds)
@@ -66,18 +80,32 @@ extension PreviewFeed {
     /// What each preview says for a look, as lines of plain text. The long-press
     /// explanations compare two of these to show what an option does.
     func lines(model: AppModel, station: Station, look: WidgetLook) -> [String] {
-        board(model: model, station: station, style: look.style).map { PreviewLines.rectangle(board: $0, style: look.style, now: now) } ?? []
+        board(
+            model: model,
+            station: station,
+            style: look.style
+        ).map { PreviewLines.rectangle(board: $0, style: look.style, now: now) } ?? []
     }
 
     func lines(model: AppModel, station: Station, look: RoundLook) -> [String] {
         let face = board(model: model, station: station, style: look.boardStyle)
-            .flatMap { RoundFace.make(board: $0, look: look, line: model.roundLine, now: now) }
+            .flatMap { RoundFace.make(
+                board: $0,
+                look: look,
+                line: model.roundLine,
+                now: now
+            ) }
         return PreviewLines.round(face)
     }
 
     func lines(model: AppModel, station: Station, look: InlineLook) -> [String] {
         let face = board(model: model, station: station, style: look.boardStyle)
-            .flatMap { InlineFace.make(board: $0, look: look, line: model.inlineLine, now: now) }
+            .flatMap { InlineFace.make(
+                board: $0,
+                look: look,
+                line: model.inlineLine,
+                now: now
+            ) }
         return PreviewLines.inline(face)
     }
 }
@@ -104,7 +132,12 @@ enum PreviewLines {
 
     /// The Rectangle loses something: its top row, words from a line that stays, or a
     /// whole line.
-    static func rectangleLoses(hadHeader: Bool, hasHeader: Bool, old: [String], new: [String]) -> Bool {
+    static func rectangleLoses(
+        hadHeader: Bool,
+        hasHeader: Bool,
+        old: [String],
+        new: [String]
+    ) -> Bool {
         (hadHeader && !hasHeader) || zip(old, new).contains { TextDiff.removesText(from: $0, to: $1) } || old.count > new.count
     }
 

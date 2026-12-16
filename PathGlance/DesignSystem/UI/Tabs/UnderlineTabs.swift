@@ -29,7 +29,9 @@ struct UnderlineTabs<ID: Hashable>: View {
 
     /// The tab whose name is emphasised: the one a swipe in flight is nearest, else the selection.
     private var emphasized: ID? {
-        if let leading = progress?.leading, tabs.indices.contains(leading) { return tabs[leading].id }
+        if let leading = progress?.leading, tabs.indices.contains(
+            leading
+        ) { return tabs[leading].id }
         return selection
     }
 
@@ -90,7 +92,11 @@ private struct UnderlineIndicator: View {
     var body: some View {
         GeometryReader { proxy in
             let swipe = progress?.position
-            let slot = TabSlide.indicator(position: swipe ?? CGFloat(index), count: count, width: proxy.size.width)
+            let slot = TabSlide.indicator(
+                position: swipe ?? CGFloat(index),
+                count: count,
+                width: proxy.size.width
+            )
             Rectangle()
                 .fill(Theme.Colors.brand)
                 .frame(width: slot.width, height: 3)
@@ -109,14 +115,20 @@ extension View {
     /// `progress` where a swipe has it, for `UnderlineTabs` to follow.
     func pagerProgress(_ progress: PagerProgress, pages: Int) -> some View {
         onScrollGeometryChange(for: PagerPlace.self) { geometry in
-            PagerPlace(offset: geometry.contentOffset.x + geometry.contentInsets.leading, width: geometry.containerSize.width)
+            PagerPlace(
+                offset: geometry.contentOffset.x + geometry.contentInsets.leading,
+                width: geometry.containerSize.width
+            )
         } action: { _, place in
             progress.moved(offset: place.offset, pageWidth: place.width, count: pages)
         }
         .onScrollPhaseChange { _, phase in
             // A finger on the pages, or the pages coasting after it. A turn made by a
             // tap on a tab (`animating`) is the tabs' own to show.
-            progress.swiping(phase == .tracking || phase == .interacting || phase == .decelerating, count: pages)
+            progress.swiping(
+                phase == .tracking || phase == .interacting || phase == .decelerating,
+                count: pages
+            )
         }
         .onDisappear { progress.reset() }
     }
@@ -139,7 +151,10 @@ private struct PagerKeepsSelection<ID: Hashable>: ViewModifier {
     func body(content: Content) -> some View {
         ScrollViewReader { proxy in
             content
-                .onGeometryChange(for: CGSize.self) { CGSize(width: $0.size.width.rounded(), height: $0.size.height.rounded()) } action: { old, new in
+                .onGeometryChange(for: CGSize.self) { CGSize(
+                    width: $0.size.width.rounded(),
+                    height: $0.size.height.rounded()
+                ) } action: { old, new in
                     guard old.width != new.width else { return }
                     progress.sizeChanged()
                     realign(proxy, settling: true)

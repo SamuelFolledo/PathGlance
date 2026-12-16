@@ -28,10 +28,13 @@ struct IssuesView: View {
 
     private func tab(_ tab: IssueTab, issues: [Issue]) -> UnderlineTab<IssueTab> {
         let count = IssueBoard.count(tab, issues: issues, muted: model.mutedKinds)
-        return UnderlineTab(id: tab, title: tab.title,
-                            detail: IssueBoard.countText(count),
-                            detailColor: count == 0 ? .green : .orange,
-                            spokenTitle: tab.spokenTitle)
+        return UnderlineTab(
+            id: tab,
+            title: tab.title,
+            detail: IssueBoard.countText(count),
+            detailColor: count == 0 ? .green : .orange,
+            spokenTitle: tab.spokenTitle
+        )
     }
 
     var body: some View {
@@ -48,13 +51,24 @@ struct IssuesView: View {
                 TabTitle(title: "Issues") {
                     // The same symbol as the Trains tab's button: both change how their
                     // tab looks. What a tap goes to is in the label and the explanation.
-                    RoundButton(symbol: HeaderSymbol.look,
-                                label: model.issuesAsList ? "Show issues by stop" : "Show issues as a list", identifier: "issuesViewToggle") {
+                    RoundButton(
+                        symbol: HeaderSymbol.look,
+                        label: model.issuesAsList ? "Show issues by stop" : "Show issues as a list",
+                        identifier: "issuesViewToggle"
+                    ) {
                         withMotion(Theme.Motion.content) { model.issuesAsList.toggle() }
                     }
-                    .infoPopover("List or stops", "Switches between each line drawn as its stops and a plain list of its issues, newest first.", "The app remembers which you chose.")
+                    .infoPopover(
+                        "List or stops",
+                        "Switches between each line drawn as its stops and a plain list of its issues, newest first.",
+                        "The app remembers which you chose."
+                    )
                 }
-                UnderlineTabs(tabs: tabs.map { tab($0, issues: issues) }, selection: current, progress: swipe) { picked in
+                UnderlineTabs(
+                    tabs: tabs.map { tab($0, issues: issues) },
+                    selection: current,
+                    progress: swipe
+                ) { picked in
                     chosen = picked
                     withMotion(Theme.Motion.page) { page = picked }
                 }
@@ -67,12 +81,23 @@ struct IssuesView: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 0) {
                     ForEach(tabs) { tab in
-                        IssueLinePage(tab: tab, issues: issues, station: station, muted: model.mutedKinds, asList: model.issuesAsList,
-                                      archivedCount: model.archivedIssues.count, resets: model.resetCount[.issues] ?? 0,
-                                      open: { model.present(.issue($0)) }, openArchive: { archive = ArchiveItem() },
-                                      refresh: { await model.refreshIssues() })
-                            .containerRelativeFrame(.horizontal)
-                            .id(tab)
+                        IssueLinePage(
+                            tab: tab,
+                            issues: issues,
+                            station: station,
+                            muted: model.mutedKinds,
+                            asList: model.issuesAsList,
+                            archivedCount: model.archivedIssues.count,
+                            resets: model.resetCount[.issues] ?? 0
+                        ) {
+                            model.present(.issue($0))
+                        } openArchive: {
+                            archive = ArchiveItem()
+                        } refresh: {
+                            await model.refreshIssues()
+                        }
+                        .containerRelativeFrame(.horizontal)
+                        .id(tab)
                     }
                 }
                 .scrollTargetLayout()
@@ -88,7 +113,10 @@ struct IssuesView: View {
             // Turned or resized, back to the line underlined (`PagerTurn`, 2026-12-13).
             .pagerKeepsSelection(current, progress: swipe)
             .onScrollPhaseChange { _, phase in
-                if phase == .idle, let landed = swipe.landed(page: page, selection: current) { chosen = landed }
+                if phase == .idle, let landed = swipe.landed(
+                    page: page,
+                    selection: current
+                ) { chosen = landed }
             }
             // The line last looked at comes back at launch, and is remembered as it changes.
             .onAppear {
@@ -104,8 +132,13 @@ struct IssuesView: View {
         .onChange(of: model.resetCount[.issues]) {
             archive = nil
         }
-        .appSheet(item: $archive, isCovered: model.popup != nil, title: { _ in "Archived" }) { _ in
-            IssueArchiveList(issues: model.archivedIssues, muted: model.mutedKinds) { model.present(.issue($0)) }
+        .appSheet(item: $archive, isCovered: model.popup != nil) { _ in
+            "Archived"
+        } content: { _ in
+            IssueArchiveList(
+                issues: model.archivedIssues,
+                muted: model.mutedKinds
+            ) { model.present(.issue($0)) }
         }
     }
 }
@@ -133,7 +166,11 @@ private struct IssueLinePage: View {
                         .frame(height: 0)
                         .id("top")
                     if asList {
-                        IssueListCard(issues: IssueBoard.list(tab, issues: issues), muted: muted, open: open)
+                        IssueListCard(
+                            issues: IssueBoard.list(tab, issues: issues),
+                            muted: muted,
+                            open: open
+                        )
                     }
                     ForEach(asList ? [] : tab.lines, id: \.self) { code in
                         let strip = IssueBoard.strip(code, issues: issues)
@@ -141,7 +178,10 @@ private struct IssueLinePage: View {
                             // One line needs no name: the tab says it.
                             if tab.lines.count > 1 {
                                 HStack(spacing: 6) {
-                                    SplitRing(colors: strip.lines.map(\.color), lineWidth: Theme.Size.dot / 2).frame(width: Theme.Size.dot, height: Theme.Size.dot)
+                                    SplitRing(
+                                        colors: strip.lines.map(\.color),
+                                        lineWidth: Theme.Size.dot / 2
+                                    ).frame(width: Theme.Size.dot, height: Theme.Size.dot)
                                     Text(IssueBoard.name(of: code))
                                 }
                                 .font(.subheadline.weight(.bold))
@@ -150,7 +190,12 @@ private struct IssueLinePage: View {
                                 .accessibilityElement(children: .combine)
                                 .accessibilityAddTraits(.isHeader)
                             }
-                            IssueStripCard(strip: strip, station: station, muted: muted, open: open)
+                            IssueStripCard(
+                                strip: strip,
+                                station: station,
+                                muted: muted,
+                                open: open
+                            )
                         }
                     }
                     if !other.isEmpty {
@@ -162,20 +207,32 @@ private struct IssueLinePage: View {
                                 .accessibilityAddTraits(.isHeader)
                             VStack(alignment: .leading, spacing: Theme.Spacing.md) {
                                 ForEach(other) { issue in
-                                    IssueEntry(issue: issue, isMuted: issue.isSilenced(by: muted), name: "otherIssue", open: open)
+                                    IssueEntry(
+                                        issue: issue,
+                                        isMuted: issue.isSilenced(by: muted),
+                                        name: "otherIssue",
+                                        open: open
+                                    )
                                 }
                             }
                             .padding(Theme.Spacing.contentSide)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .card()
                         }
-                        .infoPopover("Other", "PATH's wording for these names no line and no station, so they are listed under every line.")
+                        .infoPopover(
+                            "Other",
+                            "PATH's wording for these names no line and no station, so they are listed under every line."
+                        )
                     }
-                    OpenRow(title: "Archived", value: IssueBoard.archivedText(archivedCount), action: openArchive)
-                        .padding(.horizontal, Theme.Spacing.contentSide)
-                        .padding(.vertical, Theme.Spacing.row)
-                        .card()
-                        .accessibilityIdentifier("archivedRow")
+                    OpenRow(
+                        title: "Archived",
+                        value: IssueBoard.archivedText(archivedCount),
+                        action: openArchive
+                    )
+                    .padding(.horizontal, Theme.Spacing.contentSide)
+                    .padding(.vertical, Theme.Spacing.row)
+                    .card()
+                    .accessibilityIdentifier("archivedRow")
                 }
                 .padding(.horizontal, Theme.Spacing.contentSide)
                 // One vertical padding under the line tabs, as under every header.
@@ -208,7 +265,12 @@ private struct IssueListCard: View {
             }
             ForEach(Array(issues.enumerated()), id: \.element.id) { index, issue in
                 if index > 0 { Divider() }
-                IssueEntry(issue: issue, isMuted: issue.isSilenced(by: muted), name: "listIssue", open: open)
+                IssueEntry(
+                    issue: issue,
+                    isMuted: issue.isSilenced(by: muted),
+                    name: "listIssue",
+                    open: open
+                )
             }
         }
         .padding(Theme.Spacing.contentSide)
@@ -240,15 +302,27 @@ struct IssueStripCard: View {
                         .textCase(.uppercase)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(strip.wholeLine) { issue in
-                        IssueEntry(issue: issue, isMuted: issue.isSilenced(by: muted), name: "lineIssue", open: open)
+                        IssueEntry(
+                            issue: issue,
+                            isMuted: issue.isSilenced(by: muted),
+                            name: "lineIssue",
+                            open: open
+                        )
                     }
                 }
                 Divider()
             }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(strip.stops.enumerated()), id: \.element.id) { index, stop in
-                    IssueStopRow(stop: stop, lineColors: strip.lines.map(\.color), isYou: stop.station == station, muted: muted,
-                                 isFirst: index == 0, isLast: index == strip.stops.count - 1, open: open)
+                    IssueStopRow(
+                        stop: stop,
+                        lineColors: strip.lines.map(\.color),
+                        isYou: stop.station == station,
+                        muted: muted,
+                        isFirst: index == 0,
+                        isLast: index == strip.stops.count - 1,
+                        open: open
+                    )
                 }
             }
         }
@@ -281,7 +355,9 @@ private struct IssueStopRow: View {
                 Text(stop.station.name)
                     .font(.subheadline)
                     .fontWeight(hasIssues || isYou || stop.status != nil ? .semibold : .regular)
-                    .foregroundStyle(hasIssues || isYou || stop.status != nil ? .primary : .secondary)
+                    .foregroundStyle(
+                        hasIssues || isYou || stop.status != nil ? .primary : .secondary
+                    )
                 if isYou {
                     Tag(text: "You", color: Theme.Colors.brand, isStrong: true)
                         .accessibilityLabel("Your station")
@@ -293,7 +369,12 @@ private struct IssueStopRow: View {
             }
             .accessibilityElement(children: .combine)
             ForEach(stop.issues) { issue in
-                IssueEntry(issue: issue, isMuted: issue.isSilenced(by: muted), name: "stopIssue", open: open)
+                IssueEntry(
+                    issue: issue,
+                    isMuted: issue.isSilenced(by: muted),
+                    name: "stopIssue",
+                    open: open
+                )
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -312,13 +393,20 @@ private struct IssueStopRow: View {
                 if let markerColor {
                     Circle()
                         .fill(markerColor)
-                        .overlay { Circle().strokeBorder(Color(.secondarySystemGroupedBackground), lineWidth: 2) }
+                        .overlay { Circle().strokeBorder(
+                            Color(.secondarySystemGroupedBackground),
+                            lineWidth: 2
+                        ) }
                         .frame(width: 18, height: 18)
                         .padding(.top, Theme.Spacing.hairline)
                 } else {
-                    SplitRing(colors: lineColors, lineWidth: 2.5, fill: Color(.secondarySystemGroupedBackground))
-                        .frame(width: 14, height: 14)
-                        .padding(.top, Theme.Spacing.nudge)
+                    SplitRing(
+                        colors: lineColors,
+                        lineWidth: 2.5,
+                        fill: Color(.secondarySystemGroupedBackground)
+                    )
+                    .frame(width: 14, height: 14)
+                    .padding(.top, Theme.Spacing.nudge)
                 }
             }
             .frame(width: 18)

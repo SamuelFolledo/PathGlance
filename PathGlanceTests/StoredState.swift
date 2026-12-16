@@ -22,7 +22,10 @@ import Testing
         let savedStandard = standardKeys.map { standard.object(forKey: $0) }
         let savedShared = sharedKeys.map { shared.object(forKey: $0) }
         defer {
-            for (key, value) in zip(standardKeys, savedStandard) { standard.set(value, forKey: key) }
+            for (key, value) in zip(
+                standardKeys,
+                savedStandard
+            ) { standard.set(value, forKey: key) }
             for (key, value) in zip(sharedKeys, savedShared) { shared.set(value, forKey: key) }
         }
         standardKeys.forEach { standard.removeObject(forKey: $0) }
@@ -35,12 +38,17 @@ import Testing
     }
 
     /// The same for a test that waits on something.
-    @MainActor static func freshAsync<Result>(_ body: () async throws -> Result) async rethrows -> Result {
+    @MainActor static func freshAsync<Result>(
+        _ body: () async throws -> Result
+    ) async rethrows -> Result {
         let standard = UserDefaults.standard, shared = SharedStore.defaults
         let savedStandard = standardKeys.map { standard.object(forKey: $0) }
         let savedShared = sharedKeys.map { shared.object(forKey: $0) }
         defer {
-            for (key, value) in zip(standardKeys, savedStandard) { standard.set(value, forKey: key) }
+            for (key, value) in zip(
+                standardKeys,
+                savedStandard
+            ) { standard.set(value, forKey: key) }
             for (key, value) in zip(sharedKeys, savedShared) { shared.set(value, forKey: key) }
         }
         standardKeys.forEach { standard.removeObject(forKey: $0) }

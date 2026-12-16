@@ -20,11 +20,13 @@ struct CountEntry: Equatable {
     /// Only the digits of `raw`, as 0 to 9, whatever script they were typed, pasted or
     /// dictated in. Everything else is dropped: letters, spaces, signs, a decimal point.
     static func digits(_ raw: String) -> String {
-        String(raw.compactMap { character -> Character? in
-            guard character.unicodeScalars.count == 1, let scalar = character.unicodeScalars.first,
-                  scalar.properties.numericType == .decimal, let value = character.wholeNumberValue, (0...9).contains(value) else { return nil }
-            return Character(String(value))
-        })
+        String(
+            raw.compactMap { character -> Character? in
+                guard character.unicodeScalars.count == 1, let scalar = character.unicodeScalars.first,
+                      scalar.properties.numericType == .decimal, let value = character.wholeNumberValue, (0...9).contains(value) else { return nil }
+                return Character(String(value))
+            }
+        )
     }
 
     /// Whether typing or pasting `replacement` over part of the field does anything:
@@ -64,7 +66,11 @@ struct CountEntry: Equatable {
         guard let number = Int(text) else { return Typed(text: "", value: nil) }
         if number == 0 {
             let held = CountEntry.digits(current)
-            return Typed(text: held, value: Int(held).flatMap { (1...most).contains($0) ? $0 : nil }, refused: true)
+            return Typed(
+                text: held,
+                value: Int(held).flatMap { (1...most).contains($0) ? $0 : nil },
+                refused: true
+            )
         }
         if number > most { return Typed(text: "\(most)", value: most, corrected: true) }
         return Typed(text: text, value: number)
@@ -86,9 +92,17 @@ struct CountEntry: Equatable {
     /// digit in it at all (a pasted word) changes nothing: it does not even clear what
     /// it was pasted over. The first thing typed into a field just opened (`isFresh`)
     /// takes the place of the whole number, as if it had been selected.
-    static func proposed(current: String, range: NSRange, replacement: String, isFresh: Bool) -> String? {
+    static func proposed(
+        current: String,
+        range: NSRange,
+        replacement: String,
+        isFresh: Bool
+    ) -> String? {
         guard let swiftRange = Range(range, in: current), takes(replacement) else { return nil }
-        return isFresh && !replacement.isEmpty ? replacement : current.replacingCharacters(in: swiftRange, with: replacement)
+        return isFresh && !replacement.isEmpty ? replacement : current.replacingCharacters(
+            in: swiftRange,
+            with: replacement
+        )
     }
 }
 
@@ -112,7 +126,9 @@ struct OutsideTouch: Equatable {
     /// (`nil` while the bar is not showing), and not while another finger is followed.
     @discardableResult
     mutating func began(at point: CGPoint, field: CGRect, bar: CGRect?) -> Bool {
-        guard start == nil, !field.contains(point), !(bar?.contains(point) ?? false) else { return false }
+        guard start == nil, !field.contains(point), !(
+            bar?.contains(point) ?? false
+        ) else { return false }
         start = point
         return true
     }
@@ -120,7 +136,10 @@ struct OutsideTouch: Equatable {
     /// The finger moved. Returns `true` once, when it has travelled far enough to be a
     /// scroll or a swipe: the keypad goes now.
     mutating func moved(to point: CGPoint) -> Bool {
-        guard let start, hypot(point.x - start.x, point.y - start.y) > OutsideTouch.slop else { return false }
+        guard let start, hypot(
+            point.x - start.x,
+            point.y - start.y
+        ) > OutsideTouch.slop else { return false }
         self.start = nil
         return true
     }

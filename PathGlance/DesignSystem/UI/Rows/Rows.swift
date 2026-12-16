@@ -11,7 +11,11 @@ extension View {
     /// The same, with a picture of what the thing does: lines of text in which what it
     /// adds is green and what it takes away is red. `effect` is worked out when the
     /// popover opens, from how things stand then.
-    func infoPopover(_ title: String, tips: [String], effect: (() -> [AttributedString])?) -> some View {
+    func infoPopover(
+        _ title: String,
+        tips: [String],
+        effect: (() -> [AttributedString])?
+    ) -> some View {
         modifier(InfoPopoverModifier(title: title, tips: tips, effect: effect))
     }
 }
@@ -36,25 +40,29 @@ private struct InfoPopoverModifier: ViewModifier {
             // Recognized alongside the row's own tap, not after it. Most rows are buttons,
             // and a hold that waits for the button to give up only fires once the finger
             // moves. (usualspots met the same thing and does the same.)
-            .simultaneousGesture(LongPressGesture(minimumDuration: 0.35).onEnded { _ in
-                guard !isShowing else { return }
-                // Marked at once, not on the next redraw: the lift can come before it.
-                hold.isOpen = true
-                // One hold reaches every explanation under the finger, and each hears of
-                // it in its own moment, in no set order. The innermost says so here; the
-                // one around it looks a little later and, finding that, stands down: two
-                // popovers cannot open at once. (Looking one run-loop turn later, as first
-                // built, was too soon whenever the outer one heard first: holding a legend
-                // entry opened the legend's own explanation. Found 2026-12-03. Watching
-                // for the finger landing instead, with `updating`, stopped every drag that
-                // began on an explained view, the preset strip and the sheets among them.)
-                outer?.innerHeldAt = Date()
-                DispatchQueue.main.asyncAfter(deadline: .now() + InfoPopoverModifier.standDownWait) {
-                    if hold.standsDown(now: Date()) { return }
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                    isShowing = true
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.35).onEnded { _ in
+                    guard !isShowing else { return }
+                    // Marked at once, not on the next redraw: the lift can come before it.
+                    hold.isOpen = true
+                    // One hold reaches every explanation under the finger, and each hears of
+                    // it in its own moment, in no set order. The innermost says so here; the
+                    // one around it looks a little later and, finding that, stands down: two
+                    // popovers cannot open at once. (Looking one run-loop turn later, as first
+                    // built, was too soon whenever the outer one heard first: holding a legend
+                    // entry opened the legend's own explanation. Found 2026-12-03. Watching
+                    // for the finger landing instead, with `updating`, stopped every drag that
+                    // began on an explained view, the preset strip and the sheets among them.)
+                    outer?.innerHeldAt = Date()
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + InfoPopoverModifier.standDownWait
+                    ) {
+                        if hold.standsDown(now: Date()) { return }
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        isShowing = true
+                    }
                 }
-            })
+            )
             .onChange(of: isShowing) { _, showing in
                 // Closed again: a tap from now on is a tap.
                 if !showing { hold.isOpen = false }
@@ -222,7 +230,15 @@ private struct EffectPreview: View {
         .padding(.horizontal, Theme.Spacing.md)
         .padding(.vertical, Theme.Spacing.compactRow)
         .background(
-            LinearGradient(colors: [Color(red: 0.10, green: 0.14, blue: 0.28), Color(red: 0.04, green: 0.05, blue: 0.12)], startPoint: .top, endPoint: .bottom),
+            LinearGradient(
+                colors: [Color(
+                    red: 0.10,
+                    green: 0.14,
+                    blue: 0.28
+                ), Color(red: 0.04, green: 0.05, blue: 0.12)],
+                startPoint: .top,
+                endPoint: .bottom
+            ),
             in: .rect(cornerRadius: 12)
         )
         .accessibilityElement(children: .ignore)
@@ -299,7 +315,12 @@ struct RadioRow<Label: View>: View {
     @ViewBuilder let label: Label
 
     var body: some View {
-        ChoiceRow(onSymbol: "largecircle.fill.circle", offSymbol: "circle", isOn: isSelected, action: action) { label }
+        ChoiceRow(
+            onSymbol: "largecircle.fill.circle",
+            offSymbol: "circle",
+            isOn: isSelected,
+            action: action
+        ) { label }
     }
 }
 
@@ -311,7 +332,12 @@ struct CheckRow<Label: View>: View {
     @ViewBuilder let label: Label
 
     var body: some View {
-        ChoiceRow(onSymbol: shape.symbol(isOn: true), offSymbol: shape.symbol(isOn: false), isOn: isOn, action: action) { label }
+        ChoiceRow(
+            onSymbol: shape.symbol(isOn: true),
+            offSymbol: shape.symbol(isOn: false),
+            isOn: isOn,
+            action: action
+        ) { label }
     }
 }
 
@@ -411,7 +437,12 @@ struct LinkRow: View {
 
     var body: some View {
         HoldSafeButton(action: action) {
-            LinkRowLabel(title: title, symbol: symbol, color: color, opensOutside: opensOutside)
+            LinkRowLabel(
+                title: title,
+                symbol: symbol,
+                color: color,
+                opensOutside: opensOutside
+            )
         }
         .buttonStyle(.plain)
     }
@@ -531,7 +562,13 @@ struct StationBadge: View {
 
     var body: some View {
         Text(station.badge)
-            .font(.system(size: size * (station.badge.count > 2 ? 0.3 : 0.4), weight: .bold, design: .rounded))
+            .font(
+                .system(
+                    size: size * (station.badge.count > 2 ? 0.3 : 0.4),
+                    weight: .bold,
+                    design: .rounded
+                )
+            )
             .minimumScaleFactor(0.6)
             .lineLimit(1)
             .foregroundStyle(.white)
@@ -575,7 +612,10 @@ struct StatusDot: View {
     var body: some View {
         Circle()
             .fill(color)
-            .frame(width: mark == nil ? Theme.Size.dot : 18, height: mark == nil ? Theme.Size.dot : 18)
+            .frame(
+                width: mark == nil ? Theme.Size.dot : 18,
+                height: mark == nil ? Theme.Size.dot : 18
+            )
             .overlay {
                 if let mark {
                     Text(mark)
@@ -599,7 +639,12 @@ struct Shake: GeometryEffect {
     }
 
     func effectValue(size: CGSize) -> ProjectionTransform {
-        ProjectionTransform(CGAffineTransform(translationX: ShakeMath.offset(shakes: shakes, distance: distance), y: 0))
+        ProjectionTransform(
+            CGAffineTransform(
+                translationX: ShakeMath.offset(shakes: shakes, distance: distance),
+                y: 0
+            )
+        )
     }
 }
 

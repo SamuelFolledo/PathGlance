@@ -12,14 +12,19 @@ struct BottomRoomTests {
     static let footer: CGFloat = 62 + 12 + 52
     static let lifted: CGFloat = 56 + 66
 
-    @Test(arguments: [
-        ([], 34 + 12),
-        ([row], 34 + 56 + 12),
-        ([row, footer], 34 + 126 + 12),
-        ([row, footer, lifted + 64], 34 + 186 + 12),
-        ([row, lifted], 34 + 122 + 12),
-    ] as [([CGFloat], CGFloat)])
-    func theContentEndsTheTopPaddingAboveWhateverIsHighestAtTheBottom(tops: [CGFloat], inset: CGFloat) {
+    @Test(
+        arguments: [
+            ([], 34 + 12),
+            ([row], 34 + 56 + 12),
+            ([row, footer], 34 + 126 + 12),
+            ([row, footer, lifted + 64], 34 + 186 + 12),
+            ([row, lifted], 34 + 122 + 12),
+        ] as [([CGFloat], CGFloat)]
+    )
+    func theContentEndsTheTopPaddingAboveWhateverIsHighestAtTheBottom(
+        tops: [CGFloat],
+        inset: CGFloat
+    ) {
         // The home indicator alone; the tab bar's row; a footer over it; accessories
         // lifted above the footer; an accessory lifted over the bar with no footer.
         #expect(BottomRoom(safeBottom: Self.home, tops: tops).inset(padding: 12) == inset)
@@ -27,7 +32,10 @@ struct BottomRoomTests {
 
     @Test func aPhoneWithAHomeButtonKeepsOnlyThePaddingOverTheScreensEdge() {
         #expect(BottomRoom(safeBottom: 0).inset(padding: 12) == 12)
-        #expect(BottomRoom(safeBottom: -5, tops: [-3]).inset(padding: -3) == 0, "Nothing below zero")
+        #expect(
+            BottomRoom(safeBottom: -5, tops: [-3]).inset(padding: -3) == 0,
+            "Nothing below zero"
+        )
     }
 
     @Test func aScrollViewAddsOnlyWhatTheSystemDoesNotAlreadyKeepClear() {

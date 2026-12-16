@@ -87,12 +87,16 @@ struct TrainListPage: View {
     }
 
     private var buildKey: BuildKey {
-        BuildKey(origin: origin, target: target, favorites: model.columnStops,
-                 imported: model.schedule?.importedAt,
-                 minute: Int(now.timeIntervalSince1970 / 60),
-                 arrivalCount: arrivals.count,
-                 firstArrival: arrivals.first?.arrival,
-                 issueIDs: model.openIssues.map(\.id))
+        BuildKey(
+            origin: origin,
+            target: target,
+            favorites: model.columnStops,
+            imported: model.schedule?.importedAt,
+            minute: Int(now.timeIntervalSince1970 / 60),
+            arrivalCount: arrivals.count,
+            firstArrival: arrivals.first?.arrival,
+            issueIDs: model.openIssues.map(\.id)
+        )
     }
 
     var body: some View {
@@ -102,30 +106,50 @@ struct TrainListPage: View {
                 // the destination (the last one).
                 // A hidden destination column is simply not drawn; hidden favorites are
                 // already left out of the list's columns.
-                let fit = ColumnFit(columns: list.columns, hidesTarget: model.hiddenColumns.contains(target), width: sides.inner(proxy.size.width),
-                                    look: look, columnWidth: columnWidth)
+                let fit = ColumnFit(
+                    columns: list.columns,
+                    hidesTarget: model.hiddenColumns.contains(target),
+                    width: sides.inner(proxy.size.width),
+                    look: look,
+                    columnWidth: columnWidth
+                )
 
                 VStack(spacing: 0) {
                     // Equatable: scrolling changes `topID` many times a second, and the
                     // rows must not be laid out again for that.
-                    TrainRows(list: list, origin: origin, target: target, look: look, skipped: fit.skipped, hidesTarget: fit.hidesTarget, move: place,
-                              showsPeriod: model.showsPeriod, hasHiddenColumns: !model.hiddenColumns.isEmpty, dimsScheduled: dimsScheduled,
-                              chosenID: chosenID, topID: $topID, isAway: $isAway, settles: isSelected, bottomCover: bottomCover, window: window,
-                              onSelectTrain: { onSelectTrain($0, list.trains) },
-                              onMenu: handle,
-                              onSettle: { model.listAnchor = TrainList.time(of: $0) },
-                              onRefresh: onRefresh)
-                        .equatable()
-                        // The column names are pinned right under the tab's header, one
-                        // bar with it: scrolled, the trains and the card they are on go
-                        // up under the names, the tabs, the date and the status bar, and
-                        // show through the header's fade.
-                        .underGlassHeader {
-                            columnNames(columns: fit.shown, canHide: fit.canHide)
-                        }
-                        // The list's end rests the top padding above the tab bar, or above
-                        // whatever stands highest at the bottom (`BottomRoom`).
-                        .bottomRoom()
+                    TrainRows(
+                        list: list,
+                        origin: origin,
+                        target: target,
+                        look: look,
+                        skipped: fit.skipped,
+                        hidesTarget: fit.hidesTarget,
+                        move: place,
+                        showsPeriod: model.showsPeriod,
+                        hasHiddenColumns: !model.hiddenColumns.isEmpty,
+                        dimsScheduled: dimsScheduled,
+                        chosenID: chosenID,
+                        topID: $topID,
+                        isAway: $isAway,
+                        settles: isSelected,
+                        bottomCover: bottomCover,
+                        window: window,
+                        onSelectTrain: { onSelectTrain($0, list.trains) },
+                        onMenu: handle,
+                        onSettle: { model.listAnchor = TrainList.time(of: $0) },
+                        onRefresh: onRefresh
+                    )
+                    .equatable()
+                    // The column names are pinned right under the tab's header, one
+                    // bar with it: scrolled, the trains and the card they are on go
+                    // up under the names, the tabs, the date and the status bar, and
+                    // show through the header's fade.
+                    .underGlassHeader {
+                        columnNames(columns: fit.shown, canHide: fit.canHide)
+                    }
+                    // The list's end rests the top padding above the tab bar, or above
+                    // whatever stands highest at the bottom (`BottomRoom`).
+                    .bottomRoom()
                 }
             } else {
                 ProgressView("Loading trains")
@@ -139,13 +163,17 @@ struct TrainListPage: View {
         .accessibilityHidden(model.tab != .trains)
         // A debug hook for pictures: the next train's stops, on the list showing.
         .onChange(of: model.stopsRequests) {
-            if isSelected, let list, let next = list.trains.first(where: { $0.time > now }) ?? list.trains.first {
+            if isSelected, let list, let next = list.trains.first(
+                where: { $0.time > now }
+            ) ?? list.trains.first {
                 onSelectTrain(next, list.trains)
             }
         }
         .onChange(of: header, initial: true) { old, header in
             if let header {
-                if old?.day != header.day { ListAimLog.note("header day \(old?.day ?? 0)->\(header.day) ahead=\(header.isAhead) top=\(topID ?? -1) offset=\(window.window.offset)") }
+                if old?.day != header.day { ListAimLog.note(
+                    "header day \(old?.day ?? 0)->\(header.day) ahead=\(header.isAhead) top=\(topID ?? -1) offset=\(window.window.offset)"
+                ) }
                 onHeader(header)
             }
         }
@@ -155,13 +183,28 @@ struct TrainListPage: View {
         .task(id: buildKey) {
             guard let schedule = model.schedule else { return }
             let old = list
-            let built = await model.trainLists.list(schedule: schedule, origin: origin, target: target, favorites: model.columnStops,
-                                                    arrivals: arrivals, issues: model.openIssues, dayTypes: dayTypes, now: now)
+            let built = await model.trainLists.list(
+                schedule: schedule,
+                origin: origin,
+                target: target,
+                favorites: model.columnStops,
+                arrivals: arrivals,
+                issues: model.openIssues,
+                dayTypes: dayTypes,
+                now: now
+            )
             guard !Task.isCancelled else { return }
             // Live times arriving change which rows there are: where the list then has
             // to go is `TrainList.move`.
             list = built
-            if let time = TrainList.move(from: old, to: built, top: topID, anchor: model.listAnchor, now: now, byHour: look.groupsByHour) {
+            if let time = TrainList.move(
+                from: old,
+                to: built,
+                top: topID,
+                anchor: model.listAnchor,
+                now: now,
+                byHour: look.groupsByHour
+            ) {
                 move(to: time, in: built, reason: "rebuilt")
             }
         }
@@ -175,10 +218,19 @@ struct TrainListPage: View {
         }
         .onChange(of: model.listAnchor) { _, anchor in
             // The list on screen was scrolled: the others follow it, each when it is seen.
-            if !isSelected, standby.value.moved(isActive: isActive) { move(to: anchor, in: list, reason: "followed the list on screen") }
+            if !isSelected, standby.value.moved(isActive: isActive) { move(
+                to: anchor,
+                in: list,
+                reason: "followed the list on screen"
+            ) }
         }
         .onChange(of: model.jumpCount) {
-            if standby.value.moved(isActive: isActive) { move(to: model.listAnchor, in: list, animated: isSelected, reason: "jump") }
+            if standby.value.moved(isActive: isActive) { move(
+                to: model.listAnchor,
+                in: list,
+                animated: isSelected,
+                reason: "jump"
+            ) }
         }
         .onChange(of: leads) {
             if isSelected { leadChosen() }
@@ -187,7 +239,11 @@ struct TrainListPage: View {
 
     /// The list came on screen: it goes to where the lists were moved while it was away.
     private func catchUp() {
-        if standby.value.cameOnScreen() { move(to: model.listAnchor, in: list, reason: "came on screen") }
+        if standby.value.cameOnScreen() { move(
+            to: model.listAnchor,
+            in: list,
+            reason: "came on screen"
+        ) }
     }
 
     /// The stops sheet shows the marked train: its row goes to the top of the list,
@@ -201,9 +257,19 @@ struct TrainListPage: View {
 
     /// Puts the first train at or after `time` at the top. The list on screen scrolls
     /// there; the others just take the position.
-    private func move(to time: Date, in list: TrainList?, animated: Bool = false, reason: String) {
+    private func move(
+        to time: Date,
+        in list: TrainList?,
+        animated: Bool = false,
+        reason: String
+    ) {
         guard let id = list?.rowID(for: time) else { return }
-        ListAimLog.note("page move (\(reason)) \(target.rawValue) to \(time) from topID=\(topID ?? -1) selected=\(isSelected)", window: window.window, frame: ListFrame(count: 0, rowHeight: window.rowHeight), home: nil)
+        ListAimLog.note(
+            "page move (\(reason)) \(target.rawValue) to \(time) from topID=\(topID ?? -1) selected=\(isSelected)",
+            window: window.window,
+            frame: ListFrame(count: 0, rowHeight: window.rowHeight),
+            home: nil
+        )
         topID = id
         place = place.next(to: id, animated: animated && !UIAccessibility.isReduceMotionEnabled)
     }
@@ -211,7 +277,10 @@ struct TrainListPage: View {
     /// Hides a stop's column, unless that would leave your station's column on its own:
     /// one column of times says where a train leaves and nothing about where it gets to.
     private func hide(_ stop: Station) {
-        if ColumnFit.canHide(columns: list?.columns.count ?? 0, hidesTarget: model.hiddenColumns.contains(target)) {
+        if ColumnFit.canHide(
+            columns: list?.columns.count ?? 0,
+            hidesTarget: model.hiddenColumns.contains(target)
+        ) {
             model.hiddenColumns.insert(stop)
         } else {
             refuse(stop)
@@ -239,8 +308,17 @@ struct TrainListPage: View {
 
     /// An email to the developer, filled in with which train it is about.
     private func reportURL(_ train: TrainTime) -> URL? {
-        let report = TrainRowWords.report(train: train, origin: origin, target: target, feedVersion: model.schedule?.feedVersion)
-        return AppInfo.email(subject: report.subject, body: "What was wrong:\n", details: report.details)
+        let report = TrainRowWords.report(
+            train: train,
+            origin: origin,
+            target: target,
+            feedVersion: model.schedule?.feedVersion
+        )
+        return AppInfo.email(
+            subject: report.subject,
+            body: "What was wrong:\n",
+            details: report.details
+        )
     }
 
     /// The widest a time gets, for sizing the columns.
@@ -248,7 +326,13 @@ struct TrainListPage: View {
 
     /// Columns hidden with a tap on their name that this list would otherwise show.
     private var hiddenStops: [Station] {
-        TrainList.hiddenColumns(schedule: model.schedule, origin: origin, target: target, favorites: model.favoriteStops, hidden: model.hiddenColumns)
+        TrainList.hiddenColumns(
+            schedule: model.schedule,
+            origin: origin,
+            target: target,
+            favorites: model.favoriteStops,
+            hidden: model.hiddenColumns
+        )
     }
 
     /// Fixed above the list: the column names as plain text. Tapping a name hides that
@@ -263,7 +347,9 @@ struct TrainListPage: View {
                     Label("Hidden", systemImage: "eye.slash")
                     ForEach(hidden) { stop in
                         Button {
-                            withMotion(Theme.Motion.several) { _ = model.hiddenColumns.remove(stop) }
+                            withMotion(
+                                Theme.Motion.several
+                            ) { _ = model.hiddenColumns.remove(stop) }
                         } label: {
                             Text(stop.shortName)
                                 .strikethrough()
@@ -282,16 +368,28 @@ struct TrainListPage: View {
                 .padding(.top, Theme.Spacing.xs)
             }
             HStack(spacing: 0) {
-                TrainColumn(header: origin.shortName, sample: sampleTime, place: .first, font: look.firstTimeFont) {
+                TrainColumn(
+                    header: origin.shortName,
+                    sample: sampleTime,
+                    place: .first,
+                    font: look.firstTimeFont
+                ) {
                     Text(origin.shortName)
                         .padding(.vertical, Theme.Spacing.tight)
                 }
                 ForEach(columns) { stop in
                     Spacer(minLength: 4)
-                    TrainColumn(header: stop.shortName, sample: sampleTime, place: stop == columns.last ? .last : .middle, font: look.timeFont) {
+                    TrainColumn(
+                        header: stop.shortName,
+                        sample: sampleTime,
+                        place: stop == columns.last ? .last : .middle,
+                        font: look.timeFont
+                    ) {
                         Button {
                             if canHide {
-                                withMotion(Theme.Motion.several) { _ = model.hiddenColumns.insert(stop) }
+                                withMotion(
+                                    Theme.Motion.several
+                                ) { _ = model.hiddenColumns.insert(stop) }
                             } else {
                                 refuse(stop)
                             }
@@ -303,7 +401,9 @@ struct TrainListPage: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(stop.name)
-                        .accessibilityHint(canHide ? "Hides this column" : "The last column next to your station always shows")
+                        .accessibilityHint(
+                            canHide ? "Hides this column" : "The last column next to your station always shows"
+                        )
                         .accessibilityIdentifier("column-\(stop.rawValue)")
                     }
                 }

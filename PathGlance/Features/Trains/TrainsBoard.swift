@@ -35,7 +35,12 @@ enum TrainsBoard {
     /// A station PATH has closed at either end of the trip reads "Closed" the same way
     /// (`closure`, from `closure(origin:target:issues:)`): no train stops there for
     /// this rider, whatever the schedule lists.
-    static func tabWait(next: TrainTime?, now: Date, status: LineStatus? = nil, closure: IssueEffect.Answer = .nothing) -> (text: String, tone: WaitTone) {
+    static func tabWait(
+        next: TrainTime?,
+        now: Date,
+        status: LineStatus? = nil,
+        closure: IssueEffect.Answer = .nothing
+    ) -> (text: String, tone: WaitTone) {
         if status == .suspended { return (LineStatus.suspendedText, .suspended) }
         if closure == .originClosed || closure == .destinationClosed, let word = closure.statusWord { return (word, .suspended) }
         guard let next else { return ("No trains", .none) }
@@ -44,11 +49,24 @@ enum TrainsBoard {
 
     /// The next train to each destination, live where the feed has it. `overrides` is
     /// what has been learned about today's day type since the app came to the front.
-    static func nextTrains(station: Station, targets: [Station], schedule: ScheduleData, overrides: [Int: Int],
-                           arrivals: [RealtimeArrival], usesRealtime: Bool, now: Date) -> [Station: TrainTime] {
+    static func nextTrains(
+        station: Station,
+        targets: [Station],
+        schedule: ScheduleData,
+        overrides: [Int: Int],
+        arrivals: [RealtimeArrival],
+        usesRealtime: Bool,
+        now: Date
+    ) -> [Station: TrainTime] {
         var schedule = schedule
         schedule.dayOverrides = overrides
-        var plan = BoardPlan(station: station, targets: targets, schedule: schedule, now: now, limit: 1)
+        var plan = BoardPlan(
+            station: station,
+            targets: targets,
+            schedule: schedule,
+            now: now,
+            limit: 1
+        )
         if usesRealtime { plan.apply(realtime: arrivals, now: now) }
         var next: [Station: TrainTime] = [:]
         for group in plan.groups {
@@ -63,13 +81,22 @@ enum TrainsBoard {
     /// What the line to `target` says beyond its times: PATH has it suspended and no
     /// live train says otherwise, or the live feed has nothing for it. `issues` are the
     /// open, unmuted ones that name the station or the line.
-    static func status(of target: Station?, origin: Station, arrivals: [RealtimeArrival], issues: [Issue],
-                       quiet: Set<Station>, now: Date) -> LineStatus? {
+    static func status(
+        of target: Station?,
+        origin: Station,
+        arrivals: [RealtimeArrival],
+        issues: [Issue],
+        quiet: Set<Station>,
+        now: Date
+    ) -> LineStatus? {
         guard let target else { return nil }
         let hasLive = arrivals.contains {
             $0.station == origin && $0.arrival > now.addingTimeInterval(-liveGrace) && RealtimeFeed.serves(headSign: $0.headSign, from: origin, to: target)
         }
-        let suspended = issues.map(IssueEffect.init).answer(from: origin, to: target) == .lineSuspended
+        let suspended = issues.map(IssueEffect.init).answer(
+            from: origin,
+            to: target
+        ) == .lineSuspended
         if suspended, !hasLive { return .suspended }
         return quiet.contains(target) ? .noLive : nil
     }
