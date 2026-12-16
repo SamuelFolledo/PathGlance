@@ -95,18 +95,17 @@ struct TrainLookCostTests {
         var size = DynamicTypeSize.large
         private var controller: UIHostingController<AnyView>?
 
-        init(list: TrainList, at place: Double?) throws {
+        init(
+            list: TrainList,
+            at place: Double?,
+            size: CGSize = CGSize(width: 402, height: 700)
+        ) throws {
             self.list = list
             top = place
             move = ListMove(id: place, serial: 1)
             let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             window = UIWindow(windowScene: try #require(scenes.first))
-            window.frame = CGRect(
-                x: 0,
-                y: 0,
-                width: 402,
-                height: 700
-            )
+            window.frame = CGRect(origin: .zero, size: size)
         }
 
         private func rows(_ list: TrainList) -> AnyView {
@@ -331,6 +330,44 @@ struct TrainLookCostTests {
         #expect(
             mean < 30,
             "A step of 150 points: measured 10 to 11 ms on average (10 before), took \(mean)"
+        )
+    }
+
+    /// The owner's jump on its side (recorded 2026-12-15): scrolling on past today's last
+    /// trains, each time the block of rows at the top of what is drawn left, the list fell
+    /// back by the margin and a row (15 rows of 44 points, 12 of 57). Each block was a
+    /// lazy stack of its own, and the scroll view kept its place by one that had gone.
+    /// A list as high as a phone on its side is stepped on 6 points at a time from 10 PM
+    /// past midnight, across many blocks; every step stays where it was put.
+    @Test(arguments: [TrainsLook.timeline, .grouped, .cards])
+    func steppingOnOnItsSideNeverFallsBackWhenABlockLeavesTheTop(look: TrainsLook) async throws {
+        let list = list
+        // From 10 PM, as in the recording, on past midnight into tomorrow.
+        let host = try Host(
+            list: list,
+            at: list.rowID(for: Fixture.date("2026-11-24 22:00")),
+            size: CGSize(width: 956, height: 440)
+        )
+        defer { host.close() }
+        host.look = look
+        host.show()
+        await host.rest()
+        let scroll = try #require(host.scroll)
+        scroll.contentOffset.y += 1
+        await host.rest()
+        var falls: [CGFloat] = []
+        for _ in 1...750 {
+            let y = scroll.contentOffset.y + 6
+            scroll.contentOffset.y = y
+            await host.rest(0.02)
+            if abs(scroll.contentOffset.y - y) >= 1 { falls.append(scroll.contentOffset.y - y) }
+        }
+        // A window opening for another test can hand this one its margins again, which
+        // undoes one step (as in `scrollingKeepsEveryStepAndTheChildThatLeadsIsReported`):
+        // a step back, never a row or more.
+        #expect(
+            falls.allSatisfy { abs($0) <= 6 } && falls.count <= 1,
+            "\(look.name): 4,500 points in steps of 6, fell by \(falls)"
         )
     }
 

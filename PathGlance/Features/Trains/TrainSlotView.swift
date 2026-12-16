@@ -1,9 +1,14 @@
 import SwiftUI
 
-/// One block of a train list's children, as `ListFrame.pieces` cuts the list up. Lazy, so
-/// only the rows on screen are made, and what the stack has to pass over to reach them is
-/// a block's worth and no more. Its height is said outright by the list, so nothing about
-/// where the list lies is a guess.
+/// One block of a train list's children, as `ListFrame.pieces` cuts the list up. Its height
+/// is said outright by the list, so nothing about where the list lies is a guess.
+///
+/// **A plain stack**: all of its rows are made, and the blocks are small (`ListFrame.step`)
+/// with a small margin (`ListFrame.marginHeight`), so few more rows are made than a lazy
+/// stack made (2026-12-15). Until then each block was a lazy stack of 20, and on its side,
+/// scrolling on, each time the block at the top of what is drawn left, the scroll view
+/// put the list back by the margin and a row: the owner's jump past today's last trains,
+/// held by `TrainLookCostTests.steppingOnOnItsSideNeverFallsBackWhenABlockLeavesTheTop`.
 struct TrainBlock: View, Equatable {
     let slots: ArraySlice<TrainList.Slot>
     /// The list's `version`: the same block of the same list has the same rows.
@@ -42,7 +47,7 @@ struct TrainBlock: View, Equatable {
     }
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(slots) { slot in
                 // Equatable as well: a new mark changes two rows, not every row.
                 TrainSlotView(

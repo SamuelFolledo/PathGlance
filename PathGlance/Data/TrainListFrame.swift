@@ -24,12 +24,16 @@ struct ListFrame: Equatable, Sendable {
     var rowHeight: CGFloat
 
     /// How far beyond each end of the screen children are kept drawn, so a fast scroll
-    /// does not outrun them: about two thirds of a screen, whatever the rows' height.
-    static let marginHeight: CGFloat = 600
+    /// does not outrun them: a row or two, whatever the rows' height. Every child drawn is
+    /// made, and the screen's own height already holds the rows under the header and the
+    /// tab bar, so the margin is small (2026-12-15; 600 points, two thirds of a screen,
+    /// while the blocks were lazy).
+    static let marginHeight: CGFloat = 50
     /// The children are drawn in blocks of this many, so what is drawn changes once in
-    /// that many rows scrolled and not with every row, and a lazy block has at most this
-    /// many children to pass over to reach the one on screen.
-    static let step = 20
+    /// that many rows scrolled and not with every row. A block is a plain stack, every
+    /// row of it made (`TrainBlock`), so blocks are small: 4 since 2026-12-15, when the
+    /// blocks stopped being lazy stacks of 20 (the fall on its side, docs/app/trains.md).
+    static let step = 4
     /// The height taken for the screen before the scroll view has said its own.
     static let assumedHeight: CGFloat = 1000
 

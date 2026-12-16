@@ -257,8 +257,11 @@ struct ListFrameTests {
             if rows != last { changes += 1 }
             last = rows
         }
+        // Each end of what is drawn moves on once a block: at most twice a block, and
+        // never with every row (blocks of 4 since 2026-12-15, of 20 before).
+        let blocks = 200 / ListFrame.step
         #expect(
-            changes >= 9 && changes <= 21,
+            changes >= blocks - 1 && changes <= 2 * blocks + 1 && changes < 200,
             "200 rows scrolled, blocks of \(ListFrame.step): \(changes) changes"
         )
     }
@@ -324,7 +327,8 @@ struct ListFrameTests {
     @Test func aBlockIsTheSamePieceWhateverIsDrawnAroundIt() {
         let frame = ListFrame(count: 2260, rowHeight: 44)
         let before = frame.pieces([760..<840]), after = frame.pieces([780..<860]), far = frame.pieces([780..<860, 2000..<2040])
-        let block = ListFrame.Piece.rows(id: 40, 800..<820)
+        let step = ListFrame.step
+        let block = ListFrame.Piece.rows(id: 800 / step, 800..<800 + step)
         #expect(before.contains(block) && after.contains(block) && far.contains(block))
         #expect(
             before.first == .gap(id: 0, height: 760 * 44) && before.last == .gap(
@@ -342,9 +346,9 @@ struct ListFrameTests {
             ).allSatisfy { if case .rows = $0 { return true } else { return false } },
             "All of it drawn: no room left"
         )
-        #expect(ListFrame.Piece.gap(id: 0, height: 5).id != ListFrame.Piece.rows(id: 0, 0..<20).id)
+        #expect(ListFrame.Piece.gap(id: 0, height: 5).id != ListFrame.Piece.rows(id: 0, 0..<4).id)
         #expect(ListFrame.Piece.gap(id: 1, height: 5).height(rowHeight: 44) == 5)
-        #expect(ListFrame.Piece.rows(id: 0, 0..<20).height(rowHeight: 44) == 880)
+        #expect(ListFrame.Piece.rows(id: 0, 0..<4).height(rowHeight: 44) == 176)
     }
 
     @Test func thePartOfARowScrolledPastIsKeptWhenTheListIsPutBack() {
