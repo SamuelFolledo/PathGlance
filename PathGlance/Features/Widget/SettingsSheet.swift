@@ -473,9 +473,11 @@ private struct TextSizeCard: View {
 ///
 /// Shown to everyone, in every build (decided 2026-12-14). Custom is PathGlance's default
 /// (`Theme.Header.effect`). The slider came back on 2026-12-15 (the owner, C3: the same
-/// stepped control as before it left on 2026-12-14): 0.05 to 0.35 in thirteen stops,
-/// Apple's look the middle stop and marked under the track, the default the theme's 0.15,
-/// 25% less blurry than Apple's; Reset brings it back there.
+/// stepped control as before it left on 2026-12-14), the same day as a share of Apple's
+/// soft edge at every height (`HeaderBlur`): 50% to 150% in twenty-one stops, Apple's look
+/// the middle stop and marked under the track, the default the theme's 75%; Reset brings
+/// it back there. Open by default and shown whichever effect is chosen, dimmed under
+/// Apple's (a fold the rider made is remembered, `FoldCard`).
 // TODO: iOS-65 FolledoUI offers this softness slider as an optional built-in settings row; a client may show it or not.
 private struct HeaderBlurCard: View {
     @EnvironmentObject private var model: AppModel

@@ -17,7 +17,10 @@ struct StripMetricsTests {
         let rectangle = StripMetrics.make(.rectangle, screenWidth: 440)
         #expect(rectangle.itemWidth == 174 && rectangle.itemHeight == 76)
         #expect(rectangle.sideMargin == 35 && rectangle.spacing == 22 && rectangle.perScreen == 2)
-        #expect(rectangle.pitch == 196, "The second widget starts 196 points after the first, as in the photo")
+        #expect(
+            rectangle.pitch == 196,
+            "The second widget starts 196 points after the first, as in the photo"
+        )
         // Four circles share the band the two rectangles fill.
         let round = StripMetrics.make(.round, screenWidth: 440)
         #expect(round.itemWidth == 76 && round.perScreen == 4 && round.sideMargin == 35)
@@ -314,20 +317,30 @@ struct StripFadeTests {
 
     @Test func itIsMeasuredFromTheDotsAndEndsBeforeTheFirstRow() {
         #expect(StripMetrics.fade.pinned(header: 150, headerPadding: 8, bar: bar) == dotsLowerEdge)
-        #expect(extent.height - extent.tail - dotsLowerEdge == 10.5 && StripMetrics.fadeEnd == 10.5, "The blurs end three quarters of the padding under the dots")
-        #expect(extent.height - dotsLowerEdge == 42, "Apple's light dimming runs on to 42 under them (2026-12-15)")
+        #expect(
+            extent.height - extent.tail - dotsLowerEdge == 10.5 && StripMetrics.fadeEnd == 10.5,
+            "The blurs end three quarters of the padding under the dots"
+        )
+        #expect(
+            extent.height - dotsLowerEdge == 42,
+            "Apple's light dimming runs on to 42 under them (2026-12-15)"
+        )
     }
 
     @Test func itIsTheStandardFadeMeasuredFromTheDots() {
-        // 2026-12-11: the standard ramp, not the 14-point band under the dots; since 2026-12-14 the standard is Apple's soft edge as measured.
-        #expect(StripMetrics.fade.solidBelowEdge == nil)
+        // 2026-12-11: the standard fade, not the 14-point band under the dots; since 2026-12-15
+        // the standard is a share of Apple's soft edge, height by height, from the dots up.
+        #expect(StripMetrics.fade.solidBelowEdge == nil && StripMetrics.fade.followsApple)
+        let style = StripMetrics.fade
+        let edge = style.pinnedEdge(extent)
+        #expect(abs(edge - extent.tail - 10.5) < 0.001, "The pinned edge is the dots")
+        let layers = style.layers(extent)
+        #expect(layers.count == HeaderFadeStyle.standard.steps)
+        let quarter = edge + 0.25 * (extent.height - edge)
         #expect(
-            abs(extent.ramp - (dotsLowerEdge * 0.14 + 10.5)) < 0.001,
-            "The dimming and the blurs come in over the bottom 14% of all that is pinned, and the reach under it"
+            layers.allSatisfy { $0.fullAbove <= quarter + 1 },
+            "Fully on a quarter of the way up: what scrolls shows, blurred, through the dots, the names and the cards, as under Apple's"
         )
-        let layers = StripMetrics.fade.layers(extent)
-        #expect(layers.count == HeaderFadeStyle.standard.steps && abs((layers.last?.fullAbove ?? 0) - extent.tail - extent.ramp) < 0.001,
-                "The blurs are fully on above the ramp: what scrolls shows, a little blurred, through the dots, the names and the cards, as under Apple's")
     }
 
     @Test func theFirstRowStartsClearOfTheFadeUnderTheDots() {

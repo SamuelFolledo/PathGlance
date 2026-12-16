@@ -409,8 +409,13 @@ struct RectangleFitTests {
     }
 
     @Test func theRoomIsTheOneMeasuredForThePhonesScreenSize() {
-        #expect(StripMetrics.rectangleContentSize(screenWidth: 440) == CGSize(width: 158, height: 60), "As the widget measured it on the owner's phone")
-        #expect(StripMetrics.rectangleContentSize(screenWidth: 430) == CGSize(width: 158, height: 60))
+        #expect(
+            StripMetrics.rectangleContentSize(screenWidth: 440) == CGSize(width: 158, height: 60),
+            "As the widget measured it on the owner's phone"
+        )
+        #expect(
+            StripMetrics.rectangleContentSize(screenWidth: 430) == CGSize(width: 158, height: 60)
+        )
         #expect(
             StripMetrics.rectangleContentSize(screenWidth: 402) == CGSize(width: 148, height: 58),
             "Measured in the simulator (146 × 56 assumed from 2026-12-14 to 2026-12-15)"

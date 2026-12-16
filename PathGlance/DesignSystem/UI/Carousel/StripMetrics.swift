@@ -86,7 +86,11 @@ struct StripMetrics: Equatable {
     /// The circle the Round widget really draws in: measured by the widget on this phone,
     /// else the circle measured for the phone's screen size (60 points in a 76-point slot,
     /// 58 in 72, 56 in 68). The widget's text is laid out in this, which is why it fills the circle.
-    static func roundContentSize(screenWidth: CGFloat, screenHeight: CGFloat? = nil, measured: MeasuredRoom? = nil) -> CGFloat {
+    static func roundContentSize(
+        screenWidth: CGFloat,
+        screenHeight: CGFloat? = nil,
+        measured: MeasuredRoom? = nil
+    ) -> CGFloat {
         LockScreenRoom.circleRoom(width: screenWidth, height: screenHeight, measured: measured)
     }
 

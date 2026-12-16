@@ -149,15 +149,16 @@ final class AppModel: ObservableObject {
         ) }
     }
     nonisolated static let headerEffectKey = "headerEffect"
-    /// How softly the custom fade blurs ("Header" in Settings, its slider; `HeaderBlur` has
-    /// the range, the stops and the default, the theme's). Stored under its own key since
-    /// 2026-12-15; nothing stored is the theme's softness.
+    /// How softly the custom fade softens, as a share of Apple's soft edge at every height
+    /// ("Header" in Settings, its slider; `HeaderBlur` has the range, the stops and the
+    /// default, the theme's 75%). Stored under its own key (`headerShareOfApple`, from
+    /// 2026-12-15); nothing stored is the theme's softness.
     @Published var headerSoftness: Double {
         didSet { UserDefaults.standard.set(headerSoftness, forKey: HeaderBlur.storedKey) }
     }
-    /// Forgets a softness the earlier Header blur slider kept (until 2026-12-14, on other
-    /// scales): it is never read, and the slider that came back on 2026-12-15 starts at
-    /// the theme's softness.
+    /// Forgets a softness an earlier Header blur slider kept (on the scales of one blur at
+    /// every height, until 2026-12-15): it is never read, and the slider of a share of
+    /// Apple's starts at the theme's softness.
     static func forgetHeaderBlur(_ defaults: UserDefaults = .standard) {
         for key in HeaderBlur.forgottenKeys { defaults.removeObject(forKey: key) }
     }
@@ -651,7 +652,10 @@ final class AppModel: ObservableObject {
         // slider of 2026-12-15 keeps its own.
         AppModel.forgetHeaderBlur()
         headerSoftness = AppModel.loadHeaderSoftness()
-        headerEffect = HeaderEffect.stored(UserDefaults.standard.string(forKey: AppModel.headerEffectKey), standard: Theme.Header.effect)
+        headerEffect = HeaderEffect.stored(
+            UserDefaults.standard.string(forKey: AppModel.headerEffectKey),
+            standard: Theme.Header.effect
+        )
         let offset = UserDefaults.standard.object(forKey: "textSizeOffset") as? Int ?? 0
         textSizeOffset = min(
             max(offset, AppModel.textSizeOffsets.lowerBound),

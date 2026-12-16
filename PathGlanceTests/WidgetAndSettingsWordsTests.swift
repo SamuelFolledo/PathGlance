@@ -226,18 +226,44 @@ struct ReorderDragTests {
 @Suite("What the Settings sheet says")
 struct SettingsTextTests {
     @Test func theHeaderCardOffersApplesThenCustomAndSaysTheSliderIsForCustom() {
-        #expect(SettingsText.headerCardTitle == "Header", "Named for the header, effect and blur both (2026-12-13)")
+        #expect(
+            SettingsText.headerCardTitle == "Header",
+            "Named for the header, effect and blur both (2026-12-13)"
+        )
         #expect(SettingsText.headerEffects == [.system, .custom])
-        #expect(SettingsText.headerEffects.map(SettingsText.headerEffectName) == ["Apple's", "Custom"])
-        #expect(SettingsText.headerEffectDetail(.system) == "Apple's soft edge. The slider is for Custom.")
-        #expect(SettingsText.headerEffectDetail(.custom) == "The app's own fade, set by the slider.")
-        #expect(SettingsText.headerEffectTips(.system).contains("no strength") && SettingsText.headerEffectTips(.custom).contains("slider"))
-        #expect(SettingsText.headerCardValue(effect: .custom, softness: 0.15) == "15%", "Custom: the softness")
-        #expect(SettingsText.headerCardValue(effect: .custom, softness: 0.2) == "20%, Apple's")
-        #expect(SettingsText.headerCardValue(effect: .system, softness: 0.3) == "Apple's", "Apple's: no strength to show")
-        #expect(SettingsText.headerSliderTitle == "Header blur" && SettingsText.headerSliderMark == "Middle stop: Apple's look")
-        #expect(SettingsText.headerSliderTips.count == 2 && SettingsText.headerSliderTips[1].contains("20%, Apple's"))
-        #expect(SettingsText.headerSliderTips[1].contains("15%"))
+        #expect(
+            SettingsText.headerEffects.map(SettingsText.headerEffectName) == ["Apple's", "Custom"]
+        )
+        #expect(
+            SettingsText.headerEffectDetail(
+                .system
+            ) == "Apple's soft edge. The slider is for Custom."
+        )
+        #expect(
+            SettingsText.headerEffectDetail(.custom) == "The app's own fade, set by the slider."
+        )
+        #expect(
+            SettingsText.headerEffectTips(.system).contains("no strength") && SettingsText.headerEffectTips(.custom).contains("slider")
+        )
+        #expect(
+            SettingsText.headerCardValue(effect: .custom, softness: 0.75) == "75% of Apple's",
+            "Custom: the share of Apple's"
+        )
+        #expect(SettingsText.headerCardValue(effect: .custom, softness: 1) == "100% of Apple's")
+        #expect(SettingsText.headerCardValue(effect: .custom, softness: 1.1) == "110% of Apple's")
+        #expect(
+            SettingsText.headerCardValue(effect: .system, softness: 0.3) == "Apple's",
+            "Apple's: no strength to show"
+        )
+        #expect(
+            SettingsText.headerSliderTitle == "Header blur" && SettingsText.headerSliderMark == "Middle stop: Apple's look"
+        )
+        #expect(
+            SettingsText.headerSliderTips.count == 2 && SettingsText.headerSliderTips[1].contains(
+                "75% of Apple's"
+            )
+        )
+        #expect(SettingsText.headerSliderTips[1].contains("most at the top"))
     }
 
     @Test func theStationRowSaysWhereTheStationComesFrom() {

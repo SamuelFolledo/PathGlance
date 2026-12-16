@@ -246,7 +246,7 @@ What every Rectangle preset reads on the sample trains is the `reads` column of 
 | 375 × 812 | iPhone 13 mini | 157 × 72 | 143 × 58 |
 | 375 × 667 | iPhone SE (3rd generation) | 153 × 68 | 141 × 56 |
 
-- **A screen with no row takes the nearest smaller row** (`LockScreenRoom.row`): the widest row no wider and, of those, the tallest no taller. 393 × 852 (iPhone 16, 15) takes the 390 × 844 row; 428 × 926 takes the iPhone Air's; a screen smaller than every row takes the SE's; with no height known, the tallest row of the width. Not verified: the rows borrowed by screens that were not measured.
+- **A screen with no row takes the nearest smaller row** (`LockScreenRoom.row`): the widest row no wider and, of those, the tallest no taller. 393 × 852 (iPhone 16, 15) takes the 390 × 844 row; a screen smaller than every row takes the SE's; with no height known, the tallest row of the width. **One exception** (decided 2026-12-15, the owner's A-Q1b): a screen from 428 points wide up to 430 takes the 430 row (`LockScreenRoom.roundsUpFrom`), so 428 × 926 gets 174 × 76 → 158 × 60 where it took the iPhone Air's fractional 153 × 57.5 until 2026-12-15 (`LockScreenRoomTests.aScreenFrom428PointsTakesThe430RowNotTheNearestSmaller`). Not verified: the rows borrowed by screens that were not measured.
 - **The margins are the system's, not ours.** The note of the room (`RoomNote`) stands at the root of each widget's view (`BoardView`, `RoundView`) with no padding or frame of its own, the container's background is clear, and the widget does not turn the system's content margins off (the owner chose on 2026-12-04 to keep them). They came out at 6, 7 or 8 points on every side by the slot's height (68, 72, 76), neither fixed points nor a fixed share ([Lock screen metrics](lock-screen-metrics.md#points-or-a-share-the-trend-per-value)).
 - **The owner's iPhone 17 Pro Max agrees with its row** (Settings › Widget room (debug), 2026-12-14: "Rectangle room: Measured 158 × 60 on a 440-point screen … Round room: Measured 60 × 60"), so the simulator rows are taken as the phones'.
 - **Until 2026-12-15** the slot was Apple's published size for the screen (HIG, Widgets, Specifications; 172 × 76 on 430 and 440, which draw 174 × 76; 160 × 72 on the iPhone 11, which draws 170 × 76) and the room was the slot less the 14 × 16 points measured on the owner's phone (146 × 56 on every 160 × 72 slot, where the phones draw 146 or 148 × 58). The cards of the preset strip are spaced by the slot, so their side margin on the 440 phone is 35 and their gap 22 (36 and 24 with Apple's 172), which keeps the owner's photo's pitch of 196 (`StripMetrics.photoMargin`).
@@ -573,7 +573,7 @@ Edges (`InlineEdgeTests`, `LogicGapTests.swift`): never more candidates than tra
 | 375 × 812 | iPhone 13 mini | 225.8 | 327.5 | 253.3 |
 | 375 × 667 | iPhone SE (3rd generation) | 216.1 | 317.8 | 243.6 |
 
-A screen with no row takes the nearest smaller row (`LockScreenRoom.row`; 393 × 852 takes 390 × 844).
+A screen with no row takes the nearest smaller row (`LockScreenRoom.row`; 393 × 852 takes 390 × 844), and from 428 points wide the 430 row (2026-12-15). The text room keeps **the low end** of what was measured to fit (decided 2026-12-15, the owner's A-Q2a: unchanged).
 
 | Quantity | Value |
 |---|---|

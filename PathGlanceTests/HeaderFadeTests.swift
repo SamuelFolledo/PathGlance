@@ -357,10 +357,19 @@ struct HeaderFadeStyleTests {
             let extent = style.extent(header: header, headerPadding: headerPadding, bar: bar)
             // The page's content starts at the inset (header and bar) plus its gap. The blurs
             // end clear of it; since 2026-12-15 only the light dimming tail lies over it.
-            let content = header + bar + style.firstContentGap(headerPadding: headerPadding, hasBar: bar > 0)
-            #expect(content - (extent.height - extent.tail) >= style.padding / 2, "header \(header), padding \(headerPadding), bar \(bar)")
+            let content = header + bar + style.firstContentGap(
+                headerPadding: headerPadding,
+                hasBar: bar > 0
+            )
+            #expect(
+                content - (extent.height - extent.tail) >= style.padding / 2,
+                "header \(header), padding \(headerPadding), bar \(bar)"
+            )
             let edge = style.pinned(header: header, headerPadding: headerPadding, bar: bar)
-            #expect(extent.height - edge == max(style.reach, style.tailReach), "The dimming ends 42 under the pinned edge")
+            #expect(
+                extent.height - edge == max(style.reach, style.tailReach),
+                "The dimming ends 42 under the pinned edge"
+            )
         }
     }
 
@@ -449,17 +458,29 @@ struct HeaderFadeStyleTests {
     @Test func aFadeAtTheBottomTakesTheHeadersBlurUnlessItKeepsItsOwn() {
         // The owner, 2026-12-12: "I want the default to be yes so they match".
         var own = HeaderFadeStyle.standard
-        own.maxBlur = 0.1
-        #expect(own.bottom(headerBlur: 0.3, followsHeader: true).maxBlur == 0.3, "The setting, as the header draws with")
-        #expect(own.bottom(headerBlur: 0.3, followsHeader: true) == own.with(blur: 0.3), "And nothing else of the style changes")
-        #expect(own.bottom(headerBlur: 0.3, followsHeader: false) == own, "A caller that opts out keeps its own blur")
-        #expect(HeaderFadeStyle.standard.bottom(headerBlur: 9, followsHeader: true).maxBlur == 0.35, "Held to the setting's range")
+        own.maxBlur = 0.6
+        #expect(
+            own.bottom(headerBlur: 1.1, followsHeader: true).maxBlur == 1.1,
+            "The setting, as the header draws with"
+        )
+        #expect(
+            own.bottom(headerBlur: 1.1, followsHeader: true) == own.with(blur: 1.1),
+            "And nothing else of the style changes"
+        )
+        #expect(
+            own.bottom(headerBlur: 1.1, followsHeader: false) == own,
+            "A caller that opts out keeps its own blur"
+        )
+        #expect(
+            HeaderFadeStyle.standard.bottom(headerBlur: 9, followsHeader: true).maxBlur == 1.5,
+            "Held to the setting's range"
+        )
     }
 
     @Test func aStrongerSettingBlursMoreAndNoneBlursNothing() {
         let extent = Extent(height: 300, ramp: 100)
         var strong = style
-        strong.maxBlur = 1
+        strong.maxBlur = 2
         #expect(strong.layers(extent).last!.blur > style.layers(extent).last!.blur)
         strong.maxBlur = 4
         #expect(strong.layers(extent).allSatisfy { $0.blur <= 1 })
@@ -516,55 +537,264 @@ struct HeaderFadeStyleTests {
         )
     }
 
-    /// Measured against Apple's soft edge on 2026-12-14: the same blur and dimming at every
-    /// height above the pinned bar, coming in quickly from below.
-    @Test func theStandardFadeIsApplesSoftEdgeMatched() {
-        let apple = HeaderFadeStyle.standard
-        #expect(apple.maxBlur == 0.20 && apple.blurRampShare == nil && apple.rampShare == 0.14 && apple.tint == 0.85 && apple.tintAtFull == 0.85)
-        #expect(apple.tintCurve == .quick && apple.blurScale == 0.375 && apple.tailReach == 42 && apple.tailPower == 1.8)
-        let extent = apple.extent(header: 200, headerPadding: 0, bar: 0)
-        #expect(extent.height == 242 && extent.tail == 31.5 && abs(extent.ramp - (0.14 * 200 + 10.5)) < 0.001, "42 under the edge, 31.5 past the reach")
-        // The blurs are fully on where the ramp ends, and the same above it; none in the tail.
-        #expect(apple.layers(extent).allSatisfy { $0.fullAbove <= extent.tail + extent.ramp + 0.0001 && $0.clearBelow >= extent.tail })
-        let total = apple.layers(extent).reduce(0.0) { $0 + Double($1.blur * $1.blur) }.squareRoot()
-        #expect(
-            abs(total - 0.075) < 0.0001,
-            "0.375 of the softness: 0.075 of the system's blur, a 1.8-point blur as Apple's 1.7 to 2.0"
+    /// The contrast taken away at `up`, above the pinned edge: the page's colour laid over and
+    /// what the material keeps under it.
+    static func seen(
+        _ style: HeaderFadeStyle,
+        up: CGFloat,
+        _ extent: HeaderFadeStyle.Extent
+    ) -> Double {
+        let kept = HeaderProfile.contrastKept(
+            strength: style.appleStrength(at: style.above(up: up, extent)),
+            isDark: style.isDark
         )
-        // The dimming: 0.85 over everything above the ramp, half of it about a fifth of the way up.
-        #expect(apple.tintOpacity(up: extent.tail + extent.ramp, extent) == 0.85 && apple.tintOpacity(up: extent.height, extent) == 0.85)
-        #expect(abs(apple.tintOpacity(up: extent.tail + extent.ramp * 0.3, extent) - 0.85 * 0.51) < 0.001, "Quick from the reach")
+        return 1 - (1 - style.tintOpacity(up: up, extent)) * kept
     }
 
-    /// The owner, 2026-12-15 (C1): "copy Apple's dimming tail". Measured under the pinned
-    /// edge on the card's white (light, iPhone 17 Pro simulator): Apple's lays the page's
-    /// colour 6.6 levels over it at the edge, 2.9 at 10 points, 1.4 at 20, 0.55 at 30 and
-    /// nothing past 42, of 11.4 at full strength: 0.58, 0.25, 0.12, 0.05, 0.
-    @Test(arguments: [(0.0, 0.39), (10.0, 0.24), (20.0, 0.12), (23.0, 0.10), (30.0, 0.04), (42.0, 0.0)] as [(Double, Double)])
+    /// How strong the stacked blurs are `up` points in from the fade's outer edge: each
+    /// layer as far as its mask lets it in, added like the sides of a right triangle.
+    static func blurStrength(_ layers: [HeaderFadeStyle.Layer], up: CGFloat) -> CGFloat {
+        layers.map { layer -> CGFloat in
+            let span = layer.fullAbove - layer.clearBelow
+            let on = up <= layer.clearBelow ? 0 : up >= layer.fullAbove ? 1 : (up - layer.clearBelow) / span
+            return on * on * layer.blur * layer.blur
+        }.reduce(0, +).squareRoot()
+    }
+
+    /// The owner, 2026-12-15: "Apple's effect visibly gets gradually blurrier toward the
+    /// top … Custom doesn't". Measured: Apple's blurs about 1 point at the pinned edge and
+    /// about 7 from a quarter of the way up; the standard style at 1 draws that, height by
+    /// height, and none under the edge; its dimming is the shape measured against Apple's.
+    @Test func theStandardFadeDrawsApplesSoftEdgeHeightByHeight() {
+        let apple = HeaderFadeStyle.standard
+        #expect(
+            apple.followsApple && apple.maxBlur == 1 && apple.tailReach == 42 && apple.tailPower == 1.8 && !HeaderFadeStyle().followsApple
+        )
+        // The Trains tab upright on the iPhone 17 Pro Max, where it was measured.
+        let extent = apple.extent(header: 212.7, headerPadding: 0, bar: 0)
+        let edge = apple.pinnedEdge(extent)
+        #expect(
+            abs(edge - 42) < 0.001 && abs(extent.height - 254.7) < 0.001,
+            "The edge 42 up from the end of the tail"
+        )
+        let layers = apple.layers(extent)
+        #expect(layers.count == apple.steps && Set(layers.map(\.blur)).count == 1)
+        #expect(
+            layers.allSatisfy { $0.clearBelow >= edge - 8 },
+            "No blur past 8 points under the pinned edge"
+        )
+        for above in stride(from: CGFloat(0.02), through: 1, by: 0.02) {
+            let up = edge + above * (extent.height - edge)
+            let wanted = HeaderProfile.strength(forBlur: HeaderProfile.apple(at: above).blur)
+            #expect(
+                abs(Self.blurStrength(layers, up: up) - wanted) < 0.02,
+                "\(above) of the way up"
+            )
+        }
+        // Gradually blurrier toward the top: about 1 point at the edge, 7 at the top.
+        #expect(
+            HeaderProfile.apple(at: 0).blur == 1 && HeaderProfile.apple(at: 1).blur == 7 && HeaderProfile.apple(at: 0.19).blur == 4.75
+        )
+        let top = Self.blurStrength(layers, up: extent.height)
+        #expect(Self.blurStrength(layers, up: edge + 3) < top / 3)
+        // The dimming seen: Apple's as measured, 0.2 of the contrast at the edge, 0.7 from half
+        // way up; the colour laid over is less where the material takes some itself.
+        #expect(
+            abs(Self.seen(apple, up: edge, extent) - 0.2) < 1e-9 && abs(
+                apple.tintOpacity(up: edge, extent) - 0.2
+            ) < 1e-9
+        )
+        #expect(abs(Self.seen(apple, up: extent.height, extent) - 0.7) < 1e-9)
+        #expect(
+            apple.tintOpacity(up: extent.height, extent) < 0.7,
+            "The light material whitens a little itself"
+        )
+        #expect(
+            abs(Self.seen(apple, up: edge + 0.13 * (extent.height - edge), extent) - 0.51) < 1e-9
+        )
+    }
+
+    /// The owner, 2026-12-15: "if Apple's bottom-most is 20% blurry, Custom's default should
+    /// be 15% … at the top … 60%. … 10% under Apple's … 18% gradually getting to 72%. Past
+    /// Apple's (10% over) it's 22% and 88%". Every height takes the same share of Apple's,
+    /// of its blur (in points) and of its dimming.
+    @Test(arguments: [0.5, 0.75, 0.9, 1.1, 1.25])
+    func everyHeightTakesTheSameShareOfApples(share: Double) {
+        let apple = HeaderFadeStyle.standard
+        let ours = apple.with(blur: share)
+        let extent = apple.extent(header: 212.7, headerPadding: 0, bar: 0)
+        let edge = ours.pinnedEdge(extent)
+        let layers = ours.layers(extent)
+        for above in stride(from: CGFloat(0.02), through: 1, by: 0.02) {
+            let up = edge + above * (extent.height - edge)
+            let points = HeaderProfile.apple(at: above).blur * CGFloat(share)
+            #expect(
+                abs(
+                    Self.blurStrength(layers, up: up) - HeaderProfile.strength(forBlur: points)
+                ) < (above < 0.1 ? 0.035 : 0.02),
+                "\(above) up"
+            )
+        }
+        // The dimming seen, above the edge: the same share of Apple's at every height.
+        for up in stride(from: edge, through: extent.height, by: 3) {
+            let wanted = min(HeaderProfile.mostDimming, Self.seen(apple, up: up, extent) * share)
+            #expect(
+                abs(Self.seen(ours, up: up, extent) - wanted) < 1e-9,
+                "Dimmed by the same share, \(up) up"
+            )
+        }
+        // Under the edge, the tail: the same share of Apple's tail.
+        for up in stride(from: CGFloat(1), to: edge, by: 3) {
+            #expect(
+                abs(
+                    ours.tintOpacity(up: up, extent) - apple.tintOpacity(up: up, extent) * share
+                ) < 1e-9
+            )
+        }
+        #expect(ours.tintOpacity(up: extent.height, extent) < 1, "Never solid")
+    }
+
+    /// Measured on 2026-12-15: in dark the system's material takes about 15% of the
+    /// contrast itself where the blur is strong, so less of the page's colour is laid over
+    /// there and the dimming seen is the same share of Apple's as in light.
+    @Test func inDarkLessColourIsLaidWhereTheMaterialDimsItself() {
+        var dark = HeaderFadeStyle.standard.with(blur: 0.75)
+        dark.isDark = true
+        let light = HeaderFadeStyle.standard.with(blur: 0.75)
+        let extent = dark.extent(header: 212.7, headerPadding: 0, bar: 0)
+        let edge = dark.pinnedEdge(extent)
+        // Near the edge the blur is light and the material does nothing: the same in both.
+        #expect(
+            abs(
+                dark.tintOpacity(up: edge + 2, extent) - light.tintOpacity(up: edge + 2, extent)
+            ) < 1e-9
+        )
+        #expect(
+            dark.tintOpacity(up: edge / 2, extent) == light.tintOpacity(up: edge / 2, extent),
+            "The tail alike"
+        )
+        // At the top: 0.75 × 0.7 of the contrast is to go in both; the dark material takes
+        // 15% of it itself, so less colour is laid there than in light.
+        let wanted = 0.75 * 0.7
+        #expect(abs(Self.seen(light, up: extent.height, extent) - wanted) < 1e-9)
+        #expect(abs(Self.seen(dark, up: extent.height, extent) - wanted) < 1e-9)
+        #expect(
+            dark.tintOpacity(
+                up: extent.height,
+                extent
+            ) < light.tintOpacity(up: extent.height, extent)
+        )
+        #expect(dark.layers(extent) == light.layers(extent), "The blur is the same in both")
+        #expect(
+            HeaderProfile.contrastKept(strength: 0.05, isDark: true) == 1 && HeaderProfile.contrastKept(strength: 1, isDark: true) == 0.85
+        )
+        #expect(
+            abs(
+                HeaderProfile.contrastKept(strength: 0.09, isDark: true) - 0.95
+            ) < 1e-9 && HeaderProfile.contrastKept(strength: 0.3, isDark: false) == 0.87 && HeaderProfile.contrastKept(strength: 0.1, isDark: false) == 1
+        )
+        #expect(
+            HeaderProfile.drawnDimming(0.5, kept: 0) == HeaderProfile.mostDimming && HeaderProfile.drawnDimming(0.1, kept: 0.85) == 0
+        )
+        let stops = dark.tintStops(extent)
+        #expect(stops == stops.sorted() && Set(stops).count == stops.count && stops.first == 0)
+        #expect(abs(stops.last! - extent.height) < 0.001 && stops.contains(edge))
+    }
+
+    @Test func theBlurInPointsTurnsIntoTheStackedBlursStrengthAsMeasured() {
+        #expect(HeaderProfile.strength(forBlur: 0) == 0 && HeaderProfile.strength(forBlur: -2) == 0)
+        #expect(
+            abs(
+                HeaderProfile.strength(forBlur: 1.0) - 0.04
+            ) < 1e-9 && abs(HeaderProfile.strength(forBlur: 6.1) - 0.2) < 1e-9
+        )
+        #expect(
+            abs(HeaderProfile.strength(forBlur: 1.25) - 0.05) < 1e-9,
+            "Between two measured, in proportion"
+        )
+        #expect(HeaderProfile.strength(forBlur: 40) == 0.35, "Never past the strongest measured")
+        let strengths = stride(
+            from: CGFloat(0),
+            through: 9,
+            by: 0.25
+        ).map { HeaderProfile.strength(forBlur: $0) }
+        #expect(strengths == strengths.sorted(), "More blur is never less strength")
+        #expect(
+            HeaderProfile.apple(
+                at: -1
+            ) == HeaderProfile.apple[0] && HeaderProfile.apple(at: 3).blur == 7
+        )
+        #expect(
+            HeaderProfile.dimming(at: 1, share: 1.5) == HeaderProfile.mostDimming,
+            "Never past 0.97"
+        )
+        #expect(
+            HeaderProfile.dimming(at: 1, share: 2) == HeaderProfile.mostDimming && HeaderProfile.dimming(at: 0.5, share: -1) == 0
+        )
+        var none = HeaderFadeStyle.standard
+        none.maxBlur = 0
+        #expect(none.layers(none.extent(header: 200, headerPadding: 0, bar: 0)).isEmpty)
+        #expect(HeaderFadeStyle.standard.layers(HeaderFadeStyle.Extent(height: 0, ramp: 0)).isEmpty)
+        #expect(
+            HeaderFadeStyle.standard.above(up: 10, HeaderFadeStyle.Extent(height: 0, ramp: 0)) == 0
+        )
+    }
+
+    /// The owner, 2026-12-15 (C1): "copy Apple's dimming tail", 42 points, kept when the fade
+    /// became a share of Apple's the same day. It thins out from the dimming at the pinned
+    /// edge, measured later that day as the contrast Apple's takes there, 0.2 (light and
+    /// dark), as `(1 − d / 42)^1.8`. (Measured earlier as the page's colour laid on the card's
+    /// white: 0.58, 0.25, 0.12, 0.05, 0 of its most at 0, 10, 20, 30 and 42 points.)
+    @Test(
+        arguments: [(0.0, 0.2), (10.0, 0.123), (20.0, 0.062), (23.0, 0.048), (30.0, 0.021), (42.0, 0.0)] as [(Double, Double)]
+    )
     func underThePinnedEdgeTheDimmingThinsOutLikeApples(below: Double, dimming: Double) {
         let style = HeaderFadeStyle.standard
         // A header 212 points high to its pinned edge, as the Trains tab's on a 402-point phone.
         let extent = style.extent(header: 212, headerPadding: 0, bar: 0)
         let up = extent.height - 212 - CGFloat(below)
-        #expect(abs(style.tintOpacity(up: up, extent) - dimming) < 0.02, "\(below) under the edge: \(style.tintOpacity(up: up, extent))")
+        #expect(
+            abs(style.tintOpacity(up: up, extent) - dimming) < 0.002,
+            "\(below) under the edge: \(style.tintOpacity(up: up, extent))"
+        )
     }
 
     @Test func theTailMeetsTheFadeAtThePinnedEdgeAndLeavesContentWhereItWas() {
         let style = HeaderFadeStyle.standard
         let extent = style.extent(header: 212, headerPadding: 0, bar: 0)
         let edge = extent.height - 212
-        #expect(abs(style.tintOpacity(up: edge - 0.001, extent) - style.tintOpacity(up: edge + 0.001, extent)) < 0.001, "No step at the edge")
-        #expect(style.contentStart == 18 && style.reach == 10.5, "Content at rest stays 18 under the edge: the tail lies over it")
-        // The first row at rest, 23 points under the edge, keeps about 90% of its contrast.
-        #expect((0.87...0.93).contains(1 - style.tintOpacity(up: edge - 23, extent)))
+        #expect(
+            abs(
+                style.tintOpacity(
+                    up: edge - 0.001,
+                    extent
+                ) - style.tintOpacity(up: edge + 0.001, extent)
+            ) < 0.001,
+            "No step at the edge"
+        )
+        #expect(
+            style.contentStart == 18 && style.reach == 10.5,
+            "Content at rest stays 18 under the edge: the tail lies over it"
+        )
+        // The first row at rest, 23 points under the edge, keeps about 95% of its contrast.
+        #expect((0.94...0.97).contains(1 - style.tintOpacity(up: edge - 23, extent)))
         // The gradient is pinned along the tail too, and in order.
         let stops = style.tintStops(extent)
-        #expect(stops.first == 0 && stops.last == extent.height && stops == stops.sorted() && Set(stops).count == stops.count)
-        #expect(stops.filter { $0 < edge }.count == HeaderFadeStyle.rampStops && stops.contains(edge))
+        #expect(
+            stops.first == 0 && stops.last == extent.height && stops == stops.sorted() && Set(stops).count == stops.count
+        )
+        #expect(
+            stops.filter { $0 < edge }.count == HeaderFadeStyle.rampStops && stops.contains(edge)
+        )
         // With no tail, nothing changes.
         var none = style
         none.tailReach = 0
-        #expect(none.extent(header: 212, headerPadding: 0, bar: 0) == Extent(height: 222.5, ramp: 0.14 * 212 + 10.5))
+        #expect(
+            none.extent(header: 212, headerPadding: 0, bar: 0) == Extent(
+                height: 222.5,
+                ramp: 0.14 * 212 + 10.5
+            )
+        )
         #expect(none.dimTail == 0 && HeaderFadeStyle().tailReach == 0)
         // A tail shorter than the reach is no tail.
         none.tailReach = 5
@@ -586,38 +816,57 @@ struct HeaderFadeStyleTests {
         )
     }
 
-    @Test func theSoftnessIsAQuarterLessBlurryThanApplesOnAStopOfTheSlider() {
-        // The owner, 2026-12-15 (C2): 25% less blurry than Apple's, whose look is 0.20.
-        #expect(HeaderBlur.apple == 0.20 && HeaderBlur.packageDefault == 0.15 && abs(HeaderBlur.packageDefault - HeaderBlur.apple * 0.75) < 1e-9)
-        #expect(Theme.Header.softness == HeaderBlur.packageDefault && HeaderBlur.standard == 0.15, "PathGlance sets none of its own")
-        // C3: the stepped slider is back, 0.05 to 0.35 by 0.025.
-        #expect(HeaderBlur.range == 0.05...0.35 && HeaderBlur.step == 0.025 && HeaderBlur.storedKey == "headerSoftness")
-        #expect(HeaderBlur.clamped(nil) == 0.15 && HeaderBlur.clamped(.nan) == 0.15 && HeaderBlur.clamped(.infinity) == 0.15, "Nonsense: the default")
-        #expect(HeaderBlur.clamped(0) == 0.05 && HeaderBlur.clamped(-3) == 0.05 && HeaderBlur.clamped(0.9) == 0.35)
-        #expect(HeaderBlur.clamped(0.26) == 0.25 && HeaderBlur.clamped(0.27) == 0.275 && HeaderBlur.clamped(0.151) == 0.15, "Onto a stop")
-        #expect(HeaderBlur.text(0.15) == "15%" && HeaderBlur.text(0.125) == "12.5%" && HeaderBlur.text(0.2) == "20%, Apple's" && HeaderBlur.text(2) == "35%")
-        #expect(HeaderBlur.isApple(0.2) && !HeaderBlur.isApple(0.15) && HeaderBlur.isStandard(0.15) && HeaderBlur.isStandard(0.16) && !HeaderBlur.isStandard(0.2))
+    @Test func theSoftnessIsAShareOfApplesThreeQuartersByDefaultOnAStopOfTheSlider() {
+        // The owner, 2026-12-15: 75% of Apple's by default; the slider 50% to 150% by 5%.
+        #expect(HeaderBlur.apple == 1 && HeaderBlur.packageDefault == 0.75)
+        #expect(
+            Theme.Header.softness == HeaderBlur.packageDefault && HeaderBlur.standard == 0.75,
+            "PathGlance sets none of its own"
+        )
+        #expect(
+            HeaderBlur.range == 0.5...1.5 && HeaderBlur.step == 0.05 && HeaderBlur.storedKey == "headerShareOfApple"
+        )
+        #expect(
+            HeaderBlur.clamped(nil) == 0.75 && HeaderBlur.clamped(.nan) == 0.75 && HeaderBlur.clamped(.infinity) == 0.75,
+            "Nonsense: the default"
+        )
+        #expect(
+            HeaderBlur.clamped(0) == 0.5 && HeaderBlur.clamped(-3) == 0.5 && HeaderBlur.clamped(9) == 1.5
+        )
+        #expect(
+            HeaderBlur.clamped(0.92) == 0.9 && HeaderBlur.clamped(1.08) == 1.1 && HeaderBlur.clamped(0.751) == 0.75,
+            "Onto a stop"
+        )
+        #expect(
+            HeaderBlur.text(0.75) == "75% of Apple's" && HeaderBlur.text(1) == "100% of Apple's" && HeaderBlur.text(2) == "150% of Apple's"
+        )
+        #expect(
+            HeaderBlur.isApple(1) && !HeaderBlur.isApple(0.75) && HeaderBlur.isStandard(0.75) && HeaderBlur.isStandard(0.76) && !HeaderBlur.isStandard(1)
+        )
         #expect(HeaderBlur.lowerWord == "Sharper" && HeaderBlur.upperWord == "Softer")
-        // The stacked blurs scale with it, the same share at every height: three quarters of Apple's.
-        let extent = HeaderFadeStyle.standard.extent(header: 212, headerPadding: 0, bar: 0)
-        let apple = HeaderFadeStyle.standard.with(blur: HeaderBlur.apple).layers(extent)
-        let ours = HeaderFadeStyle.standard.with(blur: HeaderBlur.standard).layers(extent)
-        #expect(apple.count == ours.count && !apple.isEmpty)
-        #expect(zip(apple, ours).allSatisfy { abs($1.blur / $0.blur - 0.75) < 1e-6 && $0.clearBelow == $1.clearBelow && $0.fullAbove == $1.fullAbove })
     }
 
     @Test func anotherBlurChangesNothingElseOfAStyle() {
-        #expect(style.with(blur: HeaderBlur.apple) == style, "A style is Apple's look until a header gives it the theme's softness")
-        let soft = style.with(blur: 0.3)
-        #expect(soft.maxBlur == 0.3)
+        #expect(
+            style.with(blur: HeaderBlur.apple) == style,
+            "A style is Apple's look until a header gives it the theme's softness"
+        )
+        let soft = style.with(blur: 1.3)
+        #expect(soft.maxBlur == 1.3)
         var back = soft
         back.maxBlur = style.maxBlur
         #expect(back == style, "Tint, ramp and reach are the same")
-        #expect(style.with(blur: 9).maxBlur == 0.35 && style.with(blur: -1).maxBlur == 0.05, "Never outside the range")
+        #expect(
+            style.with(blur: 9).maxBlur == 1.5 && style.with(blur: -1).maxBlur == 0.5,
+            "Never outside the range"
+        )
         let extent = Extent(height: 219, ramp: 73)
         let total = soft.layers(extent).reduce(0.0) { $0 + Double($1.blur * $1.blur) }.squareRoot()
-        #expect(abs(total - 0.3) < 0.001, "The stacked blurs add up to it")
-        #expect(StripMetrics.fade.with(blur: 0.3).tail == StripMetrics.fade.tail, "The strip's own fade keeps its shape")
+        #expect(abs(total - 1.3) < 0.001, "The stacked blurs add up to it")
+        #expect(
+            StripMetrics.fade.with(blur: 1.3).tail == StripMetrics.fade.tail,
+            "The strip's own fade keeps its shape"
+        )
     }
 
     @Test func theRampHasNoEdgeAtEitherEnd() {

@@ -108,6 +108,8 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-15 | [A screen from 428 points wide takes the 430 row of the lock screen table, not the nearest smaller](widget.md#d-20261215-03) | built; unit-tested, no 428-point screen measured |
+| 2026-12-15 | [The Inline room keeps the low end of what was measured to fit](widget.md#d-20261215-04) | decided; no change |
 | 2026-12-15 | [The previews size the lock screen widgets from a table of the phones measured; the Inline text gets the widest line less today's date](widget.md#d-20261215-01) | built; unit-tested per phone, seen in simulator pictures, not on a phone but the owner's |
 | 2026-12-15 | [Simulators are the source of the lock screen's sizes, not Xcode's widget previews](widget.md#d-20261215-02) | decided |
 | 2026-12-14 | [The lock screen widgets' margins come from a table of phones measured (one so far); points, not a share; no simulator measured](widget.md#d-20261214-05) | replaced by [the simulator table](widget.md#d-20261215-01) (2026-12-15) |
@@ -262,7 +264,8 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | Date | Decision | Status |
 |---|---|---|
 | 2026-12-14 | [The Header blur slider and its Reset leave Settings; the Header card keeps Apple's / Custom](settings.md#d-20261214-02) | the slider's removal replaced by [the slider back](settings.md#d-20261215-01) (2026-12-15) |
-| 2026-12-15 | [The stepped Header blur slider is back: 0.05 to 0.35 in thirteen stops, Apple's look the marked middle stop, 0.15 the default, Reset](settings.md#d-20261215-01) | built; unit-tested, seen in simulator pictures, not on a phone |
+| 2026-12-15 | [The Header blur slider sets a share of Apple's: 50% to 150% by 5%, 100% the marked middle stop, 75% the default; stored under a new key](settings.md#d-20261215-02) | built; unit-tested, seen in a simulator picture, installed on the phone, not seen there |
+| 2026-12-15 | [The stepped Header blur slider is back: 0.05 to 0.35 in thirteen stops, Apple's look the marked middle stop, 0.15 the default, Reset](settings.md#d-20261215-01) | its scale replaced by [a share of Apple's](settings.md#d-20261215-02) (2026-12-15);  built; unit-tested, seen in simulator pictures, not on a phone |
 | 2026-12-14 | [The Header card stays visible to everyone, and PathGlance's default stays Custom](settings.md#d-20261214-01) | built; seen in simulator pictures, not on a phone |
 | 2026-12-13 | [The Settings card "Header blur" is named "Header"](settings.md#d-20261213-03) | built; unit-tested |
 | 2026-12-13 | [A debug-only Settings card compares three ways to show a preset strip's peeks](settings.md#d-20261213-02) | replaced by [2026-12-13](shared.md#d-20261213-09) |
@@ -294,7 +297,8 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | Date | Decision | Status |
 |---|---|---|
 | 2026-12-15 | [The custom fade copies Apple's dimming tail: a light dimming 42 points under the pinned edge, no blur](shared.md#d-20261215-01) | built; unit-tested, measured in simulator pictures, light and dark, not on a phone |
-| 2026-12-15 | [Custom's default softness is 0.15, 25% less blurry than Apple's at every height; FolledoUI's default too](shared.md#d-20261215-02) | built in PathGlance's theme; unit-tested, measured in simulator pictures; FolledoUI not built |
+| 2026-12-15 | [The custom fade draws a share of Apple's soft edge at every height, blur and dimming; 75% by default, FolledoUI's too; Apple's untouched](shared.md#d-20261215-04) | built; unit-tested, measured at 75, 90, 100 and 110% in simulator pictures, light and dark; not on a phone |
+| 2026-12-15 | [Custom's default softness is 0.15, 25% less blurry than Apple's at every height; FolledoUI's default too](shared.md#d-20261215-02) | replaced by [a share of Apple's at every height](shared.md#d-20261215-04) (2026-12-15);  built in PathGlance's theme; unit-tested, measured in simulator pictures; FolledoUI not built |
 | 2026-12-15 | [FolledoUI offers the softness slider as an optional built-in settings row](shared.md#d-20261215-03) | decided, not built |
 | 2026-12-14 | [The custom fade is drawn to Apple's soft edge as measured: the same blur and dimming at every height above the bar](shared.md#d-20261214-04) | built; its end under the edge replaced by [Apple's dimming tail](shared.md#d-20261215-01) (2026-12-15) |
 | 2026-12-14 | [Custom's softness is 20%, a theme value; FolledoUI's default is 20%](shared.md#d-20261214-03) | replaced by [0.15](shared.md#d-20261215-02) and [the slider back](settings.md#d-20261215-01) (2026-12-15) |

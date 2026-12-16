@@ -11,7 +11,7 @@
 - **Two of Apple's slot sizes are not what the simulator draws**: the 430- and 440-point phones have a **174 × 76** Rectangle slot (Apple's table: 172 × 76), and the iPhone 11 (414 × 896) a **170 × 76** one (Apple's table: 160 × 72).
 - **The simulator matches the owner's phone** wherever both were measured (440 points: Rectangle 158 × 60, Round 60 × 60, the line's font, gaps and sign), so the simulator rows are taken as the phones'.
 - **Xcode's widget previews were not used, and will not be**: simulators are the source (the owner, 2026-12-15, A1b). They also needed the owner to let the tool in (see "Not measured").
-- **The previews use this table** (the owner, 2026-12-15, C1a): the measured slots and rooms per row, and for the Inline text the row's widest line less the day's date and the 10.5 gap, less 27.5 for a sign. A screen with no row takes the nearest smaller row.
+- **The previews use this table** (the owner, 2026-12-15, C1a): the measured slots and rooms per row, and for the Inline text the row's widest line less the day's date and the 10.5 gap, less 27.5 for a sign. A screen with no row takes the nearest smaller row, except that 428 to 430 points wide takes the 430 row (the owner's A-Q1b, 2026-12-15); the Inline text keeps the low end of what was measured (A-Q2a).
 
 ## How it was measured (2026-12-15)
 
@@ -77,7 +77,9 @@ Sizes in points. "Text room" is for the text after a leading sign on a date of "
 | 375 × 812 | 157 × 72, 143 × 58 | 72, 58 | 225.8 | 327.5 |
 | 375 × 667 | 153 × 68, 141 × 56 | 68, 56 | 216.1 | 317.8 |
 
-- **The nearest smaller row** for a screen not measured: the widest row no wider and, of those, the tallest no taller. 393 × 852 (iPhone 16, 15) → 390 × 844; 428 × 926 → the iPhone Air's 420 × 912 (its fractional 153 × 57.5); anything smaller than the SE → the SE.
+- **The nearest smaller row** for a screen not measured: the widest row no wider and, of those, the tallest no taller. 393 × 852 (iPhone 16, 15) → 390 × 844; anything smaller than the SE → the SE.
+- **From 428 points wide, the 430 row** (decided 2026-12-15, the owner's A-Q1b; `LockScreenRoom.roundsUpFrom`, `LockScreenRoomTests.aScreenFrom428PointsTakesThe430RowNotTheNearestSmaller`): 428 × 926 (iPhone 14 Plus, 13 and 12 Pro Max) → 430 × 932 (174 × 76 → 158 × 60, a 76 → 60 circle, the 430 phone's Inline line), an exception to the nearest smaller. Until 2026-12-15 it took the iPhone Air's 420 × 912 (its fractional 153 × 57.5). Not verified: no 428-point screen was measured.
+- **The Inline room keeps the low end** (decided 2026-12-15, the owner's A-Q2a): each row's Inline text is the low end of what was measured to fit after a sign, so a preview never shows a train the lock screen cuts, at the cost of sometimes one train fewer than the phone shows. No change.
 - **Checked** in the simulator on 2026-12-15: the Widget tab's previews on three screens ([pictures](../visuals/lock-screen-2026-12-15/README.md#the-previews-from-the-table-2026-12-15)).
 
 ## Answered

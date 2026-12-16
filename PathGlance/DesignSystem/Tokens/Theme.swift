@@ -70,8 +70,9 @@ enum Theme {
         /// stays Custom"), where FolledoUI's default is Apple's.
         static let effect = HeaderEffect.custom
         /// How soft the custom fade is by default (`HeaderBlur`). PathGlance sets none of its
-        /// own: it takes FolledoUI's default, 15%, 25% less blurry than Apple's (the owner,
-        /// 2026-12-15; 20% from 2026-12-14). A rider can move it in Settings › Header.
+        /// own: it takes FolledoUI's default, 75% of Apple's soft edge at every height (the
+        /// owner, 2026-12-15; until then 0.15 and 0.20 on the earlier scale of one blur at
+        /// every height). A rider can move it in Settings › Header.
         static let softness = HeaderBlur.packageDefault
     }
 

@@ -326,10 +326,12 @@ Found on 2026-12-04 while the rule pages were written against the code; document
 - [x] C2: Custom's default softness 0.15, 25% less blurry than Apple's (2026-12-15)
 - [x] C3: the stepped Header blur slider back in Settings › Header, Apple's look the marked middle stop, Reset to 0.15 ([Settings](app/settings.md#header)) (2026-12-15)
 - [x] C4: the FolledoUI handoff says the package offers the slider as an optional settings row ([handoff](shared/folledoui-handoff.md#the-header-effect-apples-or-custom-and-customs-softness-decided-2026-12-14)) (2026-12-15)
-- [ ] See the tail and the 0.15 blur on a phone beside UsualSpots ([watchlist](watchlist.md)) (2026-12-15)
+- [x] C2 replaced the same day: Custom is a share of Apple's soft edge at every height, 75% by default; the slider 50% to 150% ([UI](shared/ui.md#glass-headers)) (2026-12-15)
+- [ ] See Custom at 100% and 75% beside Apple's on the phone, and the tail ([watchlist](watchlist.md)) (2026-12-15)
+- [ ] See the Header slider on the phone: the rebased build installed on SF Phone on 2026-12-15 ([Settings](app/settings.md#header)) (2026-12-15)
 
 ## Lock screen metrics (measured 2026-12-15)
 
 - [x] C1: choose how the previews size the Inline text and the Rectangle and Round rooms from the measured phones. The owner chose C1a, a table per phone; built (`LockScreenRoom.table`), unit-tested per phone, seen in simulator pictures ([Lock screen metrics](shared/lock-screen-metrics.md#in-the-code-2026-12-15)) (2026-12-15)
 - [x] ~~Let Xcode's tools in and compare a widget preview with these numbers~~: not wanted, the owner chose A1b, simulators are the source (2026-12-15)
-- [ ] Measure a phone of 393 × 852 (iPhone 16, 15) and 428 × 926 (iPhone 14 Plus): they borrow the 390 and the iPhone Air's rows (2026-12-15)
+- [ ] Measure a phone of 393 × 852 (iPhone 16, 15) and 428 × 926 (iPhone 14 Plus): they borrow the 390 row and, since the owner's A-Q1b, the 430 row (2026-12-15)

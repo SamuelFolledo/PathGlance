@@ -63,7 +63,8 @@ Hoboken at night), its times fill both lines. Edit `BoardRules` in `Shared/Board
 
 What the lock screen gives the three widgets on each phone, measured in iOS 27 simulators on
 2026-12-15 (the owner's iPhone 17 Pro Max agrees with its row). The in-app previews use this
-table (`LockScreenRoom.table`); a screen with no row takes the nearest smaller one. The Inline
+table (`LockScreenRoom.table`); a screen with no row takes the nearest smaller one, except that
+428 × 926 (and anything from 428 to 430 points wide) takes the 430 row. The Inline
 text's room is the widest line less the day's date ("Tue 15" is 63.7) and 10.5 points; a
 leading sign takes 27.5. Every number and how it was measured:
 [`docs/shared/lock-screen-metrics.md`](docs/shared/lock-screen-metrics.md).

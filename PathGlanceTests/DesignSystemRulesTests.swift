@@ -497,20 +497,34 @@ struct SliderStepsTests {
     /// The owner, 2026-12-12: "I cant put it all the way to the right, theres a small
     /// gap". 0.15 to 0.70 by 0.05 is 10.99… steps as binary numbers, so a slider run on
     /// the values stops at 0.65.
-    /// The owner, 2026-12-15 (C3): the Header blur slider is back with thirteen stops,
-    /// Apple's look the middle one and the default a stop of its own.
-    @Test func theHeaderBlurHasThirteenStopsWithApplesLookInTheMiddle() {
+    /// The owner, 2026-12-15: the Header blur slider is a share of Apple's, 50% to 150% by
+    /// 5%, twenty-one stops, Apple's look the middle one; 75%, 90% and 110% are stops.
+    @Test func theHeaderBlurHasTwentyOneStopsWithApplesLookInTheMiddle() {
         let steps = SliderSteps(range: HeaderBlur.range, step: HeaderBlur.step)
-        #expect(steps.count == 12 && steps.value(at: 0) == 0.05 && steps.value(at: 12) == 0.35)
-        #expect(steps.index(of: HeaderBlur.apple) == 6, "Six stops each way")
-        #expect(steps.index(of: HeaderBlur.standard) == 4 && steps.value(at: 4) == HeaderBlur.standard, "The default is a stop")
-        #expect((0...12).allSatisfy { steps.index(of: steps.value(at: Double($0))) == Double($0) })
+        #expect(steps.count == 20 && steps.value(at: 0) == 0.5 && steps.value(at: 20) == 1.5)
+        #expect(steps.index(of: HeaderBlur.apple) == 10, "Ten stops each way")
+        #expect(
+            steps.index(of: HeaderBlur.standard) == 5 && steps.value(at: 5) == HeaderBlur.standard,
+            "The default is a stop"
+        )
+        #expect(steps.value(at: 8) == 0.9 && steps.value(at: 12) == 1.1, "90% and 110% are stops")
+        #expect((0...20).allSatisfy { steps.index(of: steps.value(at: Double($0))) == Double($0) })
         // The mark under the track stands where the knob's centre does at Apple's look.
         let mark = SliderMark(value: HeaderBlur.apple, word: "Middle stop: Apple's look")
         #expect(mark.x(width: 238, steps: steps) == 119, "The middle of the track")
-        #expect(SliderMark(value: 0.05, word: "").x(width: 238, steps: steps) == SliderMark.knobInset)
-        #expect(SliderMark(value: 0.35, word: "").x(width: 238, steps: steps) == 238 - SliderMark.knobInset)
-        #expect(SliderMark(value: 0.35, word: "").x(width: 20, steps: steps) == 10, "A slider narrower than two knobs: its middle")
+        #expect(
+            SliderMark(value: 0.5, word: "").x(width: 238, steps: steps) == SliderMark.knobInset
+        )
+        #expect(
+            SliderMark(value: 1.5, word: "").x(
+                width: 238,
+                steps: steps
+            ) == 238 - SliderMark.knobInset
+        )
+        #expect(
+            SliderMark(value: 1.5, word: "").x(width: 20, steps: steps) == 10,
+            "A slider narrower than two knobs: its middle"
+        )
     }
 
     @Test func bothEndsOfAFractionalRangeCanBeReached() {

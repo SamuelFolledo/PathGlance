@@ -12,8 +12,10 @@ import Foundation
 ///   previews are not a source (the owner, 2026-12-15, A1b): simulators are.
 /// - **A screen with no row** takes the **nearest smaller** row: the widest row no wider
 ///   than it and, among rows of that width, the tallest no taller (a 393 × 852 phone takes
-///   the 390 × 844 row; a 428 × 926 one the iPhone Air's). A screen smaller than every
-///   row takes the smallest.
+///   the 390 × 844 row). A screen smaller than every row takes the smallest. **One
+///   exception** (the owner, 2026-12-15, A-Q1b): a screen 428 points wide or more and
+///   narrower than 430 takes the 430-point row (`roundsUpFrom`), so the 428 × 926 phones
+///   get the 430 phones' room; until then they took the iPhone Air's.
 /// - **What the widget itself measured on this phone** (`MeasuredRoom`, handed over through
 ///   the App Group) still wins over the table for the Rectangle and the Round, when it
 ///   can be believed for the row's slot.
@@ -135,11 +137,25 @@ enum LockScreenRoom {
     ]
 
     /// The row for a screen `width` by `height` points held upright: its own, or the
-    /// nearest smaller (the widest row no wider and, of those, the tallest no taller),
-    /// or the smallest row. `height` nil takes the tallest row of the width.
+    /// 430 row from 428 points up (`roundsUpFrom`), or the nearest smaller (the widest
+    /// row no wider and, of those, the tallest no taller), or the smallest row. `height`
+    /// nil takes the tallest row of the width.
     static func row(width: CGFloat, height: CGFloat? = nil) -> Row {
-        table.first { $0.screen.width <= width + 0.5 && $0.screen.height <= (height ?? .infinity) + 0.5 } ?? table[table.count - 1]
+        if width + 0.5 >= roundsUpFrom, width < 430 - 0.5, let up = table.first(
+            where: { $0.screen.width == 430 }
+        ) {
+            return up
+        }
+        return table.first {
+            $0.screen.width <= width + 0.5 && $0.screen.height <= (height ?? .infinity) + 0.5
+        } ?? table[table.count - 1]
     }
+
+    /// Screens this wide and up to 430 take the 430-point row, not the nearest smaller
+    /// (the owner, 2026-12-15, A-Q1b): the 428 × 926 phones (iPhone 14 Plus, 13 and 12 Pro
+    /// Max) are the 430 phones' size class, two points narrower, where the nearest smaller
+    /// row is the iPhone Air's fractional 153 × 57.5.
+    static let roundsUpFrom: CGFloat = 428
 
     /// Whether the screen has a row of its own (else it borrows a smaller one's).
     static func hasOwnRow(width: CGFloat, height: CGFloat? = nil) -> Bool {

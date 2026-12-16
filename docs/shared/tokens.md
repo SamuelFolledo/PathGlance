@@ -259,7 +259,7 @@ No exception is left: Cancel and Save over the keypad, once the one fade Reduce 
 | 0.14, 0.45 | A banner's colour over its solid surface, and its outline (`BannerSurface.tint`, `.border`; the surface itself is opaque, `.base` 1, since 2026-12-12) | A notice |
 | 0.16 | A strong `Tag`'s fill, in its own colour; the on-time and late chips | A coloured label |
 | 0.35 | The black dim behind a sheet | Everything behind waits |
-| 0.15 (the slider runs 0.05 to 0.35) | The custom header fade's softness, its blur where it is fully on as a share of the system's blur: **the theme's** (`Theme.Header.softness`), which PathGlance leaves at FolledoUI's default, `HeaderBlur.packageDefault`, **25% less blurry than Apple's look, 0.20** (`HeaderBlur.apple`, at which the fade is drawn to Apple's measure; decided 2026-12-15). A rider can move it in Settings › Header (`AppModel.headerSoftness`). 0.20 from 2026-12-14 to 2026-12-15 |
+| 0.75 of Apple's (the slider runs 0.5 to 1.5) | The custom header fade's softness, **a share of Apple's soft edge at every height**, its blur and its dimming (decided 2026-12-15): **the theme's** (`Theme.Header.softness`), which PathGlance leaves at FolledoUI's default, `HeaderBlur.packageDefault`, 75%. A rider can move it in Settings › Header (`AppModel.headerSoftness`). Earlier on 2026-12-15 0.15 and from 2026-12-14 0.20, on the scale of one blur at every height where 0.20 was Apple's look |
 | 0 to 0.2 to 0.5 | The page's colour over the header fade: lower edge, where the ramp ends, top of the screen (`HeaderFadeStyle`) | See [Header fade](components.md#header-fade) |
 | 0 | A tab that is not showing; the tab bar while a count is typed | Kept alive and in place, unseen and untouchable |
 

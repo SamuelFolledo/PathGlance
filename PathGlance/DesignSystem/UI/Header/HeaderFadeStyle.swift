@@ -37,12 +37,12 @@ struct HeaderFadeStyle: Equatable, Sendable {
     /// Room at the end of the page's bar that belongs to the bar but shows nothing (room
     /// for a touch): the pinned edge is that much above the bar's own lower edge.
     var tail: CGFloat = 0
-    /// The softness: the blur where the fade is fully on, as a share of the system's full
-    /// blur once scaled by `blurScale`. Apple's look, 0.20 (`HeaderBlur.apple`), for a style
-    /// used as it is; a header draws it at the theme's softness (`BlurSetting.style`,
-    /// `with(blur:)`).
-    /// 0.35 from 2026-12-11 ("0.35 definitely looks good and my prefered look"), 0.5 from
-    /// 2026-12-03, and 0.7 for part of 2026-12-11.
+    /// The softness (`HeaderBlur`). With `followsApple`, the share of Apple's soft edge drawn
+    /// at every height, 1 for a style used as it is; a header draws it at the theme's
+    /// softness, 0.75 (`BlurSetting.style`, `with(blur:)`). Without, the blur where the fade
+    /// is fully on, as a share of the system's full blur once scaled by `blurScale`.
+    /// Until 2026-12-15 the latter for every header (0.20 Apple's look as then measured;
+    /// 0.35 from 2026-12-11, 0.5 from 2026-12-03, 0.7 for part of 2026-12-11).
     var maxBlur: CGFloat = CGFloat(HeaderBlur.apple)
     /// How much of the fade's whole height, counted up from its lower edge, the blurs
     /// come in over; `nil` is the tint's ramp. Apple's soft edge effect blurs a little
@@ -76,6 +76,20 @@ struct HeaderFadeStyle: Equatable, Sendable {
     /// on. 1 for a style used as it is; the standard style's softness, 0.20, is Apple's
     /// blur at 0.375 (2026-12-14).
     var blurScale: CGFloat = 1
+    /// Draws **a share of Apple's soft edge, height by height**, the softness (`maxBlur`, 1
+    /// at Apple's look): the blur and the dimming Apple's effect was measured to have at each
+    /// height above the pinned edge (`HeaderProfile`, 2026-12-15) times it, and under the
+    /// edge the dimming tail (`tailReach`, `tailPower`) from the dimming at the edge, with no
+    /// blur past 8 points. `rampShare`, `tint`, `tintAtFull`, `tintCurve`, `blurRampShare`,
+    /// `spread` and `blurScale` are not used then. The standard style does (the owner,
+    /// 2026-12-15: "Apple's effect visibly gets gradually blurrier toward the top … Custom
+    /// doesn't"); `false` is the shape kept for a style used as it is.
+    var followsApple = false
+    /// The page is drawn dark. With `followsApple`, the page's colour laid over is lowered
+    /// where the system's material takes some contrast itself, which it does differently in
+    /// light and dark (`HeaderProfile.contrastKept`), so the dimming seen is the share of
+    /// Apple's. Set by the view that draws the fade.
+    var isDark = false
 
     /// How a value comes in along a ramp, 0 to 1.
     enum Curve: Equatable, Sendable {
@@ -179,6 +193,7 @@ struct HeaderFadeStyle: Equatable, Sendable {
     /// (`spread`), each still coming in when the next begins, so no step shows: the
     /// blur is barely there at the lower edge and the most where the ramp ends.
     func layers(_ extent: Extent) -> [Layer] {
+        if followsApple { return appleLayers(extent) }
         let count = max(1, steps)
         let tail = min(max(0, extent.tail), extent.height)
         let height = extent.height - tail
@@ -204,6 +219,31 @@ struct HeaderFadeStyle: Equatable, Sendable {
     /// edge: nothing at the edge, `tintAtFull` where the ramp ends, on the same eased
     /// curve as the blur, then evenly up to `tint` at the far end.
     func tintOpacity(up: CGFloat, _ extent: Extent) -> Double {
+        guard followsApple else { return shapeTint(up: up, extent) }
+        return appleTint(up: up, extent)
+    }
+
+    /// The share of Apple's dimming at `up`, as measured above the pinned edge and under it
+    /// the tail from the dimming at the edge, turned into the page's colour to lay over the
+    /// blurs there.
+    private func appleTint(up: CGFloat, _ extent: Extent) -> Double {
+        guard extent.height > 0, up > 0 else { return 0 }
+        let edge = pinnedEdge(extent)
+        let share = Double(maxBlur)
+        guard up >= edge else {
+            let atEdge = HeaderProfile.dimming(at: 0, share: share)
+            return atEdge * pow(Double(up / max(edge, 0.001)), tailPower)
+        }
+        let height = above(up: up, extent)
+        let kept = HeaderProfile.contrastKept(strength: appleStrength(at: height), isDark: isDark)
+        return HeaderProfile.drawnDimming(
+            HeaderProfile.dimming(at: height, share: share),
+            kept: kept
+        )
+    }
+
+    /// The dimming of the shape: a style used as it is.
+    private func shapeTint(up: CGFloat, _ extent: Extent) -> Double {
         guard extent.height > 0, up > 0 else { return 0 }
         let tail = min(max(0, extent.tail), extent.height)
         guard tail > 0 else { return mainTint(up: up, height: extent.height, ramp: extent.ramp) }
@@ -229,6 +269,23 @@ struct HeaderFadeStyle: Equatable, Sendable {
     /// The places, in points in from the outer edge, where the tint's gradient is pinned:
     /// close together along the ramp, where the curve bends, and one at the far end.
     func tintStops(_ extent: Extent) -> [CGFloat] {
+        if followsApple, extent.height > 0 {
+            // Ten along the tail; above the pinned edge every height measured and twenty
+            // more evenly.
+            let edge = pinnedEdge(extent)
+            let pinned = extent.height - edge
+            let shares = (0...20).map { CGFloat($0) / 20 } + HeaderProfile.apple.map(\.above)
+            let tail = (0..<HeaderFadeStyle.rampStops).map { edge * CGFloat($0) / CGFloat(
+                HeaderFadeStyle.rampStops
+            ) }
+            let places = tail + shares.map { edge + pinned * $0 }
+            return Set(places.map { ($0 * 1000).rounded() / 1000 }).sorted()
+        }
+        return shapeStops(extent)
+    }
+
+    /// The places the shape's dimming is pinned at.
+    private func shapeStops(_ extent: Extent) -> [CGFloat] {
         guard extent.height > 0 else { return [] }
         let tail = min(max(0, extent.tail), extent.height)
         let edge = min(tail + reach, extent.height)
@@ -239,6 +296,58 @@ struct HeaderFadeStyle: Equatable, Sendable {
         let along = (0...stops).map { tail + ramp * CGFloat($0) / CGFloat(stops) }.filter { tail == 0 || $0 > edge }
         let top = extent.height > tail + ramp ? [extent.height] : []
         return underEdge + along + top
+    }
+
+    // MARK: A share of Apple's, height by height (`followsApple`)
+
+    /// Where the pinned edge is, in points up from the fade's outer edge: the tail and the
+    /// reach under it.
+    func pinnedEdge(_ extent: Extent) -> CGFloat {
+        min(max(0, extent.tail) + reach, extent.height)
+    }
+
+    /// How far above the pinned edge `up` is, as a share of the pinned height; below the
+    /// edge, less than 0.
+    func above(up: CGFloat, _ extent: Extent) -> CGFloat {
+        let edge = pinnedEdge(extent)
+        let pinned = extent.height - edge
+        return pinned > 0 ? (up - edge) / pinned : 0
+    }
+
+    /// The whole strength of the stacked blurs at `above`, for this style's share of Apple's.
+    func appleStrength(at above: CGFloat) -> CGFloat {
+        HeaderProfile.strength(forBlur: HeaderProfile.blur(at: above, share: Double(maxBlur)))
+    }
+
+    /// The stacked blurs drawing a share of Apple's blur at every height above the pinned
+    /// edge, none under it. Each layer blurs by the same amount and they add up like the
+    /// sides of a right triangle, so where the blur is to be `s` of its most, `s²` of the
+    /// layers are on: each comes in over the heights where that share is reached.
+    private func appleLayers(_ extent: Extent) -> [Layer] {
+        let count = max(1, steps)
+        let edge = pinnedEdge(extent)
+        guard extent.height > edge, maxBlur > 0 else { return [] }
+        let samples = 200
+        let ups = (0...samples).map { edge + (extent.height - edge) * CGFloat($0) / CGFloat(
+            samples
+        ) }
+        let strengths = ups.map { appleStrength(at: above(up: $0, extent)) }
+        guard let most = strengths.max(), most > 0 else { return [] }
+        let each = min(1, most / CGFloat(count).squareRoot())
+        // Where the blur first reaches `share` of its most, going up.
+        func reached(_ share: CGFloat) -> CGFloat {
+            let wanted = most * share.squareRoot()
+            return ups[strengths.firstIndex { $0 >= wanted - 0.000_001 } ?? samples]
+        }
+        // Each layer is fully on where its share is reached and half on where half of it
+        // is, its mask running straight through both.
+        return (0..<count).map { index in
+            let full = reached(CGFloat(index + 1) / CGFloat(count))
+            let half = reached((CGFloat(index) + 0.5) / CGFloat(count))
+            // The first also runs 8 points under the edge: Apple's blurs a little there.
+            let clear = max(0, min(half - 0.5, 2 * half - full, index == 0 ? edge - 8 : .infinity))
+            return Layer(clearBelow: clear, fullAbove: max(full, clear + 1), blur: each)
+        }
     }
 
     static let rampStops = 10
@@ -297,48 +406,53 @@ extension HeaderFadeStyle {
         tintAtFull: 0.85,
         tintCurve: .quick,
         tailReach: 42,
-        blurScale: 0.375
+        blurScale: 0.375,
+        followsApple: true
     )
 }
 
-// TODO: iOS-65 FolledoUI: the custom fade's softness is a theme value the client sets once (`t.header.fadeSoftness`);
-// unset, it is `HeaderBlur.packageDefault`, 0.15, 25% less blurry than Apple's soft edge. The package also offers this
-// softness slider as an optional built-in settings row (`range`, `step`, the mark at `apple`, Reset to the theme's value):
-// a client may show it and is not required to; the theme's value is the default it starts from and resets to.
-/// How softly the custom fade (`HeaderFade`) blurs what scrolls under a header: its
-/// **softness**, the strength of its blur, on one scale where 0.20 (`apple`) is Apple's
-/// soft scroll edge effect, matched (2026-12-14; 0.25 on the shape of 2026-12-13).
+// TODO: iOS-65 FolledoUI: the custom fade's softness is a theme value the client sets once (`t.header.fadeSoftness`), a share
+// of Apple's soft edge height by height; unset, it is `HeaderBlur.packageDefault`, 75% of Apple's. The package also offers the
+// slider as an optional built-in settings row (`range`, `step`, the mark at `apple`, Reset to the theme's value): a client may
+// show it and is not required to; the theme's value is the default it starts from and resets to.
+/// How strongly the custom fade (`HeaderFade`) softens what scrolls under a header: its
+/// **softness**, a **share of Apple's soft scroll edge effect, at every height**
+/// (`HeaderProfile`): 1 is Apple's blur and dimming as measured, height by height; 0.75 is
+/// three quarters of both at each height (the owner, 2026-12-15: "if Apple's bottom-most is
+/// 20% blurry, Custom's default should be 15% … at the top Apple's goes up to 80%, so
+/// Custom's default should be 60%. If I set the slider to 10% under Apple's, Custom is 18%
+/// gradually getting to 72%. Past Apple's (10% over) it's 22% and 88%").
 ///
-/// - **The default is 25% less blurry than Apple's** (the owner, 2026-12-15): Apple's
-///   measured blur is matched at 0.20, so the default is 0.15, three quarters of it, the
-///   same share at every height (`packageDefault`; PathGlance's theme takes it,
-///   `Theme.Header.softness`). 0.20, Apple's look, from 2026-12-14 to 2026-12-15.
-/// - **A rider can move it in Settings › Header** (the owner, 2026-12-15, C3: the stepped
-///   slider that left on 2026-12-14 is back, under Apple's / Custom, dimmed under Apple's):
-///   from 0.05 to 0.35 in steps of 0.025, thirteen stops, **Apple's look the middle stop**
-///   and the default a stop of its own; "Reset to default" returns to the theme's value.
-///   Stored under `storedKey`.
-/// - **What the earlier slider kept is not read** (`forgottenKeys`, removed at launch): it
-///   was on other scales, and the round of 2026-12-14 had already removed it.
+/// - **The default is 75% of Apple's** (`packageDefault`; PathGlance's theme takes it,
+///   `Theme.Header.softness`).
+/// - **A rider can move it in Settings › Header**: from 50% to 150% of Apple's in steps of
+///   5%, twenty-one stops, **Apple's look the middle stop**; 75%, 90% and 110% are stops.
+///   "Reset to default" returns to the theme's value. Stored under `storedKey`.
+/// - **What earlier sliders kept is not read** (`forgottenKeys`, removed at launch): the
+///   softness of 2026-12-15 (0.05 to 0.35, Apple's at 0.20) and the scales before it.
+///
+/// Until 2026-12-15 (this decision) the softness was the strength of a blur the same at
+/// every height, on a scale where 0.20 was Apple's look as then measured, with a fixed
+/// dimming; Apple's was later measured to blur about 1 point at the pinned edge and about 7
+/// from 50 points above it.
 enum HeaderBlur {
-    /// The slider's range: from a quarter of Apple's look to 75% more blurry than it.
-    static let range: ClosedRange<Double> = 0.05...0.35
-    /// Thirteen stops: Apple's look the middle one, the default three stops below.
-    static let step = 0.025
-    /// The softness at which the custom fade reads like Apple's soft edge effect, as
-    /// measured on 2026-12-14 (`HeaderFadeStyle.standard`).
-    static let apple = 0.20
-    /// FolledoUI's default softness, for a client that sets none: 25% less blurry than
-    /// Apple's (the owner, 2026-12-15). 0.20 from 2026-12-14, 0.125 for part of that day.
-    static let packageDefault = 0.15
+    /// The slider's range: from half of Apple's to half as much again.
+    static let range: ClosedRange<Double> = 0.5...1.5
+    /// Twenty-one stops, 5% apart: Apple's look the middle one.
+    static let step = 0.05
+    /// Apple's look: all of its blur and dimming, at every height.
+    static let apple = 1.0
+    /// FolledoUI's default, for a client that sets none: 75% of Apple's (the owner,
+    /// 2026-12-15). 0.15 on the earlier scale from 2026-12-15, 0.20 from 2026-12-14.
+    static let packageDefault = 0.75
     /// The softness the headers draw at when the rider has set none: the theme's.
     static let standard = Theme.Header.softness
-    /// Where the slider keeps a rider's softness (from 2026-12-15).
-    static let storedKey = "headerSoftness"
-    /// Where the earlier slider kept one: on the scale from 0.05 (`headerBlurOnAppleScale`,
-    /// 2026-12-13 to 2026-12-14) and on the scale before it (`headerBlur`, until 2026-12-13).
-    /// Both are removed at launch and never read.
-    static let forgottenKeys = ["headerBlurOnAppleScale", "headerBlur"]
+    /// Where the slider keeps a rider's softness (from 2026-12-15, the share of Apple's).
+    static let storedKey = "headerShareOfApple"
+    /// Where earlier sliders kept one: `headerSoftness` (2026-12-15, 0.05 to 0.35),
+    /// `headerBlurOnAppleScale` (2026-12-13 to 2026-12-14) and `headerBlur` (until
+    /// 2026-12-13). All are removed at launch and never read.
+    static let forgottenKeys = ["headerSoftness", "headerBlurOnAppleScale", "headerBlur"]
     /// The words at the slider's two ends.
     static let lowerWord = "Sharper"
     static let upperWord = "Softer"
@@ -351,13 +465,10 @@ enum HeaderBlur {
         return (min(max(stepped, range.lowerBound), range.upperBound) * 1000).rounded() / 1000
     }
 
-    /// "15%", or "12.5%" between two whole percents, with "Apple's" at Apple's look: the
-    /// value beside the card's title and what VoiceOver reads.
+    /// "75% of Apple's" (and "100% of Apple's" at Apple's look): the value beside the
+    /// card's title and what VoiceOver reads.
     static func text(_ value: Double) -> String {
-        let shown = clamped(value)
-        let tenths = Int((shown * 1000).rounded())
-        let percent = tenths % 10 == 0 ? "\(tenths / 10)%" : "\(tenths / 10).\(tenths % 10)%"
-        return isApple(shown) ? "\(percent), Apple's" : percent
+        "\(Int((clamped(value) * 100).rounded()))% of Apple's"
     }
 
     /// Whether `value` is Apple's look: the slider's middle stop.

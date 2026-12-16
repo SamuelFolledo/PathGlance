@@ -68,9 +68,20 @@ struct BlurViewTests {
     }
 
     @Test func theFooterTakesTheHeadersStrengthUnlessItKeepsItsOwnAndEitherIsClamped() {
-        #expect(BlurSetting.footer(effect: .custom, headerStrength: 0.3).strength == 0.3)
-        #expect(BlurSetting.footer(effect: .custom, headerStrength: 0.3, ownStrength: 0.1).strength == 0.1)
-        #expect(BlurSetting.header(effect: .custom, strength: 0.9).strength == HeaderBlur.range.upperBound)
-        #expect(BlurSetting.header(effect: .custom, strength: 0.3).style(.standard).maxBlur == 0.3, "The strength reaches the fade")
+        #expect(BlurSetting.footer(effect: .custom, headerStrength: 0.9).strength == 0.9)
+        #expect(
+            BlurSetting.footer(
+                effect: .custom,
+                headerStrength: 0.9,
+                ownStrength: 0.6
+            ).strength == 0.6
+        )
+        #expect(
+            BlurSetting.header(effect: .custom, strength: 9).strength == HeaderBlur.range.upperBound
+        )
+        #expect(
+            BlurSetting.header(effect: .custom, strength: 1.1).style(.standard).maxBlur == 1.1,
+            "The strength reaches the fade"
+        )
     }
 }

@@ -683,9 +683,20 @@ struct SliderRow<Lower: View, Upper: View>: View {
     private var shown: Double { draft?.shown ?? value }
 
     /// With any view at each end.
-    init(title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double, valueText: @escaping (Double) -> String,
-         identifier: String = "slider", reset: SliderReset? = nil, marks: [SliderMark] = [], applies: SliderApply = .whileDragging,
-         onShown: @escaping (Double) -> Void = { _ in }, @ViewBuilder lower: () -> Lower, @ViewBuilder upper: () -> Upper) {
+    init(
+        title: String,
+        value: Binding<Double>,
+        range: ClosedRange<Double>,
+        step: Double,
+        valueText: @escaping (Double) -> String,
+        identifier: String = "slider",
+        reset: SliderReset? = nil,
+        marks: [SliderMark] = [],
+        applies: SliderApply = .whileDragging,
+        onShown: @escaping (Double) -> Void = { _ in },
+        @ViewBuilder lower: () -> Lower,
+        @ViewBuilder upper: () -> Upper
+    ) {
         self.title = title
         _value = value
         steps = SliderSteps(range: range, step: step)
@@ -776,11 +787,36 @@ struct SliderRow<Lower: View, Upper: View>: View {
 
 extension SliderRow where Lower == SliderEndWord, Upper == SliderEndWord {
     /// The built-in form: a word at each end.
-    init(title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double, valueText: @escaping (Double) -> String,
-         lower: String, upper: String, identifier: String = "slider", reset: SliderReset? = nil, marks: [SliderMark] = [],
-         applies: SliderApply = .whileDragging, onShown: @escaping (Double) -> Void = { _ in }) {
-        self.init(title: title, value: value, range: range, step: step, valueText: valueText, identifier: identifier, reset: reset, marks: marks,
-                  applies: applies, onShown: onShown, lower: { SliderEndWord(text: lower) }, upper: { SliderEndWord(text: upper) })
+    init(
+        title: String,
+        value: Binding<Double>,
+        range: ClosedRange<Double>,
+        step: Double,
+        valueText: @escaping (Double) -> String,
+        lower: String,
+        upper: String,
+        identifier: String = "slider",
+        reset: SliderReset? = nil,
+        marks: [SliderMark] = [],
+        applies: SliderApply = .whileDragging,
+        onShown: @escaping (Double) -> Void = { _ in }
+    ) {
+        self.init(
+            title: title,
+            value: value,
+            range: range,
+            step: step,
+            valueText: valueText,
+            identifier: identifier,
+            reset: reset,
+            marks: marks,
+            applies: applies,
+            onShown: onShown
+        ) {
+            SliderEndWord(text: lower)
+        } upper: {
+            SliderEndWord(text: upper)
+        }
     }
 }
 
