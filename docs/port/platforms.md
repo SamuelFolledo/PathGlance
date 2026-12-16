@@ -33,9 +33,9 @@
 
 | Shape | Family | Slot | Room the widget lays out in |
 |---|---|---|---|
-| Rectangle | `accessoryRectangular` | 172 by 76 points on screens 430 points wide or more, else 160 by 72 | 158 by 60 (measured by the widget, 2026-12-14: 7 points in at each side, 8 above and below, the system's own margins), else the slot less the same margins, 146 by 56 (assumed; 145 by 57 from 2026-12-11). What the widget itself measures on the phone wins when there is one (`LockScreenRoom`) |
-| Round | `accessoryCircular` | 76, else 72 | a circle of 60, else 56 (the slot less 8 at every side; 57 from 2026-12-11 to 2026-12-14) |
-| Inline | `accessoryInline` | one line above the clock | what is left after the system's short date |
+| Rectangle | `accessoryRectangular` | by the phone, measured in iOS 27 simulators (2026-12-15): 174 by 76 on 430 and 440 points, 162 by 72 on 402, 153 by 68 on the SE ([Lock screen metrics](../shared/lock-screen-metrics.md)) | the room measured for the screen size: 158 by 60 on 430 and 440, 148 by 58 on 402, 141 by 56 on the SE (`LockScreenRoom.table`); what the widget itself measures on the phone wins when there is one |
+| Round | `accessoryCircular` | 76, 73.3, 72 or 68 by the phone | a circle of 60, 57.5, 58 or 56 |
+| Inline | `accessoryInline` | one line above the clock | the phone's widest line less the system's short date and 10.5 points (`InlineRoom.textRoom`) |
 
 The widget kinds are `PathBoard`, `PathRound` and `PathInline`. Everything they write and how it is fitted is in [Widget rules](../shared/rules-widgets.md); every preset and setting in [Presets and settings](../shared/presets-and-settings.md).
 

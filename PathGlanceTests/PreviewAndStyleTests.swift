@@ -186,27 +186,66 @@ struct InlineRoomTests {
         #expect(InlineRoom.lineWidth(screenWidth: 100) == 200)
     }
 
-    /// Apple's widths (HIG), and the nearest smaller listed screen's for a screen Apple
-    /// does not list (the owner, 2026-12-14).
-    @Test(arguments: [(440, 257), (430, 257), (428, 257), (414, 248), (402, 234), (393, 234), (390, 234), (375, 225), (360, 225), (320, 225)] as [(CGFloat, CGFloat)])
-    func applesInlineWidthForTheScreen(screen: CGFloat, width: CGFloat) {
-        #expect(InlineRoom.appleWidth(screenWidth: screen) == width)
-        #expect(InlineRoom.appleHeight == 26)
+    /// The line's widest was worked out from the text measured after a sign with "Tue 15"
+    /// in front; the font still draws that date 63.7 points wide.
+    @Test func theDateTheLineWasMeasuredWithIsAsWideAsItWas() {
+        let date = InlineRoom.width(of: "Tue 15")
+        #expect(abs(date - LockScreenRoom.measuredDateWidth) < 0.1, "\(date)")
     }
 
-    /// The text's room: Apple's, except on the 440-point phone, which was seen to draw 280
-    /// points of the widget's text (2026-12-14).
-    @Test(arguments: [(440, 281), (450, 281), (430, 257), (428, 257), (414, 248), (402, 234), (393, 234), (390, 234), (375, 225), (360, 225), (320, 225)] as [(CGFloat, CGFloat)])
-    func theTextIsOfferedTheRoomSeenOrApplesWidth(screen: CGFloat, width: CGFloat) {
-        #expect(InlineRoom.textRoom(screenWidth: screen) == width)
-        #expect(InlineRoom.metrics(screenWidth: screen).measured == (screen >= 440), "Only the 440-point phone was measured")
+    /// On every measured phone, on the day it was measured, the text after a sign is
+    /// offered what the lock screen was seen to fit (the owner's C1a, 2026-12-15).
+    @Test(arguments: LockScreenRoomTests.phones)
+    func eachPhoneOffersTheTextWhatItsLockScreenFits(phone: LockScreenRoomTests.Phone) {
+        let line = LockScreenRoom.row(
+            width: phone.screen.width,
+            height: phone.screen.height
+        ).inlineLine
+        let afterSign = InlineRoom.textRoom(line: line, date: "Tue 15") - InlineRoom.symbolWidth
+        #expect(abs(afterSign - phone.textAfterSign) < 0.1, "\(phone.name): \(afterSign)")
+    }
+
+    @Test func aShorterDateLeavesTheTextMoreRoom() {
+        // Measured on the 440-point phone: "Di. 15." left one more "i" than "Tue 15", the
+        // text ending at the same place on the screen.
+        let line = LockScreenRoom.row(width: 440, height: 956).inlineLine
+        let english = InlineRoom.textRoom(line: line, date: "Tue 15")
+        let german = InlineRoom.textRoom(line: line, date: "Di. 15.")
+        #expect(abs(german - english - 5.1) < 0.2, "\(german - english)")
+        #expect(InlineRoom.textRoom(line: line, date: "Wed 28") < english)
+        #expect(InlineRoom.textRoom(line: 10, date: "Wed 28") == 0, "Never below nothing")
+    }
+
+    @Test func theRoomFollowsTheDayItIsAsked() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let tuesday = try #require(
+            calendar.date(
+                from: DateComponents(
+                    year: 2026,
+                    month: 12,
+                    day: 15,
+                    hour: 9
+                )
+            )
+        )
+        let line = LockScreenRoom.row(width: 402, height: 874).inlineLine
+        let room = InlineRoom.textRoom(screenWidth: 402, screenHeight: 874, date: tuesday)
+        #expect(room == InlineRoom.textRoom(line: line, date: InlineRoom.datePrefix(tuesday)))
+        let metrics = InlineRoom.metrics(screenWidth: 402, screenHeight: 874, date: tuesday)
+        #expect(metrics.textRoom == room && metrics.row.screen == CGSize(width: 402, height: 874))
     }
 
     @Test func everyScreenDrawsTheMeasuredFontGapsAndSign() {
-        for row in InlineRoom.table {
-            #expect(row.fontSize == 22.5 && row.dateGap == 10.5 && row.signGap == 4.5, "\(row.screen): assumed the same as on 440")
+        for row in LockScreenRoom.table {
+            let metrics = InlineRoom.metrics(
+                screenWidth: row.screen.width,
+                screenHeight: row.screen.height
+            )
+            #expect(
+                metrics.fontSize == 22.5 && metrics.dateGap == 10.5 && metrics.signGap == 4.5,
+                "\(row.name)"
+            )
         }
-        #expect(InlineRoom.table.map(\.screen) == [440, 430, 428, 414, 393, 390, 375, 360], "Widest first")
         #expect(InlineRoom.dateGap == 10.5 && InlineRoom.symbolWidth == 27.5)
     }
 
@@ -214,20 +253,38 @@ struct InlineRoomTests {
         // 2026-12-10, a 440-point phone: "Thu 10" then this line, whole, 277.7 points of ink.
         let seen = InlineRoom.width(of: "33rd 1:59 → 2:30, 2:40, 3:20")
         #expect(abs(seen - 280) < 1, "22.5-point regular draws it as the lock screen did: \(seen)")
-        #expect(seen <= InlineRoom.textRoom(screenWidth: 440), "So the preview draws the whole of it too")
-        #expect(seen > InlineRoom.appleWidth(screenWidth: 440), "Where Apple's 257 would have dropped a train")
+        let line = LockScreenRoom.row(width: 440, height: 956).inlineLine
+        #expect(
+            seen <= InlineRoom.textRoom(line: line, date: "Thu 10"),
+            "So the preview draws the whole of it too"
+        )
         // 2026-11-29: this whole line, 309 points long.
-        let date = InlineRoom.width(of: "Sun 29"), text = InlineRoom.width(of: "JSQ 11:01 → 11:24, 11:11")
+        let date = InlineRoom.width(of: "Sun 29"), text = InlineRoom.width(
+            of: "JSQ 11:01 → 11:24, 11:11"
+        )
         #expect(date + InlineRoom.dateGap + text <= InlineRoom.lineWidth(screenWidth: 440))
         #expect(abs(date - 70) < 2 && abs(text - 233) < 2)
     }
 
-    @Test func the440PhoneHoldsTwoOfTheseTrains() {
+    @Test func the440PhoneHoldsAllThreeOfTheseTrainsOnTheTwentyNinth() {
         let lines = ["33rd → JSQ 11:01, 11:11, 11:20", "33rd → JSQ 11:01, 11:11", "33rd → JSQ 11:01"]
         let widths = lines.map { InlineRoom.width(of: $0) }
-        // 289 points for three: more than the 281 seen to fit. Three trains were said to
-        // fit on 2026-11-29, in no picture kept; on the watchlist.
-        #expect(InlineRoom.fittedTrains(widths: widths, room: InlineRoom.textRoom(screenWidth: 440)) == 2, "\(widths)")
+        // 288.7 points for three, in the 289.8 left after "Sun 29": three trains were said to
+        // fit on 2026-11-29, which the room of 281 (2026-12-14 to 2026-12-15) did not allow.
+        let room = InlineRoom.textRoom(
+            line: LockScreenRoom.row(width: 440, height: 956).inlineLine,
+            date: "Sun 29"
+        )
+        #expect(InlineRoom.fittedTrains(widths: widths, room: room) == 3, "\(widths) in \(room)")
+        // On a 402-point phone, two.
+        let smaller = InlineRoom.textRoom(
+            line: LockScreenRoom.row(width: 402, height: 874).inlineLine,
+            date: "Sun 29"
+        )
+        #expect(
+            InlineRoom.fittedTrains(widths: widths, room: smaller) == 2,
+            "\(widths) in \(smaller)"
+        )
     }
 
     @Test func aTrainIsDroppedBeforeTextIsCut() {
@@ -238,10 +295,17 @@ struct InlineRoomTests {
         #expect(InlineRoom.fittedTrains(widths: [], room: 250) == nil)
     }
 
-    @Test func theTextSizeChangesNothingYet() {
-        // Not seen to follow the phone's text size; `fontSize(for:)` is where to teach it.
-        #expect(InlineRoom.fontSize(for: .extraSmall) == InlineRoom.fontSize(for: .accessibilityExtraExtraExtraLarge))
-        #expect(InlineRoom.fontSize() == 22.5, "Measured on the lock screen, 2026-12-14 (22 until then)")
+    @Test func theTextSizeChangesNothing() {
+        // Measured not to follow the phone's text size (2026-12-15, extra-small to the largest).
+        #expect(
+            InlineRoom.fontSize(for: .extraSmall) == InlineRoom.fontSize(
+                for: .accessibilityExtraExtraExtraLarge
+            )
+        )
+        #expect(
+            InlineRoom.fontSize() == 22.5,
+            "Measured on the lock screen, 2026-12-14 (22 until then)"
+        )
     }
 }
 
@@ -249,16 +313,13 @@ struct InlineRoomTests {
 /// size, options or phone, the rectangle's text has to stay inside the widget's frame.
 ///
 /// The widget's view is laid out in the room iOS leaves inside its slot (the owner's
-/// decision, 2026-12-04): 158 by 60 points on the widest phones, measured by the widget
-/// (2026-12-14), and the slot less the same margins on the others (assumed: 146 by 56 in
-/// a 160 by 72 slot, 143 by 56 in a 157 by 72 one). Text taller than the room runs into the margin and is
-/// cut only at the slot's own edge.
+/// decision, 2026-12-04): the room measured for the phone's screen size (2026-12-15:
+/// 158 by 60 on the widest phones, 148 by 58 on 402, 141 by 56 on the SE). Text taller
+/// than the room runs into the margin and is cut only at the slot's own edge.
 @MainActor @Suite("No rectangle look is taller than its widget")
 struct RectangleFitTests {
-    /// Each phone's room for the view and the slot round it: most phones, and the widest.
-    private let rooms = [(room: CGSize(width: 143, height: 56), slot: CGSize(width: 157, height: 72)),
-                         (room: CGSize(width: 146, height: 56), slot: CGSize(width: 160, height: 72)),
-                         (room: CGSize(width: 158, height: 60), slot: CGSize(width: 172, height: 76))]
+    /// Each measured phone's room for the view and the slot round it.
+    private let rooms = LockScreenRoom.table.map { (room: $0.rectangleRoom, slot: $0.rectangle) }
 
     private func height(_ look: WidgetLook, width: CGFloat) -> CGFloat {
         let view = BoardWidgetView(board: SampleBoard.board(style: look.style), fetchedAt: SampleBoard.now, fontStyle: look.font, style: look.style,
@@ -267,13 +328,17 @@ struct RectangleFitTests {
         return UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: 1000)).height
     }
 
-    @Test func theRoomIsTheSlotLessTheMarginsMeasuredOnTheOwnersPhone() {
+    @Test func theRoomIsTheOneMeasuredForThePhonesScreenSize() {
         #expect(StripMetrics.rectangleContentSize(screenWidth: 440) == CGSize(width: 158, height: 60), "As the widget measured it on the owner's phone")
         #expect(StripMetrics.rectangleContentSize(screenWidth: 430) == CGSize(width: 158, height: 60))
-        #expect(StripMetrics.rectangleContentSize(screenWidth: 402) == CGSize(width: 146, height: 56), "The same margins, assumed, on other phones")
+        #expect(
+            StripMetrics.rectangleContentSize(screenWidth: 402) == CGSize(width: 148, height: 58),
+            "Measured in the simulator (146 × 56 assumed from 2026-12-14 to 2026-12-15)"
+        )
         for width in StripMetricsTests.widths {
             let slot = StripMetrics.rectangleSize(screenWidth: width), room = StripMetrics.rectangleContentSize(screenWidth: width)
-            #expect(rooms.contains { $0.room == room && $0.slot == slot }, "\(width): \(room) in \(slot)")
+            let measured = LockScreenRoom.table.contains { $0.rectangleRoom == room && $0.rectangle == slot }
+            #expect(measured, "\(width): \(room) in \(slot)")
             // The strip is still spaced by the slot: the cards stand where the lock screen's do.
             #expect(StripMetrics.make(.rectangle, screenWidth: width).itemWidth == slot.width)
         }

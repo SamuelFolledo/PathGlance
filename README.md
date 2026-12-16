@@ -59,6 +59,30 @@ they are listed once under a joint label such as `JSQ+HOB`.
 When only one destination has trains, or the same trains serve both (Journal Square via
 Hoboken at night), its times fill both lines. Edit `BoardRules` in `Shared/Board.swift` to change this.
 
+## Lock screen sizes
+
+What the lock screen gives the three widgets on each phone, measured in iOS 27 simulators on
+2026-12-15 (the owner's iPhone 17 Pro Max agrees with its row). The in-app previews use this
+table (`LockScreenRoom.table`); a screen with no row takes the nearest smaller one. The Inline
+text's room is the widest line less the day's date ("Tue 15" is 63.7) and 10.5 points; a
+leading sign takes 27.5. Every number and how it was measured:
+[`docs/shared/lock-screen-metrics.md`](docs/shared/lock-screen-metrics.md).
+
+| Screen (points) | Phones | Rectangle slot → room | Round slot → circle | Inline widest line |
+| --- | --- | --- | --- | --- |
+| 440 × 956 | iPhone 17 Pro Max, 16 Pro Max | 174 × 76 → 158 × 60 | 76 → 60 | 370.2 |
+| 430 × 932 | iPhone 16 Plus, 15 Plus, 14 Pro Max | 174 × 76 → 158 × 60 | 76 → 60 | 361.3 |
+| 420 × 912 | iPhone Air | 169 × 73.3 → 153 × 57.5 | 73.3 → 57.5 | 351.6 |
+| 414 × 896 | iPhone 11 | 170 × 76 → 154 × 60 | 76 → 60 | 351.6 |
+| 402 × 874 | iPhone 17 Pro, 17, 16 Pro | 162 × 72 → 148 × 58 | 72 → 58 | 341.5 |
+| 390 × 844 | iPhone 17e, 16e | 160 × 72 → 146 × 58 | 72 → 58 | 332.3 |
+| 375 × 812 | iPhone 13 mini | 157 × 72 → 143 × 58 | 72 → 58 | 327.5 |
+| 375 × 667 | iPhone SE (3rd generation) | 153 × 68 → 141 × 56 | 68 → 56 | 317.8 |
+
+The Inline line is the system font, regular, 22.5 points on every phone and at every text
+size, 10.5 points after the date; Apple's published inline widths and two of its slot sizes
+are not what iOS 27 draws.
+
 ## Layout
 
 - `PathGlance/` app (iOS 26). Three tabs: Trains (one list per destination with a column

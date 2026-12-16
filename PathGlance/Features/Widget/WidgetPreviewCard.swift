@@ -2,7 +2,7 @@ import SwiftUI
 import Combine
 
 /// The rectangular lock screen widget, drawn in the app by the same view the widget uses
-/// and in the room the widget really has: its slot less the margin iOS keeps inside it.
+/// and in the room the widget really has: the room measured for this phone's screen size.
 /// That makes it accurate: the same number of times fit here as on the lock screen. (The widget uses fixed type sizes, so neither
 /// the phone's text size setting nor the app's text size slider changes it.)
 ///
@@ -215,10 +215,16 @@ struct InlinePreviewCard: View {
     }
 
     /// Where the whole line above the clock is placed, date included (`InlineRoom`); the
-    /// text in it is offered Apple's inline width (`InlineRoom.textRoom`).
+    /// text in it is offered this phone's room after the day's date (`InlineRoom.textRoom`).
     static var lineWidth: CGFloat { InlineRoom.lineWidth(screenWidth: InlineRoom.screenWidth) }
-    /// The font, gaps and room of this phone's lock screen line.
-    static var metrics: InlineRoom.Metrics { InlineRoom.metrics(screenWidth: InlineRoom.screenWidth) }
+    /// The font, gaps and room of this phone's lock screen line on the day of `date`.
+    static func metrics(date: Date) -> InlineRoom.Metrics {
+        InlineRoom.metrics(
+            screenWidth: InlineRoom.screenWidth,
+            screenHeight: InlineRoom.screenHeight,
+            date: date
+        )
+    }
 
     private func face(_ look: InlineLook) -> InlineFace? {
         feed.board(model: model, station: model.station(nearest: location.station), style: look.boardStyle)
@@ -233,7 +239,7 @@ struct InlinePreviewCard: View {
     var body: some View {
         let face = face(change.shown)
         let compared = compared
-        let metrics = InlinePreviewCard.metrics
+        let metrics = InlinePreviewCard.metrics(date: feed.now)
         // The date and the text hug what they say and sit in the middle together, as
         // above the lock screen's clock. The text is offered the room left after the
         // date and takes the fullest line that fits it.

@@ -3,86 +3,228 @@ import Foundation
 import Testing
 @testable import PathGlance
 
-/// The lock screen widgets' slots as Apple publishes them, and the room inside a slot.
+/// The lock screen widgets' slots and rooms, from the phones measured on 2026-12-15
+/// (docs/shared/lock-screen-metrics.md; the owner's C1a).
 @Suite("The room a lock screen widget has")
 struct LockScreenRoomTests {
-    @Test(arguments: [
-        (430.0, 932.0, 172.0, 76.0, 76.0), (428.0, 926.0, 172.0, 76.0, 76.0), (414.0, 896.0, 160.0, 72.0, 76.0), (414.0, 736.0, 170.0, 76.0, 76.0),
-        (393.0, 852.0, 160.0, 72.0, 72.0), (390.0, 844.0, 160.0, 72.0, 72.0), (375.0, 812.0, 157.0, 72.0, 72.0), (375.0, 667.0, 153.0, 68.0, 68.0),
-        (360.0, 780.0, 157.0, 72.0, 72.0),
-    ] as [(Double, Double, Double, Double, Double)])
-    func aListedScreenHasApplesSlots(width: Double, height: Double, rectangleWidth: Double, rectangleHeight: Double, circle: Double) {
+    /// One measured phone: its screen, Rectangle slot and room, Round slot and room, and
+    /// the Inline text's room after a sign with "Tue 15" in front.
+    struct Phone: Sendable, CustomTestStringConvertible {
+        var name: String
+        var screen: CGSize
+        var rectangle: CGSize
+        var rectangleRoom: CGSize
+        var circle: CGFloat
+        var circleRoom: CGFloat
+        var textAfterSign: CGFloat
+        var testDescription: String { name }
+    }
+
+    static let phones: [Phone] = [
+        Phone(
+            name: "iPhone 17 Pro Max",
+            screen: CGSize(width: 440, height: 956),
+            rectangle: CGSize(width: 174, height: 76),
+            rectangleRoom: CGSize(width: 158, height: 60),
+            circle: 76,
+            circleRoom: 60,
+            textAfterSign: 268.5
+        ),
+        Phone(
+            name: "iPhone 16 Plus",
+            screen: CGSize(width: 430, height: 932),
+            rectangle: CGSize(width: 174, height: 76),
+            rectangleRoom: CGSize(width: 158, height: 60),
+            circle: 76,
+            circleRoom: 60,
+            textAfterSign: 259.6
+        ),
+        Phone(
+            name: "iPhone Air",
+            screen: CGSize(width: 420, height: 912),
+            rectangle: CGSize(width: 169, height: 73.3),
+            rectangleRoom: CGSize(width: 153, height: 57.5),
+            circle: 73.3,
+            circleRoom: 57.5,
+            textAfterSign: 249.9
+        ),
+        Phone(
+            name: "iPhone 11",
+            screen: CGSize(width: 414, height: 896),
+            rectangle: CGSize(width: 170, height: 76),
+            rectangleRoom: CGSize(width: 154, height: 60),
+            circle: 76,
+            circleRoom: 60,
+            textAfterSign: 249.9
+        ),
+        Phone(
+            name: "iPhone 17 Pro",
+            screen: CGSize(width: 402, height: 874),
+            rectangle: CGSize(width: 162, height: 72),
+            rectangleRoom: CGSize(width: 148, height: 58),
+            circle: 72,
+            circleRoom: 58,
+            textAfterSign: 239.8
+        ),
+        Phone(
+            name: "iPhone 17e",
+            screen: CGSize(width: 390, height: 844),
+            rectangle: CGSize(width: 160, height: 72),
+            rectangleRoom: CGSize(width: 146, height: 58),
+            circle: 72,
+            circleRoom: 58,
+            textAfterSign: 230.6
+        ),
+        Phone(
+            name: "iPhone 13 mini",
+            screen: CGSize(width: 375, height: 812),
+            rectangle: CGSize(width: 157, height: 72),
+            rectangleRoom: CGSize(width: 143, height: 58),
+            circle: 72,
+            circleRoom: 58,
+            textAfterSign: 225.8
+        ),
+        Phone(
+            name: "iPhone SE (3rd generation)",
+            screen: CGSize(width: 375, height: 667),
+            rectangle: CGSize(width: 153, height: 68),
+            rectangleRoom: CGSize(width: 141, height: 56),
+            circle: 68,
+            circleRoom: 56,
+            textAfterSign: 216.1
+        ),
+    ]
+
+    @Test(arguments: phones)
+    func eachMeasuredPhoneHasItsOwnRow(phone: Phone) {
+        let width = phone.screen.width, height = phone.screen.height
         let row = LockScreenRoom.row(width: width, height: height)
-        #expect(row.rectangle == CGSize(width: rectangleWidth, height: rectangleHeight) && row.circle == circle)
+        #expect(
+            row.screen == phone.screen && LockScreenRoom.hasOwnRow(width: width, height: height)
+        )
+        #expect(row.rectangle == phone.rectangle && row.circle == phone.circle, "The slots drawn")
+        #expect(LockScreenRoom.rectangleRoom(width: width, height: height) == phone.rectangleRoom)
+        #expect(LockScreenRoom.circleRoom(width: width, height: height) == phone.circleRoom)
+        #expect(row.inlineTextAfterSign == phone.textAfterSign)
     }
 
-    @Test func aScreenAppleDoesNotListTakesTheNearestRow() {
-        // The phones newer than the table: 440, 402 and 420 take the nearest listed row (440's slot is the 430 row's, not measured).
-        #expect(LockScreenRoom.row(width: 440, height: 956).rectangle == CGSize(width: 172, height: 76))
-        #expect(LockScreenRoom.row(width: 402, height: 874) == LockScreenRoom.row(width: 393, height: 852).with(screen: CGSize(width: 393, height: 852)))
-        #expect(LockScreenRoom.row(width: 420, height: 912).screen == CGSize(width: 414, height: 896))
-        // With no height, a phone of today's tall shape: 375 is the 812-point phone, 414 the 896-point one.
-        #expect(LockScreenRoom.row(width: 375).rectangle == CGSize(width: 157, height: 72))
-        #expect(LockScreenRoom.row(width: 414).rectangle == CGSize(width: 160, height: 72))
-        #expect(LockScreenRoom.row(width: 200).screen.width == 360)
+    @Test func everyMeasuredPhoneIsInTheTableWidestFirst() {
+        #expect(LockScreenRoom.table.map(\.screen) == LockScreenRoomTests.phones.map(\.screen))
     }
 
-    @Test func withNoMeasurementTheRoomIsTheSlotLessTheSystemsMarginsMeasuredOnTheOwnersPhone() {
-        #expect(LockScreenRoom.assumedRoom(slot: CGSize(width: 172, height: 76)) == CGSize(width: 158, height: 60), "Measured on a 440 × 956 phone, 2026-12-14: 7 at each side, 8 above and below")
-        #expect(LockScreenRoom.assumedRoom(slot: CGSize(width: 160, height: 72)) == CGSize(width: 146, height: 56))
-        #expect(LockScreenRoom.assumedRoom(slot: CGSize(width: 157, height: 72)) == CGSize(width: 143, height: 56))
-        #expect(LockScreenRoom.assumedRoom(slot: CGSize(width: 153, height: 68)) == CGSize(width: 139, height: 52))
-        #expect(LockScreenRoom.rectangleRoom(width: 440) == CGSize(width: 158, height: 60) && LockScreenRoom.rectangleRoom(width: 402) == CGSize(width: 146, height: 56))
-        #expect(LockScreenRoom.circleRoom(width: 440) == 60, "A 60-point circle in the 76-point slot, as measured")
-        #expect(LockScreenRoom.circleRoom(width: 402) == 56 && LockScreenRoom.circleRoom(width: 375, height: 667) == 52)
-        #expect(LockScreenRoom.circleRoom(width: 414) == 60, "A 76-point slot on a 414-point screen")
-    }
-
-    @Test func theMarginsComeFromTheOnePhoneMeasured() {
-        #expect(LockScreenRoom.measured.map(\.screen) == [CGSize(width: 440, height: 956)], "Only the owner's iPhone 17 Pro Max (2026-12-14)")
-        #expect(LockScreenRoom.margins == CGSize(width: 14, height: 16) && LockScreenRoom.circleMargin == 16)
-    }
-
-    /// The owner asked whether iOS keeps a share of the slot rather than points (2026-12-14).
-    /// One phone cannot tell them apart, and on Apple's slots they differ by under 2 points.
-    @Test func pointsOrAShareOfTheSlotDifferByUnderTwoPointsOnEveryListedSlot() {
-        #expect(LockScreenRoom.shareRoom(slot: CGSize(width: 172, height: 76)) == LockScreenRoom.assumedRoom(slot: CGSize(width: 172, height: 76)), "The same on the measured slot")
-        var most: CGFloat = 0
-        for row in LockScreenRoom.table {
-            let points = LockScreenRoom.assumedRoom(slot: row.rectangle), share = LockScreenRoom.shareRoom(slot: row.rectangle)
-            most = max(most, abs(points.width - share.width), abs(points.height - share.height))
-            #expect(share.width >= points.width && share.height >= points.height, "A share leaves a smaller slot a little more room")
-        }
-        #expect(most < 2 && most > 1.5, "1.7 on the 375 × 667 phone's 68-point slot: \(most)")
+    @Test func aScreenWithNoRowTakesTheNearestSmallerRow() {
+        // The iPhone 16 and 15 (393 × 852) were not measured: the 390 × 844 row.
+        #expect(
+            LockScreenRoom.row(width: 393, height: 852).screen == CGSize(width: 390, height: 844)
+        )
+        #expect(!LockScreenRoom.hasOwnRow(width: 393, height: 852))
+        // A 428 × 926 phone takes the iPhone Air's row, the nearest smaller.
+        #expect(
+            LockScreenRoom.row(width: 428, height: 926).screen == CGSize(width: 420, height: 912)
+        )
+        // Wider than every row: the widest. Smaller than every row: the smallest.
+        #expect(
+            LockScreenRoom.row(width: 450, height: 1000).screen == CGSize(width: 440, height: 956)
+        )
+        #expect(
+            LockScreenRoom.row(width: 320, height: 568).screen == CGSize(width: 375, height: 667)
+        )
+        // Of one width, the tallest no taller: a 414 × 736 screen is not the 414 × 896 phone.
+        #expect(
+            LockScreenRoom.row(width: 414, height: 736).screen == CGSize(width: 375, height: 667)
+        )
+        // With no height, the tallest row of the width.
+        #expect(LockScreenRoom.row(width: 375).screen == CGSize(width: 375, height: 812))
+        #expect(LockScreenRoom.hasOwnRow(width: 402))
     }
 
     @Test func whatTheWidgetMeasuredOnThisPhoneWins() {
-        let measured = MeasuredRoom(width: 148, height: 58, screenWidth: 402)
-        #expect(LockScreenRoom.rectangleRoom(width: 402, measured: measured) == CGSize(width: 148, height: 58))
-        #expect(LockScreenRoom.rectangleRoom(width: 440, measured: measured) == CGSize(width: 158, height: 60), "Taken on another phone: not used")
-        #expect(LockScreenRoom.circleRoom(width: 402, measured: MeasuredRoom(width: 58, height: 58, screenWidth: 402)) == 58)
+        let measured = MeasuredRoom(width: 147, height: 57, screenWidth: 402)
+        #expect(
+            LockScreenRoom.rectangleRoom(
+                width: 402,
+                measured: measured
+            ) == CGSize(width: 147, height: 57)
+        )
+        #expect(
+            LockScreenRoom.rectangleRoom(
+                width: 440,
+                measured: measured
+            ) == CGSize(width: 158, height: 60),
+            "Taken on another phone: not used"
+        )
+        let circle = MeasuredRoom(width: 57, height: 57, screenWidth: 402)
+        #expect(LockScreenRoom.circleRoom(width: 402, measured: circle) == 57)
     }
 
     @Test func aMeasurementThatCannotBeTheLockScreensIsNotBelieved() {
         let slot = CGSize(width: 160, height: 72)
-        #expect(MeasuredRoom(width: 200, height: 60, screenWidth: 402).room(inSlot: slot, screenWidth: 402) == nil, "Wider than the slot")
-        #expect(MeasuredRoom(width: 150, height: 90, screenWidth: 402).room(inSlot: slot, screenWidth: 402) == nil, "Taller than the slot")
-        #expect(MeasuredRoom(width: 80, height: 40, screenWidth: 402).room(inSlot: slot, screenWidth: 402) == nil, "Under two thirds of it: some other place drew the view")
-        #expect(MeasuredRoom(width: 160, height: 72, screenWidth: 402).room(inSlot: slot, screenWidth: 402) == slot, "The whole slot can be believed: no margin at all")
+        #expect(
+            MeasuredRoom(
+                width: 200,
+                height: 60,
+                screenWidth: 402
+            ).room(inSlot: slot, screenWidth: 402) == nil,
+            "Wider than the slot"
+        )
+        #expect(
+            MeasuredRoom(
+                width: 150,
+                height: 90,
+                screenWidth: 402
+            ).room(inSlot: slot, screenWidth: 402) == nil,
+            "Taller than the slot"
+        )
+        #expect(
+            MeasuredRoom(
+                width: 80,
+                height: 40,
+                screenWidth: 402
+            ).room(inSlot: slot, screenWidth: 402) == nil,
+            "Under two thirds of it: some other place drew the view"
+        )
+        #expect(
+            MeasuredRoom(
+                width: 160,
+                height: 72,
+                screenWidth: 402
+            ).room(inSlot: slot, screenWidth: 402) == slot,
+            "The whole slot can be believed: no margin at all"
+        )
     }
 
     @Test func aSizeIsNotedOnlyWhenItIsOneAndIsNew() {
         #expect(MeasuredRoom.noting(size: .zero, screenWidth: 402, previous: nil) == nil)
-        #expect(MeasuredRoom.noting(size: CGSize(width: 145, height: 57), screenWidth: 0, previous: nil) == nil, "The app has not said which phone this is")
-        let first = MeasuredRoom.noting(size: CGSize(width: 145.3, height: 56.7), screenWidth: 402, previous: nil)
+        #expect(
+            MeasuredRoom.noting(
+                size: CGSize(width: 145, height: 57),
+                screenWidth: 0,
+                previous: nil
+            ) == nil,
+            "The app has not said which phone this is"
+        )
+        let first = MeasuredRoom.noting(
+            size: CGSize(width: 145.3, height: 56.7),
+            screenWidth: 402,
+            previous: nil
+        )
         #expect(first == MeasuredRoom(width: 145, height: 57, screenWidth: 402))
-        #expect(MeasuredRoom.noting(size: CGSize(width: 145, height: 57), screenWidth: 402, previous: first) == nil, "The same again: nothing to write")
-        #expect(MeasuredRoom.noting(size: CGSize(width: 148, height: 57), screenWidth: 402, previous: first)?.width == 148)
+        #expect(
+            MeasuredRoom.noting(
+                size: CGSize(width: 145, height: 57),
+                screenWidth: 402,
+                previous: first
+            ) == nil,
+            "The same again: nothing to write"
+        )
+        #expect(
+            MeasuredRoom.noting(
+                size: CGSize(width: 148, height: 57),
+                screenWidth: 402,
+                previous: first
+            )?.width == 148
+        )
     }
-}
-
-private extension LockScreenRoom.Row {
-    func with(screen: CGSize) -> LockScreenRoom.Row { LockScreenRoom.Row(screen: screen, rectangle: rectangle, circle: circle) }
 }
 
 extension StoredState {
@@ -171,12 +313,12 @@ struct RoundSignPlaceTests {
 /// The debug row in Settings says what the widget measured and whether it is used.
 @Suite("The widget room's debug row")
 struct RoomReportTests {
-    @Test func withNothingMeasuredTheShareIsUsedAndSaidSo() throws {
+    @Test func withNothingMeasuredTheTablesRoomIsUsedAndSaidSo() throws {
         let report = try #require(LockScreenRoom.report(.rectangle, width: 402, height: 874, measured: nil))
-        #expect(report == LockScreenRoom.Report(slot: CGSize(width: 160, height: 72), measured: nil, used: CGSize(width: 146, height: 56), source: .share))
+        #expect(report == LockScreenRoom.Report(slot: CGSize(width: 162, height: 72), measured: nil, used: CGSize(width: 148, height: 58), source: .table))
         let row = try #require(SettingsText.roomRow(.rectangle, report: report))
         #expect(row.title == "Rectangle room")
-        #expect(row.detail == "Nothing measured yet: the widget has not been drawn on this phone. The previews use the slot less iOS's margins, 146 × 56 (slot 160 × 72).")
+        #expect(row.detail == "Nothing measured yet: the widget has not been drawn on this phone. The previews use the room measured for this screen size, 148 × 58 (slot 162 × 72).")
     }
 
     @Test func theCardsRowsCopyAsOneTextWithTheScreenFirst() {
@@ -189,8 +331,8 @@ struct RoomReportTests {
         let measured = MeasuredRoom(width: 158, height: 60, screenWidth: 440)
         let report = try #require(LockScreenRoom.report(.rectangle, width: 440, height: 956, measured: measured))
         #expect(report.source == .measured && report.used == CGSize(width: 158, height: 60))
-        #expect(report.used == LockScreenRoom.rectangleRoom(width: 440, height: 956), "With nothing measured, the same room: the slot less the margins")
-        #expect(SettingsText.roomRow(.rectangle, report: report)?.detail == "Measured 158 × 60 on a 440-point screen. Believed: the previews use it (slot 172 × 76).")
+        #expect(report.used == LockScreenRoom.rectangleRoom(width: 440, height: 956), "With nothing measured, the same room: the table's, measured in the simulator")
+        #expect(SettingsText.roomRow(.rectangle, report: report)?.detail == "Measured 158 × 60 on a 440-point screen. Believed: the previews use it (slot 174 × 76).")
         let round = try #require(LockScreenRoom.report(.round, width: 440, measured: MeasuredRoom(width: 60, height: 60, screenWidth: 440)))
         #expect(round.source == .measured && round.used == CGSize(width: 60, height: 60) && round.slot == CGSize(width: 76, height: 76))
         #expect(SettingsText.roomRow(.round, report: round)?.title == "Round room")
@@ -199,11 +341,11 @@ struct RoomReportTests {
     @Test func aMeasurementFromAnotherScreenOrThatCannotBeTheLockScreensIsShownAndNotUsed() throws {
         let other = MeasuredRoom(width: 156, height: 60, screenWidth: 440)
         let report = try #require(LockScreenRoom.report(.rectangle, width: 402, height: 874, measured: other))
-        #expect(report.source == .notBelieved && report.used == CGSize(width: 146, height: 56) && report.measured == other)
+        #expect(report.source == .notBelieved && report.used == CGSize(width: 148, height: 58) && report.measured == other)
         #expect(SettingsText.roomRow(.rectangle, report: report)?.detail
-            == "Measured 156 × 60 on a 440-point screen. Not believed for this screen's slot 160 × 72: the previews use the slot less iOS's margins, 146 × 56.")
+            == "Measured 156 × 60 on a 440-point screen. Not believed for this screen's slot 162 × 72: the previews use the room measured for this screen size, 148 × 58.")
         let tiny = try #require(LockScreenRoom.report(.round, width: 402, measured: MeasuredRoom(width: 20, height: 20, screenWidth: 402)))
-        #expect(tiny.source == .notBelieved && tiny.used == CGSize(width: 56, height: 56))
+        #expect(tiny.source == .notBelieved && tiny.used == CGSize(width: 58, height: 58))
     }
 
     @Test func inlineHasNoSlotAndNoRow() {

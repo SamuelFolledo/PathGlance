@@ -11,18 +11,23 @@ struct StripMetricsTests {
     static let widths: [CGFloat] = [375, 390, 393, 402, 420, 430, 440]
 
     @Test func theOwnersPhoneMatchesTheLockScreenPhoto() {
-        // Measured on the photo of 2026-12-02: 36 points at each side, 24 between the two.
+        // Measured on the photo of 2026-12-02: the two widgets' text 43.7 points in and 196
+        // apart. In the 174-point slots measured on 2026-12-15, with 8 points of margin
+        // inside each: 35 points at each side, 22 between the two.
         let rectangle = StripMetrics.make(.rectangle, screenWidth: 440)
-        #expect(rectangle.itemWidth == 172 && rectangle.itemHeight == 76)
-        #expect(rectangle.sideMargin == 36 && rectangle.spacing == 24 && rectangle.perScreen == 2)
+        #expect(rectangle.itemWidth == 174 && rectangle.itemHeight == 76)
+        #expect(rectangle.sideMargin == 35 && rectangle.spacing == 22 && rectangle.perScreen == 2)
         #expect(rectangle.pitch == 196, "The second widget starts 196 points after the first, as in the photo")
         // Four circles share the band the two rectangles fill.
         let round = StripMetrics.make(.round, screenWidth: 440)
-        #expect(round.itemWidth == 76 && round.perScreen == 4 && round.sideMargin == 36)
+        #expect(round.itemWidth == 76 && round.perScreen == 4 && round.sideMargin == 35)
         // In the photo the circle is 180 pixels across at 3x: 60 points in its 76-point slot.
         #expect(StripMetrics.roundContentSize(screenWidth: 440) == 60 && round.itemHeight == 60)
-        #expect(StripMetrics.roundContentSize(screenWidth: 393) == 56, "A 72-point slot less the same 16 points, assumed (57, a share, from 2026-12-11 to 2026-12-14)")
-        #expect(abs(round.spacing - 64.0 / 3) < 0.01)
+        #expect(
+            StripMetrics.roundContentSize(screenWidth: 393) == 58,
+            "The 390-point row's, measured (56 assumed from 2026-12-14 to 2026-12-15, 57 before)"
+        )
+        #expect(round.spacing == 22)
         // One line, centered, as wide as the line above the clock.
         let inline = StripMetrics.make(.inline, screenWidth: 440)
         #expect(inline.itemWidth == InlineRoom.lineWidth(screenWidth: 440) && inline.perScreen == 1)
@@ -44,9 +49,10 @@ struct StripMetricsTests {
         switch shape {
         case .rectangle: #expect(CGSize(width: metrics.itemWidth, height: metrics.itemHeight) == StripMetrics.rectangleSize(screenWidth: width))
         case .round:
-            // The slot is the documented size; the circle drawn in it is the slot less the margin.
+            // The slot is the measured size; the circle drawn in it is the measured room.
             #expect(metrics.itemWidth == StripMetrics.roundSize(screenWidth: width))
-            #expect(metrics.itemHeight == StripMetrics.roundContentSize(screenWidth: width) && metrics.itemHeight == metrics.itemWidth - LockScreenRoom.circleMargin)
+            #expect(metrics.itemHeight == StripMetrics.roundContentSize(screenWidth: width))
+            #expect(metrics.itemHeight == LockScreenRoom.row(width: width).circleRoom)
         case .inline: #expect(metrics.itemWidth == InlineRoom.lineWidth(screenWidth: width))
         }
     }

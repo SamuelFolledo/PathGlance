@@ -123,7 +123,7 @@ Open work, in one list. No tickets, no board.
 - [ ] Settle how wide the Rectangle widget's text really is on the lock screen: the photo shows 155 points where the preview draws 172 (2026-12-03)
 	- Settled from the lock screen crops: iOS keeps 8 points clear inside each widget's slot, so the Rectangle's room is 156 × 60 on the widest phones and the Round circle is 60. The Round preview now draws that (2026-12-04)
 	- [x] The owner chose: the Rectangle's preview is drawn and its fit measured in the smaller room, 156 × 60 on the widest phones. Seven presets name one train fewer there, five on other phones; the table is in [Widget](app/widget.md#what-the-smaller-room-changed) (2026-12-04)
-	- [ ] The room on phones under 430 points wide is assumed to be the slot less the system's margins measured on the owner's phone (146 × 56 in 160 × 72, 2026-12-14; 145 × 57 from 2026-12-11; 144 × 56 before), unless the widget has measured it there (`SharedStore.measuredRoom`); measure it from a lock screen photo of such a phone. Default shows two trains a line there where it showed three (2026-12-04)
+	- [x] Measured in iOS 27 simulators on 2026-12-15 and used by the previews since (`LockScreenRoom.table`: 148 × 58 on 402, 146 × 58 on 390, 141 × 56 on the SE); still to see on a phone of that size. Was: the room on phones under 430 points wide is assumed to be the slot less the system's margins measured on the owner's phone (146 × 56 in 160 × 72, 2026-12-14; 145 × 57 from 2026-12-11; 144 × 56 before), unless the widget has measured it there (`SharedStore.measuredRoom`); measure it from a lock screen photo of such a phone. Default shows two trains a line there where it showed three (2026-12-04)
 	- [ ] That text taller than the room runs into the margin uncut on the lock screen, as the preview draws it, is assumed, not seen (2026-12-04)
 - [ ] See the new strip and headers on the owner's phone, in light mode, and with Reduce Transparency on (2026-12-03)
 	- Seen on the phone by the owner: the system's effect did not blur the Issues tabs and blurred too little behind the Widget tab's dots. Replaced by our own fade; light mode seen in the simulator (2026-12-03)
@@ -322,5 +322,6 @@ Found on 2026-12-04 while the rule pages were written against the code; document
 
 ## Lock screen metrics (measured 2026-12-15)
 
-- [ ] C1: choose how the previews size the Inline text and the Rectangle and Round rooms from the measured phones: a table per phone (pick), a share of the screen, or today's numbers ([Lock screen metrics](shared/lock-screen-metrics.md#open-questions)) (2026-12-15)
-- [ ] Let Xcode's tools in (the two "Allow" prompts) and compare a widget preview with these numbers (2026-12-15)
+- [x] C1: choose how the previews size the Inline text and the Rectangle and Round rooms from the measured phones. The owner chose C1a, a table per phone; built (`LockScreenRoom.table`), unit-tested per phone, seen in simulator pictures ([Lock screen metrics](shared/lock-screen-metrics.md#in-the-code-2026-12-15)) (2026-12-15)
+- [x] ~~Let Xcode's tools in and compare a widget preview with these numbers~~: not wanted, the owner chose A1b, simulators are the source (2026-12-15)
+- [ ] Measure a phone of 393 × 852 (iPhone 16, 15) and 428 × 926 (iPhone 14 Plus): they borrow the 390 and the iPhone Air's rows (2026-12-15)

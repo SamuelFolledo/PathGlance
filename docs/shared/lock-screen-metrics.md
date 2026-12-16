@@ -1,6 +1,6 @@
 # Lock screen metrics
 
-> **What:** what the lock screen really gives the three widgets on each phone, measured on 2026-12-15: the slots, the room inside them, and the line above the clock (its font, its gaps, its sign, and how wide it may run). A reference page: it decides nothing. How the previews use these numbers today is in [Widget rules](rules-widgets.md#the-room) and [The room, for a preview](rules-widgets.md#the-room-for-a-preview); whether they should change is question C1 below. · **Code that uses such numbers:** `LockScreenRoom`, `InlineRoom`, `RoomNote` (the widget's own note of its room). · **Pictures:** [visuals/lock-screen-2026-12-15](../visuals/lock-screen-2026-12-15/README.md).
+> **What:** what the lock screen really gives the three widgets on each phone, measured on 2026-12-15: the slots, the room inside them, and the line above the clock (its font, its gaps, its sign, and how wide it may run). **The previews size the lock screen's rooms from this table** (decided 2026-12-15, the owner's C1a, below): `LockScreenRoom.table` holds one row per screen measured, and the Inline text's room is the row's widest line less today's date and the gap. How the previews use it: [Widget rules › The room](rules-widgets.md#the-room) and [The room, for a preview](rules-widgets.md#the-room-for-a-preview). **Simulators are the source, not Xcode's widget previews** (decided 2026-12-15, the owner's A1b). · **Code:** `LockScreenRoom` (the table, `row`, `rectangleRoom`, `circleRoom`, `Row.inlineLine`), `InlineRoom` (`textRoom`), `RoomNote` (the widget's own note of its room) · **Tests:** `LockScreenRoomTests.eachMeasuredPhoneHasItsOwnRow` and `InlineRoomTests.eachPhoneOffersTheTextWhatItsLockScreenFits`, one case per phone. · **Pictures:** [visuals/lock-screen-2026-12-15](../visuals/lock-screen-2026-12-15/README.md).
 
 ## Summary
 
@@ -10,7 +10,8 @@
 - **The Rectangle and Round rooms are the slot less a margin that grows with the slot**: 6 points in a 68-point slot, 7 in 72, 8 in 76 (Round and Rectangle alike, every side). Not a fixed point value and not a fixed share (8.8% to 10.5% of the slot's height).
 - **Two of Apple's slot sizes are not what the simulator draws**: the 430- and 440-point phones have a **174 × 76** Rectangle slot (Apple's table: 172 × 76), and the iPhone 11 (414 × 896) a **170 × 76** one (Apple's table: 160 × 72).
 - **The simulator matches the owner's phone** wherever both were measured (440 points: Rectangle 158 × 60, Round 60 × 60, the line's font, gaps and sign), so the simulator rows are taken as the phones'.
-- **Xcode's widget previews were not used**: they need the owner to let the tool in (see "Not measured").
+- **Xcode's widget previews were not used, and will not be**: simulators are the source (the owner, 2026-12-15, A1b). They also needed the owner to let the tool in (see "Not measured").
+- **The previews use this table** (the owner, 2026-12-15, C1a): the measured slots and rooms per row, and for the Inline text the row's widest line less the day's date and the 10.5 gap, less 27.5 for a sign. A screen with no row takes the nearest smaller row.
 
 ## How it was measured (2026-12-15)
 
@@ -52,7 +53,7 @@ Sizes in points. "Text room" is for the text after a leading sign on a date of "
 
 ## Not measured
 
-- **Xcode's widget previews** (part A of the request). The tool that renders them, Xcode's own MCP service, refused until the owner lets it in: Xcode showed "Allow 'client' to access Xcode?" and "Allow an unknown agent (client) to access PathGlance?", which only the owner may answer (the menu bar's Xcode MCP icon, or "Allow for 24 Hours" on those two prompts). The request expired unanswered. Not verified either way: whether a preview of an accessory widget shows the lock screen's margins, or the date iOS puts before the Inline line.
+- **Xcode's widget previews** (part A of the request). **Not to be used** (the owner, 2026-12-15, A1b: no Xcode previews; simulators are the source). The tool that renders them, Xcode's own MCP service, refused until the owner lets it in: Xcode showed "Allow 'client' to access Xcode?" and "Allow an unknown agent (client) to access PathGlance?", which only the owner may answer (the menu bar's Xcode MCP icon, or "Allow for 24 Hours" on those two prompts). The request expired unanswered. Not verified either way: whether a preview of an accessory widget shows the lock screen's margins, or the date iOS puts before the Inline line.
 - **Bold Text**: there is no simulator switch for it; not tried.
 - **Text size on phones other than 440 and 402.**
 - **iOS 26.** One iPhone 17 Pro Max simulator of iOS 26.5 was started but its lock screen editor did not answer taps; every number above is iOS 27.0. The owner's phone (iOS 27.2.1) agrees with them.
@@ -61,11 +62,25 @@ Sizes in points. "Text room" is for the text after a leading sign on a date of "
 - **Languages other than English**, except one German line on the 440-point phone.
 - **How the date's width varies**: only "Tue 15" and "Di. 15." were seen; a longer date ("Wed 28") leaves the text less room by the same rule.
 
-## Open questions
+## In the code (2026-12-15)
 
-- **C1. How should the previews size the Inline text and the Rectangle and Round rooms so they match the lock screen on every phone?** Asked 2026-12-15, waiting on the owner. Options:
-  1. **A table of what each phone was measured to give** (the rows above, by screen size): the Inline line's widest, less the date as this phone writes it, less 10.5, less 27.5 for a sign, is the text's room; the Rectangle and Round rooms are the measured rooms. A screen with no row takes the nearest smaller row. *For:* matches every measured phone to within one "i"; the date's real width is counted. *Against:* a row per phone to keep; new phones need a measurement. **The pick.**
-  2. **A share of the screen** (the line's widest about 0.85 of the screen's width; rooms by slot class, margins 6, 7 or 8): *For:* one formula, works on any screen. *Against:* off by up to 14 points on some phones (0.85 of the screen is 9 to 14 more than the Air holds and 5 to 10 less than the 13 mini holds), enough to name a train more or fewer.
-  3. **Keep today's numbers** (Apple's inline widths, 281 on 440; the slot less 7 and 8 points). *For:* no change. *Against:* the previews offer the text 15 to about 35 points less than the lock screen gives, so they drop trains the lock screen shows; where nothing was measured on the phone, the Rectangle room the previews assume is 2 to 4 points short in height on every phone below 430 points and 2 to 8 short in width on the 402-point phones, the SE and the iPhone 11 (146 × 56 there against 154 × 60).
+`LockScreenRoom.table` is the table above less the iPad row (the app is iPhone only: on an iPad it runs at an iPhone's size). Each row keeps the screen, the Rectangle slot and room, the Round slot and circle, and the Inline text measured after a sign (the low end of the range, what was seen to fit). The widest line, `Row.inlineLine`, is that text plus the sign (27.5), the gap (10.5) and "Tue 15" in the font (63.7):
 
-  A line in [todos.md](../todos.md) tracks it.
+| Screen | Rectangle slot, room | Round slot, circle | Text after a sign ("Tue 15") | Widest line |
+|---|---|---|---|---|
+| 440 × 956 | 174 × 76, 158 × 60 | 76, 60 | 268.5 | 370.2 |
+| 430 × 932 | 174 × 76, 158 × 60 | 76, 60 | 259.6 | 361.3 |
+| 420 × 912 | 169 × 73.3, 153 × 57.5 | 73.3, 57.5 | 249.9 | 351.6 |
+| 414 × 896 | 170 × 76, 154 × 60 | 76, 60 | 249.9 | 351.6 |
+| 402 × 874 | 162 × 72, 148 × 58 | 72, 58 | 239.8 | 341.5 |
+| 390 × 844 | 160 × 72, 146 × 58 | 72, 58 | 230.6 | 332.3 |
+| 375 × 812 | 157 × 72, 143 × 58 | 72, 58 | 225.8 | 327.5 |
+| 375 × 667 | 153 × 68, 141 × 56 | 68, 56 | 216.1 | 317.8 |
+
+- **The nearest smaller row** for a screen not measured: the widest row no wider and, of those, the tallest no taller. 393 × 852 (iPhone 16, 15) → 390 × 844; 428 × 926 → the iPhone Air's 420 × 912 (its fractional 153 × 57.5); anything smaller than the SE → the SE.
+- **Checked** in the simulator on 2026-12-15: the Widget tab's previews on three screens ([pictures](../visuals/lock-screen-2026-12-15/README.md#the-previews-from-the-table-2026-12-15)).
+
+## Answered
+
+- **C1. How should the previews size the Inline text and the Rectangle and Round rooms so they match the lock screen on every phone?** Asked 2026-12-15; **answered the same day: C1a, a table of what each phone was measured to give** (the pick). The other options were a share of the screen (off by up to 14 points on some phones) and keeping Apple's widths and the 440 phone's margins (15 to 35 points short for the Inline text).
+- **A1. Xcode's widget previews or the simulators?** Answered 2026-12-15: **A1b, no Xcode previews; simulators are the source.**

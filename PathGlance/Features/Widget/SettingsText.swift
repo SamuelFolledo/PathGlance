@@ -51,7 +51,7 @@ enum SettingsText {
 
     /// The debug row for a lock screen widget's room: the shape, and under it what the
     /// widget last measured, the screen width that measurement is tagged with, and
-    /// whether it was believed or the slot less iOS's margins is used. `nil` for a shape with no
+    /// whether it was believed or the room measured for the screen size is used. `nil` for a shape with no
     /// slot of its own (Inline).
     /// The debug card's rows as one text to copy and send: the screen, then each row.
     static func roomCopy(screenWidth: CGFloat, screenHeight: CGFloat, rows: [(title: String, detail: String)]) -> String {
@@ -68,9 +68,9 @@ enum SettingsText {
         case (.measured, let measured?):
             detail = "Measured \(Int(measured.width)) × \(Int(measured.height)) on a \(Int(measured.screenWidth))-point screen. Believed: the previews use it (\(slot))."
         case (.notBelieved, let measured?):
-            detail = "Measured \(Int(measured.width)) × \(Int(measured.height)) on a \(Int(measured.screenWidth))-point screen. Not believed for this screen's \(slot): the previews use the slot less iOS's margins, \(size(report.used))."
+            detail = "Measured \(Int(measured.width)) × \(Int(measured.height)) on a \(Int(measured.screenWidth))-point screen. Not believed for this screen's \(slot): the previews use the room measured for this screen size, \(size(report.used))."
         default:
-            detail = "Nothing measured yet: the widget has not been drawn on this phone. The previews use the slot less iOS's margins, \(size(report.used)) (\(slot))."
+            detail = "Nothing measured yet: the widget has not been drawn on this phone. The previews use the room measured for this screen size, \(size(report.used)) (\(slot))."
         }
         return ("\(shape.name) room", detail)
     }

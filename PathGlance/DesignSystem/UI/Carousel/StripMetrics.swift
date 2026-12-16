@@ -6,9 +6,10 @@ import SwiftUI
 ///
 /// Measured from the owner's lock screen photo of 2026-12-02 (a 440-point-wide phone, two
 /// Rectangle widgets side by side): the first widget's text starts 43.7 points in and the
-/// second's 196 points after it. With the widget 172 points wide, as iOS documents for
-/// that phone, that is 36 points clear at each side and 24 between the two. The four
-/// Round slots share the same band. Other phones keep the side margin's share of the width.
+/// second's 196 points after it. With the slot 174 points wide and 8 points of margin
+/// inside it, as measured on 2026-12-15, that is 35 points clear at each side and 22
+/// between the two (36 and 24 with Apple's 172, until 2026-12-15). The four Round slots
+/// share the same band. Other phones keep the side margin's share of the width.
 struct StripMetrics: Equatable {
     /// One card's width and height: the widget's own, in points.
     var itemWidth: CGFloat
@@ -25,7 +26,7 @@ struct StripMetrics: Equatable {
 
     /// The photo's screen width and the room it left at each side of the widgets.
     static let photoWidth: CGFloat = 440
-    static let photoMargin: CGFloat = 36
+    static let photoMargin: CGFloat = 35
     /// Cards never touch, however narrow the phone.
     static let leastSpacing: CGFloat = 8
     /// Between two Inline lines: the next one only just shows.
@@ -58,29 +59,29 @@ struct StripMetrics: Equatable {
     /// How far under the dots the fade ends.
     static var fadeEnd: CGFloat { fade.reach }
 
-    /// The rectangular lock screen widget's slot: the size Apple publishes for the phone
-    /// (`LockScreenRoom.table`), and what the cards across the screen are spaced by.
+    /// The rectangular lock screen widget's slot: the size measured for the phone
+    /// (`LockScreenRoom.table`, 2026-12-15), and what the cards across the screen are spaced by.
     static func rectangleSize(screenWidth: CGFloat, screenHeight: CGFloat? = nil) -> CGSize {
         LockScreenRoom.row(width: screenWidth, height: screenHeight).rectangle
     }
 
     /// The room the Rectangle widget's own view is laid out in: what the widget measured
-    /// on this phone when there is such a measurement, else its slot less the margins iOS
-    /// kept on the owner's lock screen, 158 by 60 points on the widest phones (`LockScreenRoom`).
+    /// on this phone when there is such a measurement, else the room measured for the
+    /// phone's screen size, 158 by 60 points on the widest phones (`LockScreenRoom.table`).
     /// What fits in a line is decided in this width, in the preview as on the lock screen.
     static func rectangleContentSize(screenWidth: CGFloat, screenHeight: CGFloat? = nil, measured: MeasuredRoom? = nil) -> CGSize {
         LockScreenRoom.rectangleRoom(width: screenWidth, height: screenHeight, measured: measured)
     }
 
-    /// The round lock screen widget's slot, as Apple publishes it, and what the four
+    /// The round lock screen widget's slot, as measured for the phone, and what the four
     /// slots across the screen are spaced by.
     static func roundSize(screenWidth: CGFloat, screenHeight: CGFloat? = nil) -> CGFloat {
         LockScreenRoom.row(width: screenWidth, height: screenHeight).circle
     }
 
     /// The circle the Round widget really draws in: measured by the widget on this phone,
-    /// else its slot's share as on the owner's lock screen (60 points in a 76-point
-    /// slot). The widget's text is laid out in this, which is why it fills the circle.
+    /// else the circle measured for the phone's screen size (60 points in a 76-point slot,
+    /// 58 in 72, 56 in 68). The widget's text is laid out in this, which is why it fills the circle.
     static func roundContentSize(screenWidth: CGFloat, screenHeight: CGFloat? = nil, measured: MeasuredRoom? = nil) -> CGFloat {
         LockScreenRoom.circleRoom(width: screenWidth, height: screenHeight, measured: measured)
     }

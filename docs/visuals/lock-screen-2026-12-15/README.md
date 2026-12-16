@@ -21,3 +21,15 @@ For each screen:
 | iPad (A16), 820 × 1180 | [inline](ipad-a16-820-inline.jpg) · [slots](ipad-a16-820-slots.jpg) · [date alone](ipad-a16-820-date-alone.jpg) |
 
 The 440-point inline picture shows an earlier text ("33rd 1:59 → 2:30, 2:40 " and "i"), and the German one the same text with the date "Di. 15."; both end at the same place on the screen.
+
+## The previews from the table (2026-12-15)
+
+The Widget tab's previews after the previews began to size the rooms from the table (`LockScreenRoom.table`, the owner's C1a), in iOS 26.5 simulators, dark, the sample trains (`-sampleWidgetData YES`), each shape's first preset. Taken with `xcrun simctl io … screenshot`, the top of the screen kept. Not a phone.
+
+| Screen | Rectangle | Round | Inline |
+|---|---|---|---|
+| iPhone 17 Pro Max, 440 × 956 (slot 174 × 76, room 158 × 60) | [picture](previews-promax440-rectangle.jpg) | [picture](previews-promax440-round.jpg) | [picture](previews-promax440-inline.jpg) |
+| iPhone 17 Pro, 402 × 874 (162 × 72, 148 × 58) | [picture](previews-pro402-rectangle.jpg) | [picture](previews-pro402-round.jpg) | [picture](previews-pro402-inline.jpg) |
+| iPhone SE (3rd generation), 375 × 667 (153 × 68, 141 × 56) | [picture](previews-se375-rectangle.jpg) | [picture](previews-se375-round.jpg) | [picture](previews-se375-inline.jpg) |
+
+What they show: every preview draws at its phone's size with nothing cut: three trains a line in the Rectangle's Default on all three, the Round's circle 60, 58 and 56 across, and the Inline line "Tue 15 JSQ → 33rd" with two trains. The Inline Default asks for two trains, so these pictures do not show the room's limit; the unit tests do (`InlineRoomTests.eachPhoneOffersTheTextWhatItsLockScreenFits`).

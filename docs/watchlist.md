@@ -203,14 +203,14 @@
 
 ### Widgets on a real lock screen
 
-- [ ] **The room on phones nobody has measured.**
-	- **Assumes:** Apple's published slot for the screen, and inside it the system's margins measured by the widget on one 440-point phone (2026-12-14: 7 at each side and 8 above and below a Rectangle, 8 around a Round): 146 × 56 on 390 to 402-point phones, 143 × 56 on 375-point ones, a 56-point circle in 72. Screens newer than Apple's table take the nearest row (402 the 393 row, 420 the 414 row).
+- [ ] **The room on phones nobody has measured on a phone** (the previews use the simulator table since 2026-12-15, `LockScreenRoom.table`).
+	- **Assumes:** each screen's slot and room as an iOS 27 simulator of that screen drew them (2026-12-15); a screen with no row (393 × 852, 428 × 926) the nearest smaller row's. Until 2026-12-15: Apple's slot less the 440 phone's margins (146 × 56 on 390 to 402-point phones).
 	- **Shows:** how many trains a line names in the previews against the real widget.
 	- **Could be wrong:** the preview names one train more or fewer than the lock screen.
 	- **Check:** on any phone that is not 430 or 440 points wide, put Default and Packed on the lock screen and count trains against the preview.
 	- **Screenshot:**
 	- **Confirmed:**
-	- **Simulator, 2026-12-15:** measured on nine screens of iOS 27.0 ([Lock screen metrics](shared/lock-screen-metrics.md)): 148 × 58 on 402, 146 × 58 on 390, 143 × 58 on 375 × 812, 141 × 56 on the SE, 153 × 57.5 on the Air, 154 × 60 on the iPhone 11, 158 × 60 on 430; the previews still assume the numbers above (question C1). Still to see on a real phone.
+	- **Simulator, 2026-12-15:** measured on nine screens of iOS 27.0 ([Lock screen metrics](shared/lock-screen-metrics.md)): 148 × 58 on 402, 146 × 58 on 390, 143 × 58 on 375 × 812, 141 × 56 on the SE, 153 × 57.5 on the Air, 154 × 60 on the iPhone 11, 158 × 60 on 430; **the previews use these since 2026-12-15** (C1a). Still to see on a real phone.
 - [x] **The widget's own measurement reaches the app.**
 	- **Assumes:** the widget's view can note the size iOS laid it out in (`SharedStore.noteRoom`), the app reads it, and a size from the widget gallery or another context is rejected (no larger than the slot, at least two thirds of it).
 	- **Could be wrong:** nothing is written from a widget's layout pass, or the gallery's size is taken for the lock screen's.
@@ -221,18 +221,18 @@
 	- **Check:** with the Rectangle on the lock screen (lock and wake the phone once so iOS draws it), open Settings › Widget room (debug), tap "Copy these numbers" and send them.
 	- **Screenshot:**
 	- **Confirmed:** 2026-12-14, by the owner's numbers from Settings › Widget room (debug) on an iPhone 17 Pro Max (440 × 956): Rectangle 158 × 60 in its 172 × 76 slot, Round 60 × 60 in 76 × 76, both believed. The 14 × 16 and 16 × 16 iOS keeps are its own content margins (nothing of ours pads the note); the previews now use the slot less those margins on every phone with no measurement ([rules](shared/rules-widgets.md#the-room)).
-- [ ] **The lock screen widgets' margins on any phone but the 440-point one** (2026-12-14, `LockScreenRoom.measured`): taken as the same 7 and 8 points measured there, and the 440 phone's slot as Apple's 430 row. A share of the slot would differ by under 2 points.
+- [ ] **The lock screen widgets' margins on any phone but the 440-point one** (2026-12-14; since 2026-12-15 the simulator table, `LockScreenRoom.table`): taken as the same 7 and 8 points measured there, and the 440 phone's slot as Apple's 430 row. A share of the slot would differ by under 2 points.
 	- **Could be wrong:** a phone with a 72-point slot (iPhone 17, 17 Pro) gives its widgets other margins, or the 440 phone's slot is not 172 × 76.
 	- **Check:** on an iPhone 17 or 17 Pro, put the Rectangle and the Round on the lock screen, lock and wake once, open Settings › Widget room (debug), tap "Copy these numbers" and send them.
 	- **Screenshot:**
 	- **Confirmed:**
 	- **Simulator, 2026-12-15:** 6, 7 or 8 points on every side, by the slot (68, 72, 76); the 440 phone's slot is 174 × 76, not 172 × 76, so its margins are 8 all round ([Lock screen metrics](shared/lock-screen-metrics.md)). Still to see on an iPhone 17 or 17 Pro.
-- [ ] **Inline's room** (Apple's width for the screen since 2026-12-14, 281 on 440 as seen; the screen's width less 28 points each side before; a 22.5-point font, the date in front not counted, a sign 27.5).
+- [ ] **Inline's room** (since 2026-12-15 the phone's widest line, measured in the simulator, less today's date and 10.5, a sign 27.5: 296 on 440 with "Tue 15", 267.3 on 402; Apple's width for the screen and 281 on 440 from 2026-12-14; the screen's width less 28 points each side before; a 22.5-point font).
 	- **Could be wrong:** the real line holds one train more or fewer; large text sizes.
 	- **Check:** Inline's Three trains and Two lines presets on the lock screen against the preview.
 	- **Screenshot:**
 	- **Confirmed:**
-	- **Simulator, 2026-12-15:** the font, gaps and sign are the same on nine screens and at every text size tried; the text's room is each phone's widest line less the date, 15 to about 35 points more than the previews offer ([Lock screen metrics](shared/lock-screen-metrics.md), question C1).
+	- **Simulator, 2026-12-15:** the font, gaps and sign are the same on nine screens and at every text size tried; the text's room is each phone's widest line less the date, 15 to about 35 points more than the previews offered; **the previews use it since 2026-12-15** (C1a). The widest line is taken at the low end of what was measured, so a preview may name a train fewer than the lock screen on a line within 5 points of the limit ([Lock screen metrics](shared/lock-screen-metrics.md)).
 - [ ] **The simulator's lock screen stands for the phone's** (2026-12-15, [Lock screen metrics](shared/lock-screen-metrics.md)).
 	- **Assumes:** an iOS 27.0 simulator lays out the lock screen as a phone of the same screen does; checked only on the 440-point phone (iOS 27.2.1), where rooms, font, gaps and sign agreed.
 	- **Shows:** every number on that page for phones other than the owner's.
@@ -271,7 +271,7 @@
 	- **Check:** on any phone other than the 440-point one, take a picture of the lock screen with the Inline widget showing a warning sign and of the Widget tab's Inline preview, and send both.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **The Inline preview's room is Apple's width** (2026-12-13; on 440, 281 as seen since later on 2026-12-14; since 2026-12-14 the preview uses it: 257 at 440 and 430, 248 at 414, 234 at 402 and 393, 225 at 375; [rules](shared/rules-widgets.md#the-room-for-a-preview)). Apple lists no width for the 402- and 440-point phones (the nearest smaller listed screen's is used) and does not say whether the date is counted (read as not). **Could be wrong the other way now:** on 2026-11-29 the owner's 440-point lock screen showed three trains of "33rd → JSQ 11:01, 11:11, 11:20" where 257 offers two, so the preview may show a train fewer than the lock screen.
+- [x] **The Inline preview's room is Apple's width** (replaced 2026-12-15 by the phone's widest line less the date, above: no longer assumed) (2026-12-13; on 440, 281 as seen since later on 2026-12-14; since 2026-12-14 the preview uses it: 257 at 440 and 430, 248 at 414, 234 at 402 and 393, 225 at 375; [rules](shared/rules-widgets.md#the-room-for-a-preview)). Apple lists no width for the 402- and 440-point phones (the nearest smaller listed screen's is used) and does not say whether the date is counted (read as not). **Could be wrong the other way now:** on 2026-11-29 the owner's 440-point lock screen showed three trains of "33rd → JSQ 11:01, 11:11, 11:20" where 257 offers two, so the preview may show a train fewer than the lock screen.
 	- **Check:** on the 440-point phone set the Inline widget to Three trains; note how many trains the lock screen shows and how many the preview's "room for" says. Then a long two-line look. Say if they differ.
 	- **Screenshot:**
 	- **Confirmed:**

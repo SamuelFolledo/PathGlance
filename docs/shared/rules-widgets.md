@@ -1,6 +1,6 @@
 # Widget rules
 
-> **What:** the three lock screen widgets as language-neutral rules: when each is drawn, what text it writes, and how the text is fitted to its room. Written so the widgets can be rebuilt without reading Swift. · **Code:** `WidgetPlanner`, `WidgetTimeline` (`Shared/WidgetPlanner.swift`), `Board`, `BoardLine`, `BoardRow`, `CompactTimes`, `WidgetStyle`, `BoardPlan.board(at:)` (`Shared/Board.swift`), `WidgetFontStyle`, `BoardHeader`, `AppLink`, `RefreshBoardIntent` (`Shared/WidgetSupport.swift`), `BoardWidgetView` (`Shared/BoardWidgetView.swift`), `RoundLook`, `RoundFace` (`Shared/RoundWidget.swift`), `RoundWidgetView` (`Shared/RoundWidgetView.swift`), `InlineLook`, `InlineFace` (`Shared/InlineWidget.swift`), `InlineWidgetView` (`Shared/InlineWidgetView.swift`), `InlineRoom` (`PathGlance/Features/Widget/InlineRoom.swift`), `StripMetrics` (`PathGlance/DesignSystem/UI/Carousel/StripMetrics.swift`), `SharedFeed` (`Shared/SharedFeed.swift`), the three providers in `PathGlanceWidget/PathGlanceWidget.swift`
+> **What:** the three lock screen widgets as language-neutral rules: when each is drawn, what text it writes, and how the text is fitted to its room. Written so the widgets can be rebuilt without reading Swift. · **Code:** `WidgetPlanner`, `WidgetTimeline` (`Shared/WidgetPlanner.swift`), `Board`, `BoardLine`, `BoardRow`, `CompactTimes`, `WidgetStyle`, `BoardPlan.board(at:)` (`Shared/Board.swift`), `WidgetFontStyle`, `BoardHeader`, `AppLink`, `RefreshBoardIntent` (`Shared/WidgetSupport.swift`), `BoardWidgetView` (`Shared/BoardWidgetView.swift`), `RoundLook`, `RoundFace` (`Shared/RoundWidget.swift`), `RoundWidgetView` (`Shared/RoundWidgetView.swift`), `InlineLook`, `InlineFace` (`Shared/InlineWidget.swift`), `InlineWidgetView` (`Shared/InlineWidgetView.swift`), `InlineRoom` (`PathGlance/Features/Widget/InlineRoom.swift`), `LockScreenRoom` (`Shared/LockScreenRoom.swift`), `StripMetrics` (`PathGlance/DesignSystem/UI/Carousel/StripMetrics.swift`), `SharedFeed` (`Shared/SharedFeed.swift`), the three providers in `PathGlanceWidget/PathGlanceWidget.swift`
 
 Companion pages: every preset and setting is in [Presets and settings](presets-and-settings.md); the Widget tab as a screen is in [Widget and Settings](../app/widget.md); how the trains, live times and issues behind a board are worked out is in [Data](data.md). This page starts from a finished list of trains per line and says what is written and drawn.
 
@@ -8,9 +8,9 @@ Companion pages: every preset and setting is in [Presets and settings](presets-a
 
 - **One plan, many frames.** Each widget builds one plan (station, lines, trains, signs) and draws it at a list of moments: exact for two hours, clock times only for two more, then "open the app".
 - **A line of text is a pure function** of the trains, the moment and the look. Every format has exact outputs in the tables below, each taken from a unit test.
-- **Rectangle: a train is dropped before text is cut, and text is never shrunk.** The widget tries the most trains per line first and draws the first block of lines whose width fits the room. The room is what the widget measured on the phone, else the slot less the system's margins measured on the owner's phone (`LockScreenRoom`, 2026-12-14): 158 by 60 points in a 172 by 76 slot (measured: 7 at each side, 8 above and below), 146 by 56 in a 160 by 72 slot (assumed; the slot's share, 145 by 57, from 2026-12-11).
-- **Round: one circle, 60 (or 57; 56 until 2026-12-11) points across, three small rows at most.** Settings compete for the rows in a fixed order of priority; text shrinks to the circle.
-- **Inline: one line of text that iOS draws.** The widget offers the line with fewer and fewer trains and the first that fits is drawn.
+- **Rectangle: a train is dropped before text is cut, and text is never shrunk.** The widget tries the most trains per line first and draws the first block of lines whose width fits the room. The room is what the widget measured on the phone, else the room measured for the phone's screen size (`LockScreenRoom.table`, 2026-12-15): 158 by 60 points on the 430- and 440-point phones, 148 by 58 on 402, down to 141 by 56 on the SE.
+- **Round: one circle, 56 to 60 points across by the phone (measured, 2026-12-15), three small rows at most.** Settings compete for the rows in a fixed order of priority; text shrinks to the circle.
+- **Inline: one line of text that iOS draws.** The widget offers the line with fewer and fewer trains and the first that fits is drawn. The preview's room is the phone's widest line less today's date and its gap (2026-12-15).
 - **One warning sign in two weights**, placed differently on each shape.
 - A port needs its own text measurer. Each fitting rule below says exactly which string is measured in which font.
 
@@ -233,31 +233,26 @@ What every Rectangle preset reads on the sample trains is the `reads` column of 
 
 ### The room
 
-**Measured on nine screens on 2026-12-15** (slots, rooms and margins per phone, and where Apple's table is wrong): [Lock screen metrics](lock-screen-metrics.md). Not used by the previews yet; that is question C1 there.
+**The room is the one measured for the phone's screen size** (decided 2026-12-15, the owner's C1a; `LockScreenRoom.table`, `rectangleRoom`): the slot and the room inside it as the iOS 27 simulators drew them on nine screens, one row per screen size. The full table, how it was measured and what was not: [Lock screen metrics](lock-screen-metrics.md). What the widget itself measured on this phone (`MeasuredRoom`, through the App Group) wins when it can be believed for the row's slot.
 
-| | Widest phones (screen 430 points wide or more) | Other phones |
-|---|---|---|
-| Slot (the size iOS documents for the widget) | 172 × 76 | 160 × 72 |
-| Margin iOS keeps inside the slot | 7 at each side, 8 above and below (the room measured by the widget on a 440-point phone, 2026-12-14, less the 430 row's slot, which is assumed for 440) | the same points (assumed, not measured) |
-| Room the widget's view is laid out in | 158 × 60 | 146 × 56 in 160 × 72, 143 × 56 in 157 × 72 (assumed: the slot less the same margins, `LockScreenRoom.margins`; the slot's share, 145 × 57, from 2026-12-11 to 2026-12-14; the widget's own measurement on the phone wins when there is one) |
+| Screen (points, upright) | Phones | Slot | Room the widget's view is laid out in |
+|---|---|---|---|
+| 440 × 956 | iPhone 17 Pro Max, 16 Pro Max | 174 × 76 | 158 × 60 |
+| 430 × 932 | iPhone 16 Plus, 15 Plus, 14 Pro Max | 174 × 76 | 158 × 60 |
+| 420 × 912 | iPhone Air | 169 × 73.3 | 153 × 57.5 |
+| 414 × 896 | iPhone 11 | 170 × 76 | 154 × 60 |
+| 402 × 874 | iPhone 17 Pro, 17, 16 Pro | 162 × 72 | 148 × 58 |
+| 390 × 844 | iPhone 17e, 16e | 160 × 72 | 146 × 58 |
+| 375 × 812 | iPhone 13 mini | 157 × 72 | 143 × 58 |
+| 375 × 667 | iPhone SE (3rd generation) | 153 × 68 | 141 × 56 |
 
-- **Measured by the widget on the owner's iPhone 17 Pro Max** (440 × 956, copied from Settings › Widget room (debug) on 2026-12-14): "Rectangle room: Measured 158 × 60 on a 440-point screen. Believed: the previews use it (slot 172 × 76). Round room: Measured 60 × 60 on a 440-point screen. Believed: the previews use it (slot 76 × 76)." So 14 × 16 less than the Rectangle's slot and 16 × 16 less than the Round's.
-- **Those margins are the system's, not ours** (2026-12-14). The note of the room (`RoomNote`) stands at the root of each widget's view (`BoardView`, `RoundView`), in a `ZStack` with nothing of ours around it: no padding, no frame, and the container's background is clear (`containerBackground(.clear, for: .widget)`), which adds none. The widget does not turn off the system's content margins (`contentMarginsDisabled` is not used: the owner chose on 2026-12-04 to keep the margin iOS gives). What iOS leaves inside the slot is its own default content margin for lock screen widgets, 7 and 8 points here; Apple documents no number for it. With no measurement on a phone, the previews use the slot less these margins (`LockScreenRoom.assumedRoom`), which on a 440-point phone is exactly what was measured. Tests: `LockScreenRoomTests.withNoMeasurementTheRoomIsTheSlotLessTheSystemsMarginsMeasuredOnTheOwnersPhone`, `aMeasurementOnThisScreenIsBelievedAndUsed`.
-- **What was measured, on what, and what is assumed** (2026-12-14, `LockScreenRoom.measured`):
-
-  | Phone | Screen | Slot | Room measured by the widget | Source |
-  |---|---|---|---|---|
-  | iPhone 17 Pro Max (the owner's) | 440 × 956 | 172 × 76 and 76: **assumed**, Apple's for 430 × 932 (440 is not in Apple's table) | Rectangle **158 × 60**, Round **60 × 60** | Settings › Widget room (debug), copied by the owner |
-  | iPhone 17, 17 Pro (402 × 874), iPhone Air (420 × 912), iPhone 17e, SE (375 × 667), any iPad | | Apple's, or the nearest listed row | **not measured** | no way found to draw a lock screen widget in a simulator without placing it by hand |
-
-  **Apple says** (HIG, Widgets, read 2026-12-14): the slots above, and "widgets use smaller margins on the desktop on Mac and on the Lock Screen, including in StandBy"; the standard margin elsewhere is 16 points (11 for tight layouts). WidgetKit: `contentMarginsDisabled()` turns off "default content margins" the system "automatically" adds "for each context". **No number is published for the lock screen's margins, and nothing says whether they are points or a share of the slot.**
-
-  **Points or a share?** On the one phone measured both read the same: 14 and 16 points less than 172 × 76 is also 92% and 79% of it. Over Apple's slots the two rules differ by under 2 points (1.2 × 0.8 on a 157 × 72 slot, 1.6 × 1.7 on 153 × 68: `LockScreenRoom.shareRoom`, `LockScreenRoomTests.pointsOrAShareOfTheSlotDifferByUnderTwoPointsOnEveryListedSlot`), so no preview would change by a train. Points are kept, as SwiftUI states content margins in points. Telling them apart needs the room measured on a phone with a 72-point slot (an iPhone 17 or 17 Pro).
-
-  **Why no simulator was measured** (tried 2026-12-14): the widget notes its room only when iOS draws it on the lock screen, and a simulator draws no lock screen widget until one is placed on its lock screen by hand (long press, Customize, add); `simctl` has no way to place one or to tap, its lock screen settings are not files a script can write, and XCUITests were not to be used. Xcode's widget previews (`#Preview(as: .accessoryRectangular)`) would draw it at the system's size, but only inside Xcode.
+- **A screen with no row takes the nearest smaller row** (`LockScreenRoom.row`): the widest row no wider and, of those, the tallest no taller. 393 × 852 (iPhone 16, 15) takes the 390 × 844 row; 428 × 926 takes the iPhone Air's; a screen smaller than every row takes the SE's; with no height known, the tallest row of the width. Not verified: the rows borrowed by screens that were not measured.
+- **The margins are the system's, not ours.** The note of the room (`RoomNote`) stands at the root of each widget's view (`BoardView`, `RoundView`) with no padding or frame of its own, the container's background is clear, and the widget does not turn the system's content margins off (the owner chose on 2026-12-04 to keep them). They came out at 6, 7 or 8 points on every side by the slot's height (68, 72, 76), neither fixed points nor a fixed share ([Lock screen metrics](lock-screen-metrics.md#points-or-a-share-the-trend-per-value)).
+- **The owner's iPhone 17 Pro Max agrees with its row** (Settings › Widget room (debug), 2026-12-14: "Rectangle room: Measured 158 × 60 on a 440-point screen … Round room: Measured 60 × 60"), so the simulator rows are taken as the phones'.
+- **Until 2026-12-15** the slot was Apple's published size for the screen (HIG, Widgets, Specifications; 172 × 76 on 430 and 440, which draw 174 × 76; 160 × 72 on the iPhone 11, which draws 170 × 76) and the room was the slot less the 14 × 16 points measured on the owner's phone (146 × 56 on every 160 × 72 slot, where the phones draw 146 or 148 × 58). The cards of the preset strip are spaced by the slot, so their side margin on the 440 phone is 35 and their gap 22 (36 and 24 with Apple's 172), which keeps the owner's photo's pitch of 196 (`StripMetrics.photoMargin`).
+- Tests: `LockScreenRoomTests.eachMeasuredPhoneHasItsOwnRow` (one case per phone above), `aScreenWithNoRowTakesTheNearestSmallerRow`, `whatTheWidgetMeasuredOnThisPhoneWins`, `RectangleFitTests.theRoomIsTheOneMeasuredForThePhonesScreenSize`, `StripMetricsTests.theOwnersPhoneMatchesTheLockScreenPhoto`.
 - The widget does not ask iOS for the whole slot.
-- **The widget's own notes on the owner's phone (440 points, 2026-12-13):** Round 60 × 60, the 76 slot less 8 at each side, as the photo shows. Rectangle 158 wide (two more than the photo's 156); its height was the content's (36) until the note was made to fill the room the same day. Its height, 60, was measured on 2026-12-14 (above).
-- **Width decides what fits. Height decides nothing:** nothing is dropped or shrunk for height. Text taller than the room runs into the margin and is cut only at the slot's edge. Every preset is at most 60 points tall in 156 points of width; Large, Next train and Next two are 57 points tall in 145 and in 142, exactly the 57 assumed for other phones since 2026-12-11 (one over the 56 assumed before) (`RectangleFitTests.everyPresetFitsTheRoomOnEveryPhone`). No font at any size with any option is taller than the slot (`noFontAtAnySizeIsCutWithEveryOptionThatAddsHeight`).
+- **Width decides what fits. Height decides nothing:** nothing is dropped or shrunk for height. Text taller than the room runs into the margin and is cut only at the slot's edge. Every preset is at most 60 points tall in 156 points of width; Large, Next train and Next two are 57 points tall in 145 and in 142 (`RectangleFitTests.everyPresetFitsTheRoomOnEveryPhone`), within the 58 points measured on the 72-point slots and over the SE's 56, where they run into its margin. No font at any size with any option is taller than the slot (`noFontAtAnySizeIsCutWithEveryOptionThatAddsHeight`).
 
 ### The rows
 
@@ -353,7 +348,7 @@ Sizes in points (`WidgetFontStyle.sizes`). "Top row" is the top row's text; "bod
 1. Take the counts worth trying, most first.
 2. For each count, build the lines and compose the **block**: one text with a line break between lines. Each line is: the sign's symbol and one space, when the line has a sign (see [The warning sign](#the-warning-sign)); the label in the name weight; a space; the times text in the times weight. All at the body size, with letter spacing −0.5 when `compress` is on.
 3. **Measure the block's natural width**: the width of its widest line laid out on one row with no wrapping.
-4. Draw the first block whose width is at most the room's width (156, or 145 assumed on other phones). Every line of the block has the same count (less where a line has fewer trains, or `lineCap` or `fillCap` holds it).
+4. Draw the first block whose width is at most the room's width (the phone's row: 158 on the widest phones, 148 on 402, 141 on the SE; see [The room](#the-room)). Every line of the block has the same count (less where a line has fewer trains, or `lineCap` or `fillCap` holds it).
 5. When not even the block with 1 train a line fits (a long label at the larger sizes), draw the 1-train block and let it shrink, to no less than 0.5 of its size. This is the only place a line's text is ever smaller than the size chosen.
 
 What a port must measure: for each candidate count, each line's string `"<label> <times text>"` (prefixed by the sign and a space when it has one), label part in the name weight and the rest in the times weight, at the body size from the table, with the −0.5 letter spacing when compact, with tabular digits (except Condensed). The candidate fits when the widest line is no wider than the room.
@@ -412,9 +407,7 @@ One row, one line of text, in the top-row size:
 
 ### The room
 
-Measured per phone on 2026-12-15: [Lock screen metrics](lock-screen-metrics.md).
-
-The slot is Apple's published size for the screen (76 points square on 414 to 440-point phones, 72 on 360 to 402, 68 on the 375 × 667 phone: `LockScreenRoom.table`); the circle the widget draws in is the widget's own measurement on that phone or else the slot less 16 (`LockScreenRoom.circleMargin`), **60 points across in a 76-point slot (56 in 72, assumed)**. The 60 is measured (by the widget on a 440 × 956 phone, 2026-12-14, and in a photo before; the 76-point slot there is Apple's 430 row, assumed); the 56 is the same 8 points at every side taken from a 72-point slot, assumed (a share of the slot would give 56.8) (57, a share, from 2026-12-11 to 2026-12-14). The dim circle is iOS's own lock screen background (`AccessoryWidgetBackground`), drawn only while "Show a background" is on; off, the text stands on the wallpaper at the same size.
+The slot and the circle are **the ones measured for the phone's screen size** (decided 2026-12-15, the owner's C1a; `LockScreenRoom.table`, `circleRoom`): **60 points across in a 76-point slot** (430, 440 and the iPhone 11), **58 in 72** (402, 390, 375 × 812), **57.5 in 73.3** (the iPhone Air), **56 in 68** (the SE). A screen with no row takes the nearest smaller row's; the widget's own measurement on the phone wins when it can be believed. Every number and how it was measured: [Lock screen metrics](lock-screen-metrics.md). Until 2026-12-15 the slot was Apple's and the circle the slot less 16 (56 in a 72-point slot, assumed; 57, a share, from 2026-12-11 to 2026-12-14). The dim circle is iOS's own lock screen background (`AccessoryWidgetBackground`), drawn only while "Show a background" is on; off, the text stands on the wallpaper at the same size.
 
 ### What is drawn, against what is set
 
@@ -565,49 +558,41 @@ Edges (`InlineEdgeTests`, `LogicGapTests.swift`): never more candidates than tra
 
 ### The room, for a preview
 
-**Measured on nine screens on 2026-12-15** (the font, gaps and sign are the same on every phone; the widest line is each phone's own and the date's width comes out of it; Apple's widths are 15 to about 35 points below what is drawn): [Lock screen metrics](lock-screen-metrics.md). Not used by the previews yet; that is question C1 there.
+`InlineRoom`, `LockScreenRoom.Row.inlineLine`. The real widget measures nothing. The in-app preview, and any port that has to choose the candidate itself, uses this arithmetic.
 
-`InlineRoom`. The real widget measures nothing. The in-app preview, and any port that has to choose the candidate itself, uses this arithmetic:
+**The text's room is the phone's widest line less today's date and the gap** (decided 2026-12-15, the owner's C1a): each measured screen has its widest line above the clock (`inlineLine`, date included); the text gets what is left after **the date as iOS writes it today**, measured in the line's font, and the 10.5-point gap. A leading sign takes 27.5 of that. So a short date leaves the text more room, as on the lock screen (measured: "Di. 15." gave one more character than "Tue 15" on the same phone). The widest line is worked out from what was measured: the text seen to fit after a sign with "Tue 15" in front (the low end of each range, so the preview never shows a train the lock screen cuts), plus the sign's 27.5, the gap's 10.5 and "Tue 15"'s 63.7. Every number and how it was measured: [Lock screen metrics](lock-screen-metrics.md).
 
-**The text's room is Apple's inline width, except where a phone was seen to give more** (decided 2026-12-14). Apple's widths came in that morning (the owner: "replace the app's estimate with Apple's HIG Inline widths … For screens Apple doesn't list (402, 440), use the nearest smaller listed screen's width"); later that day the owner's lock screen pictures showed the 440-point phone drawing 280 points of the widget's own text, more than Apple's 257, so 440 takes what was seen. Until then it was the app's own estimate, the screen less 28 points each side, less the date and its gap.
+| Screen (points, upright) | Phones | Text after a sign, "Tue 15" (measured) | Widest line (`inlineLine`) | Text's room on "Tue 15", no sign |
+|---|---|---|---|---|
+| 440 × 956 | iPhone 17 Pro Max, 16 Pro Max | 268.5 | 370.2 | 296.0 |
+| 430 × 932 | iPhone 16 Plus, 15 Plus, 14 Pro Max | 259.6 | 361.3 | 287.1 |
+| 420 × 912 | iPhone Air | 249.9 | 351.6 | 277.4 |
+| 414 × 896 | iPhone 11 | 249.9 | 351.6 | 277.4 |
+| 402 × 874 | iPhone 17 Pro, 17, 16 Pro | 239.8 | 341.5 | 267.3 |
+| 390 × 844 | iPhone 17e, 16e | 230.6 | 332.3 | 258.1 |
+| 375 × 812 | iPhone 13 mini | 225.8 | 327.5 | 253.3 |
+| 375 × 667 | iPhone SE (3rd generation) | 216.1 | 317.8 | 243.6 |
 
-**Measured on a real lock screen** (2026-12-14, `InlineRoom`): the owner's three lock screen pictures of 2026-12-10 (`marketing/screens/2026-12-10/lock-screen-1.jpg` to `-3.jpg`, a 440 × 956 iPhone 17 Pro Max, 3 pixels a point), each word's ink measured row by row and column by column and set against the system font's own glyphs:
-
-| What | Seen | So |
-|---|---|---|
-| The date's and the text's capitals | 15.7 to 16.3 points high | the system font, **regular, 22.5 points** (16.0 points of capital at 22.5; 15.5 at 22) |
-| "33rd 1:59 → 2:30, 2:40, 3:20", whole | **277.7 points of ink** | 22.5-point regular draws 277.8 of ink, 280.1 wide; 22-point 271.7. Every word of the three pictures is within a pixel of 22.5-point regular |
-| Between "Thu 10" and the text | 12.7 to 13.0 points of clear space between the inks | **10.5 points** between the two, the glyphs' own side room (1.0 after the "0", 1.2 before the "3") taken away |
-| The warning triangle leading the text ("⚠ 33rd 2:00 · WTC 1:59") | 18 by 16.3 points of ink, its foot on the baseline, as tall as a capital | the symbol at the text's size and the **small** image scale (18.9 by 16.1 at small, 23.9 by 21 at the default, medium) |
-| Between the triangle and the text | 7.7 to 8.0 points of clear space between the inks | **4.5 points** between the two, the symbol's own side room (about 2) and the "3"'s (1.2) taken away |
-| The line, date and text together | its ink centred 0.5 points left of the screen's middle | centred |
+A screen with no row takes the nearest smaller row (`LockScreenRoom.row`; 393 × 852 takes 390 × 844).
 
 | Quantity | Value |
 |---|---|
-| Room for the widget's text (`metrics(screenWidth:)`, `textRoom`) | **281 at 440** (seen, 2026-12-14); elsewhere Apple's width for the screen's width held upright: **257** at 430 and 428, **248** at 414, **234** at 393 and 390, **225** at 375 and 360. A screen in no row takes the **nearest smaller** row's (**450 → 281**, **402 → 234**); one smaller than 360 takes 225. Apple's own width stays in `appleWidth` |
-| Height | 26 points (`appleHeight`, Apple's, every phone) |
-| Font | the system font, regular weight, **22.5 points** (22 until 2026-12-14), whatever the phone's text size. Measured on 440 only; **assumed** on every other screen, since Apple gives every phone the same 26-point height |
-| Date in front | the weekday and day of the month in the phone's language with any comma removed: `Sun 29`; **not counted** in the text's room |
-| Gap after the date | **10.5 points** (12 until 2026-12-14); assumed the same on other screens |
+| Room for the widget's text (`textRoom`) | `inlineLine − width(date) − 10.5`, never below 0 |
+| Font | the system font, regular weight, **22.5 points**, on every phone and at every text size measured (22 until 2026-12-14) |
+| Date in front | the weekday and day of the month in the phone's language with any comma removed (`datePrefix`): `Tue 15`, measured in the same font |
+| Gap after the date | **10.5 points** on every phone measured (12 until 2026-12-14) |
 | A leading sign | drawn at the **small** image scale, **4.5 points** before the text (`InlineSignLabelStyle`); it takes **27.5 points** from the text's room (`symbolWidth`; 30 until 2026-12-14) |
 | Where the whole line is placed (`lineWidth`) | `max(screen width − 2 × 28, 200)`, date included; it only centres the line |
 
 - Screen width is the phone's shorter side.
-- **Which candidate:** measure each candidate's width in that font; draw the first that is no wider than the room. When none fits, draw the last (one train) and let it be cut. The preview offers its text exactly the room (`.frame(maxWidth:)` on `InlineWidgetView`), so `ViewThatFits` picks as the arithmetic does.
+- **Which candidate:** measure each candidate's width in that font; draw the first that is no wider than the room. When none fits, draw the last (one train) and let it be cut. The preview offers its text exactly the room (`AtMostWide` on `InlineWidgetView`), so `ViewThatFits` picks as the arithmetic does.
 - **How many trains fit** (`fittedTrains(widths, room)`): with widths fullest first, the index of the first that fits (the last index when none does), counted from the end: `count − index`. With a two-line candidate in front: if it fits there is no count; otherwise the count is taken over the rest.
-- The preview draws the date, the gap and the text centered together in a row as wide as the line's place and 28 points high. **The text is as wide as what it draws** (`AtMostWide`): it is offered the room and no more, and never grows to the room around a shorter line. Until 2026-12-14 a frame with a largest width took the whole room and set a short line in its middle, so the gap after the date looked 22 points wider than the lock screen's (34 points of clear space where the lock screen leaves 13).
-- **Checked** (2026-12-14): the preview on an iPhone 17 Pro Max simulator against the owner's lock screen picture, the same words and sign, every word, the sign and both gaps within a pixel ([picture](../visuals/inline-2026-12-14/README.md)).
+- The preview draws the date, the gap and the text centered together in a row as wide as the line's place and 28 points high. **The text is as wide as what it draws** (`AtMostWide`): it is offered the room and no more.
+- **Until 2026-12-15** the text's room was Apple's inline width for the screen (HIG: 257 at 430 and 428, 248 at 414, 234 at 393 and 390, 225 at 375 and 360; decided 2026-12-14), except 281 on the 440-point phone, as seen in the owner's pictures; the date was not counted. That offered the text 15 to about 35 points less than the lock screen gives, so the previews dropped trains the lock screen shows. Before 2026-12-14: the screen less 28 points each side, less the date and its gap.
 
-Examples (`InlineRoomTests`, `PreviewAndStyleTests.swift`): Apple's width 257 at 440, 430 and 428; 248 at 414; 234 at 402, 393 and 390; 225 at 375, 360 and 320 (`applesInlineWidthForTheScreen`); the text's room 281 at 440 and 450, Apple's elsewhere (`theTextIsOfferedTheRoomSeenOrApplesWidth`); every row 22.5 points with gaps of 10.5 and 4.5 (`everyScreenDrawsTheMeasuredFontGapsAndSign`). "33rd 1:59 → 2:30, 2:40, 3:20" is 280 points, fits 281 and not Apple's 257 (`theOwnersLockScreenLinesFit`). "33rd → JSQ 11:01, 11:11, 11:20" is 289 points, so at 440 the preview offers two of those three trains (`the440PhoneHoldsTwoOfTheseTrains`); three were said to fit on 2026-11-29, in no picture kept. Widths 300, 240, 180, 120 in a room of 250 give 3 trains, in 400 give 4; 300, 240 in 50 give 1; no widths give none. Line place 384 at 440 points wide, 346 at 402, 337 at 393, 200 at 100.
+Examples (`InlineRoomTests`, `PreviewAndStyleTests.swift`): on each measured phone, "Tue 15" in front, the text after a sign is offered what was seen to fit, within 0.1 (`eachPhoneOffersTheTextWhatItsLockScreenFits`, one case per phone); "Tue 15" is 63.7 points in the font (`theDateTheLineWasMeasuredWithIsAsWideAsItWas`); "Di. 15." leaves 5.1 more than "Tue 15", "Wed 28" less (`aShorterDateLeavesTheTextMoreRoom`). "33rd 1:59 → 2:30, 2:40, 3:20" is 280 points and fits after "Thu 10" on 440 (`theOwnersLockScreenLinesFit`). "33rd → JSQ 11:01, 11:11, 11:20" is 288.7 points: after "Sun 29" (69.9) the 440 phone leaves 289.8, so all three trains, as was said on 2026-11-29; the 402 phone two (`the440PhoneHoldsAllThreeOfTheseTrainsOnTheTwentyNinth`). Widths 300, 240, 180, 120 in a room of 250 give 3 trains, in 400 give 4; 300, 240 in 50 give 1; no widths give none. Line place 384 at 440 points wide, 346 at 402, 337 at 393, 200 at 100.
 
-**Whether Apple's width is the text's own room** (Q3, looked at again 2026-12-14): on the 440-point phone it is neither the text's room nor the whole line's. The widget's text alone ran to 280 points, and the whole line, date and gap included, to 355; Apple's 257 (for the nearest listed screen, 430) bounds neither. So Apple's width is at most a floor there. Not verified: the most the 440-point phone gives (only that 280 fits); any width on another phone; the font, gaps and sign on another phone; whether the date follows the phone's text size. On the [watchlist](../watchlist.md).
-
-**What Apple and others say about the room** (looked up 2026-12-13, the owner: "can you look at apple's doc or other reliable sources or someone shared?"):
-
-- **Documented by Apple.** The Human Interface Guidelines' widget page, "Specifications › iOS dimensions" ([developer.apple.com/design/human-interface-guidelines/widgets](https://developer.apple.com/design/human-interface-guidelines/widgets)), gives an inline widget **26 points high on every phone** and this width by the screen's size held upright: **257** at 430 × 932 and 428 × 926; **248** at 414 × 896 and 414 × 736; **234** at 393 × 852 and 390 × 844; **225** at 375 × 812, 375 × 667 and 360 × 780; none at 320 × 568. **The 402 × 874 and 440 × 956 screens (iPhone 16 Pro and Pro Max and later, iPhone 17 Pro and Pro Max) are not in the table.** WidgetKit's accessory inline family ([documentation](https://developer.apple.com/documentation/widgetkit/widgetfamily/accessoryinline)): "a single row of text and an optional image". WWDC22 "Complications and widgets: Reloaded" ([session 10050](https://developer.apple.com/videos/play/wwdc2022/10050/)): the inline slot "comes in many sizes", is "drawn according to system-defined coloring and font", and `ViewThatFits` picks "the first content view that fits the available space without truncation or clipping", which is what the widget does.
-- **Seen by others, not documented.** A developer forum post ([thread 712656](https://developer.apple.com/forums/thread/712656), iOS 16 beta) saw only one image and one text drawn when a widget gave several, and all of them drawn when they were put into one `Text`. No one has published a measured inline width that could be found.
-- **Unknown.** Whether Apple's width is the widget's own room or includes the date iOS keeps in front; the widths on the 402- and 440-point screens; whether the table still holds on iOS 26 and at other text sizes; how iOS cuts a line that is too long.
-- **Against this page's estimate:** with a 68-point date, the estimate leaves the text **257 points at 393 wide** where Apple says 234, and 294 at 430 where Apple says 257. If Apple's width is the text's own room, the 309-point line seen to fit on the owner's 440-point phone (date and gap included) is a 229-point text, inside both. Kept as it was on 2026-12-13; **replaced on 2026-12-14 by Apple's widths** (above), the owner's choice.
+**Apple's published widths** (HIG, Widgets, Specifications › iOS dimensions, [developer.apple.com/design/human-interface-guidelines/widgets](https://developer.apple.com/design/human-interface-guidelines/widgets), read 2026-12-13): 26 points high on every phone; 257 at 430 × 932 and 428 × 926, 248 at 414 × 896 and 414 × 736, 234 at 393 × 852 and 390 × 844, 225 at 375 × 812, 375 × 667 and 360 × 780; none for 402 × 874 or 440 × 956. The simulators drew more on every phone but the SE ([Lock screen metrics](lock-screen-metrics.md)): they are not the widget's room on iOS 27. WWDC22 "Complications and widgets: Reloaded" ([session 10050](https://developer.apple.com/videos/play/wwdc2022/10050/)): the inline slot "comes in many sizes", is "drawn according to system-defined coloring and font", and `ViewThatFits` picks "the first content view that fits the available space without truncation or clipping", which is what the widget does.
 
 ## The warning sign
 
