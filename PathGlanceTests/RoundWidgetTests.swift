@@ -55,9 +55,10 @@ struct RoundWidgetTests {
             Set(RoundPreset.builtIn.dropFirst().map(\.look)).count == RoundPreset.builtIn.count - 1,
             "After Default, no two presets are the same values"
         )
-        // From station is on wherever the preset was not made to use its room.
+        // From station is on wherever the preset was not made to use its room. Ride time
+        // has it off so its ride shows (2026-12-10).
         #expect(
-            RoundPreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["bignumber", "twolines"]
+            RoundPreset.builtIn.filter { !$0.look.showsFrom }.map(\.id) == ["bignumber", "ridetime", "twolines"]
         )
         #expect(RoundPreset.matching(RoundLook()) == RoundPreset.builtIn[0])
         #expect(RoundPreset.matching(RoundLook(content: .minutes, font: .serif)) == nil)

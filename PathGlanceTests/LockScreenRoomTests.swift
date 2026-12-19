@@ -318,7 +318,17 @@ struct RoundSignPlaceTests {
         let places = try RoundPreset.builtIn.map { try #require(face($0, sign: .minor)).signPlace }
         #expect(
             Dictionary(uniqueKeysWithValues: zip(RoundPreset.builtIn.map(\.id), places)) ==
-            ["default": .inTopRow, "clock": .inTopRow, "nexttwo": .inTopRow, "twolines": .above, "arrival": .inTopRow, "bignumber": .above, "bare": .inTopRow]
+            [
+                "default": .inTopRow,
+                "clock": .inTopRow,
+                "nexttwo": .inTopRow,
+                "twolines": .above,
+                "arrival": .inTopRow,
+                "bignumber": .above,
+                "bare": .inTopRow,
+                "ridetime": .inTopRow,
+                "nightowl": .inTopRow
+            ]
         )
     }
 
