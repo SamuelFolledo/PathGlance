@@ -74,6 +74,7 @@ Open work, in one list. No tickets, no board.
 - [ ] Owner to pick from the suggested Show toggles in [`ideas.md`](ideas.md) (2026-11-27)
 	- "Minutes instead of clock times" picked, for both shapes, and built. The rest were not picked (2026-11-29)
 - [ ] Remind the owner to review the widget presets: the twelve Rectangle, six Round and five Inline ones, and their pairings and fonts (2026-11-29)
+	- The counts above are old: the code has 17 Rectangle, 9 Round and 8 Inline presets (`WidgetPreset.builtIn`, `RoundPreset.builtIn`, `InlinePreset.builtIn`, counted 2026-12-18)
 - [x] One-line (inline) lock screen widget: one From, one To, five presets (2026-11-29)
 - [ ] See all three widgets on a real lock screen: what fits on Inline, Round with the station on top, Rectangle with three lines (2026-11-29)
 - [x] Dependent options appear under "Clock times" or "Minutes left" instead of being greyed out; "One line" is named Inline (2026-11-29)
@@ -142,7 +143,8 @@ Open work, in one list. No tickets, no board.
 
 
 - [x] Eight more presets built from the owner's picks (2026-12-02)
-- [ ] Owner to pick names for the presets and for some settings rows; the names in the app are working names (2026-12-02)
+- [x] Owner to pick names for the presets and for some settings rows; the names in the app are working names (2026-12-02)
+	- Answered: the names were made final on 2026-12-02 on the design page (the owner, 2026-12-18)
 - [x] Live switch stacked; legend down to five entries on the Rectangle; one fade for every preview change (2026-12-02)
 - [ ] Watch each kind of preview change on the phone; only Compact text and a few others were stepped through frame by frame in the simulator (2026-12-02)
 - [ ] TestFlight build 1.0 (1) was approved for the Public group on or before 2026-12-02, so the public link is live with it. App Privacy was published 2026-12-02. No new build and no site deploy until the owner says everything is addressed (2026-12-02)
@@ -204,6 +206,28 @@ What has to be cut loose in this app before each piece can go up. Every place in
 	- Names nothing of the app; goes up first, numbers unchanged (the owner approved them on the phone). `ListWindow` no longer reads its reach (2026-12-11)
 - [ ] The rest of the design system: `UnderlineTabs`, `Carousel` / `PageDots`, `CountRow` with its editing session (`CountEditSession`; its Cancel and Save are the pinned footer's), the banner stack (`IssueBanner`, `IssueBannerStack`: default strings "Hide until tomorrow" and "Notice" are app words), `Theme` (becomes PathGlance's theme over the package's defaults) (2026-12-11)
 
+## After the FolledoUI migration
+
+The owner's order of 2026-12-18: these wait until the app is on FolledoUI ([the plan](process/folledoui-migration.md)), then are taken in this order.
+
+- [ ] **1. Re-check the round-30 open questions** (2026-12-18)
+	- [ ] H1: Custom's default measures about 70% of Apple's, not the 75% it is set to ([UI](shared/ui.md#glass-headers)): calibrate it to read as 75%, leave it, or make 80% the default (2026-12-18)
+	- [ ] H2: how Custom fits sheets and the headers on a phone's side: only the upright Trains header was measured (2026-12-18)
+	- [ ] L1: whether 50 points drawn beyond the screen are enough for fast flings of the train list ([Trains](app/trains.md#the-fall-on-its-side-past-todays-last-trains)) (2026-12-18)
+- [ ] **2. The two bugs the owner wants fixed after the migration** (2026-12-18)
+	- [ ] A delay measured between Hoboken and 33rd Street shows as a banner on the Journal Square–33rd Street list ([Bugs found, not fixed](#bugs-found-not-fixed); [Issue rules](shared/rules-issues.md)) (2026-12-18)
+	- [ ] VoiceOver says "1 minutes late" (`TrainRowWords.spoken`) ([Tests](#tests)) (2026-12-18)
+- [ ] **3. Then the older open decisions for the owner**, where each is written (2026-12-18)
+	- [ ] Round and Inline when PATH's live times cannot be read ([Feedback of 2026-12-02](#feedback-of-2026-12-02)) (2026-12-18)
+	- [ ] What a suspended line shows ([From the code reviews of 2026-11-30](#from-the-code-reviews-of-2026-11-30)) (2026-12-18)
+	- [ ] Every line suspended with the station row hidden: the Rectangle's sign ([Feedback of 2026-12-03, evening](#feedback-of-2026-12-03-evening)) (2026-12-18)
+	- [ ] A line's last stop closed, on the widget ([Feedback of 2026-12-03, evening](#feedback-of-2026-12-03-evening)) (2026-12-18)
+	- [ ] The fade's lift of a black header ([Feedback of 2026-12-02](#feedback-of-2026-12-02)) (2026-12-18)
+	- [ ] A gap under the Trains column names ([Feedback of 2026-12-13](#feedback-of-2026-12-13-the-owners-questions-from-round-22)) (2026-12-18)
+	- [ ] More room on the Trains tab on a phone's side ([Feedback of 2026-12-13](#feedback-of-2026-12-13-the-owners-questions-from-round-22)) (2026-12-18)
+	- [ ] The combined service on the Issues tab ([Trains, open question 3](app/trains.md#open-questions)) (2026-12-18)
+	- [ ] "Compress more" and the hidden station row ([Widget tab, feedback of 2026-11-27](#widget-tab-feedback-of-2026-11-27)) (2026-12-18)
+
 ## Feedback of 2026-12-05, built 2026-12-06 to 2026-12-11
 
 - [x] "Back to now" by distance from the next train, as a shared back-to-top button; the train whose stops show first in the list; `dayDivider` and `trainDivider`; PATH's line colours; one banner for one thing; a banner's fill its own height; one shared issue sheet (2026-12-11)
@@ -215,7 +239,8 @@ What has to be cut loose in this app before each piece can go up. Every place in
 Built: the importer writes each departure's line from its table's header, the Trains tab colours a train by it, a live train borrows it, and the stops sheet reads a suspension against it. How it works: [Train rules](shared/rules-trains.md#the-colours-of-a-service), [Data sources](shared/data-sources.md#the-line-of-a-table), [Storage](shared/storage.md#schedulejson); the [decision](decisions/shared.md#d-20261212-07). Left:
 
 - [ ] **See PATH's real header rows.** No copy of PATH's page is in the repo and none was downloaded (the simulator's cache holds only the two feeds). Save the page's JSON once (`WebTimetableImporter.pageURL`), add it to the tests as a fixture, and assert that every table gets a line. Until then a header that is not one of the five shapes leaves its trains on the old fixed colour (2026-12-12)
-- [ ] **See it on a phone**: the steps are in the [watchlist](watchlist.md) under "Line colours" (2026-12-12)
+- [x] **See it on a phone**: the steps are in the [watchlist](watchlist.md) under "Line colours" (2026-12-12)
+	- Seen on the owner's phone and approved (2026-12-18)
 - [x] **Owner's call: ask for one fresh download after updating?** Today an updated phone keeps the three fixed colours until its next download for the app's own reasons. A one-time download would bring the colours at once and costs one request on each phone (2026-12-12)
 	- Decided 2026-12-18 by the owner: yes. Built: the first time the app comes to the foreground with a schedule that has no line on any train, it downloads the schedule once, and never again on that phone (`LineDownload`, [rule](shared/data-sources.md#when-the-schedule-is-downloaded), [decision](decisions/shared.md#d-20261218-02)). Unit-tested; not seen on a phone ([watchlist](watchlist.md)) (2026-12-18)
 - [ ] **A live train's line from PATH's feed.** The live feed is said to give a colour for each arrival; the app does not read it and borrows the nearest scheduled train's line. Reading it needs a look at the real feed (2026-12-12)
@@ -233,7 +258,8 @@ Built: the importer writes each departure's line from its table's header, the Tr
 
 ## Feedback of 2026-12-13 (the owner's questions from round 22)
 
-- [ ] Trains on its side: the list going back to now past today's last train was not reproduced; read the `listAim` log from the phone when it happens ([watchlist](watchlist.md)) (2026-12-13)
+- [x] Trains on its side: the list going back to now past today's last train was not reproduced; read the `listAim` log from the phone when it happens ([watchlist](watchlist.md)) (2026-12-13)
+	- Fixed 2026-12-15 (plain blocks, `TrainBlock`); scrolling past midnight on its side, in the Trains and Widget tabs, seen on the owner's phone and approved (2026-12-18)
 - [ ] Trains: should the list's first row also start clear of the header's fade (a gap under the column names), or stay as it is? ([Components](shared/components.md#the-numbers)) (2026-12-13)
 - [ ] Trains on its side: the list has 85 points between the header and the tab bar, and Back to now and the tab bar lie over it; whether the header should give more room there (2026-12-13)
 
@@ -281,7 +307,9 @@ Found on 2026-12-04 while the rule pages were written against the code; document
 - [x] "No live trains" goes away after 40 minutes of a gap that is still there and comes back 4 minutes later: `LiveGap.confirm` starts over once the first sighting is older than `forgetAfter` ([Data](shared/data.md)) (2026-12-04)
 	- Fixed: the 40 minutes are counted from the last look that saw the gap, so a gap that continues shows for as long as it does (`LiveGap.Sighting`, `LiveGap.confirm`). Unit-tested minute by minute through the 40 and 44 minute marks; never seen on a real outage, like the rest of the rule (2026-12-05)
 - [ ] An archived issue's row shows PATH's message with its leading time, which every other place strips (`IssueRow` reads `latestMessage`) ([Issue rules](shared/rules-issues.md)) (2026-12-04)
+	- Fine for now (owner, 2026-12-18)
 - [ ] A delay the app measured between Hoboken and 33rd Street can show as a banner on the Journal Square to 33rd Street list: it is placed on both lines ([Issue rules](shared/rules-issues.md)) (2026-12-04)
+	- To fix after the FolledoUI migration (the owner, 2026-12-18): [After the FolledoUI migration](#after-the-folledoui-migration) (2026-12-18)
 - [x] Cancel and Save over the keypad faded in for 0.25 s with Reduce Motion on; fixed with the pinned footer, which checks it (2026-12-11). It was ([UI](shared/ui.md#motion)) (2026-12-04)
 - [x] Comments in the code that the docs have overtaken: `LiveGap.swift` and `Board.swift` (`LineStatus`) say "awaiting the owner" (confirmed 2026-12-02); `InlineLook.showsMinutes` and `WidgetStyle.showsMinutes` give examples the code no longer writes; `PageDotMetrics.label` says "of 17" (2026-12-04)
 	- Fixed: both now say the owner confirmed the two signals on 2026-12-02; the minutes examples are what the code writes, the unit on the first wait ("4 min, 14, 24", "in 4 min, 14"); "Preset 2 of 17, Packed" is true again (the Rectangle has 17 presets, the second is Packed), so it now says it is the Rectangle's strip, in `PageDotMetrics.label` and `PageDots.names`. Comments only; no other overtaken comment found on the way. Type names that still say "timetable" (`TimetableArchive`, `WebTimetableImporter`) were left: renaming them is code, not a comment (2026-12-18)
@@ -289,6 +317,7 @@ Found on 2026-12-04 while the rule pages were written against the code; document
 - [x] **A change of look takes about 270 ms for each line's list that has been opened, at the present, and 600 ms two weeks ahead** (simulator; a phone is slower): the lazy stack lays out every child above the one the list stands at. Found and measured, not fixed; see [Trains](app/trains.md#what-a-change-of-look-costs) (2026-12-04)
 	- Fixed. The list is carried by distance and only the children near where it stands are drawn; a list off screen is left alone until it is on screen. A change of look with three lists opened holds the main thread 114 to 175 ms where it held it 801 to 943, and the list's own share is about 55 ms wherever it stands. Checked by unit tests and by driving the app from inside it in the simulator; **no UI test was run, and no finger has scrolled it** ([Tests](process/ui-tests.md)) (2026-12-05)
 - [ ] **Any change of the app's model holds the main thread 65 to 86 ms** in a Debug build in the simulator, even one that draws nothing new: every screen that reads the model works itself out again, the two tabs that are not showing included. It is most of what a change of look (114 to 175 ms) and a turn to another line's tab (about 106 ms) now cost. Measured while the list was fixed, not looked into: which screens, and whether a tab that is not showing can sit still ([Trains](app/trains.md#what-a-change-of-look-costs)) (2026-12-05)
+	- Not seen by the owner, left (2026-12-18)
 
 - [x] Settings does not open again once a guide has been shown from inside it and closed (seen with Restore defaults > Cancel and with the hide-line guide, in UI tests; the same happens on the commit before these changes). Relaunching clears it. Not yet tried by hand (2026-11-27)
 	- Found and fixed. The button worked; what broke was its accessibility frame, which became the whole screen, so a UI test (and VoiceOver's focus) aimed at the middle of the screen. A popup hid the screen under it from accessibility on top of a sheet that had already hidden its own. A popup now relies on being modal and hides nothing; `testSettingsOpensAgainAfterAGuide` covers it (2026-11-27)
@@ -310,6 +339,7 @@ Found on 2026-12-04 while the rule pages were written against the code; document
 	- `HeaderFade.swift`: `tintStops` and the mask's stops are private to its views. The file is not to be touched; its style is tested where it is
 - [ ] The widget extension's own file has no test: `PathGlanceWidget.swift` is 0% of 326 lines. Its rules are in `Shared/` and tested; what is left is the calls to WidgetKit, the sample entry and three small views. A UI test cannot reach the lock screen (2026-12-04)
 - [ ] VoiceOver reads a train one minute late as "1 minutes late" (`TrainRowWords.spoken`); it cannot be heard today, since a train is only called late from two minutes, but the rule and the words disagree if that changes. Not changed: wording is the owner's (2026-12-04)
+	- To fix after the FolledoUI migration (the owner, 2026-12-18): [After the FolledoUI migration](#after-the-folledoui-migration) (2026-12-18)
 - [ ] `PathFormat.dayTime` reads "Nov 21 at 4:12 PM" on iOS 26, where its comment and the docs said "Nov 21, 4:12 PM". The comment is corrected; if the comma was wanted, the format has to be written out (2026-12-04)
 - [ ] `xcodebuild test` now and then does not exit after the unit tests have all passed (twice in about twenty runs on 2026-12-04, once before). Killed by hand; the result bundle is then not written, so coverage needs another run (2026-12-04)
 - [ ] `testDateJumpAndBackToNow` has been flaky; it was rewritten on 2026-11-30 to pick a day and check the day bar. Watch whether it still fails (2026-11-23)
@@ -335,8 +365,9 @@ Found on 2026-12-04 while the rule pages were written against the code; document
 - [x] C3: the stepped Header blur slider back in Settings › Header, Apple's look the marked middle stop, Reset to 0.15 ([Settings](app/settings.md#header)) (2026-12-15)
 - [x] C4: the FolledoUI handoff says the package offers the slider as an optional settings row ([handoff](shared/folledoui-handoff.md#the-header-effect-apples-or-custom-and-customs-softness-decided-2026-12-14)) (2026-12-15)
 - [x] C2 replaced the same day: Custom is a share of Apple's soft edge at every height, 75% by default; the slider 50% to 150% ([UI](shared/ui.md#glass-headers)) (2026-12-15)
-- [ ] See Custom at 100% and 75% beside Apple's on the phone, and the tail ([watchlist](watchlist.md)) (2026-12-15)
-- [ ] See the Header slider on the phone: the rebased build installed on SF Phone on 2026-12-15 ([Settings](app/settings.md#header)) (2026-12-15)
+- [x] See Custom at 100% and 75% beside Apple's on the phone, and the tail ([watchlist](watchlist.md)) (2026-12-15)
+- [x] See the Header slider on the phone: the rebased build installed on SF Phone on 2026-12-15 ([Settings](app/settings.md#header)) (2026-12-15)
+	- Both seen on the owner's phone and approved: Custom as a share of Apple's, and the slider (2026-12-18)
 
 ## Lock screen metrics (measured 2026-12-15)
 
