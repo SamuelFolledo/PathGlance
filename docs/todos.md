@@ -197,6 +197,10 @@ Open work, in one list. No tickets, no board.
 What has to be cut loose in this app before each piece can go up. Every place in the code that will change carries a searchable note: `// TODO: iOS-69 …` (PathGlance adopting FolledoUI) or `// TODO: iOS-65 …` (what FolledoUI's rules and boundary lint will ask); `grep -rn "TODO: iOS-6" PathGlance`. Nothing is restructured for it yet. The plan is in the usualspots repo (`docs/planning/plans/shared-ui-package.md`); see [`CLAUDE.md`](../CLAUDE.md). What this app built and decided, piece by piece, with its default numbers and the landscape and iPad rules, is in the [FolledoUI handoff](shared/folledoui-handoff.md) (2026-12-12).
 
 - [ ] Follow the step-by-step plan for the move, [`process/folledoui-migration.md`](process/folledoui-migration.md): P0 (a fixed clock, an offline feed, a new *scripts/shots.sh*, the baseline pictures) starts once the owner allows pictures and comparisons without asking (FolledoUI's open item O10); P1–P8 follow FolledoUI's releases (2026-12-17)
+	- Samuel's decisions of 2026-12-18 are in the working doc, [`process/folledoui-migration-session.md`](process/folledoui-migration-session.md): separate sessions; O10 allowed, so **P0 now**; **P1 only after UsualSpots' M14** (about 2027-01-14); pieces move unchanged, UI changes after; FolledoUI's session decides O1–O10 (copied into the working doc); a missing piece is asked of FolledoUI through Samuel; commits only when asked (2026-12-18)
+	- [ ] P0: the "before" pictures, with the demo mode built for the demo recordings (2026-12-18)
+		- Built: demo mode, `scripts/shots.sh`, 16 baseline pictures ([demo](process/demo.md)). Left: the masks file, the comparison script, the baseline twice with its noise, the tag `pg-pre-folledoui`, `StationMenu` and `StationChoice` to `Features/` (2026-12-18)
+	- [ ] After P8: PathGlance on Android with Skip, the widgets in Kotlin with Jetpack Glance as home screen widgets (S1); notes for UsualSpots in the working doc (2026-12-18)
 
 - [ ] The horizontal paging tab view: a sideways `ScrollView` that pages, a stack of pages, `ForEach` over the tabs, underline tabs kept in step with it, optional preloading (2026-12-11)
 	- Three variants today: Trains (`TrainsView.pages`) is lazy, `LazyHStack` with `ForEach(destinations, id: \.self)` over `Station`, which is Hashable and not Identifiable; Issues (`IssuesView.body`) and Widget (`WidgetView.body`) are eager, `HStack` over Identifiable tabs (`IssueTab`, `WidgetShape`) with `.id(tab)` (2026-12-11)
@@ -299,7 +303,8 @@ Built: the importer writes each departure's line from its table's header, the Tr
 	- Decided: eleven major US holidays run the weekend schedule with no warning sign; Sunday's is used. Other unknown days as before (2026-12-02)
 - [ ] See on a real lock screen: a timeline read late (clock times after two hours, "Open PathGlance to refresh" after four), the warning sign in the circle at each font, and whether iOS grants a rebuild every 30 minutes (2026-11-30)
 - [ ] The order issue kinds are read in (heading, then suspended, delayed, elevator, planned) is a judgement; check it against real PATH alerts, with `BannerRules`' phrases (2026-11-30)
-- [ ] A suspended line still lists its scheduled trains with only a "!"; what it should show is the owner's call (2026-11-30)
+- [x] A suspended line still lists its scheduled trains with only a "!"; what it should show is the owner's call (2026-11-30)
+	- Decided and built 2026-12-11 to 12: the tab reads "Suspended" and offers no wait ([Trains](app/trains.md), [Widget](app/widget.md)); the item was left open by mistake (closed 2026-12-18)
 - [ ] Not done from the reviews: Swift 6 strict concurrency (`LocationService` is not `@MainActor`), Dynamic Type above accessibility1, a stub feed and clock for the UI tests, CI, a remote "live times paused" switch, a User-Agent on requests (2026-11-30)
 - [ ] `issues.json` is still read whole by the one widget that makes each look; splitting the archive into its own file would spare it (2026-11-30)
 

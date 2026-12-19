@@ -171,6 +171,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-12-03 | [Round text is one size with or without the background](widget.md#d-20261203-17) | built |
 | 2026-12-03 | ["Show the station from" is on every Round preset](widget.md#d-20261203-18) | built |
 | 2026-12-03 | [Words in a line still fade on the Rectangle and Inline previews](widget.md#d-20261203-22) | replaced by [Words slide](widget.md#d-20261204-01) |
+| 2026-12-02 | [The presets' names are final](widget.md#d-20261202-names) | decided; written here 2026-12-18 |
 | 2026-12-02 | [A "Live" switch chooses live or sample previews, and starts off](widget.md#d-20261202-01) | built |
 | 2026-12-02 | ["Now" hides nothing; the previews' clock moves on](widget.md#d-20261202-02) | built |
 | 2026-12-02 | [Font style section: "Bold stations" and "Bold times" on Rectangle and Round](widget.md#d-20261202-04) | built |
@@ -298,6 +299,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-18 | [PathGlance's move onto FolledoUI: separate sessions, P0 now, P1 after UsualSpots' M14, pictures without asking, pieces moved unchanged, PathGlance proves Skip](shared.md#d-20261218-04) | decided; P0 under way |
 | 2026-12-18 | [The app icon has dark and tinted images of its own](shared.md#d-20261218-03) | built; seen in pictures, not on a phone; the owner may revisit |
 | 2026-12-18 | [An updated phone downloads the schedule once for its lines](shared.md#d-20261218-02) | built; unit-tested, not seen on a phone |
 | 2026-12-15 | [The custom fade copies Apple's dimming tail: a light dimming 42 points under the pinned edge, no blur](shared.md#d-20261215-01) | built; unit-tested, measured in simulator pictures, light and dark, not on a phone |

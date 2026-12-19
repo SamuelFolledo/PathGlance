@@ -7,6 +7,7 @@
 | [Asking the Port Authority](port-authority-email.md) | The email asking PATH about using its schedules, live times and alerts, where to send it, and what to do with the answer |
 | [Where logic lives and how it is tested](testing.md) | The rule that a file either draws or decides, where each kind of file goes, the 85% floor and `scripts/coverage.py` |
 | [Moving onto FolledoUI](folledoui-migration.md) | The plan for this app's move onto FolledoUI (iOS-69): what it waits on, the package setup, the theme, every component's FolledoUI counterpart with counts, the before-and-after pictures, steps P0–P8, the rules and docs that change (2026-12-17) |
+| [FolledoUI move: working doc](folledoui-migration-session.md) | Samuel's decisions for the move (2026-12-18), who does what, FolledoUI's O1–O10 as decided, what to ask FolledoUI's session, the Android with Skip notes, where to resume |
 | [UI tests](ui-tests.md) | Running the unit and UI tests, screenshots, launch arguments, known traps |
 | [Demo](demo.md) | Recording the demo videos and pictures: demo mode's launch arguments and sample data, `scripts/shots.sh`, recording the simulator and the phone, where the files go, what never to show (2026-12-18) |
 

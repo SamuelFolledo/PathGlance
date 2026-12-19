@@ -2,18 +2,19 @@
 
 > **What this is:** the step-by-step plan for this app's move onto FolledoUI, the UI package it shares with UsualSpots (ticket iOS-69, phase 4 of `usualspots/docs/planning/plans/shared-ui-package.md`). Nothing here is built (written 2026-12-17). **The finish line:** every view comes from FolledoUI or from this app's own pieces built on it, `PathGlance/DesignSystem/` keeps only what is PathGlance's alone, and **every screen looks and behaves exactly as it does today**.
 > **Waits on:** FolledoUI 0.1.0 for the header and footer containers, rows and sections; 0.1.1 for the sheet, guides (alerts) and the shared popup; **0.2.0 for most of this app** (underline tabs and the pager, the tab bar and its accessories, the carousel, tags, banners, back to top, the hold-safe button, the slider). FolledoUI's plan: `FolledoUI/docs/plan/foundation-plan.md` §17 (release shape = its open item O9, pick b).
+> **Working doc:** [folledoui-migration-session.md](folledoui-migration-session.md): decisions, questions for FolledoUI's session, the Android notes and where to resume. **Samuel's decisions of 2026-12-18** are there; in short: separate sessions (FolledoUI's may edit this plan and the working doc, never the code); **P0 now, P1 only after UsualSpots' M14**; pictures and comparisons without asking (O10); pieces move unchanged, UI changes after; PathGlance proves Skip; a missing piece is asked of FolledoUI, never built here; commits only when asked.
 > **Owning docs it changes when built:** [components](../shared/components.md), [tokens](../shared/tokens.md), [UI](../shared/ui.md), the [FolledoUI handoff](../shared/folledoui-handoff.md), [`decisions/shared.md`](../decisions/shared.md). Open work: [`todos.md`](../todos.md) → "Moving the UI into FolledoUI".
 
 ## Summary
 
-- **PathGlance moves after UsualSpots has started**, family by family, as FolledoUI releases them; most of it waits for FolledoUI 0.2.0. Its App Store release already waits for FolledoUI (root `CLAUDE.md`).
+- **PathGlance moves after UsualSpots' move is done** (its M14; Samuel, 2026-12-18), family by family; only P0, the "before" pictures, runs now. Its App Store release already waits for FolledoUI (root `CLAUDE.md`).
 - **Its look becomes a FolledoUI theme**: *UITheme.pathGlance*, the overrides FolledoUI already draws as its "PathGlance's overrides" sample (16-point sides, 22 cards, 28 sheet corners, PATH blue, the custom fade with 14 under the header, the tab bar staying over sheets, side-by-side alert answers). Set once in `ContentView`'s root, never in a screen.
 - **`.uiLayoutMode(.portraitOnly)`**: the app turns on its side (iPhone only, upright and both landscapes) but keeps one column and the same look in every orientation (decided 2026-12-12). In FolledoUI `.portraitOnly` means "never a wide layout", not "locked upright".
 - **No namespace clash**: PathGlance has no `UI` enum; its components (`FoldCard`, `RadioRow`, `appSheet`, `glassHeader`…) are replaced by `UI.<Kind>` factories call site by call site.
 - **Strings stay English and stay where they are**: a literal becomes a `UI.Words` key that, with no String Catalog in the app, shows as written; text built at runtime goes in as `.verbatim(_:)`. Close, Done and the other built-in actions gain FolledoUI's words in every language it ships.
-- **"Core done" about Fri 2027-01-08** (P0–P5 by Thu Jan 7: the header and footer containers, rows and fold cards, the sheet, guides and the shared popup, and — early, on FolledoUI's `0.2.0-a` — the underline tabs, pager and tab bar); the rest is a backlog moved one FolledoUI tag at a time, the last about Thu 2027-01-14.
-- **About 9 session-days**, in small steps, each one a commit that builds, keeps the unit tests and the 85% coverage floor, and matches the baseline pictures within their measured noise — from Fri 2026-12-18 to about Mon 2027-01-18 on the timeline (`FolledoUI/docs/plan/README.md` → Timeline).
-- **It needs the owner's OK first** to take pictures and run comparisons without asking each time, against root rule 3 (FolledoUI's open item O10).
+- **Timeline (replanned 2026-12-18):** P0 Fri Dec 18 – Mon Dec 21; P1 starts the working day after UsualSpots' M14 (about Thu 2027-01-14 on its timeline), so about **Fri Jan 15 to Wed Jan 27** for P1–P8 if FolledoUI's `0.2.0-a`, `-c` and `-d` have landed by then; then the Android proof. The dates follow UsualSpots' and are moved with them. ("Core done" about Fri 2027-01-08 was the plan of 2026-12-17, replaced.)
+- **About 9 session-days**, in small steps, each one a commit that builds, keeps the unit tests and the 85% coverage floor, and matches the baseline pictures within their measured noise.
+- **Pictures and comparisons run without asking** for this move only (FolledoUI's open item O10, allowed by Samuel 2026-12-18).
 
 ## Contents
 
@@ -39,14 +40,14 @@
 
 | Steps | Needs FolledoUI | Families |
 |---|---|---|
-| P0–P2: baselines, the package line, the theme | the owner's OK on FolledoUI's O10 for P0; the skeleton (by path) for P1; **0.1.0** for P2 | — |
+| P0–P2: baselines, the package line, the theme | nothing for P0 (O10 allowed 2026-12-18); **UsualSpots' M14** and the skeleton (by path) for P1; **0.1.0** for P2 | — |
 | P3–P4 | **0.1.0** | the header and footer containers (`glassHeader`, `underGlassHeader`, `HeaderEffect`, `BlurView` — FolledoUI already holds PathGlance's fade), rows and fold cards as sections |
 | P5 | **0.1.1** | `AppSheet` and `SheetMetrics`, the guides (`Guide`, `GuideView`, `WideButton`), the shared popup (`AppPopup`) |
 | P6 | **`0.2.0-a`** (FolledoUI's fourth lane, during 0.1.1) | `UnderlineTabs` and the pager, `TabBarRow` and its accessories |
 | P7–P8 | **`0.2.0-c`, `-d`** (tagged one family group at a time) | `Carousel` and page dots, `Tag` and `TagFlow`, `IssueBanner…`, `BackToTop`, `HoldSafeButton` / `HoldMark`, `SliderRow`, `PopoverMenu`, `PinnedFooter`, `FullScreenView`, `LabelDivider` |
 | Never | — | the app's own: `StationMenu`, `StationChoice` (move to `Features/` first, they name `Station` and `AppModel`), `LoadingScreen` / `TrainLoader` / `TrainRun`, `LineMarks`, `StatusDot`, `CountRow` (unless FolledoUI takes the edit-bar pattern), the widget's views |
 
-**Also first**: UsualSpots' first families should have landed on 0.1.0 (its plan, `usualspots/docs/planning/plans/folledoui-migration.md`), so an option PathGlance needs that UsualSpots doesn't is found in FolledoUI, not here.
+**Also first**: UsualSpots' whole move (M0–M14) is done before P1 (Samuel, 2026-12-18), so every option UsualSpots needed is already in FolledoUI. Before that rule, the plan read: UsualSpots' first families should have landed on 0.1.0 (its plan, `usualspots/docs/planning/plans/folledoui-migration.md`), so an option PathGlance needs that UsualSpots doesn't is found in FolledoUI, not here.
 
 ## Package setup
 
@@ -208,7 +209,7 @@ Also:
 
 - **Unit tests and coverage** stay green throughout; the design system's tests that move to FolledoUI with their code (`HeaderFadeTests`, `BlurViewTests`, `BottomRoomTests`, `ContentWidthTests`, `PagerTurnTests`, `DesignSystemRulesTests`, `BackToTopTests`…) are deleted here only when FolledoUI has them (its guard G-017 already lists `HeaderFadeTests`).
 - **On a phone**: Samuel checks the header fade and a sheet's drag by hand at P3 and P5 (motion and blur aren't in a still picture); anything unseen goes in [`watchlist.md`](../watchlist.md).
-- **Root rule 3 is broken on purpose, only for this move**: the pictures are taken and compared at every step without asking. That needs the owner's OK first (FolledoUI's open item **O10**); until he gives it, P0 doesn't start.
+- **Root rule 3 is broken on purpose, only for this move**: the pictures are taken and compared at every step without asking (FolledoUI's open item **O10**, allowed by Samuel 2026-12-18).
 
 ## The steps, in order
 
@@ -216,17 +217,17 @@ Each step: one AI session, one or a few commits, builds clean, tests and coverag
 
 | Step | What | Waits on | Est. |
 |---|---|---|---|
-| **P0** | `-fixedNow`, `-offlineFeed`, `-forceLandscape` (each with its unit test), *scripts/shots.sh*, the masks file, the comparison; the baseline recorded twice and the noise measured; tag `pg-pre-folledoui`; `StationMenu` and `StationChoice` moved to `Features/` (they name the app) | O10 | 2 |
-| **P1** | The package by path; `-skipPackagePluginValidation` in `coverage.py`, `build_release.sh`, `ui-tests.md`, `testing.md`, `shots.sh`; clean build time before and after | FolledoUI's skeleton | 0.5 |
+| **P0** (now; part done 2026-12-18: the launch arguments, `shots.sh` and 16 baseline pictures, see the [working doc](folledoui-migration-session.md#where-to-resume)) | `-fixedNow`, `-offlineFeed`, `-forceLandscape` (each with its unit test), *scripts/shots.sh*, the masks file, the comparison; the baseline recorded twice and the noise measured; tag `pg-pre-folledoui`; `StationMenu` and `StationChoice` moved to `Features/` (they name the app) | nothing (O10 allowed 2026-12-18) | 2 |
+| **P1** | The package by path; `-skipPackagePluginValidation` in `coverage.py`, `build_release.sh`, `ui-tests.md`, `testing.md`, `shots.sh`; clean build time before and after | **UsualSpots' M14**; FolledoUI's skeleton | 0.5 |
 | **P2** | *UITheme.pathGlance* and `.uiLayoutMode(.portraitOnly)` at the root; screens unchanged | FolledoUI 0.1.0 | 0.5 |
 | **P3** | The header and footer containers: `glassHeader…` → `.uiPinnedBarTop` / `.uiHeaderContainer`, `HeaderEffect` → `t.header.background`; `RoundButton`s in headers → *UIAction* built-ins; **the Spanish check** (above) | P2 | 1 |
 | **P4** | Rows and fold cards: `FoldCard` → `UI.Section`, `RadioRow`, `LinkRow`, `OpenRow`, `DetailRow` → `UI.Row.<kind>`; `WideButton` → `UI.Button` | P3 | 1 |
 | **P5** | `AppSheet` → `UI.Sheet`; `Guide` → `UI.Alert`; `AppPopup` on the package's host | FolledoUI 0.1.1 | 1.5 |
-| **P6** | Underline tabs, the pager, the tab bar and its accessories (back to top waits for `0.2.0-d`) — **done before P5**, because FolledoUI builds these first, as `0.2.0-a`, on its fourth lane | FolledoUI `0.2.0-a` | 1 |
+| **P6** | Underline tabs, the pager, the tab bar and its accessories (back to top waits for `0.2.0-d`) (back to top waits for `0.2.0-d`); no longer early: since 2026-12-18 it runs in order, after P5 | FolledoUI `0.2.0-a` | 1 |
 | **P7** | Carousel, tags, banners (`UI.Notice`), the hold-safe button, back to top, the slider, the popover menu, the pinned footer — one commit per FolledoUI tag as it lands | `0.2.0-c`, `-d` | 1 |
 | **P8** | Full screens and page sides; what's left of `DesignSystem/` is the app's own; docs; the `TODO: iOS-69` markers (27 today) all gone | P7 | 0.5 |
 
-**About 9 session-days.** On the timeline: P0 Fri Dec 18 – Mon Dec 21; P1 Tue Dec 22; P2–P4 Tue Dec 29 – Thu Dec 31 (after 0.1.0); P6 Tue Jan 5 (on `0.2.0-a`); P5 Wed Jan 6 – Thu Jan 7 (after 0.1.1) → **core done**; P7 Mon Jan 11 – Wed Jan 13 as `0.2.0-c` and `-d` land; P8 Thu Jan 14. PathGlance's sessions run beside UsualSpots' (different repos), never two in this tree at once (root rule 1).
+**About 9 session-days.** On the timeline (replanned 2026-12-18): P0 Fri Dec 18 – Mon Dec 21; then nothing until UsualSpots' M14 (about Thu Jan 14); P1–P2 Fri Jan 15; P3 Mon Jan 18; P4 Tue Jan 19; P5 Wed Jan 20 – Thu Jan 21; P6 Fri Jan 22; P7 Mon Jan 25 – Tue Jan 26; P8 Wed Jan 27; then the Android proof ([Android](#android)). Replaced: the plan of 2026-12-17 had P1 on Tue Dec 22 and core done on Thu Jan 7, with P6 early on `0.2.0-a`. PathGlance's sessions run beside UsualSpots' (different repos), never two in this tree at once (root rule 1).
 
 ## What gets deleted
 
@@ -245,7 +246,7 @@ Their unit tests go with them to FolledoUI, or are deleted when FolledoUI's cove
 
 | Rule today | Where | What changes | Why | When |
 |---|---|---|---|---|
-| **"No UI tests unless the owner says"** | root `CLAUDE.md` rule 3 | **broken on purpose, only for this move**: the baseline pictures (P0) and a capture and comparison at the end of every step run without asking each time; the existing UI tests still don't run unless he says | a move that must look the same can only be proved by pictures from before it | P0 (needs O10) |
+| **"No UI tests unless the owner says"** | root `CLAUDE.md` rule 3 | **broken on purpose, only for this move**: the baseline pictures (P0) and a capture and comparison at the end of every step run without asking each time; the existing UI tests still don't run unless he says | a move that must look the same can only be proved by pictures from before it | P0 (O10 allowed 2026-12-18) |
 | "Before building any piece of UI, look for it in UsualSpots" | root `CLAUDE.md` → FolledoUI, item 1; `DesignSystem/CLAUDE.md` rule 2 | look in FolledoUI first (`FolledoUI/CATALOG.md`, its `folledoui` skill), then UsualSpots | FolledoUI exists and has the pieces | P1 |
 | "Every FolledoUI view has two ways in … an initializer that takes any content" | root `CLAUDE.md` → FolledoUI, item 6 | factories per variant, typed modifiers, and a `content` factory; no public initializers | FolledoUI lock 3 (decided 2026-12-17) | P1 |
 | "Numbers are tokens … added to `Theme` and to `tokens.md`" | `DesignSystem/CLAUDE.md` rule 4 | shared values are FolledoUI's theme (`t.spacing…`, read from the environment); a new shared value is asked of FolledoUI; app-only values in *AppTokens* | the theme is FolledoUI's | P2 |
@@ -285,7 +286,7 @@ Every step is its own commit(s): revert them and the app is back on the previous
 
 ## Android
 
-PathGlance is iPhone only today. FolledoUI's Android side would let a Skip-built PathGlance run on Android later, but **that is a separate decision, not part of this move** ([`port/README.md`](../port/README.md) holds what a port needs); nothing in this plan builds or tests Android. If it's ever chosen, FolledoUI's pieces on Android are "compiles; not looked at" until FolledoUI's Android Playground has been checked.
+**PathGlance proves Skip** (Samuel, 2026-12-18; replaces "a separate decision, not part of this move" of 2026-12-17): UsualSpots' Android moves to Skip only after PathGlance runs on Android with it. **After P8**, the app's three tabs are built for Android through Skip; the widgets have no Skip path (WidgetKit), so they are written for Android in Kotlin with Jetpack Glance in the Skip project's Kotlin side, as home screen widgets (most Android phones have no lock screen widgets), reusing the rules in `Shared/` if Skip converts them (S1, decided 2026-12-18). Everything learned — setup, what had to change, what Skip couldn't do — is written in the working doc's [Android with Skip](folledoui-migration-session.md#android-with-skip-what-we-learn) so UsualSpots can follow it. Until FolledoUI's Android Playground has been checked, its pieces on Android are "compiles; not looked at". [`port/README.md`](../port/README.md) holds what a port needs.
 
 ## Docs to update after the move
 
@@ -305,7 +306,7 @@ None changed by this plan yet; each is changed in the step named.
 
 ## Gaps found in FolledoUI's plan
 
-Things this app needs that FolledoUI's plan doesn't name yet (to be asked of FolledoUI's coordinator; this repo doesn't edit FolledoUI):
+Things this app needs that FolledoUI's plan doesn't name yet. **This session tells Samuel what to ask FolledoUI's session** and builds none of it here (Samuel, 2026-12-18); the working doc keeps the [list as asked](folledoui-migration-session.md#questions-for-folledouis-session):
 
 1. **A choice row whose label is the app's own view** (each font drawn in itself): `UI.Row.choice(isSelected:) { } label: { }`.
 2. **Reading the height**: the tall pinned part released in a compact height (decided 2026-12-12) needs FolledoUI to say "compact height", which *UIRoom* (width) doesn't.
@@ -315,7 +316,7 @@ Things this app needs that FolledoUI's plan doesn't name yet (to be asked of Fol
 
 ## Open questions
 
-- **Pictures and comparisons without asking** (FolledoUI's open item **O10**, against root rule 3): allow them for this move only (pick) · ask before each run · no pictures, compare by eye. Needed before P0.
+- ~~**Pictures and comparisons without asking** (O10)~~: allowed for this move only (Samuel, 2026-12-18).
 
 - **Sheet rests and drags**: FolledoUI's sheet is UsualSpots'; PathGlance's half and full rests and its drag rules differ in places. Keep PathGlance's as theme values (pick: the look stays the same, as the move promises) · take UsualSpots' · decide per rule. Samuel decides; asked when FolledoUI 0.1.1's sheet lands.
 - **The landscape pictures**: a Debug launch argument that turns the app (pick: repeatable) · by hand once per step · skip landscape pictures and check on the phone.
