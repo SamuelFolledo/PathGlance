@@ -252,9 +252,10 @@ extension StoredState {
                 #expect(
                     !next.hasUnsavedLook && next.roundPresetID == "default" && next.roundLook == RoundLook()
                 )
-                #expect(
-                    next.roundLook(forPreset: "clock") == RoundPreset.builtIn[1].look && next.look == WidgetLook() && next.inlineLine == nil
-                )
+                // Clock time by its id: since 2026-12-10 the presets after Default are A to Z.
+                let clock = RoundPreset.builtIn.first { $0.id == "clock" }?.look
+                #expect(next.roundLook(forPreset: "clock") == clock)
+                #expect(next.look == WidgetLook() && next.inlineLine == nil)
             }
         }
 
