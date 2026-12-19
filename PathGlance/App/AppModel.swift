@@ -991,7 +991,11 @@ final class AppModel: ObservableObject {
             let stored = await Task.detached(priority: .userInitiated) { (SharedStore.loadSchedule(), IssueLog.load()) }.value
             schedule = stored.0
             issues = stored.1
-            if AppModel.needsDownload(schedule, now: Date()) {
+            // Once a phone, a schedule saved before each train's line was recorded is
+            // downloaded again at once, so the trains take their lines' colours
+            // (`LineDownload`, 2026-12-18).
+            let forLines = LineDownload.claim(schedule)
+            if forLines || AppModel.needsDownload(schedule, now: Date()) {
                 await downloadSchedule()
             }
         }

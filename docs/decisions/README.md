@@ -294,10 +294,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-114 decisions, in [`shared.md`](shared.md).
+115 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-18 | [An updated phone downloads the schedule once for its lines](shared.md#d-20261218-02) | built; unit-tested, not seen on a phone |
 | 2026-12-15 | [The custom fade copies Apple's dimming tail: a light dimming 42 points under the pinned edge, no blur](shared.md#d-20261215-01) | built; unit-tested, measured in simulator pictures, light and dark, not on a phone |
 | 2026-12-15 | [The custom fade draws a share of Apple's soft edge at every height, blur and dimming; 75% by default, FolledoUI's too; Apple's untouched](shared.md#d-20261215-04) | built; unit-tested, measured at 75, 90, 100 and 110% in simulator pictures, light and dark; not on a phone |
 | 2026-12-15 | [Custom's default softness is 0.15, 25% less blurry than Apple's at every height; FolledoUI's default too](shared.md#d-20261215-02) | replaced by [a share of Apple's at every height](shared.md#d-20261215-04) (2026-12-15);  built in PathGlance's theme; unit-tested, measured in simulator pictures; FolledoUI not built |

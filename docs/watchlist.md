@@ -184,10 +184,17 @@
 ### Line colours
 
 - [ ] **Each train's line is read from the header of PATH's schedule table** (built 2026-12-12; it replaces "Three cases the schedule cannot tell apart", which drew Exchange Place to World Trade Center red, Christopher Street to 33rd Street yellow and Hoboken to 33rd Street blue for every train).
-	- **Assumes:** (1) PATH's page keeps one table per line and direction, and a table's first and last columns with or without a Hoboken column say its line; PATH's real header rows were not seen when this was built, only the stop patterns of a stored real schedule and a made-up test page; (2) a phone that updates keeps the three fixed colours until its next schedule download, which nothing forces; (3) the combined service by way of Hoboken counts as JSQ-33 when an issue is read against one train.
+	- **Assumes:** (1) PATH's page keeps one table per line and direction, and a table's first and last columns with or without a Hoboken column say its line; PATH's real header rows were not seen when this was built, only the stop patterns of a stored real schedule and a made-up test page; (2) a phone that updates keeps the three fixed colours until its next schedule download (since 2026-12-18 made at once, once a phone: the entry below); (3) the combined service by way of Hoboken counts as JSQ-33 when an issue is read against one train.
 	- **Shows:** the Timeline look's rail and rings, the route dividers; the "Suspended" marks in a train's stops.
 	- **Could be wrong:** if a header is not one of the five shapes the trains of that table get no line and the old fixed colour, silently on screen (the log says "A schedule table of no known line").
 	- **Check:** in Settings, check for a new schedule; then on Trains with the Timeline look, Exchange Place to World Trade Center on a weekday should show red and green trains, and Christopher Street to 33rd Street yellow and blue ones; at night Hoboken to 33rd Street should show blue and yellow together. Compare three trains' colours with the trains themselves.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **An updated phone downloads the schedule once for its lines** (2026-12-18, `LineDownload`): the first time the app comes to the foreground with a schedule that has no line on any train, it downloads the schedule at once and records that it asked (`linesDownloadAsked`).
+	- **Assumes:** a schedule with no line on any departure was saved before lines were recorded; one request is enough, and a failed one is made up by the daily download.
+	- **Shows:** the Trains tab's colours right after the update, instead of up to a day later.
+	- **Could be wrong:** the download does not happen (the colours stay fixed until the next day), or happens at every launch (it would show as a schedule download each time the app opens).
+	- **Check:** install the update over a build from before 2026-12-12 that has a schedule, open the app: within seconds Exchange Place to World Trade Center shows red and green trains on Timeline. Settings shows the schedule's download time as just now; reopen the app: the time stays.
 	- **Screenshot:**
 	- **Confirmed:**
 - [ ] **A live train takes the line of the scheduled train nearest it** (2026-12-12).

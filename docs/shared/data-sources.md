@@ -364,6 +364,8 @@ GET `https://www.panynj.gov/content/path/en/schedules-maps.model.json`. This is 
 - `|now − importedAt|` is more than `after` (24 hours in the foreground, 20 hours in the background check). The absolute value matters: a schedule stamped in the future, because the device's clock was wrong when it was saved, counts as old;
 - the stored schedule has no ride times (`travel` absent: a file from an early build).
 
+**Once a phone, for the lines** (decided 2026-12-18, the owner: download the schedule once after an update). In the foreground check only, before the rule above: when the stored schedule has no line on any departure (saved before lines were recorded, 2026-12-12) and the app has not asked before, it downloads the schedule now, whatever its age, and records that it asked (`linesDownloadAsked`, `LineDownload.claim`). The record is kept whether the download works or not, so it is one request a phone, once: a failed one is made up by the daily rule, and a page whose tables name no known line is not downloaded at every launch. A phone with a schedule that has lines, or with none, never makes it. Chosen over "after every change of the app's version", which would also ask on every later update for nothing. Worked examples (`LineDownloadTests`): a schedule with no line anywhere and nothing recorded: download, and record it; the same schedule again (the download failed): no; a schedule with even one train's line: no; no schedule: no (the rule above downloads it).
+
 | `importedAt` | Needs a download? |
 |---|---|
 | 1 hour ago | no |

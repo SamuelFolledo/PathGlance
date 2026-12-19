@@ -829,7 +829,7 @@ Without it (the older rule):
 | Christopher Street | 33rd Street | no | yellow (it may be a blue train, or at night the combined service's) |
 | Hoboken | 33rd Street | no | blue (at night it is the combined service's train) |
 
-The last three rows are wrong for some trains, and that is why the line is stored. An install that updates keeps them until its next schedule download, which nothing forces.
+The last three rows are wrong for some trains, and that is why the line is stored. An install that updates keeps them until its next schedule download, which since 2026-12-18 the app makes at once, the first time it comes to the foreground, once a phone ([When the schedule is downloaded](data-sources.md#when-the-schedule-is-downloaded); `LineDownload`).
 
 **Where else the line is used.** The stops sheet marks a stop "Suspended" when the train's line is suspended (`TrainStops.rows`, `IssueMatcher.lines(from:to:of:)`): the train's own line when it is stored and runs between the two stations (the combined service counts as `JSQ-33`), otherwise every line that runs between them, as before. So with `JSQ-33` suspended, a Hoboken – 33rd Street train from Christopher Street has no mark on its stops and a Journal Square train has one on each. The banner, the tab's "Suspended" and the widgets' signs ask about the trip, not one train (`IssueEffect.answer(from:to:)`), and are unchanged. The widgets draw no line colour.
 
