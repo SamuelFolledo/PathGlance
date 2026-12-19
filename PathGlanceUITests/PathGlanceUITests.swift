@@ -42,6 +42,31 @@ final class PathGlanceUITests: XCTestCase {
 
     private var picker: XCUIElement { app.otherElements["destinationPicker"] }
 
+    /// 8:14 AM today in New York, as `-fixedNow` takes it: a morning's trains
+    /// whatever hour the tests run at.
+    private static func thisMorning() -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        let moment = ISO8601DateFormatter()
+        moment.timeZone = calendar.timeZone
+        return moment.string(
+            from: calendar.date(
+                bySettingHour: 8,
+                minute: 14,
+                second: 0,
+                of: Date()
+            )!
+        )
+    }
+
+    /// "Now" stands out beside the tab bar. Hidden, it waits behind the bar, transparent,
+    /// and XCTest still finds it and calls it hittable (seen 2026-12-18), so `exists`
+    /// says nothing: offered means its frame is clear of the bar's last tab.
+    private func nowIsOut() -> Bool {
+        let now = app.buttons["backToNow"], last = app.buttons["tab-widget"]
+        return now.exists && last.exists && now.frame.minX >= last.frame.maxX - 1
+    }
+
     /// Guides explain an action the first time. Accept one if it is showing.
     private func confirmGuideIfShown() {
         let confirm = app.buttons["guideConfirm"]
@@ -586,13 +611,26 @@ final class PathGlanceUITests: XCTestCase {
     /// "Now" (beside the tab bar) comes when the next train is out of view and the list is six rows
     /// on (or three fifths of what can be seen of it), and goes inside that.
     func testBackToNowComesSixRowsOnAndGoesInsideThat() {
-        launch(extra: ["-sampleBanners", "NO"])
+        // At 8:14 AM today (`-fixedNow`): late at night a few rows on is already tomorrow,
+        // and the rows and their spacing are not the ones counted here.
+        launch(extra: ["-sampleBanners", "NO", "-fixedNow", Self.thisMorning()])
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
         func pause(
             _ seconds: TimeInterval = 0.8
         ) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
         let back = app.buttons["backToNow"]
-        XCTAssertFalse(back.exists, "At the next train there is nothing to go back to")
+        // Hidden, "Now" waits behind the tab bar, transparent, and is still in the
+        // accessibility tree and "hittable" (seen 2026-12-18): offered means out from
+        // behind the bar.
+        func offered(within seconds: TimeInterval = 0) -> Bool {
+            let deadline = Date().addingTimeInterval(seconds)
+            repeat {
+                if nowIsOut() { return true }
+                if seconds > 0 { pause(0.3) }
+            } while Date() < deadline
+            return false
+        }
+        XCTAssertFalse(offered(), "At the next train there is nothing to go back to")
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
         // Three rows of 44 on: not yet.
         start.press(
@@ -602,7 +640,7 @@ final class PathGlanceUITests: XCTestCase {
             thenHoldForDuration: 0.3
         )
         pause()
-        XCTAssertFalse(back.exists, "Three rows on is not far enough")
+        XCTAssertFalse(offered(), "Three rows on is not far enough")
         shot("H1-back-to-now-three-rows-on-hidden")
         // Four more: seven rows on.
         start.press(
@@ -611,18 +649,19 @@ final class PathGlanceUITests: XCTestCase {
             withVelocity: .slow,
             thenHoldForDuration: 0.3
         )
-        XCTAssertTrue(back.waitForExistence(timeout: 3), "Seven rows on it is offered")
+        XCTAssertTrue(offered(within: 3), "Seven rows on it is offered")
         shot("H2-back-to-now-seven-rows-on-shown")
         // In Cards the same train leads the list: seven rows of 72, still offered.
         app.buttons["trainsLookButton"].tap()
         app.buttons["trainsLook-cards"].tap()
         pause(1.2)
-        XCTAssertTrue(back.exists, "Cards: seven rows on")
+        XCTAssertTrue(offered(within: 1), "Cards: seven rows on")
         app.buttons["trainsLookButton"].tap()
         app.buttons["trainsLook-plain"].tap()
         pause(1.2)
         back.tap()
-        XCTAssertTrue(back.waitForNonExistence(timeout: 5), "Back at the next train it goes")
+        pause(1.5)
+        XCTAssertFalse(offered(), "Back at the next train it goes")
         XCTAssertTrue(app.buttons["dayBar"].label.hasPrefix("Today"))
     }
 
@@ -779,7 +818,16 @@ final class PathGlanceUITests: XCTestCase {
             )
             shot("F\(number + 1)-\(look)-dark-scrolled")
             // Back past the next train, so the station title returns for the next look.
+            // The opened train leads the list since 2026-12-11, so the list may stand
+            // several rows past the next train: "Now" takes it back when it is offered.
+            let now = app.buttons["backToNow"]
+            // Hidden, it waits behind the tab bar and is still in the tree: tap it only when out.
+            if nowIsOut() {
+                now.tap()
+                pause(1.2)
+            }
             drag(380)
+            XCTAssertTrue(title.waitForExistence(timeout: 5), "\(look): the title is back")
         }
         // The choice is remembered by the next launch.
         XCTAssertEqual(button.value as? String, "Cards")
@@ -807,7 +855,17 @@ final class PathGlanceUITests: XCTestCase {
     /// Where one day ends and the next begins, in each look: the last trains of the night,
     /// the day's heading, the first trains of the morning, and "Now" beside the tab bar.
     func testEveryLookWhereADayBegins() {
-        launch(extra: ["-sampleBanners", "NO"])
+        // Today at 8:14 AM in New York (`-fixedNow`): late in the evening the night's last
+        // trains are within six rows of the next one, and "Now" is rightly not offered.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        let today = calendar.date(
+            bySettingHour: 8,
+            minute: 14,
+            second: 0,
+            of: Date()
+        )!
+        launch(extra: ["-sampleBanners", "NO", "-fixedNow", Self.thisMorning()])
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
         func pause(
             _ seconds: TimeInterval = 0.8
@@ -815,9 +873,6 @@ final class PathGlanceUITests: XCTestCase {
         let dayBar = app.buttons["dayBar"].firstMatch
         XCTAssertTrue(dayBar.waitForExistence(timeout: 10))
         // Tomorrow, or yesterday on the month's last day: the calendar shows one month.
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "America/New_York")!
-        let today = Date()
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
         let sameMonth = calendar.component(
             .month,
@@ -855,7 +910,7 @@ final class PathGlanceUITests: XCTestCase {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 230)))
             pause(1.2)
-            XCTAssertTrue(app.buttons["backToNow"].exists, "\(look): Now is offered a day away")
+            XCTAssertTrue(nowIsOut(), "\(look): Now is offered a day away")
             shot("G\(number + 1)-\(look)-where-a-day-begins")
             start.withOffset(CGVector(dx: 0, dy: 230)).press(forDuration: 0.05, thenDragTo: start)
             pause(1.2)

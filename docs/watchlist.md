@@ -204,6 +204,11 @@
 	- **Check:** at Exchange Place on a weekday, compare the next two live trains' colours with the trains.
 	- **Screenshot:**
 	- **Confirmed:**
+- [ ] **VoiceOver may reach "Now" while it is hidden** (seen 2026-12-18 in the UI tests, not on a phone). Hidden, "Now" waits behind the tab bar, transparent and with `accessibilityHidden(true)` (`TabBarRow.accessoryView`), yet XCTest still finds it there (`backToNow`, at the Widget tab's place) and calls it hittable; putting `accessibilityHidden` straight on the content did not change that. The UI tests now judge it by its frame (`nowIsOut`).
+	- **Could be wrong:** XCTest may list what VoiceOver skips; if VoiceOver does reach it, a hidden "Now" can be read out and activated.
+	- **Check:** with VoiceOver on, at the next train on the Trains tab, swipe through the tab bar: "Now" should not be read.
+	- **Screenshot:**
+	- **Confirmed:**
 - [ ] **PATH yellow on white.** `#FDB827` is 1.7 : 1 against a white card, under the 3 : 1 a thin line wants.
 	- **Check:** the Timeline look in light mode, outdoors.
 	- **Screenshot:**
