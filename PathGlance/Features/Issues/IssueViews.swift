@@ -118,7 +118,7 @@ private struct RailRow: View {
                 Text(CompactTimes.clockWithPeriod(update.date))
                     .monospacedDigit()
                 // The day only when it is not today's.
-                if let day = PathFormat.railDay(update.date, now: Date()) {
+                if let day = PathFormat.railDay(update.date, now: AppClock.now()) {
                     Text(day)
                         .font(.caption2)
                 }

@@ -364,6 +364,11 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **Demo mode on the phone** (2026-12-18, `DemoMode`, `DemoFeed`). Seen only in the iPhone 17 Pro Max simulator: the fixed clock, the sample trains and issues, every scene of `scripts/shots.sh`, light and dark, upright and on its side. Not tried: a Debug build on the phone with the arguments in the scheme, and that a normal launch afterwards shows the phone's own station, schedule and issues again (nothing is stored, by the code and `DemoModelTests`).
+	- **Check:** Xcode › Edit Scheme › Run › Arguments: `-demo YES -skipWelcome YES`; run on the phone: Trains says "Today · Wed, Dec 16" and 33rd in 4 min. Remove the arguments and run again: today's date, PATH's trains, your station.
+	- **Screenshot:**
+	- **Confirmed:**
+
 - [ ] **The station button opens the station list again** (2026-12-14, `TabBarRow`). It turned blue and nothing opened, upright and on its side: the accessory was laid out twice (once hidden, for its width) and its popover was asked of both. Now it is drawn once. Seen in the simulator by opening the list from code (`AppModel.editFavorites`) in a window upright (402 × 874) and on its side (874 × 402): a popover was presented both times and pictured; a finger's tap and a turned phone not tried.
 	- **Check:** Trains, upright and on its side: tap the round station button left of the tab bar. The station list opens above it; a tap on a station changes it; a second tap on the button closes the list.
 	- **Screenshot:**

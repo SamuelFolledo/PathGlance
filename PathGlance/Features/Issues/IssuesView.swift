@@ -433,7 +433,7 @@ private struct IssueEntry: View {
     @ViewBuilder
     private func stamp(_ date: Date) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(PathFormat.stampLines(date, now: Date()), id: \.self) { line in
+            ForEach(PathFormat.stampLines(date, now: AppClock.now()), id: \.self) { line in
                 Text(line)
             }
         }

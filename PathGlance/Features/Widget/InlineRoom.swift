@@ -46,7 +46,7 @@ enum InlineRoom {
     static func metrics(
         screenWidth: CGFloat,
         screenHeight: CGFloat? = nil,
-        date: Date = Date()
+        date: Date = AppClock.now()
     ) -> Metrics {
         Metrics(
             row: LockScreenRoom.row(width: screenWidth, height: screenHeight),
@@ -80,7 +80,7 @@ enum InlineRoom {
     static func textRoom(
         screenWidth: CGFloat,
         screenHeight: CGFloat? = nil,
-        date: Date = Date()
+        date: Date = AppClock.now()
     ) -> CGFloat {
         let line = LockScreenRoom.row(width: screenWidth, height: screenHeight).inlineLine
         return textRoom(line: line, date: datePrefix(date))
@@ -128,13 +128,13 @@ extension InlineRoom {
     }
 
     /// The room for the widget's own text on this phone after the date of `date`.
-    static func textRoom(date: Date = Date()) -> CGFloat {
+    static func textRoom(date: Date = AppClock.now()) -> CGFloat {
         textRoom(screenWidth: screenWidth, screenHeight: screenHeight, date: date)
     }
 
     /// How many trains the preview has room to name for `face`: the first of its lines,
     /// fullest first, that fits the width. `nil` when there is nothing to draw.
-    static func fittedTrains(_ face: InlineFace?, date: Date = Date()) -> Int? {
+    static func fittedTrains(_ face: InlineFace?, date: Date = AppClock.now()) -> Int? {
         guard let face else { return nil }
         // The two-line form is not a count of trains: when one of it fits there is nothing to note.
         if showsBothLines(face, date: date) { return nil }
@@ -144,7 +144,7 @@ extension InlineRoom {
     }
 
     /// Whether the preview has room for one of the two-line forms of `face`, and so draws it.
-    static func showsBothLines(_ face: InlineFace?, date: Date = Date()) -> Bool {
+    static func showsBothLines(_ face: InlineFace?, date: Date = AppClock.now()) -> Bool {
         guard let face, face.leading > 0 else { return false }
         let room = textRoom(date: date)
         return (0..<min(

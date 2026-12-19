@@ -12,7 +12,7 @@ struct TrainsView: View {
     @State private var arrivals: [RealtimeArrival] = []
     /// Lines the live feed has nothing for although the schedule has trains due.
     @State private var quietTargets: Set<Station> = []
-    @State private var now = Date()
+    @State private var now = AppClock.now()
     @State private var dayTypes = DayTypeLog()
     @State private var sheet: Sheet?
     @State private var datePicker: DatePick?
@@ -182,7 +182,7 @@ struct TrainsView: View {
             } onPick: { date in
                 datePicker = nil
                 ListAimLog.note("calendar picked \(date)")
-                now = Date()
+                now = AppClock.now()
                 chosen = TrainChoice.after(.wentToDate, current: chosen)
                 model.jump(to: date)
             }
@@ -230,6 +230,8 @@ struct TrainsView: View {
             datePicker = nil
             sheet = nil
         }
+        // A debug hook for pictures (`-demoOpen date`, `AppModel.openDemoSheet`).
+        .onChange(of: model.dateRequests) { datePicker = DatePick() }
     }
 
     /// "Today · J Sq to 33rd": the day, then where from and to. The time is in the sheet,
@@ -338,7 +340,7 @@ struct TrainsView: View {
     }
 
     private func reload() async {
-        now = Date()
+        now = AppClock.now()
         let schedule = model.schedule
         let usesRealtime = model.useRealtime
         // One look shared with the widgets. Whoever made it writes down which schedule
@@ -415,7 +417,7 @@ struct TrainsView: View {
     private func backToNow() {
         ListAimLog.note("Now tapped")
         chosen = TrainChoice.after(.backToNow, current: chosen)
-        now = Date()
+        now = AppClock.now()
         model.jump(to: now)
     }
 
@@ -1112,7 +1114,7 @@ struct DateJumpView: View {
             .environment(\.calendar, PathTime.calendar)
             .onChange(of: date) { _, picked in
                 // Today lands on the next train; any other day on its first.
-                onPick(DateJump.landing(picked: picked, now: now, moment: Date()))
+                onPick(DateJump.landing(picked: picked, now: now, moment: AppClock.now()))
             }
             HStack(spacing: 12) {
                 // The calendar does not report a tap on the day it already shows, so
@@ -1126,7 +1128,7 @@ struct DateJumpView: View {
                     isProminent: true,
                     identifier: "calendarBackToNow"
                 ) {
-                    onPick(Date())
+                    onPick(AppClock.now())
                 }
             }
         }

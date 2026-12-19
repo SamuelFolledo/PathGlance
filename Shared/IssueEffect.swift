@@ -69,7 +69,7 @@ struct IssueEffect: Equatable, Sendable {
 
     /// What `issue` does and where, now.
     init(_ issue: Issue) {
-        self.init(issue, now: Date())
+        self.init(issue, now: AppClock.now())
     }
 
     /// What `issue` does and where at `now`: a closure PATH has announced with a date

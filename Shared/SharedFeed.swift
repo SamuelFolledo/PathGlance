@@ -69,8 +69,14 @@ enum SharedFeed {
 
     private static let gate = Gate()
 
+    /// What answers instead of PATH, when something does: demo mode's offline feed
+    /// (`DemoFeed`, debug builds only). Nothing is asked of PATH and nothing is stored
+    /// while it is set. Always `nil` in the widget extension and in a release build.
+    static var standIn: ((Date) async -> Look)?
+
     /// The current look: the stored one if it is under `maxAge` old, a new one otherwise.
     static func look(now: Date = Date(), maxAge: TimeInterval, usesRealtime: Bool) async -> Look {
+        if let standIn { return await standIn(now) }
         let (snapshot, isFresh) = await gate.snapshot(
             now: now,
             maxAge: maxAge,

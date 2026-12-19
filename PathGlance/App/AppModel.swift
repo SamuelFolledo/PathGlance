@@ -42,7 +42,7 @@ final class AppModel: ObservableObject {
     }
 
     @Published private(set) var schedule: ScheduleData? {
-        didSet { if FirstLoad.isUsable(schedule, now: Date()) { endFirstLoad() } }
+        didSet { if FirstLoad.isUsable(schedule, now: AppClock.now()) { endFirstLoad() } }
     }
     @Published private(set) var issues = IssueLog()
     @Published private(set) var isImporting = false
@@ -567,6 +567,9 @@ final class AppModel: ObservableObject {
     /// A made-up state of PATH for pictures and UI tests ("-stagedScene suspended"),
     /// debug builds only. Its issues are open issues like PATH's own while the app runs.
     private(set) var stagedScene: StagedScene?
+    /// Demo mode, as the launch arguments asked for it (`DemoMode`): a fixed clock, the
+    /// offline feed, a station, a sheet to open. Debug builds only; always `nil` in a release.
+    private(set) var demo: DemoMode?
     private(set) var stagedIssues: [Issue] = []
     /// Goes up when the next train's stops should open ("-stagedScene" pictures): the
     /// list on screen answers it.
@@ -580,6 +583,22 @@ final class AppModel: ObservableObject {
 
     /// Opens Settings over the Widget tab. A debug hook for pictures, as `showNextStops`.
     func showSettings() { settingsRequests += 1 }
+
+    /// Goes up when "Go to date" should open on the Trains tab, for pictures.
+    @Published private(set) var dateRequests = 0
+
+    /// Opens the sheet demo mode names (`-demoOpen`), once the screens are drawn.
+    func openDemoSheet() async {
+        guard let opens = demo?.opens else { return }
+        try? await Task.sleep(for: DemoOpen.delay)
+        switch opens {
+        case .stops: showNextStops()
+        case .settings: showSettings()
+        case .date: dateRequests += 1
+        case .issue, .suspension:
+            if let issue = opens.issue(in: openIssues) { present(.issue(issue)) }
+        }
+    }
 
     /// The live trains as the screen should have them: PATH's, less whatever a staged
     /// scene takes away.
@@ -637,15 +656,26 @@ final class AppModel: ObservableObject {
             SharedStore.Kept.presets.keys.forEach(SharedStore.defaults.removeObject(forKey:))
             AppModel.presetKeys.forEach(UserDefaults.standard.removeObject(forKey:))
         }
-        let storedSchedule = SharedStore.loadSchedule()
+        #if DEBUG
+        // Demo mode is read before anything asks the time, so every "now" is its clock.
+        demo = DemoMode.read { UserDefaults.standard.object(forKey: $0) }
+        AppClock.fixed = demo?.clock
+        listAnchor = AppClock.now()
+        #endif
+        var storedSchedule = SharedStore.loadSchedule()
+        #if DEBUG
+        if demo?.offlineFeed == true { storedSchedule = DemoFeed.schedule(now: AppClock.now()) }
+        #endif
         schedule = storedSchedule
         startsWithLoadingScreen = FirstLoad.shows(
-            usable: FirstLoad.isUsable(storedSchedule, now: Date()),
+            usable: FirstLoad.isUsable(storedSchedule, now: AppClock.now()),
             firstTryFinished: false,
             forced: FirstLoad.isForced(UserDefaults.standard)
         )
         issues = IssueLog.load()
-        manualStation = SharedStore.manualStation
+        // Demo mode's station and favorites are set as they are first read, so nothing
+        // is stored: they are for this launch only.
+        manualStation = demo?.station ?? SharedStore.manualStation
         mutedKinds = SharedStore.mutedKinds
         // The older absolute step ("textSizeStep") is dropped: the app now follows the phone.
         // What the earlier Header blur slider kept (until 2026-12-14) is forgotten; the
@@ -667,8 +697,13 @@ final class AppModel: ObservableObject {
         inlineDesk = desks.inline
         legendHidden = UserDefaults.standard.bool(forKey: "widgetLegendHidden")
         // "-sampleWidgetData YES": tests and screenshots draw the same trains every time.
+        // "-widgetPreviewLive YES" arrives as the word "YES", which `bool(forKey:)` reads
+        // and `as? Bool` did not (found 2026-12-18): the argument had no effect.
+        let live = UserDefaults.standard.object(forKey: "widgetPreviewLive") == nil
+            ? nil
+            : UserDefaults.standard.bool(forKey: "widgetPreviewLive")
         showsLiveData = AppModel.showsLiveData(
-            stored: UserDefaults.standard.object(forKey: "widgetPreviewLive") as? Bool,
+            stored: live,
             sampleArgument: UserDefaults.standard.bool(forKey: "sampleWidgetData")
         )
         hiddenColumns = Set(
@@ -685,20 +720,35 @@ final class AppModel: ObservableObject {
             UserDefaults.standard.set(true, forKey: "foldedNewSectionsOnce")
         }
         foldedSections = folded
-        let today = PathTime.ymd(of: Date())
+        let today = PathTime.ymd(of: AppClock.now())
         let stored = UserDefaults.standard.data(forKey: "bannerDismissals").flatMap { try? JSONDecoder().decode([String: BannerDismissal].self, from: $0) }
         dismissedBanners = (stored ?? [:]).filter { $0.value.day == today }
         issuesAsList = UserDefaults.standard.bool(forKey: "issuesAsList")
         if UserDefaults.standard.bool(forKey: "sampleBanners") {
-            sampleIssues = Issue.samples(now: Date())
-            sampleUnplaced = [Issue.unplacedSample(now: Date())]
-            sampleArchived = [Issue.archivedSample(now: Date())]
+            sampleIssues = Issue.samples(now: AppClock.now())
+            sampleUnplaced = [Issue.unplacedSample(now: AppClock.now())]
+            sampleArchived = [Issue.archivedSample(now: AppClock.now())]
         }
         #if DEBUG
         stagedScene = StagedScene.named(UserDefaults.standard.string(forKey: "stagedScene"))
-        stagedIssues = stagedScene?.issues(now: Date()) ?? []
+        stagedIssues = stagedScene?.issues(now: AppClock.now()) ?? []
+        if demo?.offlineFeed == true {
+            // The sample's issues stand for PATH's, and nothing stored or fetched is shown.
+            let now = AppClock.now()
+            issues = IssueLog()
+            stagedIssues += DemoFeed.issues(now: now)
+            sampleArchived += DemoFeed.archived(now: now)
+            let schedule = storedSchedule
+            // Worked out off the main thread: every station's trains, as PATH's feed has them.
+            SharedFeed.standIn = { now in
+                await Task.detached(priority: .userInitiated) { DemoFeed.look(
+                    schedule: schedule,
+                    now: now
+                ) }.value
+            }
+        }
         #endif
-        favoriteStops = SharedStore.favoriteStops
+        favoriteStops = demo?.favorites ?? SharedStore.favoriteStops
         hiddenTargets = SharedStore.hiddenTargets
         lineOrder = SharedStore.lineOrder
         // The tab last showing, or "-startTab issues" on the command line for screenshots
@@ -711,6 +761,14 @@ final class AppModel: ObservableObject {
             argument: UserDefaults.standard.string(forKey: "startTab"),
             remembered: remembered.tab
         )
+        #if DEBUG
+        // The demo's shape is remembered as `-startTab`'s tab is; its line is never stored.
+        if let shape = demo?.shape { remembered.widgetShape = shape }
+        if let target = demo?.target {
+            browseTarget = target
+            keepsBrowseTarget = true
+        }
+        #endif
         if Guide.showsWelcomeAtLaunch() { showWelcome() }
         // "-showLoadingScreen 3": the wait ends after 3 seconds, to see the train leave.
         if let seconds = FirstLoad.forcedSeconds(UserDefaults.standard) {
@@ -736,7 +794,7 @@ final class AppModel: ObservableObject {
             resetCount[newTab, default: 0] += 1
             if newTab == .trains {
                 visitingStation = nil
-                jump(to: Date())
+                jump(to: AppClock.now())
             }
         } else {
             show(newTab)
@@ -793,7 +851,7 @@ final class AppModel: ObservableObject {
         browseTarget = target
         keepsBrowseTarget = true
         show(.trains)
-        jump(to: Date())
+        jump(to: AppClock.now())
     }
 
     /// Opens the station list on the Trains tab, where each stop has its star.
@@ -985,6 +1043,8 @@ final class AppModel: ObservableObject {
         LocationService.shared.refresh()
         // The widgets measure the room iOS gives them; the screen's width says which phone that was on.
         SharedStore.screenWidth = InlineRoom.screenWidth
+        // Demo mode's offline feed: nothing is read from the store or asked of PATH.
+        if isOffline { return }
         Task {
             // The widget may have learned today's schedule or logged issues since last
             // time. Reading and decoding the files is kept off the main thread.
@@ -995,13 +1055,16 @@ final class AppModel: ObservableObject {
             // downloaded again at once, so the trains take their lines' colours
             // (`LineDownload`, 2026-12-18).
             let forLines = LineDownload.claim(schedule)
-            if forLines || AppModel.needsDownload(schedule, now: Date()) {
+            if forLines || AppModel.needsDownload(schedule, now: AppClock.now()) {
                 await downloadSchedule()
             }
         }
         Task { await refreshIssues() }
         AppModel.scheduleBackgroundRefresh()
     }
+
+    /// Demo mode's offline feed is on: the sample stands for PATH, and PATH is never asked.
+    var isOffline: Bool { demo?.offlineFeed == true }
 
     /// PATH changes schedules without notice, and the page is a small download: once a
     /// day. A file from an older build has no ride times, so it is replaced too. A file
@@ -1052,7 +1115,7 @@ final class AppModel: ObservableObject {
     /// Reads the schedule from PATH's website. On failure the schedule already on the
     /// phone stays in use.
     func downloadSchedule() async {
-        guard !isImporting else { return }
+        guard !isImporting, !isOffline else { return }
         isImporting = true
         defer {
             isImporting = false
@@ -1077,6 +1140,7 @@ final class AppModel: ObservableObject {
     }
 
     func refreshIssues() async {
+        guard !isOffline else { return }
         guard let alerts = await PathAlertFeed.fetch() else { return }
         let before = issues.active.map(\.id)
         let log = await Task.detached(priority: .userInitiated) {

@@ -32,9 +32,17 @@ Add `-only-testing:PathGlanceTests` for the unit tests alone. Unit tests that ch
 | `-resetWidgetLooks YES` | Starts every widget shape on its built-in first preset, unedited, whatever an earlier run saved. `testLegendAndShowOptions` passes it |
 | `-foldedSections "(settings-lines)"` | Starts with exactly those sections folded |
 | `-sampleWidgetData YES` | The Widget tab's previews draw the sample trains (`SampleBoard`) whatever "Live" was left on |
-| `-widgetPreviewLive YES` or `NO` | Starts with the "Live" switch on or off |
+| `-widgetPreviewLive YES` or `NO` | Starts with the "Live" switch on or off (read as a word since 2026-12-18; until then the argument did nothing, since it arrives as text) |
 | `-trainsLook standard` | Starts the train list in that look (`TrainsLook`'s raw value), whatever is stored. `launch()` in the UI tests always passes it, unless called with `keepsLook: true` (the test that the look is remembered) |
 | `-motionScale 8` | Debug builds: the previews' changes run that many times slower, so a picture can catch one part way |
+| `-demo YES` | **Debug builds only.** Demo mode (`DemoMode`, 2026-12-18): the clock fixed at Wednesday, December 16, 2026, 8:14 AM in New York, the offline sample feed, and Journal Square as the station, stored nowhere. What it shows and how to record it: [Demo](demo.md) |
+| `-fixedNow 2026-12-16T08:14:00-05:00` | **Debug builds only.** Every "now" in the app and the widget previews is that moment (ISO 8601; `AppClock`, `FixedClock`), with or without `-demo`. `-clockRuns YES` lets it move on from there |
+| `-offlineFeed YES` | **Debug builds only.** The sample schedule, live trains and issues (`DemoFeed`) stand for PATH's: nothing is fetched and nothing is stored |
+| `-demoStation hoboken`, `-demoTarget worldTradeCenter` | **Debug builds only.** The station and the line the Trains tab opens on (`Station`'s raw values), for this launch only |
+| `-demoFavorites christopherStreet` | **Debug builds only.** The favorite stops for this launch (comma-separated raw values), each a column in the train list; nothing is stored |
+| `-demoShape round` | **Debug builds only.** The shape the Widget tab opens on (`rectangle`, `round`, `inline`) |
+| `-demoOpen stops` (or `issue`, `suspension`, `settings`, `date`) | **Debug builds only.** Opens that sheet 1.5 s after launch (`DemoOpen`, `AppModel.openDemoSheet`) |
+| `-forceLandscape YES` | **Debug builds only.** The app turns on its side (`DemoHooks`), since a simulator cannot be turned from the command line |
 
 ## Screenshots
 

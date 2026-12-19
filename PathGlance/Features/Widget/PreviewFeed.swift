@@ -7,7 +7,7 @@ final class PreviewFeed: ObservableObject {
     @Published private(set) var arrivals: [RealtimeArrival] = []
     /// The moment the live previews are drawn for. It moves on with the clock (`tick`),
     /// so a preview left open never keeps saying "Now" about a train that has gone.
-    @Published private(set) var liveNow = Date()
+    @Published private(set) var liveNow = AppClock.now()
     @Published private(set) var isRefreshing = false
     /// Draw `SampleBoard` instead of this phone's trains: "Show live data" is off.
     @Published var usesSample = false
@@ -25,7 +25,7 @@ final class PreviewFeed: ObservableObject {
     var now: Date { usesSample ? SampleBoard.moment(liveNow) : liveNow }
 
     /// Moves the live previews on to the present, and asks PATH again now and then.
-    func tick(to date: Date = Date()) async {
+    func tick(to date: Date = AppClock.now()) async {
         liveNow = date
         if PreviewFeed.isDue(at: date, since: refreshedAt) { await refresh() }
     }
@@ -37,7 +37,7 @@ final class PreviewFeed: ObservableObject {
 
     func refresh() async {
         isRefreshing = true
-        liveNow = Date()
+        liveNow = AppClock.now()
         refreshedAt = liveNow
         let moment = liveNow
         let look = await SharedFeed.look(

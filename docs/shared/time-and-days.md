@@ -26,6 +26,8 @@ The schedule's stored shape is in [Storage](storage.md#schedulejson); where it c
 
 A rider in another zone therefore sees PATH's times, not their own. A port must not use the device's local zone anywhere in these rules.
 
+**"Now" is `AppClock.now()`** (`Shared/AppClock.swift`) wherever the app and the Widget tab's previews ask the time: the phone's clock, unless a Debug build's demo mode fixed it (`-fixedNow`, `-demo YES`; [Demo](../process/demo.md)), so every screen draws one chosen moment (decided 2026-12-18). The widget extension always reads the phone's clock. Timers that only pace an animation or a wait (the loading screen's train, a press-and-hold) keep the real clock. `DemoModeTests.aFrozenClockStandsStillAndARunningOneMovesOnFromItsStart`.
+
 ## A scheduled time is a clock time
 
 The schedule stores each departure as minutes after midnight, as PATH prints it ("8:00 AM" is 480). Turning that into a moment by adding minutes to midnight is wrong on the two days the clocks change: midnight plus eight hours is 9:00 on the 23-hour day and 7:00 on the 25-hour day.

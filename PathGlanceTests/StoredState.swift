@@ -14,6 +14,7 @@ import Testing
         "hiddenColumns", "silencedGuides", "sampleBanners", "startTab", "skipWelcome", "locationOfferDeclined",
         "widgetPreviewLive", "sampleWidgetData", "trainsLook", "rememberedChoices", "forgetChoices", "stagedScene",
         "linesDownloadAsked",
+        "demo", "fixedNow", "clockRuns", "offlineFeed", "demoStation", "demoTarget", "demoOpen", "demoShape", "demoFavorites", "forceLandscape",
     ]
     static let sharedKeys = SharedStore.preferenceKeys + ["autoStation", "autoStationDate"]
 

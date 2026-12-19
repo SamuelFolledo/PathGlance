@@ -110,6 +110,9 @@ struct ContentView: View {
         // number stays in its field, unsaved.
         .onChange(of: model.tab) { counts.finish() }
         .dynamicTypeSize(AppModel.textSize(system: systemTextSize, offset: model.textSizeOffset))
+        #if DEBUG
+        .modifier(DemoHooks(model: model))
+        #endif
     }
 
     private var coveredByLoadingScreen: Bool {
