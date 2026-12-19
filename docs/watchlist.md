@@ -22,7 +22,8 @@
 - 2026-12-11 · The train whose stops are showing is the first row of the list. → [decision](decisions/trains.md#d-20261211-01)
 - 2026-12-06 · "Back to now" is offered by distance from the next train, not by the clock. → [decision](decisions/trains.md#d-20261206-03)
 - 2026-12-05 · The train list is carried by distance and only the trains near where it stands are drawn. → [decision](decisions/trains.md#d-20261205-01)
-- 2026-12-04 · The list has seven looks; a look is one case and one row view. → [decision](decisions/trains.md#d-20261204-13)
+- 2026-12-18 · The list keeps four looks (Default, Timeline, Countdown, Cards); a rider on a removed one gets Default. → [decision](decisions/trains.md#d-20261218-01)
+- 2026-12-04 · The list had seven looks; a look is one case and one row view. → [decision](decisions/trains.md#d-20261204-13)
 - Today's trains are the schedule with PATH's live trains merged in; each live train stands for one scheduled train. → [Train rules](shared/rules-trains.md#merging-live-trains)
 
 ### Issues
@@ -284,8 +285,8 @@
 ### The app's own thresholds
 
 - [ ] **"Now"** (until 2026-12-13 "Back to now"): offered when the home row is out of view and the list stands six rows, or three fifths of what can be seen, away (`BackToTop.items`, `share`).
-	- **Could be wrong:** it shows too early on the compact looks or too late on Cards.
-	- **Check:** scroll each of the seven looks slowly both ways and note where it appears.
+	- **Could be wrong:** it shows too early on the 44-point looks or too late on Cards.
+	- **Check:** scroll each of the four looks slowly both ways and note where it appears.
 	- **Screenshot:**
 	- **Confirmed:**
 - [ ] **Which station is nearest**: a fix under five minutes old, within 1 km accuracy and 30 km of a station.
@@ -370,7 +371,7 @@
 	- **Screenshot:**
 	- **Confirmed:**
 
-- [ ] **A new date ends the card** (2026-12-13) in Grouped, Timeline, Countdown, Compact and By hour; Default (no card) keeps its divider, and is now the default look. Seen in simulator pictures (`/tmp/pathglance-shots/v25/G-*`), not on a phone; a rider who chose the old Default sees it as Grouped.
+- [ ] **A new date ends the card** (2026-12-13) in Timeline and Countdown (Grouped, Compact and By hour too until they were removed on 2026-12-18); Default (no card) keeps its divider, and is the default look. Seen in simulator pictures (`/tmp/pathglance-shots/v25/G-*`), not on a phone.
 	- **Check:** in each look scroll past midnight: the day's card ends with rounded corners, the date stands between two cards, the next day's card starts. Scroll fast through a few days: nothing jumps.
 	- **Screenshot:**
 	- **Confirmed:**

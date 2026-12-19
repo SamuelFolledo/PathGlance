@@ -202,8 +202,7 @@ struct TrainListPage: View {
                 to: built,
                 top: topID,
                 anchor: model.listAnchor,
-                now: now,
-                byHour: look.groupsByHour
+                now: now
             ) {
                 move(to: time, in: built, reason: "rebuilt")
             }
@@ -250,7 +249,7 @@ struct TrainListPage: View {
     /// right under the column names, where it shows above the sheet. On its way there
     /// the list scrolls; with Reduce Motion it is put there.
     private func leadChosen() {
-        guard let top = list?.lead(chosen: chosenID, byHour: look.groupsByHour) else { return }
+        guard let top = list?.lead(chosen: chosenID) else { return }
         topID = top
         place = place.next(to: top, animated: !UIAccessibility.isReduceMotionEnabled)
     }

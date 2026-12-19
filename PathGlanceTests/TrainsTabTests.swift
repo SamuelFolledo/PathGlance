@@ -1016,7 +1016,7 @@ struct ColumnFitTests {
         _ columns: [Station],
         hidesTarget: Bool = false,
         width: CGFloat,
-        look: TrainsLook = .grouped,
+        look: TrainsLook = .countdown,
         columnWidth: CGFloat = 76
     ) -> ColumnFit {
         ColumnFit(
@@ -1054,7 +1054,7 @@ struct ColumnFitTests {
 
     @Test func aLookWithWiderMarginsHasLessRoom() {
         // The timeline keeps 34 points for its rail where the others keep 16.
-        #expect(fit(columns, width: 16 * 4 + 76 * 4, look: .grouped).shown.count == 3)
+        #expect(fit(columns, width: 16 * 4 + 76 * 4, look: .countdown).shown.count == 3)
         #expect(fit(columns, width: 16 * 4 + 76 * 4, look: .timeline).shown.count == 2)
         #expect(
             fit(columns, width: 4 * 2 + 16 * 2 + 76 * 4, look: .plain).shown.count == 3,
@@ -1188,8 +1188,7 @@ struct TrainListPlaceTests {
                 to: list(),
                 top: nil,
                 anchor: anchor,
-                now: tuesday,
-                byHour: false
+                now: tuesday
             ) == anchor
         )
     }
@@ -1203,8 +1202,7 @@ struct TrainListPlaceTests {
                 to: list(),
                 top: top,
                 anchor: tuesday,
-                now: tuesday,
-                byHour: false
+                now: tuesday
             ) == nil,
             "Nothing changed: nothing moves"
         )
@@ -1219,8 +1217,7 @@ struct TrainListPlaceTests {
                 to: live,
                 top: top,
                 anchor: tuesday,
-                now: tuesday,
-                byHour: false
+                now: tuesday
             ) == tuesday
         )
     }
@@ -1234,8 +1231,7 @@ struct TrainListPlaceTests {
                 to: list(),
                 top: away,
                 anchor: tuesday,
-                now: tuesday,
-                byHour: false
+                now: tuesday
             ) == nil
         )
         let gone = away + 61
@@ -1246,8 +1242,7 @@ struct TrainListPlaceTests {
                 to: list(),
                 top: gone,
                 anchor: tuesday,
-                now: tuesday,
-                byHour: false
+                now: tuesday
             ) == Date(timeIntervalSince1970: gone),
             "It takes the row that stands where the old one was"
         )
@@ -1257,58 +1252,24 @@ struct TrainListPlaceTests {
                 to: list(),
                 top: nil,
                 anchor: tuesday,
-                now: tuesday.addingTimeInterval(30 * 86_400),
-                byHour: false
+                now: tuesday.addingTimeInterval(30 * 86_400)
             ) == nil,
             "Nothing at the top and no present in the list: nothing to move to"
         )
     }
 
-    @Test func byTheHourAnHoursHeadingMayLeadTheList() throws {
-        let built = list()
-        let heading = try #require(
-            built.slots(
-                byHour: true
-            ).first { if case .hour = $0.kind { return true } else { return false } }
-        )
-        #expect(!built.hasRow(heading.id))
-        #expect(
-            TrainList.move(
-                from: built,
-                to: built,
-                top: heading.id,
-                anchor: tuesday,
-                now: tuesday,
-                byHour: true
-            ) == nil
-        )
-        #expect(
-            TrainList.move(
-                from: built,
-                to: built,
-                top: heading.id,
-                anchor: tuesday,
-                now: tuesday,
-                byHour: false
-            ) != nil,
-            "In any other look that is a row that has gone"
-        )
-    }
-
     @Test func theMarkedTrainsOwnRowIsTheOneThatLeadsTheList() throws {
         let built = list()
-        for byHour in [false, true] {
-            let slots = built.slots(byHour: byHour)
-            let index = try #require(slots.firstIndex { $0.id == built.rowID(for: tuesday) })
-            let far = try #require(slots[(index + 40)...].first { $0.isTrain })
-            guard case .train(let marked, _, _, _) = far.kind else { return }
-            #expect(
-                built.lead(chosen: TrainChoice.key(marked), byHour: byHour) == far.id,
-                "The train itself, not a row above it"
-            )
-            #expect(built.lead(chosen: nil, byHour: byHour) == nil, "Nothing marked: nothing moves")
-            #expect(built.lead(chosen: 12, byHour: byHour) == nil, "A train of another list")
-        }
+        let slots = built.slots()
+        let index = try #require(slots.firstIndex { $0.id == built.rowID(for: tuesday) })
+        let far = try #require(slots[(index + 40)...].first { $0.isTrain })
+        guard case .train(let marked, _, _, _) = far.kind else { return }
+        #expect(
+            built.lead(chosen: TrainChoice.key(marked)) == far.id,
+            "The train itself, not a row above it"
+        )
+        #expect(built.lead(chosen: nil) == nil, "Nothing marked: nothing moves")
+        #expect(built.lead(chosen: 12) == nil, "A train of another list")
         // A live train is marked by the time the schedule gives it and leads by its own row.
         let schedule = Fixture.schedule
         let next = try #require(
@@ -1334,17 +1295,17 @@ struct TrainListPlaceTests {
             dayTypes: DayTypeLog(),
             now: tuesday
         )
-        if let row = withLive.slots(byHour: false).first(
+        if let row = withLive.slots().first(
             where: { if case .train(let train, _, _, _) = $0.kind { return train.isLive } else { return false } }
         ),
            case .train(let train, _, _, _) = row.kind {
-            #expect(withLive.lead(chosen: TrainChoice.key(train), byHour: false) == row.id)
+            #expect(withLive.lead(chosen: TrainChoice.key(train)) == row.id)
             #expect(row.id == train.time.timeIntervalSince1970)
         }
     }
 
     @Test(
-        arguments: [(TrainsLook.grouped, 100.0, 44.0), (.grouped, 135.0, 59.0), (.compact, 100.0, 30.0), (.compact, 115.0, 35.0), (.cards, 200.0, 144.0)] as [(TrainsLook, CGFloat, CGFloat)]
+        arguments: [(TrainsLook.plain, 100.0, 44.0), (.plain, 135.0, 59.0), (.countdown, 100.0, 60.0), (.countdown, 115.0, 69.0), (.cards, 200.0, 144.0)] as [(TrainsLook, CGFloat, CGFloat)]
     )
     func aRowGrowsWithTheTextAndIsAWholeNumberOfPoints(
         look: TrainsLook,

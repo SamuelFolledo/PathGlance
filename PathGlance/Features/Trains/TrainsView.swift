@@ -524,7 +524,7 @@ struct TrainsView: View {
         }
         .infoPopover(
             "Look of the list",
-            "Chooses how the trains are drawn: on a card or plain, on a timeline, with large times, in small rows, by the hour, or a card for each train.",
+            "Chooses how the trains are drawn: plain, on a timeline, with large times, or a card for each train.",
             "Every look shows the same trains and times and works the same way. Your choice is remembered."
         )
     }

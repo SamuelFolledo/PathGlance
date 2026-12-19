@@ -57,7 +57,7 @@
 | Back to now; the date jump | `BackToTopTests` / `BackToTopTests` / all; `TrainsTabTests` / `DateJumpTests` / all |
 | A train's stops and the sheet's arrows | `TrainsTabTests` / `TrainStopsTests` / all |
 | The marked train | `TrainLooksTests` / `TrainChoiceTests` / all; `TrainsTabTests` / `TrainListPlaceTests` / `theMarkedTrainsOwnRowIsTheOneThatLeadsTheList` |
-| The seven looks draw the same slots | `TrainLooksTests` / `TrainsLookTests` / all |
+| The four looks draw the same slots | `TrainLooksTests` / `TrainsLookTests` / all |
 | Where each slot lies, which are drawn, and how the list is put in its place | `TrainListFrameTests` / `ListFrameTests`, `ListPlaceTests`, `ListStandbyTests` / all |
 | What a row says aloud | `TrainsTabTests` / `TrainRowWordsTests` / all |
 | The list showing is the one chosen while it is offered | `TrainsTabTests` / `TrainsBoardTests` / `theListShowingIsTheOneChosenWhileItIsOffered` |

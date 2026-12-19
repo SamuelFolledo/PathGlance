@@ -7,9 +7,7 @@ import SwiftUI
 
 extension TrainsLook {
     /// The font of the times in a row, and of the first column where it differs.
-    var timeFont: Font {
-        self == .compact ? .subheadline.weight(.semibold) : TrainTimeText.font
-    }
+    var timeFont: Font { TrainTimeText.font }
 
     var firstTimeFont: Font {
         self == .countdown ? .title2.weight(.bold) : timeFont
@@ -19,7 +17,7 @@ extension TrainsLook {
     @ViewBuilder
     func row(_ context: TrainRowContext) -> some View {
         switch self {
-        case .plain, .grouped, .hourly, .timeline, .compact: TrainTimesLine(context: context)
+        case .plain, .timeline: TrainTimesLine(context: context)
         case .countdown: CountdownTrainRow(context: context)
         case .cards: CardTrainRow(context: context)
         }

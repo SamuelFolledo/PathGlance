@@ -182,7 +182,7 @@ struct BackToTopTests {
         scale: CGFloat
     ) throws {
         let list = list
-        let slots = list.slots(byHour: look.groupsByHour)
+        let slots = list.slots()
         let frame = ListFrame(count: slots.count, look: look, scale: scale)
         let home = TrainList.index(of: try #require(list.rowID(for: now)), in: slots)
         let rest = frame.top(of: home)
@@ -218,8 +218,8 @@ struct BackToTopTests {
 
     @Test func aJumpToAnotherDayCountsLikeAScroll() throws {
         let list = list
-        let slots = list.slots(byHour: false)
-        let frame = ListFrame(count: slots.count, look: .grouped, scale: 100)
+        let slots = list.slots()
+        let frame = ListFrame(count: slots.count, look: .timeline, scale: 100)
         let home = TrainList.index(of: try #require(list.rowID(for: now)), in: slots)
         for days in [-7.0, -1, 1, 13] {
             let there = TrainList.index(
@@ -249,7 +249,7 @@ struct BackToTopTests {
         let list = list
         let place = try #require(list.rowID(for: now))
         func shown(_ look: TrainsLook, rowsOn: Int) -> Bool {
-            let slots = list.slots(byHour: look.groupsByHour)
+            let slots = list.slots()
             let frame = ListFrame(count: slots.count, look: look, scale: 100)
             let home = TrainList.index(of: place, in: slots)
             return frame.backToTop(
@@ -257,13 +257,13 @@ struct BackToTopTests {
                 in: window(top: frame.top(of: home + rowsOn))
             ).isShown
         }
-        // Five rows on: 220 points in Default (under its 264), 150 in Compact (under its
-        // 180), 360 in Cards, where three fifths of the room (349) is the threshold.
+        // Five rows on: 220 points in Default and Timeline (under their 264), 360 in
+        // Cards, where three fifths of the room (349) is the threshold.
         #expect(
-            !shown(.grouped, rowsOn: 5) && !shown(.compact, rowsOn: 5) && shown(.cards, rowsOn: 5)
+            !shown(.plain, rowsOn: 5) && !shown(.timeline, rowsOn: 5) && shown(.cards, rowsOn: 5)
         )
         #expect(
-            shown(.grouped, rowsOn: 6) && shown(.compact, rowsOn: 6) && shown(.cards, rowsOn: 6)
+            shown(.plain, rowsOn: 6) && shown(.timeline, rowsOn: 6) && shown(.cards, rowsOn: 6)
         )
         #expect(
             shown(.countdown, rowsOn: 6) && !shown(.countdown, rowsOn: 5),

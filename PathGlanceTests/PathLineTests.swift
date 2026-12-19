@@ -237,7 +237,7 @@ struct PathLineTests {
 
     @Test func aTrainDividerCarriesBothColoursWhereTrainsStartRunningViaHobokenAndOneWhereTheyStop() {
         // A weekday from Journal Square: via Hoboken until the morning, direct by day, via Hoboken again at night.
-        let slots = list(.journalSquare, .thirtyThirdStreet).slots(byHour: false)
+        let slots = list(.journalSquare, .thirtyThirdStreet).slots()
         let today = slots.filter { $0.id >= Fixture.date("2026-11-24 00:00").timeIntervalSince1970 && $0.id < Fixture.date("2026-11-25 00:00").timeIntervalSince1970 }
         let dividers = today.compactMap { slot -> (String, [PathLine])? in
             if case .trainDivider(let name) = slot.kind { return (name, slot.lines) }
@@ -267,7 +267,7 @@ struct PathLineTests {
         let toHoboken = list(
             .thirtyThirdStreet,
             .hoboken
-        ).slots(byHour: false).compactMap { slot -> [PathLine]? in
+        ).slots().compactMap { slot -> [PathLine]? in
             if case .trainDivider = slot.kind { return slot.lines } else { return nil }
         }
         #expect(Set(toHoboken) == [[.hoboken33], [.hoboken33, .journalSquare33]])
@@ -275,7 +275,7 @@ struct PathLineTests {
 
     @Test func otherLinesTrainsAreTheirOwnColour() {
         func lines(_ origin: Station, _ target: Station) -> Set<[PathLine]> {
-            Set(list(origin, target).slots(byHour: false).filter(\.isTrain).map(\.lines))
+            Set(list(origin, target).slots().filter(\.isTrain).map(\.lines))
         }
         #expect(lines(.journalSquare, .worldTradeCenter) == [[.newarkWorldTrade]])
         #expect(lines(.journalSquare, .newark) == [[.newarkWorldTrade]])
@@ -285,7 +285,7 @@ struct PathLineTests {
     @Test(arguments: TrainsLook.allCases)
     func everyDayBeginsWithADayDividerInEveryLook(look: TrainsLook) {
         let built = list(.journalSquare, .thirtyThirdStreet)
-        let slots = built.slots(byHour: look.groupsByHour)
+        let slots = built.slots()
         let days = slots.compactMap { slot -> (String, Bool)? in
             if case .dayDivider(let title, let isToday) = slot.kind { return (title, isToday) }
             return nil

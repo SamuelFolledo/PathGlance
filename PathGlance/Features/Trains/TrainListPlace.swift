@@ -44,21 +44,19 @@ extension TrainList {
     /// other lists stand (`anchor`). A list resting at the present stays at the present,
     /// and one whose top row has gone takes the row that stands where it was; otherwise
     /// the next train could end up above the top of the list and the header would say it
-    /// had been scrolled past. By the hour, an hour's heading can lead the list, and
-    /// that is no missing row.
+    /// had been scrolled past.
     static func move(
         from old: TrainList?,
         to built: TrainList,
         top: Double?,
         anchor: Date,
-        now: Date,
-        byHour: Bool
+        now: Date
     ) -> Date? {
         guard let old else { return anchor }
         if old.rowID(for: now) == top {
             return built.rowID(for: now) != top ? now : nil
         }
-        if let top, !built.hasRow(top), !(byHour && built.hasSlot(top, byHour: true)) {
+        if let top, !built.hasRow(top) {
             return Date(timeIntervalSince1970: top)
         }
         return nil
@@ -66,9 +64,9 @@ extension TrainList {
 
     /// The child to put at the top so that the marked train leads the list: that
     /// train's own row. `nil` when nothing is marked or the train is not in this list.
-    func lead(chosen: Double?, byHour: Bool) -> Double? {
+    func lead(chosen: Double?) -> Double? {
         guard let chosen else { return nil }
-        return slots(byHour: byHour).first { slot in
+        return slots().first { slot in
             if case .train(let train, _, _, _) = slot.kind { return TrainChoice.key(train) == chosen }
             return false
         }?.id

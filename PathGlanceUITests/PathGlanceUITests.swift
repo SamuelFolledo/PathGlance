@@ -613,11 +613,11 @@ final class PathGlanceUITests: XCTestCase {
         )
         XCTAssertTrue(back.waitForExistence(timeout: 3), "Seven rows on it is offered")
         shot("H2-back-to-now-seven-rows-on-shown")
-        // In Compact the same train leads the list: seven rows of 30, still offered.
+        // In Cards the same train leads the list: seven rows of 72, still offered.
         app.buttons["trainsLookButton"].tap()
-        app.buttons["trainsLook-compact"].tap()
+        app.buttons["trainsLook-cards"].tap()
         pause(1.2)
-        XCTAssertTrue(back.exists, "Compact: seven rows on")
+        XCTAssertTrue(back.exists, "Cards: seven rows on")
         app.buttons["trainsLookButton"].tap()
         app.buttons["trainsLook-plain"].tap()
         pause(1.2)
@@ -658,12 +658,12 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(back.waitForNonExistence(timeout: 5))
     }
 
-    /// The menu at the Trains header's top right chooses one of seven looks for the list.
+    /// The menu at the Trains header's top right chooses one of four looks for the list.
     /// Every look keeps the station, the date, the tabs, the column names and rows that
     /// open their stops; the choice is remembered. A picture of each, at rest and
     /// scrolled, dark and light.
     func testEveryLookOfTheTrainList() {
-        let looks = ["plain", "standard", "timeline", "countdown", "compact", "hourly", "cards"]
+        let looks = ["plain", "timeline", "countdown", "cards"]
         launch(extra: ["-sampleBanners", "NO"])
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
         func pause(
@@ -788,7 +788,7 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 30))
         XCTAssertEqual(button.value as? String, "Cards", "The look is remembered")
 
-        // The same seven in light mode.
+        // The same four in light mode.
         XCUIDevice.shared.appearance = .light
         defer { XCUIDevice.shared.appearance = .dark }
         pause(1.5)
@@ -800,7 +800,7 @@ final class PathGlanceUITests: XCTestCase {
             shot("F\(number + 1)-\(look)-light-scrolled")
             drag(380)
         }
-        choose("standard")
+        choose("plain")
         XCTAssertEqual(button.value as? String, "Default")
     }
 
@@ -844,7 +844,7 @@ final class PathGlanceUITests: XCTestCase {
         )
         pause()
         let button = app.buttons["trainsLookButton"]
-        for (number, look) in ["plain", "standard", "timeline", "countdown", "compact", "hourly", "cards"].enumerated() {
+        for (number, look) in ["plain", "timeline", "countdown", "cards"].enumerated() {
             button.tap()
             let row = app.buttons["trainsLook-\(look)"]
             XCTAssertTrue(row.waitForExistence(timeout: 5))
@@ -2938,7 +2938,7 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(
             app.descendants(
                 matching: .any
-            )["trainsLook-standard"].firstMatch.waitForExistence(timeout: 5),
+            )["trainsLook-timeline"].firstMatch.waitForExistence(timeout: 5),
             "It opens the menu of looks"
         )
         app.descendants(matching: .any)["trainsLook-plain"].firstMatch.tap()

@@ -11,7 +11,8 @@ import UIKit
 /// Measured in the simulator (Debug, an Apple silicon Mac), a list of 22 days and about
 /// 2,260 children:
 ///
-/// - working out what the list draws (`slots`): 0.7 ms, 3 ms by the hour;
+/// - working out what the list draws (`slots`): 0.7 ms (3 ms by the hour, a look removed
+///   on 2026-12-18);
 /// - building the whole list, which is done off the main thread: 65 ms;
 /// - drawing a list. Until 2026-12-05 the list was one lazy stack told to stand at a
 ///   child by its id, and it laid out every child above that one: 45 ms at the very top,
@@ -52,14 +53,10 @@ struct TrainLookCostTests {
     @Test func threeWeeksOfTrainsAreWorkedOutWellInsideAFrame() {
         let list = list
         #expect(list.days.count == AppModel.daysBack + AppModel.daysAhead + 1)
-        #expect(list.slots(byHour: false).count > 2000, "The list is as long as a real one")
-        #expect(quickest { _ = list.slots(byHour: false) } < 8, "Measured 0.7 ms")
-        #expect(
-            quickest { _ = list.slots(byHour: true) } < 16,
-            "Measured 3 ms: a calendar is asked the hour of every train"
-        )
-        #expect(quickest { _ = list.hasSlot(list.days[10].rows[5].id - 0.25, byHour: true) } < 16)
-        let slots = list.slots(byHour: true)
+        #expect(list.slots().count > 2000, "The list is as long as a real one")
+        #expect(quickest { _ = list.slots() } < 8, "Measured 0.7 ms")
+        #expect(quickest { _ = list.hasSlot(list.days[10].rows[5].id - 0.25) } < 16)
+        let slots = list.slots()
         let frame = ListFrame(count: slots.count, rowHeight: 44)
         #expect(
             quickest { _ = frame.pieces(
@@ -91,7 +88,7 @@ struct TrainLookCostTests {
         /// Whether the rows say the way back to the next train is offered.
         var away = false
         var move: ListMove
-        var look = TrainsLook.grouped
+        var look = TrainsLook.timeline
         var size = DynamicTypeSize.large
         private var controller: UIHostingController<AnyView>?
 
@@ -172,7 +169,7 @@ struct TrainLookCostTests {
 
         /// Whether the child with this id leads the list, to the point.
         func stands(at id: Double?, in list: TrainList? = nil) -> Bool {
-            let slots = (list ?? self.list).slots(byHour: look.groupsByHour)
+            let slots = (list ?? self.list).slots()
             let frame = ListFrame(count: slots.count, rowHeight: box.rowHeight)
             let index = id.map { TrainList.index(of: $0, in: slots) } ?? 0
             return abs(
@@ -239,7 +236,7 @@ struct TrainLookCostTests {
             )
             await host.rest()
             #expect(host.stands(at: place))
-            for look in [TrainsLook.countdown, .hourly, .cards, .compact, .plain, .grouped] {
+            for look in [TrainsLook.countdown, .cards, .timeline, .plain] {
                 host.look = look
                 let change = host.show()
                 #expect(
@@ -301,7 +298,7 @@ struct TrainLookCostTests {
         host.show()
         await host.rest()
         let scroll = try #require(host.scroll)
-        let slots = list.slots(byHour: false)
+        let slots = list.slots()
         let frame = ListFrame(count: slots.count, rowHeight: host.box.rowHeight)
         // Down two screens' worth forty times and back twenty: the rows drawn change many
         // times over, and none of that may move the list.
@@ -339,7 +336,7 @@ struct TrainLookCostTests {
     /// lazy stack of its own, and the scroll view kept its place by one that had gone.
     /// A list as high as a phone on its side is stepped on 6 points at a time from 10 PM
     /// past midnight, across many blocks; every step stays where it was put.
-    @Test(arguments: [TrainsLook.timeline, .grouped, .cards])
+    @Test(arguments: [TrainsLook.timeline, .plain, .countdown, .cards])
     func steppingOnOnItsSideNeverFallsBackWhenABlockLeavesTheTop(look: TrainsLook) async throws {
         let list = list
         // From 10 PM, as in the recording, on past midnight into tomorrow.
@@ -394,7 +391,7 @@ struct TrainLookCostTests {
     /// of the look on, or three fifths of the room where that is less, and not a point
     /// sooner; back inside that it is taken away again; and a change of look while the
     /// list is scrolled asks the question again with the new rows.
-    @Test(arguments: [TrainsLook.grouped, .compact, .cards])
+    @Test(arguments: [TrainsLook.plain, .countdown, .cards])
     func theWayBackIsOfferedAtItsDistanceAndTakenAwayInsideIt(look: TrainsLook) async throws {
         let list = list
         let place = try #require(list.rowID(for: now))
@@ -410,7 +407,7 @@ struct TrainLookCostTests {
         scroll.contentOffset.y -= 1
         await host.rest()
         #expect(!host.away, "\(look.name): at the next train there is nothing to go back to")
-        let slots = list.slots(byHour: false)
+        let slots = list.slots()
         let index = TrainList.index(of: place, in: slots)
         /// The room and the offset at which the next train leads the list, as the scroll view now stands.
         func measure() -> (rule: BackToTop, home: CGFloat) {
@@ -435,7 +432,7 @@ struct TrainLookCostTests {
         // The same train leading the list in another look is as many rows on, and
         // another distance: five rows are not far enough where six rows are the
         // threshold, and are where three fifths of the room is less than five rows.
-        for (other, rows) in [(TrainsLook.grouped, 5), (.compact, 5), (.cards, 5), (.cards, 6), (.compact, 6), (.grouped, 3)] {
+        for (other, rows) in [(TrainsLook.plain, 5), (.countdown, 5), (.cards, 5), (.cards, 6), (.countdown, 6), (.plain, 3)] {
             let ahead = slots[index + rows].id
             host.look = other
             host.top = ahead

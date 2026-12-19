@@ -12,13 +12,12 @@ import Foundation
 /// (`pieces`), and the list is put at a child by the distance worked out here
 /// (`offset(top:in:)`).
 ///
-/// That works because every child is one height in a look: a train, a day's heading, an
-/// hour's heading of the By hour look and a route note are each `TrainsLook.rowHeight`
-/// high, and the gap between two cards of the Cards look is inside that height
+/// That works because every child is one height in a look: a train, a day's heading and
+/// a route note are each `TrainsLook.rowHeight` high, and the gap between two cards of the Cards look is inside that height
 /// (`TrainRows.cardGap`). The height is the one the rows themselves are given, at the
 /// text size in use (`TrainsLook.rowHeight(scale:)`).
 struct ListFrame: Equatable, Sendable {
-    /// How many children the list has: `TrainList.slots(byHour:).count`.
+    /// How many children the list has: `TrainList.slots().count`.
     var count: Int
     /// The height of each, at the text size in use.
     var rowHeight: CGFloat
@@ -351,21 +350,19 @@ extension TrainList {
 }
 
 /// What a list draws, kept from one drawing to the next: the list is asked again only
-/// when it or the grouping has changed, not each time the drawn children move on. The
+/// when it has changed, not each time the drawn children move on. The
 /// same for what the look adds to the slots (`SlotLayout`): worked out once a list and a
 /// look, not at every block scrolled (2026-12-14: the card's edges were worked out over
 /// all 3,000 children each time the drawn blocks changed).
 final class SlotMemo {
     private var version: UUID?
-    private var byHour = false
     private var slots: [TrainList.Slot] = []
     private var layout: SlotLayout?
 
-    func slots(of list: TrainList, byHour: Bool) -> [TrainList.Slot] {
-        if version != list.version || self.byHour != byHour {
-            slots = list.slots(byHour: byHour)
+    func slots(of list: TrainList) -> [TrainList.Slot] {
+        if version != list.version {
+            slots = list.slots()
             version = list.version
-            self.byHour = byHour
             layout = nil
         }
         return slots
@@ -373,7 +370,7 @@ final class SlotMemo {
 
     /// The slots of `list` in `look`, with what the look draws beside them.
     func layout(of list: TrainList, look: TrainsLook) -> SlotLayout {
-        let slots = slots(of: list, byHour: look.groupsByHour)
+        let slots = slots(of: list)
         if let layout, layout.look == look { return layout }
         let made = SlotLayout(slots: slots, look: look)
         layout = made

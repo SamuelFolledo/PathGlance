@@ -134,7 +134,7 @@ Examples (`BoardPlanTests.aLiveTrainKnowsTheTimetableTimeItReplaces`, `aTrainOnT
 | `DelayLevel` | `none`, `minor`, `major` (ordered; the higher wins when two are combined). |
 | `LineStatus` | `suspended` (text `"Suspended"`), `noLive` (text `"No live trains"`). |
 | `WaitTone` | `none` (no train), `onTime`, `late`. |
-| `TrainsLook` | `standard`, `plain`, `timeline`, `countdown`, `compact`, `hourly`, `cards`. See [Looks](#the-seven-looks). |
+| `TrainsLook` | `plain`, `timeline`, `countdown`, `cards` (`standard`, `compact` and `hourly` until 2026-12-18). See [Looks](#the-looks). |
 | `TrainChoice.Event` | `opened(train, origin, target)`, `stepped(train)`, `closed`, `destination(target or none)`, `station(origin)`, `wentToDate`, `backToNow`. |
 | `TrainRowAction` | `hideColumn(station)`, `unfavorite(station)`, `showHiddenColumns`, `togglePeriod`, `editFavorites`, `report(train)`. |
 | `RailMark` | `live(isLate)`, `past`, `upcoming`. |
@@ -542,11 +542,10 @@ Test: `TrainsLookTests.theWaitIsSaidForAnHourAndNotForATrainThatHasLeft`. The ch
 | `AppModel.clock` | `clockWithPeriod` when "AM and PM" is on (the default), otherwise `clock` | |
 | `TrainList.rideText(minutes)` | none for missing or 0; under 60 `"23 min"`; otherwise `"<h> hr <m> min"` | 23: `"23 min"`; 75: `"1 hr 15 min"` |
 | `TrainList.rideMinutes(from, to)` | none when there is no arrival or it is not after the departure; otherwise the minutes, rounded to nearest | |
-| `TrainList.hourTitle(hour)` | hour mod 24; `"12 AM"`, `"1 AM"` ... `"11 AM"`, `"12 PM"` ... `"11 PM"` | 0: `"12 AM"`; 13: `"1 PM"` |
 | `TrainList.trainCount(n)` | `"1 train"`, otherwise `"<n> trains"` | 0: `"0 trains"` |
 | `TrainList.sampleTime` | `"10:00 PM"` or `"10:00"`: no time is wider; it sizes the columns | |
 
-Tests: `TrainsLookTests.hourTitlesReadAsAClockDoes`, `everyTrainCarriesItsRideAndWhereItEnds`; `ColumnFitTests.noTimeIsWiderThanTheSample`; `CompactTimesTests.clocksUseTwelveHourNewYorkTime`.
+Tests: `TrainsLookTests.everyTrainCarriesItsRideAndWhereItEnds`; `ColumnFitTests.noTimeIsWiderThanTheSample`; `CompactTimesTests.clocksUseTwelveHourNewYorkTime`.
 
 ## Stops of a train
 
@@ -575,21 +574,20 @@ Tests: `TrainStopsTests` (all eight). Example: a train 7 minutes late reads `"Ru
 
 ## Slots
 
-`TrainList.slots(byHour:)`: everything the list draws, top to bottom. Every look draws the same slots; only the By hour look passes `byHour`.
+`TrainList.slots()`: everything the list draws, top to bottom. Every look draws the same slots. (Until 2026-12-18 the By hour look also had an `hour` heading over each hour's trains, `slots(byHour:)`.)
 
 For each day:
 
 1. A `dayDivider` slot (the day's title and whether it is today), id = the day's `headerID`.
 2. When the day has no rows: a `noTrains` slot, id = `headerID + 0.5`, and nothing else.
 3. Otherwise, for each row in order:
-	- With `byHour`: the row's hour is the New York hour of its time (for a `trainDivider`, the hour of the train it introduces: its id + 0.5). When that differs from the hour last headed on this day, add an `hour` slot first, id = the row's id − 0.25, with `hourTitle(hour)` and the number of trains (not notes) of the day in that hour.
 	- The row's own slot: `trainDivider` or `train`, with the row's id and the row's `lines` ([The colours of a service](#the-colours-of-a-service)).
 
 Ids are strictly increasing through the whole list, and every slot has its own.
 
-`hasSlot(id, byHour)`: true for a row's id, a day's heading id, an empty day's note id, and (with `byHour`) an hour heading's id. `hasRow(id)`: true only for a row's id.
+`hasSlot(id)`: true for a row's id, a day's heading id and an empty day's note id. `hasRow(id)`: true only for a row's id.
 
-Tests: `TrainsLookTests.slotsAreTheDaysHeadingsNotesAndTrainsInOrder` (slot count = for each day, 1 + max(rows, 1); a `trainDivider` is followed by its train at id + 0.5), `aDayWithNoTrainsSaysSoInASlot`, `byHourEveryHourThatHasTrainsGetsAHeadingWithItsCount`, `aRouteNoteOnTheHourComesUnderTheNewHoursHeading`, `everyLookDrawsEveryTrainOfTheList`.
+Tests: `TrainsLookTests.slotsAreTheDaysHeadingsNotesAndTrainsInOrder` (slot count = for each day, 1 + max(rows, 1); a `trainDivider` is followed by its train at id + 0.5), `aDayWithNoTrainsSaysSoInASlot`, `everyLookDrawsEveryTrainOfTheList`.
 
 ## The columns that fit
 
@@ -659,16 +657,16 @@ Tests: `TrainListPlaceTests.theHeaderIsTheDayAtTheTopAndWhetherItWasScrolledPast
 
 ### Staying at the present when the rows change
 
-`TrainList.move(from: old, to: built, top:, anchor:, now:, byHour:)` is called after every rebuild (each minute, and whenever live arrivals, the open issues, the favorites or the schedule change). It returns the time to move to, or none to stay.
+`TrainList.move(from: old, to: built, top:, anchor:, now:)` is called after every rebuild (each minute, and whenever live arrivals, the open issues, the favorites or the schedule change). It returns the time to move to, or none to stay.
 
 1. No old list (the first build): move to the anchor.
 2. The old list was resting at the present (`old.rowID(for: now) == top`): when the new list's `rowID(for: now)` differs from `top`, move to `now`; otherwise stay.
-3. Otherwise, when there is a top id and the new list no longer has that row (and, by hour, it is not an hour heading of the new list either): move to the instant the old id stood for, which lands on the row now standing where it was.
+3. Otherwise, when there is a top id and the new list no longer has that row: move to the instant the old id stood for, which lands on the row now standing where it was.
 4. Otherwise stay.
 
 Why: live times replace rows. The row a resting list stood on can vanish or a train can appear before it; without this the next train could end up above the top of the list and the header would say the list had been scrolled past it.
 
-Tests: `TrainListPlaceTests.theFirstListGoesToWhereTheOthersStand`, `aListRestingAtThePresentFollowsThePresent` (a live train 3 minutes after the top row: move to now), `aListScrolledAwayStaysUnlessItsTopRowHasGone`, `byTheHourAnHoursHeadingMayLeadTheList`; `RestingListTests.liveTimesCanTakeAwayTheRowTheListRestsOn` (at 7:58 the top row is the 8:00; with the 8:00 live at 8:04 that row is gone, the present is the 8:04 row, and the row after it would count as ahead).
+Tests: `TrainListPlaceTests.theFirstListGoesToWhereTheOthersStand`, `aListRestingAtThePresentFollowsThePresent` (a live train 3 minutes after the top row: move to now), `aListScrolledAwayStaysUnlessItsTopRowHasGone`; `RestingListTests.liveTimesCanTakeAwayTheRowTheListRestsOn` (at 7:58 the top row is the 8:00; with the 8:00 live at 8:04 that row is gone, the present is the 8:04 row, and the row after it would count as ahead).
 
 ### Back to now
 
@@ -689,7 +687,7 @@ The rule is general: a list has a **home** (the content it rests at) and a **roo
 
 Nothing is remembered between answers: the same place gives the same answer however the list came to it. The tab bar lies over the Trains lists without being an inset of their scroll views, so its height is handed to the list apart (`ListWindow.bottomCover`) and the larger of it and the bottom inset is taken.
 
-Examples (`BackToTopTests`): rows of 44 in a room of 500: threshold 264; not shown at 263, shown at 263.5 and on; scrolled back, not shown at −499, shown at −499.5 (the home has left the room). Rows of 72: threshold 300 (three fifths of 500, under six rows). A plain scroll view 874 high with 234 covered: room 640, shown from 384 on; with a 300-point keyboard up, from 204. Every look at two text sizes, both ways: `inEveryLookAndTextSizeItComesAtItsOwnDistanceBothWays`. Five rows on is hidden in Default and Compact and shown in Cards: `aChangeOfLookWhileScrolledAsksAgainWithTheNewRows`. A jump of a day or more: `aJumpToAnotherDayCountsLikeAScroll`. On the hosted list itself: `TrainLookCostTests.theWayBackIsOfferedAtItsDistanceAndTakenAwayInsideIt`.
+Examples (`BackToTopTests`): rows of 44 in a room of 500: threshold 264; not shown at 263, shown at 263.5 and on; scrolled back, not shown at −499, shown at −499.5 (the home has left the room). Rows of 72: threshold 300 (three fifths of 500, under six rows). A plain scroll view 874 high with 234 covered: room 640, shown from 384 on; with a 300-point keyboard up, from 204. Every look at two text sizes, both ways: `inEveryLookAndTextSizeItComesAtItsOwnDistanceBothWays`. Five rows on is hidden in Default and Timeline and shown in Cards: `aChangeOfLookWhileScrolledAsksAgainWithTheNewRows`. A jump of a day or more: `aJumpToAnotherDayCountsLikeAScroll`. On the hosted list itself: `TrainLookCostTests.theWayBackIsOfferedAtItsDistanceAndTakenAwayInsideIt`.
 
 ### An animated move
 
@@ -782,7 +780,7 @@ Tests: `TrainChoiceTests` (all six). Example: a live train due at 7:05:35 and, a
 
 ### The marked train leads the list while its stops show
 
-`TrainList.lead(chosen, byHour)`: the id of the slot of the train whose key is the mark's id; none when there is no mark or the train is not in this list. A live train is found by its key (its scheduled time) and leads by its own row's id (its live time).
+`TrainList.lead(chosen)`: the id of the slot of the train whose key is the mark's id; none when there is no mark or the train is not in this list. A live train is found by its key (its scheduled time) and leads by its own row's id (its live time).
 
 It runs on the list on screen each time the stops sheet opens on a train (`opened`) or turns to another (`stepped`); the list then moves so that slot is the first under the column names ([An animated move](#an-animated-move)). Closing the sheet moves nothing. (2026-12-11; until then the list moved only on closing, and only when the marked row was out of view: `ListWindow.shows` and `reveal`, now removed.)
 
@@ -837,25 +835,22 @@ The last three rows are wrong for some trains, and that is why the line is store
 
 Tests: `ScheduleLineTests` (`aRecordedLineIsItsService`, `theRecordedLineDecidesTheColourAndTheStopsDoWithoutIt`, `theTrainsTabDrawsEachTrainInItsOwnLinesColours`, `aScheduleStoredWithoutLinesStillReadsAndKeepsTheOldColours`, `anIssueIsReadAgainstTheTrainsOwnLineWhenItIsKnown`, `aSuspendedLineDoesNotMarkTheStopsOfAnotherLinesTrain`); `PathLineTests` (`aTrainsServiceIsReadFromWhereItIsBoardedAndWhereItEnds`, `aPlainLineIsOneColourAndTheCombinedServiceTwoWithTheLineLookedAtFirst`, `onTheTrainsTabTheLineLookedAtComesFirst`, `aTrainDividerCarriesBothColoursWhereTrainsStartRunningViaHobokenAndOneWhereTheyStop`, `everyDayBeginsWithADayDividerInEveryLook`).
 
-## The seven looks
+## The looks
 
-`TrainsLook`. The choice is stored under the key `trainsLook` as the raw value; an unknown or missing value is the default look, `plain` (`TrainsLook.defaultLook`). Restore defaults returns to `plain`. **Renamed 2026-12-13** (the owner: "make Plain the default look and rename the current plain to something else"): `plain` is now named "Default" and is the default; `standard`, "Default" until then, is named "Grouped" and keeps its stored word, so a rider who chose it keeps it. In the menu the default comes first.
+`TrainsLook`. The choice is stored under the key `trainsLook` as the raw value; an unknown or missing value is the default look, `plain` (`TrainsLook.defaultLook`). Restore defaults returns to `plain`. **Renamed 2026-12-13** (the owner: "make Plain the default look and rename the current plain to something else"): `plain` is now named "Default" and is the default. **Four kept on 2026-12-18** (the owner): Default, Timeline, Countdown (a "maybe", still under consideration) and Cards. Grouped (`standard`), Compact (`compact`) and By hour (`hourly`) were removed; a stored `standard`, `compact` or `hourly` is a value this build does not know, so it reads as `plain`. In the menu the default comes first.
 
-| Raw value | Name | Detail in the menu | Row height | On one card | Page margin | Leading | Groups by hour | Late times on one line | Dividers |
-|---|---|---|---|---|---|---|---|---|---|
-| `plain` | Default | no card | 44 | no | 4 | 16 | no | no | yes |
-| `standard` | Grouped | a card a day | 44 | yes | 16 | 16 | no | no | yes |
-| `timeline` | Timeline | rail and dots | 44 | yes | 16 | 34 | no | no | yes |
-| `countdown` | Countdown | big times | 60 | yes | 16 | 16 | no | no | yes |
-| `compact` | Compact | more trains | 30 | yes | 16 | 16 | no | yes | yes |
-| `hourly` | By hour | hour headings | 44 | yes | 16 | 16 | yes | no | yes |
-| `cards` | Cards | one per train | 72 | no | 16 | 16 | no | yes | no |
+| Raw value | Name | Detail in the menu | Row height | On one card | Page margin | Leading | Late times on one line | Dividers |
+|---|---|---|---|---|---|---|---|---|
+| `plain` | Default | no card | 44 | no | 4 | 16 | no | yes |
+| `timeline` | Timeline | rail and dots | 44 | yes | 16 | 34 | no | yes |
+| `countdown` | Countdown | big times | 60 | yes | 16 | 16 | no | yes |
+| `cards` | Cards | one per train | 72 | no | 16 | 16 | yes | no |
 
-`trailing` is 16 in every look. **Row height** is before the text size scales it: `rowHeight(scale) = round(rowHeight × scale / 100)`, where `scale` is 100 at the default text size and grows with it (on iOS, the body style's scaling). Every child of the list (train, day heading, hour heading, route note, "no trains" note) has this one height.
+`trailing` is 16 in every look. **Row height** is before the text size scales it: `rowHeight(scale) = round(rowHeight × scale / 100)`, where `scale` is 100 at the default text size and grows with it (on iOS, the body style's scaling). Every child of the list (train, day heading, route note, "no trains" note) has this one height.
 
-**A new date ends the card** in every look with a card (Grouped, Timeline, Countdown, Compact, By hour; `endsSectionAtNewDay`; decided 2026-12-13, the owner: "if it's a new date … end the section so it is obvious that it is a new date"): the child just before a `dayDivider` carries the card's rounded bottom corners and no hairline under it, the `dayDivider` stands on the page's colour between two cards, and the child just after it carries the next card's rounded top corners (`TrainsLook.sectionEdges(isDayHeading:)`). **No row changes height**: the day's heading keeps its one height, and the gap between the cards is that row. The default (no card) keeps its divider; Cards are a card each already. Example (`TrainsLookTests.aNewDateEndsTheCardInEveryLookWithACardAndTheDefaultKeepsItsDivider`): headings at 0 and 3 of six children: a card ends at 2 and starts at 1 and 4.
+**A new date ends the card** in every look with a card (Timeline, Countdown; `endsSectionAtNewDay`; decided 2026-12-13, the owner: "if it's a new date … end the section so it is obvious that it is a new date"): the child just before a `dayDivider` carries the card's rounded bottom corners and no hairline under it, the `dayDivider` stands on the page's colour between two cards, and the child just after it carries the next card's rounded top corners (`TrainsLook.sectionEdges(isDayHeading:)`). **No row changes height**: the day's heading keeps its one height, and the gap between the cards is that row. The default (no card) keeps its divider; Cards are a card each already. Example (`TrainsLookTests.aNewDateEndsTheCardInEveryLookWithACardAndTheDefaultKeepsItsDivider`): headings at 0 and 3 of six children: a card ends at 2 and starts at 1 and 4.
 
-Examples (`TrainListPlaceTests.aRowGrowsWithTheTextAndIsAWholeNumberOfPoints`): Grouped at 100: 44; at 135: 59; Compact at 100: 30; at 115: 35 (34.5 rounds up); Cards at 200: 144.
+Examples (`TrainListPlaceTests.aRowGrowsWithTheTextAndIsAWholeNumberOfPoints`): Default at 100: 44; at 135: 59 (59.4 rounds down); Countdown at 100: 60; at 115: 69; Cards at 200: 144.
 
 ### What each slot shows, by look
 
@@ -863,15 +858,12 @@ Every look shows, for a train: the departure time under the origin's column name
 
 | Look | A train's row | Extra |
 |---|---|---|
-| Default (`plain`) | As Grouped. | No card behind the rows; the marked row is a rounded shape (radius 10); |
-| Grouped (`standard`) | One line of times, body size semibold. A late time has the schedule's time struck through above it (smaller, grey) and the live time under it in yellow. | Live dot in the left margin, centred in the 16-point leading. |
-| Timeline | As Grouped, 34 points in from the edge. | A vertical rail 17 points from the row's leading edge, behind every train row and `trainDivider` (not behind a `dayDivider` or an empty day's note), in the colours of the slot's `lines`. Each slot's rail is two halves, from its top to its middle and from its middle to its bottom (`TimelineRail.rails`): a half is drawn only where the slot next to it on that side is a train or a `trainDivider`, so a day's rail starts at its first train's dot and stops at its last; a `trainDivider`'s upper half is in the colours of the slot before it, so the service before a note runs down to the note's line (2026-12-14; tests: `TimelineRailTests`). Widths: one colour 3 points wide, or two strips side by side, 4 points in all, for the combined service (grey when the service is not known). A train's dot on the rail (`TrainRowWords.railMark`): live: filled green or yellow, 12 points (this is the live dot; none in the margin); left: grey, 8 points; to come: a 13-point ring in the line's colour, its left half in the first colour and its right half in the second for the combined service. Live wins over left. |
+| Default (`plain`) | One line of times, body size semibold. A late time has the schedule's time struck through above it (smaller, grey) and the live time under it in yellow. Live dot in the left margin, centred in the 16-point leading. | No card behind the rows; the marked row is a rounded shape (radius 10); |
+| Timeline | As Default, 34 points in from the edge, on a card a day. | A vertical rail 17 points from the row's leading edge, behind every train row and `trainDivider` (not behind a `dayDivider` or an empty day's note), in the colours of the slot's `lines`. Each slot's rail is two halves, from its top to its middle and from its middle to its bottom (`TimelineRail.rails`): a half is drawn only where the slot next to it on that side is a train or a `trainDivider`, so a day's rail starts at its first train's dot and stops at its last; a `trainDivider`'s upper half is in the colours of the slot before it, so the service before a note runs down to the note's line (2026-12-14; tests: `TimelineRailTests`). Widths: one colour 3 points wide, or two strips side by side, 4 points in all, for the combined service (grey when the service is not known). A train's dot on the rail (`TrainRowWords.railMark`): live: filled green or yellow, 12 points (this is the live dot; none in the margin); left: grey, 8 points; to come: a 13-point ring in the line's colour, its left half in the first colour and its right half in the second for the combined service. Live wins over left. |
 | Countdown | Departure at title-2 size, bold, yellow when late. Under it, one small line: when late, the schedule's time struck through; then the wait chip when there is one; with no wait and not late, `"To <route>"` (a single space when the route has no name). Under each arrival: when late, the schedule's arrival struck through; otherwise the ride from the departure to that arrival (`"23 min"`, a single space when there is none). | |
-| Compact | As Grouped at subheadline size. A late time has the struck schedule time **before** the live one on the same line, running over into the room beside the column. | |
-| By hour | As Grouped. | An hour heading slot: the title at the left (`"9 AM"`, bold footnote), the count at the right (`"6 trains"`), a hairline under it. |
-| Cards | A card per train (radius 16, 8 points between cards). First line: the times as in Compact's one-line form at body size. Second line: the detail at the left and the wait chip at the right. | Detail (`TrainRowContext.cardDetail`): the parts that apply, joined by `" · "`: `"To <route>"` when the route has a name; `"<rideText> ride"` when there is a ride over 0; `"<delayText> late"` when late. The marked card has the brand colour at 20% and a 1.5-point outline at 70%. |
+| Cards | A card per train (radius 16, 8 points between cards). First line: the times on one line at body size: a late time has the struck schedule time **before** the live one, running over into the room beside the column. Second line: the detail at the left and the wait chip at the right. | Detail (`TrainRowContext.cardDetail`): the parts that apply, joined by `" · "`: `"To <route>"` when the route has a name; `"<rideText> ride"` when there is a ride over 0; `"<delayText> late"` when late. The marked card has the brand colour at 20% and a 1.5-point outline at 70%. |
 
-Tests: `TrainsLookTests.sevenLooksWithTheirNamesDefaultFirst`, `groupedPutsTheRowsOnCardsAndTheDefaultOnlyDropsTheCard`, `aNewDateEndsTheCardInEveryLookWithACardAndTheDefaultKeepsItsDivider`, `StoredState` "The chosen look, stored" (`theLookIsRememberedAndRestoreDefaultsReturnsToDefault`, `aLookThisBuildDoesNotKnowIsTheDefault`); `TrainRowWordsTests.theCardsSecondLineJoinsWhatThereIsToSay` (`"To 33rd · 23 min ride"`; `"To 33rd via Hob · 23 min ride · +3m late"`; ride 0 and late: `"+3m late"`; ride 75: `"1 hr 15 min ride"`), `underTheLargeDepartureIsTheRouteUnlessThereIsAWaitOrADelay`, `underAnArrivalIsTheRideThere`, `theRailsDotSaysLiveGoneOrToCome`, `aColumnsNameAndPlaceComeFromTheContext`.
+Tests: `TrainsLookTests.fourLooksWithTheirNamesDefaultFirst`, `aRiderOnALookRemovedOn20261218GetsTheDefault`, `theDefaultDropsTheCardThatTimelineAndCountdownKeep`, `aNewDateEndsTheCardInEveryLookWithACardAndTheDefaultKeepsItsDivider`, `StoredState` "The chosen look, stored" (`theLookIsRememberedAndRestoreDefaultsReturnsToDefault`, `aLookThisBuildDoesNotKnowIsTheDefault`); `TrainRowWordsTests.theCardsSecondLineJoinsWhatThereIsToSay` (`"To 33rd · 23 min ride"`; `"To 33rd via Hob · 23 min ride · +3m late"`; ride 0 and late: `"+3m late"`; ride 75: `"1 hr 15 min ride"`), `underTheLargeDepartureIsTheRouteUnlessThereIsAWaitOrADelay`, `underAnArrivalIsTheRideThere`, `theRailsDotSaysLiveGoneOrToCome`, `aColumnsNameAndPlaceComeFromTheContext`.
 
 ### Words every look shares
 

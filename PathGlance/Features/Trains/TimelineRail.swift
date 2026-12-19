@@ -21,7 +21,7 @@ struct TimelineRail: Equatable, Sendable {
     /// The colours from the child's middle to its bottom, or `nil` for no rail there.
     var below: [PathLine]?
 
-    /// No rail at all: a day's heading, an empty day's note, an hour's heading.
+    /// No rail at all: a day's heading, an empty day's note.
     static let none = TimelineRail(above: nil, below: nil)
 
     /// The rail of every child of `slots`, in order: one for each.
@@ -30,7 +30,7 @@ struct TimelineRail: Equatable, Sendable {
             guard slots.indices.contains(index) else { return false }
             switch slots[index].kind {
             case .train, .trainDivider: return true
-            case .dayDivider, .noTrains, .hour: return false
+            case .dayDivider, .noTrains: return false
             }
         }
         return slots.indices.map { index in

@@ -22,7 +22,7 @@ final class ListWindowBox {
 /// the list itself, the look or the marked train changes, or when scrolling has gone far
 /// enough for other rows to be needed.
 ///
-/// The list draws `TrainList.slots`: a day's heading, an hour's, a route note or a train,
+/// The list draws `TrainList.slots`: a day's heading, a route note or a train,
 /// every one at the look's one height. What a look changes is a train's row
 /// (`TrainsLook.row`) and what lies behind the rows; the taps, the menu, the marks of a
 /// live, late or departed train and the marked row are the same in all of them.

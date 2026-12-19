@@ -361,16 +361,6 @@ struct TrainList: Sendable {
         return Int((arrival.timeIntervalSince(departure) / 60).rounded())
     }
 
-    /// "9 AM": the heading over an hour's trains.
-    static func hourTitle(_ hour: Int) -> String {
-        let hour = ((hour % 24) + 24) % 24
-        return "\(hour % 12 == 0 ? 12 : hour % 12) \(hour < 12 ? "AM" : "PM")"
-    }
-
-    /// "6 trains", "1 train".
-    static func trainCount(_ count: Int) -> String {
-        count == 1 ? "1 train" : "\(count) trains"
-    }
 
     // MARK: Slots
 
@@ -382,9 +372,6 @@ struct TrainList: Sendable {
             case dayDivider(title: String, isToday: Bool)
             /// A day with no trains to this destination says so.
             case noTrains
-            /// "9 AM", over that hour's trains, with how many there are. Only in a look
-            /// that groups by hour.
-            case hour(title: String, trains: Int)
             /// The routing changes here, "J Sq via Hob": the words between two lines in
             /// the colours of the service that runs from here on (`Slot.lines`).
             case trainDivider(String)
@@ -412,14 +399,11 @@ struct TrainList: Sendable {
         }
     }
 
-    /// Everything the list draws, top to bottom. With `byHour`, each hour's trains come
-    /// under a heading of their own.
-    func slots(byHour: Bool) -> [Slot] {
+    /// Everything the list draws, top to bottom. (Until 2026-12-18 the By hour look also
+    /// put a heading over each hour's trains.)
+    func slots() -> [Slot] {
         var slots: [Slot] = []
-        slots.reserveCapacity(
-            days.reduce(days.count) { $0 + $1.rows.count } + (byHour ? days.count * 24 : 0)
-        )
-        let calendar = PathTime.calendar
+        slots.reserveCapacity(days.reduce(days.count) { $0 + $1.rows.count })
         for day in days {
             slots.append(
                 Slot(id: day.headerID, kind: .dayDivider(title: day.title, isToday: day.isToday))
@@ -428,37 +412,7 @@ struct TrainList: Sendable {
                 slots.append(Slot(id: day.headerID + 0.5, kind: .noTrains))
                 continue
             }
-            // How many trains each hour of the day has.
-            var perHour: [Int: Int] = [:]
-            if byHour {
-                for row in day.rows where row.train != nil {
-                    perHour[calendar.component(
-                        .hour,
-                        from: Date(timeIntervalSince1970: row.id)
-                    ), default: 0] += 1
-                }
-            }
-            var hourShown: Int?
             for row in day.rows {
-                if byHour {
-                    // A route note stands half a second before the train it introduces.
-                    let hour = calendar.component(
-                        .hour,
-                        from: Date(timeIntervalSince1970: row.train == nil ? row.id + 0.5 : row.id)
-                    )
-                    if hour != hourShown {
-                        hourShown = hour
-                        slots.append(
-                            Slot(
-                                id: row.id - 0.25,
-                                kind: .hour(
-                                    title: TrainList.hourTitle(hour),
-                                    trains: perHour[hour] ?? 0
-                                )
-                            )
-                        )
-                    }
-                }
                 switch row.kind {
                 case .trainDivider(let name):
                     slots.append(Slot(id: row.id, kind: .trainDivider(name), lines: row.lines))
@@ -482,10 +436,9 @@ struct TrainList: Sendable {
         return slots
     }
 
-    /// Whether the list draws something with this id: a train, a heading, a note.
-    func hasSlot(_ id: Double, byHour: Bool) -> Bool {
+    /// Whether the list draws something with this id: a train, a day's heading, a note.
+    func hasSlot(_ id: Double) -> Bool {
         hasRow(id) || days.contains { $0.headerID == id || ($0.rows.isEmpty && $0.headerID + 0.5 == id) }
-            || (byHour && slots(byHour: true).contains { $0.id == id })
     }
 
     /// Whether the list has been scrolled on past the next train. A minute and a half of

@@ -101,7 +101,7 @@ struct ListFrameTests {
 
     @Test(arguments: TrainsLook.allCases)
     func everyChildOfEveryLookIsOneHeightAtEveryTextSize(look: TrainsLook) {
-        let slots = list.slots(byHour: look.groupsByHour)
+        let slots = list.slots()
         for scale in ListFrameTests.scales {
             let frame = ListFrame(count: slots.count, look: look, scale: scale)
             // The height the rows themselves are given.
@@ -130,12 +130,11 @@ struct ListFrameTests {
     }
 
     @Test(arguments: TrainsLook.allCases)
-    func aDaysHeadingAnHoursHeadingAndARouteNoteAreChildrenLikeATrain(look: TrainsLook) {
+    func aDaysHeadingAndARouteNoteAreChildrenLikeATrain(look: TrainsLook) {
         // Across the day boundaries: each day's heading lies one row under the last
-        // train of the day before, and its first train (or its hour's heading) one
-        // row under the heading.
+        // train of the day before, and its first train one row under the heading.
         let list = list
-        let slots = list.slots(byHour: look.groupsByHour)
+        let slots = list.slots()
         let frame = ListFrame(count: slots.count, look: look, scale: 100)
         var headings = 0
         for day in list.days.dropFirst() {
@@ -148,16 +147,10 @@ struct ListFrameTests {
             #expect(slots[heading - 1].isTrain, "The day before ends with a train")
             #expect(frame.top(of: heading) - frame.top(of: heading - 1) == frame.rowHeight)
             let firstTrain = TrainList.index(of: day.rows[0].id, in: slots)
-            #expect(
-                firstTrain == heading + (look.groupsByHour ? 2 : 1),
-                "By hour, the hour's heading stands between"
-            )
+            #expect(firstTrain == heading + 1, "The day's first train is under its heading")
             #expect(frame.index(at: frame.top(of: heading) + 1) == heading)
         }
         #expect(headings == list.days.count - 1)
-        // By hour there are more children, and so a longer list.
-        let plain = list.slots(byHour: false).count
-        #expect(look.groupsByHour ? slots.count > plain : slots.count == plain)
     }
 
     @Test func theGapBetweenCardsIsInsideTheRowsHeight() {
@@ -195,7 +188,7 @@ struct ListFrameTests {
 
     @Test(arguments: TrainsLook.allCases)
     func aChildIsPutAtTheTopByItsDistanceAndTheListStopsAtItsEnd(look: TrainsLook) {
-        let count = list.slots(byHour: look.groupsByHour).count
+        let count = list.slots().count
         for scale in ListFrameTests.scales {
             let frame = ListFrame(count: count, look: look, scale: scale)
             let resting = window(top: 0)
@@ -219,7 +212,7 @@ struct ListFrameTests {
 
     @Test(arguments: TrainsLook.allCases)
     func theChildrenDrawnAreWhatIsOnScreenAndAMarginInWholeBlocks(look: TrainsLook) {
-        let count = list.slots(byHour: look.groupsByHour).count
+        let count = list.slots().count
         for scale in ListFrameTests.scales {
             let frame = ListFrame(count: count, look: look, scale: scale)
             for top in stride(from: CGFloat(0), to: frame.height, by: 3777) {
@@ -287,7 +280,7 @@ struct ListFrameTests {
 
     @Test(arguments: TrainsLook.allCases)
     func thePiecesAreAlwaysExactlyAsHighAsTheList(look: TrainsLook) {
-        let count = list.slots(byHour: look.groupsByHour).count
+        let count = list.slots().count
         let frame = ListFrame(count: count, look: look, scale: 135)
         let cases: [[Range<Int>]] = [[], [0..<40], [760..<820], [765..<815], [100..<140, 2000..<2040], [100..<140, 120..<180], [100..<140, 140..<160],
                                      [2000..<2040, 100..<140], [count - 13..<count], [count - 5..<count + 40], [-10..<5], [300..<300]]
@@ -378,9 +371,8 @@ struct ListFrameTests {
 
     // MARK: Finding a child by its id
 
-    @Test(arguments: [false, true])
-    func theChildrenAreInTheOrderOfTheirIdsAndFoundByThem(byHour: Bool) {
-        let slots = list.slots(byHour: byHour)
+    @Test func theChildrenAreInTheOrderOfTheirIdsAndFoundByThem() {
+        let slots = list.slots()
         #expect(
             zip(slots, slots.dropFirst()).allSatisfy { $0.id < $1.id },
             "A search by halves needs the ids in order"
@@ -397,35 +389,16 @@ struct ListFrameTests {
         #expect(TrainList.index(of: 5, in: []) == 0)
     }
 
-    @Test func anHoursHeadingThatIsNoLongerDrawnGivesWayToTheTrainUnderIt() {
-        let list = list
-        let hourly = list.slots(byHour: true), plain = list.slots(byHour: false)
-        let heading = try! #require(
-            hourly.firstIndex { if case .hour = $0.kind { return $0.id > now.timeIntervalSince1970 } else { return false } }
-        )
-        let under = TrainList.index(of: hourly[heading].id, in: plain)
-        #expect(plain[under].id == hourly[heading + 1].id, "The first train of that hour")
-        // And a train is the same train in both.
-        let train = try! #require(list.rowID(for: now))
-        #expect(
-            hourly[TrainList.index(of: train, in: hourly)].id == train && plain[TrainList.index(of: train, in: plain)].id == train
-        )
-    }
-
-    @Test func whatAListDrawsIsWorkedOutOnceForAListAndAGrouping() {
+    @Test func whatAListDrawsIsWorkedOutOnceForAList() {
         let memo = SlotMemo()
         let list = list
-        let first = memo.slots(of: list, byHour: false)
-        #expect(first.map(\.id) == list.slots(byHour: false).map(\.id))
-        #expect(
-            memo.slots(of: list, byHour: true).count > first.count,
-            "Another grouping is worked out afresh"
-        )
-        #expect(memo.slots(of: list, byHour: false) == first)
+        let first = memo.slots(of: list)
+        #expect(first.map(\.id) == list.slots().map(\.id))
+        #expect(memo.slots(of: list) == first, "Asked again, the same")
         var other = list
         other.version = UUID()
         other.days.removeLast()
-        #expect(memo.slots(of: other, byHour: false).count < first.count, "Another list is too")
+        #expect(memo.slots(of: other).count < first.count, "Another list is worked out afresh")
     }
 
     @Test func whatALookAddsToTheSlotsIsWorkedOutOnceForAListAndALook() {
@@ -439,16 +412,16 @@ struct ListFrameTests {
             memo.layout(of: list, look: .timeline).rails == timeline.rails,
             "Asked again, the same"
         )
-        let hourly = memo.layout(of: list, look: .hourly)
+        let countdown = memo.layout(of: list, look: .countdown)
         #expect(
-            hourly.look == .hourly && hourly.rails.isEmpty && hourly.slots.count > timeline.slots.count,
-            "Another look is worked out afresh, with its own slots"
+            countdown.look == .countdown && countdown.rails.isEmpty && countdown.slots == timeline.slots,
+            "Another look is worked out afresh, over the same slots"
         )
         var other = list
         other.version = UUID()
         other.days.removeLast()
         #expect(
-            memo.layout(of: other, look: .hourly).slots.count < hourly.slots.count,
+            memo.layout(of: other, look: .countdown).slots.count < countdown.slots.count,
             "Another list is too"
         )
     }
@@ -468,7 +441,7 @@ struct ListPlaceTests {
         )
     }
     private func place(
-        look: TrainsLook = .grouped,
+        look: TrainsLook = .timeline,
         rowHeight: CGFloat = 44,
         move: ListMove = ListMove(),
         version: UUID = ListPlaceTests.version
@@ -800,13 +773,13 @@ struct ListStandbyTests {
 
     @Test func theListOnScreenTakesANewLookAtOnce() {
         var standby = ListStandby()
-        #expect(looks(&standby, [(.grouped, true), (.cards, true)]) == [.grouped, .cards])
+        #expect(looks(&standby, [(.timeline, true), (.cards, true)]) == [.timeline, .cards])
         #expect(standby.drawn == .cards)
     }
 
     @Test func aListNeverDrawnTakesTheLookThereIs() {
         var standby = ListStandby()
-        #expect(looks(&standby, [(.compact, false)]) == [.compact])
+        #expect(looks(&standby, [(.countdown, false)]) == [.countdown])
     }
 
     @Test func aListOffScreenKeepsItsLookUntilItComesOnScreen() {
@@ -815,9 +788,9 @@ struct ListStandbyTests {
         // off screen again, it keeps what it took.
         let drawn = looks(
             &standby,
-            [(.grouped, false), (.cards, false), (.hourly, false), (.hourly, true), (.hourly, false)]
+            [(.timeline, false), (.cards, false), (.countdown, false), (.countdown, true), (.countdown, false)]
         )
-        #expect(drawn == [.grouped, .grouped, .grouped, .hourly, .hourly])
+        #expect(drawn == [.timeline, .timeline, .timeline, .countdown, .countdown])
     }
 
     @Test func aListOffScreenFollowsAMoveWhenItComesOnScreenAndOnlyOnce() {
@@ -849,7 +822,7 @@ struct ListStandbyTests {
         let version = UUID()
         let place = ListPlace(
             version: version,
-            look: .grouped,
+            look: .timeline,
             rowHeight: 52,
             move: ListMove()
         )
@@ -864,7 +837,7 @@ struct ListStandbyTests {
         other.version = UUID()
         #expect(!ListSettle.keepsLayout(place, other), "Other rows")
         other = moved
-        other.look = .compact
+        other.look = .countdown
         #expect(!ListSettle.keepsLayout(place, other), "Another look")
         other = moved
         other.rowHeight = 60

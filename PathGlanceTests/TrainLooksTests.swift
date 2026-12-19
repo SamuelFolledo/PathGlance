@@ -149,40 +149,42 @@ struct TrainsLookTests {
         )
     }
 
-    @Test func sevenLooksWithTheirNamesDefaultFirst() {
-        #expect(
-            TrainsLook.allCases.map(\.name) == ["Default", "Grouped", "Timeline", "Countdown", "Compact", "By hour", "Cards"]
-        )
+    @Test func fourLooksWithTheirNamesDefaultFirst() {
+        #expect(TrainsLook.allCases.map(\.name) == ["Default", "Timeline", "Countdown", "Cards"])
         #expect(
             Set(
                 TrainsLook.allCases.map(\.rawValue)
-            ).count == 7 && Set(TrainsLook.allCases.map(\.detail)).count == 7
+            ).count == 4 && Set(TrainsLook.allCases.map(\.detail)).count == 4
         )
         #expect(
             TrainsLook.defaultLook == .plain,
             "The rows on the page are the default since 2026-12-13"
         )
         #expect(TrainsLook.stored(nil) == .plain && TrainsLook.stored("no-such-look") == .plain)
-        #expect(
-            TrainsLook.stored("standard") == .grouped,
-            "Chosen when it was the default, it is kept as Grouped"
-        )
         #expect(TrainsLook.stored("plain") == .plain)
         #expect(TrainsLook.allCases.allSatisfy { TrainsLook.stored($0.rawValue) == $0 })
     }
 
-    @Test func groupedPutsTheRowsOnCardsAndTheDefaultOnlyDropsTheCard() {
-        let standard = TrainsLook.grouped, plain = TrainsLook.plain
+    @Test(arguments: ["standard", "compact", "hourly"])
+    func aRiderOnALookRemovedOn20261218GetsTheDefault(stored: String) {
+        // Grouped ("standard", the default until 2026-12-13), Compact and By hour went
+        // on 2026-12-18; whoever had one stored opens on Default.
+        #expect(TrainsLook(rawValue: stored) == nil)
+        #expect(TrainsLook.stored(stored) == .plain)
+    }
+
+    @Test func theDefaultDropsTheCardThatTimelineAndCountdownKeep() {
+        let plain = TrainsLook.plain, timeline = TrainsLook.timeline
         #expect(
-            standard.rowHeight == 44 && standard.hasCard && standard.margin == 16 && standard.leading == 16 && standard.trailing == 16
+            timeline.rowHeight == 44 && timeline.hasCard && timeline.margin == 16 && timeline.leading == 34 && timeline.trailing == 16
         )
-        #expect(!standard.groupsByHour && !standard.keepsTimesOnOneLine && standard.hasDividers)
+        #expect(!timeline.keepsTimesOnOneLine && timeline.hasDividers)
         #expect(
-            plain.rowHeight == standard.rowHeight && !plain.hasCard && plain.hasDividers && !plain.groupsByHour
+            plain.rowHeight == timeline.rowHeight && !plain.hasCard && plain.hasDividers && plain.margin == 4
         )
         #expect(TrainsLook.allCases.filter { !$0.hasCard } == [.plain, .cards])
-        #expect(TrainsLook.allCases.filter(\.groupsByHour) == [.hourly])
-        #expect(TrainsLook.compact.rowHeight < standard.rowHeight, "Compact shows more trains")
+        #expect(TrainsLook.allCases.filter(\.keepsTimesOnOneLine) == [.cards])
+        #expect(TrainsLook.countdown.rowHeight == 60 && TrainsLook.cards.rowHeight == 72)
         #expect(
             TrainsLook.allCases.allSatisfy { $0.leading >= 16 },
             "Every look keeps room for the live dot in the margin"
@@ -190,16 +192,13 @@ struct TrainsLookTests {
     }
 
     @Test func aNewDateEndsTheCardInEveryLookWithACardAndTheDefaultKeepsItsDivider() {
-        // The owner, 2026-12-13: Grouped, Timeline, Countdown, Compact and By hour end
-        // the section where a new date starts; the default (Plain) keeps its divider.
-        #expect(
-            TrainsLook.allCases.filter(
-                \.endsSectionAtNewDay
-            ) == [.grouped, .timeline, .countdown, .compact, .hourly]
-        )
+        // The owner, 2026-12-13: the looks with a card end the section where a new date
+        // starts; the default (Plain) keeps its divider. Timeline and Countdown are the
+        // ones kept on 2026-12-18.
+        #expect(TrainsLook.allCases.filter(\.endsSectionAtNewDay) == [.timeline, .countdown])
         // A day's heading first, trains, another day's heading, trains.
         let kinds = [true, false, false, true, false, false]
-        let edges = TrainsLook.grouped.sectionEdges(isDayHeading: kinds)
+        let edges = TrainsLook.countdown.sectionEdges(isDayHeading: kinds)
         #expect(edges.ends == [2], "The last train before the new date ends its card")
         #expect(edges.starts == [1, 4], "The first train after each date's heading starts a card")
         #expect(
@@ -209,9 +208,9 @@ struct TrainsLookTests {
         let ragged = TrainsLook.timeline.sectionEdges(isDayHeading: [false, true, true, false])
         #expect(ragged.ends == [0] && ragged.starts == [3])
         // On the real list: every day's heading has a card's end before it and a start after it.
-        let slots = list().slots(byHour: true)
+        let slots = list().slots()
         let heads = slots.map { if case .dayDivider = $0.kind { return true } else { return false } }
-        let real = TrainsLook.hourly.sectionEdges(isDayHeading: heads)
+        let real = TrainsLook.timeline.sectionEdges(isDayHeading: heads)
         #expect(
             real.starts.count == heads.filter { $0 }.count,
             "A card starts under every day's heading"
@@ -224,22 +223,19 @@ struct TrainsLookTests {
 
     @Test func everyLookDrawsEveryTrainOfTheList() {
         let built = list()
-        let trains = built.trains
-        for byHour in [false, true] {
-            let slots = built.slots(byHour: byHour)
-            let drawn: [TrainTime] = slots.compactMap { slot in
-                if case .train(let train, _, _, _) = slot.kind { return train }
-                return nil
-            }
-            #expect(drawn == trains, "No look leaves a train out")
-            #expect(slots.map(\.id) == slots.map(\.id).sorted(), "In the order of the clock")
-            #expect(Set(slots.map(\.id)).count == slots.count, "Every slot has its own id")
+        let slots = built.slots()
+        let drawn: [TrainTime] = slots.compactMap { slot in
+            if case .train(let train, _, _, _) = slot.kind { return train }
+            return nil
         }
+        #expect(drawn == built.trains, "No look leaves a train out")
+        #expect(slots.map(\.id) == slots.map(\.id).sorted(), "In the order of the clock")
+        #expect(Set(slots.map(\.id)).count == slots.count, "Every slot has its own id")
     }
 
     @Test func slotsAreTheDaysHeadingsNotesAndTrainsInOrder() {
         let built = list()
-        let slots = built.slots(byHour: false)
+        let slots = built.slots()
         // One heading a day, a slot a row, and nothing else.
         #expect(slots.count == built.days.reduce(0) { $0 + 1 + max($1.rows.count, 1) })
         let today = built.days[7]
@@ -273,64 +269,13 @@ struct TrainsLookTests {
             rows: []
         )
         built.days = [day]
-        for byHour in [false, true] {
-            let slots = built.slots(byHour: byHour)
-            #expect(
-                slots.count == 2 && slots[0].id == day.headerID && slots[1].id == day.headerID + 0.5
-            )
-            if case .noTrains = slots[1].kind {} else { Issue.record("An empty day has its note") }
-        }
+        let slots = built.slots()
         #expect(
-            built.hasSlot(day.headerID + 0.5, byHour: false) && built.hasSlot(day.headerID, byHour: false) && !built.hasSlot(12, byHour: true)
+            slots.count == 2 && slots[0].id == day.headerID && slots[1].id == day.headerID + 0.5
         )
-    }
-
-    @Test func byHourEveryHourThatHasTrainsGetsAHeadingWithItsCount() {
-        let built = list()
-        let slots = built.slots(byHour: true)
-        let calendar = PathTime.calendar
-        var hours = 0
-        for (index, slot) in slots.enumerated() {
-            guard case .hour(let title, let count) = slot.kind else { continue }
-            hours += 1
-            // The trains under a heading, up to the next heading of any kind, are that hour's.
-            var under: [Date] = []
-            for next in slots[(index + 1)...] {
-                if case .train(let train, _, _, _) = next.kind { under.append(train.time) } else if case .trainDivider = next.kind { continue } else { break }
-            }
-            #expect(
-                under.count == count && count > 0,
-                "\(title) says \(count) and has \(under.count)"
-            )
-            let hour = calendar.component(.hour, from: under[0])
-            #expect(
-                under.allSatisfy { calendar.component(.hour, from: $0) == hour } && title == TrainList.hourTitle(hour)
-            )
-            #expect(built.hasSlot(slot.id, byHour: true) && !built.hasRow(slot.id))
-        }
-        // The weekday fixture runs from 6 AM to 10:50 PM direct, and overnight via Hoboken.
-        #expect(hours > built.days.count * 10)
-        #expect(slots.filter(\.isTrain).count == built.slots(byHour: false).filter(\.isTrain).count)
-    }
-
-    @Test func aRouteNoteOnTheHourComesUnderTheNewHoursHeading() {
-        let built = list()
-        let slots = built.slots(byHour: true)
-        for index in slots.indices.dropFirst() {
-            if case .trainDivider = slots[index].kind, case .hour = slots[index - 1].kind {
-                #expect(slots[index + 1].isTrain, "heading, note, train")
-                return
-            }
-        }
-        // Not every schedule has a route change on the hour; when the fixture's has none, nothing to check.
-    }
-
-    @Test func hourTitlesReadAsAClockDoes() {
+        if case .noTrains = slots[1].kind {} else { Issue.record("An empty day has its note") }
         #expect(
-            [0, 1, 9, 11, 12, 13, 23].map(TrainList.hourTitle) == ["12 AM", "1 AM", "9 AM", "11 AM", "12 PM", "1 PM", "11 PM"]
-        )
-        #expect(
-            TrainList.trainCount(1) == "1 train" && TrainList.trainCount(6) == "6 trains" && TrainList.trainCount(0) == "0 trains"
+            built.hasSlot(day.headerID + 0.5) && built.hasSlot(day.headerID) && !built.hasSlot(12)
         )
     }
 

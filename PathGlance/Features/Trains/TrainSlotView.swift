@@ -143,8 +143,8 @@ struct TrainBlock: View, Equatable {
     }
 }
 
-/// One child of a train list, in the look chosen for the tab: a day's heading, an hour's,
-/// a route note or a train, at the look's one height, with its stretch of the card behind
+/// One child of a train list, in the look chosen for the tab: a day's heading, a route
+/// note or a train, at the look's one height, with its stretch of the card behind
 /// it. Drawn again only when something it shows has changed: the list hands the stack
 /// other children as it scrolls (`ListFrame`), and the ones that stay are left alone.
 struct TrainSlotView: View, Equatable {
@@ -246,8 +246,6 @@ struct TrainSlotView: View, Equatable {
                     .padding(.leading, look.leading)
                     .padding(.trailing, look.trailing)
             }
-        case .hour(let title, let trains):
-            hourHeading(title, trains: trains)
         case .trainDivider(let name):
             trainDivider(name, lines: slot.lines)
         case .train(let train, let cells, let ride, let route):
@@ -280,29 +278,6 @@ struct TrainSlotView: View, Equatable {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
-        .accessibilityAddTraits(.isHeader)
-    }
-
-    /// "9 AM", with how many trains leave in that hour, over them.
-    private func hourHeading(_ title: String, trains: Int) -> some View {
-        rowHigh(alignment: .bottom) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title)
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(.primary)
-                Spacer(minLength: Theme.Spacing.sm)
-                Text(TrainList.trainCount(trains))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            .monospacedDigit()
-            .lineLimit(1)
-            .padding(.leading, look.leading)
-            .padding(.trailing, look.trailing)
-            .padding(.bottom, Theme.Spacing.badgeSide)
-        }
-        .overlay(alignment: .bottom) { Divider().padding(.leading, look.leading) }
-        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
 

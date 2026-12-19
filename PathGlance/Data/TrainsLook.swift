@@ -12,20 +12,16 @@ enum TrainsLook: String, CaseIterable, Identifiable, Sendable {
     /// **The default since 2026-12-13**, named "Default" (the owner: "make Plain the default
     /// look"): the rows straight on the page, with no card behind them. "Plain" until then.
     case plain
-    /// The rows on grey cards, a card a day, named "Grouped": the list as it was until
-    /// 2026-12-13, when it was "Default". Stored as "standard", its word since 2026-12-04,
-    /// so a rider who chose it keeps it.
-    case grouped = "standard"
     /// A rail down the left with a dot for each train.
     case timeline
-    /// The departure large, with the minutes left under it and each ride's length.
+    /// The departure large, with the minutes left under it and each ride's length. Kept
+    /// on 2026-12-18 as a "maybe": still under the owner's consideration.
     case countdown
-    /// Small rows, so more trains are on screen at once.
-    case compact
-    /// A heading for each hour, saying how many trains it has.
-    case hourly
     /// A card for each train: its times, then where it goes and how long it takes.
     case cards
+    // Removed 2026-12-18 (the owner kept the four above): Grouped (stored "standard"),
+    // Compact ("compact") and By hour ("hourly"). A rider stored on one gets the default
+    // (`stored`).
 
     var id: String { rawValue }
 
@@ -36,11 +32,8 @@ enum TrainsLook: String, CaseIterable, Identifiable, Sendable {
     var name: String {
         switch self {
         case .plain: return "Default"
-        case .grouped: return "Grouped"
         case .timeline: return "Timeline"
         case .countdown: return "Countdown"
-        case .compact: return "Compact"
-        case .hourly: return "By hour"
         case .cards: return "Cards"
         }
     }
@@ -49,11 +42,8 @@ enum TrainsLook: String, CaseIterable, Identifiable, Sendable {
     var detail: String {
         switch self {
         case .plain: return "no card"
-        case .grouped: return "a card a day"
         case .timeline: return "rail and dots"
         case .countdown: return "big times"
-        case .compact: return "more trains"
-        case .hourly: return "hour headings"
         case .cards: return "one per train"
         }
     }
@@ -62,23 +52,20 @@ enum TrainsLook: String, CaseIterable, Identifiable, Sendable {
     /// before the text size scales it. One height for all, as the lazy list needs.
     var rowHeight: CGFloat {
         switch self {
-        case .plain, .grouped, .timeline, .hourly: return 44
+        case .plain, .timeline: return 44
         case .countdown: return 60
-        case .compact: return 30
         case .cards: return 72
         }
     }
 
-    /// The trains of each hour stand under a heading of their own.
-    var groupsByHour: Bool { self == .hourly }
-
     /// The rows lie on grey cards.
-    var hasCard: Bool { self != .plain && self != .cards }
+    var hasCard: Bool { self == .timeline || self == .countdown }
 
     /// Where a new date starts the card ends, and the next day's starts after its heading,
     /// so the new date reads as a new section and not a line inside one card (the owner,
     /// 2026-12-13: "if it's a new date (for … Timeline, Countdown, Compact, and By Hour),
-    /// end the section so it is obvious that it is a new date"). Every look with a card;
+    /// end the section so it is obvious that it is a new date"; Timeline and Countdown are
+    /// the two of those kept on 2026-12-18). Every look with a card;
     /// the default keeps its divider, and Cards are a card each already.
     var endsSectionAtNewDay: Bool { hasCard }
 
@@ -93,7 +80,7 @@ enum TrainsLook: String, CaseIterable, Identifiable, Sendable {
 
     /// A late train's two times stand side by side, not one over the other: the row has
     /// one line for them.
-    var keepsTimesOnOneLine: Bool { self == .compact || self == .cards }
+    var keepsTimesOnOneLine: Bool { self == .cards }
 
     /// Rows are parted by a hairline.
     var hasDividers: Bool { self != .cards }
@@ -102,7 +89,8 @@ enum TrainsLook: String, CaseIterable, Identifiable, Sendable {
     static let key = "trainsLook"
 
     /// The look a stored value stands for: nothing stored, or one this build does not
-    /// know, is the default. "standard" is Grouped (chosen when it was the default).
+    /// know, is the default. That includes the looks removed on 2026-12-18, "standard"
+    /// (Grouped, and Default before 2026-12-13), "compact" and "hourly".
     static func stored(_ raw: String?) -> TrainsLook {
         raw.flatMap(TrainsLook.init(rawValue:)) ?? defaultLook
     }
