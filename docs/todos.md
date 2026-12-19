@@ -45,6 +45,13 @@ Open work, in one list. No tickets, no board.
 - [ ] README and docs screenshots, from `TEST_RUNNER_SHOT_DIR`, once the build is approved (2026-11-23)
 	- 2026-12-12: the owner will update the README screenshots when the demo is being built; until then it stays a to-do and nobody starts it.
 
+## Demo videos and pictures
+
+- [ ] Record the demos from the app in demo mode, as [Demo](process/demo.md) says: R1's app scenes, R3, R5's Issues scene, the stills (2026-12-18)
+	- Demo mode built (`-demo YES`, `-fixedNow`, `-offlineFeed`, `-demoOpen`…), `scripts/shots.sh` pictures every screen, a baseline in `docs/visuals/demo-baseline-2026-12-18/` (2026-12-18)
+	- [ ] R3 v2's "train list's looks" scene names Compact and By hour, which are being removed: film it again with Default, Timeline, Countdown and Cards (2026-12-18)
+	- [ ] The owner's answers to MK1, MK3 to MK7 on the design page (MK7: sample issues in an ad) (2026-12-18)
+
 ## Widget
 
 - [x] Idea, undecided: let the station or line label be bolder than the times (2026-11-23)
