@@ -349,6 +349,14 @@ Listed so the set is complete; what each does is in its tab's doc.
 
 ## App icon
 
-One image, `AppIcon-1024.png` (1024 × 1024), in `PathGlance/Assets.xcassets/AppIcon.appiconset`: the design called G5, eyes peeking over the silver with a blue arrow below (decided 2026-11-26). No dark or tinted variant is drawn; iOS makes its own. A port needs its platform's sizes cut from the same art (an adaptive icon on Android, favicons and a web app icon on the web).
+Three images of 1024 × 1024 in `PathGlance/Assets.xcassets/AppIcon.appiconset`, one for each appearance iOS 18 and later asks for (built 2026-12-18, the owner: go ahead, and may change their mind; until then there was one image and iOS made its own dark and tinted icons):
 
-The asset catalog holds nothing else: no other named colour and no image.
+| File | Appearance (`Contents.json`) | What it is |
+|---|---|---|
+| `AppIcon-1024.png` | any (light) | The design called G5, eyes peeking over the silver with a blue arrow below (decided 2026-11-26). Opaque |
+| `AppIcon-1024-dark.png` | `luminosity: dark` | G5's shapes with no sky, on a clear ground that iOS fills with its dark gradient: the eyes `#EEF1F6` with pupils `#0A0E1C`, the edge the eyes peek over `#3D7CF0`, the panel graphite `#3A3E47` to `#23262C` from top to bottom, the arrow `#5B9BFF`. The navy edge and the dark-blue arrow of G5 would vanish on black, so both are a lighter PATH blue |
+| `AppIcon-1024-tinted.png` | `luminosity: tinted` | The same shapes in greys on a clear ground, for iOS to turn into the rider's tint by their lightness: the eyes and the arrow nearly white (96%, 98%), the pupils black, the edge 78%, the panel 36% to 22% so the arrow stands out |
+
+The dark and tinted images are G5 redrawn in Core Graphics from its measured shapes (the eyes' circles, the pupils and their glints, the edge at 464 to 480 points, the rounded arrow), not cut from the PNG, so their edges are clean on a clear ground. Side by side: [`visuals/app-icon-2026-12-18/variants.png`](../visuals/app-icon-2026-12-18/variants.png). Not seen on a phone's Home Screen ([watchlist](../watchlist.md)). A port needs its platform's sizes cut from the same art (an adaptive icon on Android, favicons and a web app icon on the web).
+
+The asset catalog holds nothing else beyond `AccentColor`: no other image.

@@ -294,10 +294,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-115 decisions, in [`shared.md`](shared.md).
+116 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-18 | [The app icon has dark and tinted images of its own](shared.md#d-20261218-03) | built; seen in pictures, not on a phone; the owner may revisit |
 | 2026-12-18 | [An updated phone downloads the schedule once for its lines](shared.md#d-20261218-02) | built; unit-tested, not seen on a phone |
 | 2026-12-15 | [The custom fade copies Apple's dimming tail: a light dimming 42 points under the pinned edge, no blur](shared.md#d-20261215-01) | built; unit-tested, measured in simulator pictures, light and dark, not on a phone |
 | 2026-12-15 | [The custom fade draws a share of Apple's soft edge at every height, blur and dimming; 75% by default, FolledoUI's too; Apple's untouched](shared.md#d-20261215-04) | built; unit-tested, measured at 75, 90, 100 and 110% in simulator pictures, light and dark; not on a phone |
@@ -400,7 +401,7 @@ Every decision made about PathGlance, one file per screen, with this page as the
 | 2026-11-29 | [Closing a sheet closes only that sheet](shared.md#d-20261129-74) | built |
 | 2026-11-27 | [Turning "From station" off is explained first by a guide](shared.md#d-20261127-14) | built |
 | 2026-11-27 | [Fixed: Settings can be opened again after a guide shown inside it](shared.md#d-20261127-16) | built |
-| 2026-11-26 | [The app icon is G5](shared.md#d-20261126-10) | built |
+| 2026-11-26 | [The app icon is G5](shared.md#d-20261126-10) | built; "no dark or tinted variant" replaced by [2026-12-18](shared.md#d-20261218-03) |
 | 2026-11-26 | [Everything is named PathGlance: project, targets, bundle IDs, repo](shared.md#d-20261126-11) | built |
 | 2026-11-26 | [Checks in a list stay round; a lone box stays a rounded square](shared.md#d-20261126-13) | built |
 | 2026-11-25 | [The station button brings the Trains tab forward first](shared.md#d-20261125-02) | built |

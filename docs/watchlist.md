@@ -209,6 +209,16 @@
 	- **Screenshot:**
 	- **Confirmed:**
 
+### The app icon
+
+- [ ] **The dark and tinted icons read on a real Home Screen** (2026-12-18). Drawn for iOS 18 and later's appearances from G5's shapes; seen only as pictures (`docs/visuals/app-icon-2026-12-18/variants.png`).
+	- **Assumes:** iOS fills a clear ground with its own dark gradient, and turns the tinted image's lightness into the tint, as the picture imitates.
+	- **Shows:** the app's icon on the Home Screen, in Spotlight and in Settings, in Dark and Tinted.
+	- **Could be wrong:** the graphite panel too close to iOS's dark ground; the tinted panel too strong or too faint against the eyes and arrow.
+	- **Check:** Home Screen › Edit › Customize › Dark, then Tinted with two or three tints.
+	- **Screenshot:**
+	- **Confirmed:**
+
 ### Widgets on a real lock screen
 
 - [ ] **The room on phones nobody has measured on a phone** (the previews use the simulator table since 2026-12-15, `LockScreenRoom.table`).

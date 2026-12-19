@@ -6,6 +6,8 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 ## 2026-12-18
 
+- <a id="d-20261218-03"></a>**The app icon has dark and tinted images of its own.** The owner: go ahead (and may change their mind). `AppIcon.appiconset` holds G5 for any appearance, a dark image (G5's shapes on a clear ground, the edge and arrow a lighter PATH blue, the panel graphite) and a tinted one (the same shapes in greys on a clear ground), each 1024, as iOS 18 and later ask. Built and compiled into the app with no warning; seen as pictures, not on a phone; the owner may revisit the look. Replaces "Dark and tinted variants are not drawn" in [2026-11-26](#d-20261126-10). → [Tokens](../shared/tokens.md#app-icon)
+
 - <a id="d-20261218-02"></a>**An updated phone downloads the schedule once for its lines.** The owner's call on "ask for one fresh download after updating?": yes. The first time the app comes to the foreground with a stored schedule that has no line on any departure, and it has not asked before, it downloads the schedule whatever its age and records that it asked (`LineDownload.claim`, `linesDownloadAsked`), whether the download works or not: one request a phone, once. Chosen over "after every app version change", which would ask on every later update for nothing. Unit-tested (`LineDownloadTests`); not seen on a phone. → [Data sources](../shared/data-sources.md#when-the-schedule-is-downloaded)
 
 ## 2026-12-15
@@ -213,7 +215,7 @@ Newest first, one bullet per decision, worded as it was written on the day. A bu
 
 ## 2026-11-26
 
-- <a id="d-20261126-10"></a>The app icon is G5: eyes peeking over the silver, a blue arrow below. In the app and on the site. Dark and tinted variants are not drawn. → [The app](../app/README.md)
+- <a id="d-20261126-10"></a>**Replaced in part** (dark and tinted variants are now drawn) by [2026-12-18](#d-20261218-03). The app icon is G5: eyes peeking over the silver, a blue arrow below. In the app and on the site. Dark and tinted variants are not drawn. → [The app](../app/README.md)
 - <a id="d-20261126-11"></a>Everything is named PathGlance: the Xcode project, targets, folders, bundle IDs (`com.samuelfolledo.PathGlance`, `.Widget`), the App Group (`group.com.samuelfolledo.PathGlance`) and the GitHub repo. This replaces the 2026-11-23 note that the project kept its first name. → [The app](../app/README.md)
 - <a id="d-20261126-13"></a>Checks in a list of choices stay round; the lone box in a popup or beside a section title stays a rounded square. Confirmed. → [UI](../shared/ui.md#check-marks)
 

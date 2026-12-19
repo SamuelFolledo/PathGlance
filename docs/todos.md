@@ -25,7 +25,9 @@ Open work, in one list. No tickets, no board.
 	- Rules already set: underline tabs; the next train stays stacked under each line name, scrolled or not; "From \<station\>" shows at rest at every text size, leaves on scrolling down and returns at the top or an earlier time; the date is always on screen (2026-11-23)
 - [x] Pick the app icon (two-arrow set A1 to A24, PathGlance set G1 to G12), draw it at 1024 px, add it to the app and site (2026-11-23)
 	- G5 chosen and added; the widget extension has no icon of its own (2026-11-26)
-- [ ] Dark and tinted variants of the app icon (2026-11-26)
+- [x] Dark and tinted variants of the app icon (2026-11-26)
+	- Built on the owner's go-ahead: a dark and a tinted 1024 image in the icon set, drawn from G5's shapes ([Tokens](shared/tokens.md#app-icon), [picture](visuals/app-icon-2026-12-18/variants.png)). The owner may change their mind on the look (2026-12-18)
+	- [ ] See both on the owner's Home Screen: Settings › Home Screen › Dark, then Tinted (2026-12-18)
 - [ ] Decide on the Issues tab ideas IA to IF and the Widget tab ideas WA to WF (2026-11-23)
 	- Issues round two drawn (IG to IN, detail sheets DA and DB). DA chosen as the detail sheet and IN liked for the Trains tab (2026-11-25); both built 2026-11-26. The list is IG tabs with IH-b content, built 2026-11-27
 	- Widget tab: drawings asked for underline tabs switching the preview between half and full width, and for a small one-slot widget; not decided (2026-11-25)
