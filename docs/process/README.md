@@ -6,6 +6,7 @@
 | [App Store listing](app-store-listing.md) | What goes in each App Store Connect field, and what is entered (most of it, 2026-12-09) |
 | [Asking the Port Authority](port-authority-email.md) | The email asking PATH about using its schedules, live times and alerts, where to send it, and what to do with the answer |
 | [Where logic lives and how it is tested](testing.md) | The rule that a file either draws or decides, where each kind of file goes, the 85% floor and `scripts/coverage.py` |
+| [Moving onto FolledoUI](folledoui-migration.md) | The plan for this app's move onto FolledoUI (iOS-69): what it waits on, the package setup, the theme, every component's FolledoUI counterpart with counts, the before-and-after pictures, steps P0–P8, the rules and docs that change (2026-12-17) |
 | [UI tests](ui-tests.md) | Running the unit and UI tests, screenshots, launch arguments, known traps |
 
 ## A change, start to finish
