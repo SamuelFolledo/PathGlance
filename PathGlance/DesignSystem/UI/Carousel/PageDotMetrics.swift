@@ -16,7 +16,7 @@ enum PageDotMetrics {
     /// From one dot's leading edge to the next one's: the width each dot's touch has.
     static var pitch: CGFloat { dot + spacing }
 
-    /// "Preset 2 of 17, Packed": which page a dot goes to.
+    /// "Preset 2 of 17, Packed" on the Rectangle's strip: which page a dot goes to.
     static func label(
         noun: String,
         page: Int,

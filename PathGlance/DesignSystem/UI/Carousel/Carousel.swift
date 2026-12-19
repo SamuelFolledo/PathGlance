@@ -17,7 +17,8 @@ struct PageDots: View {
     let index: Int
     /// What a page is called, for VoiceOver: "Notice 2 of 3".
     var noun = "Page"
-    /// Each page's own name, read after its number: "Preset 2 of 17, Packed".
+    /// Each page's own name, read after its number: "Preset 2 of 17, Packed" on the
+    /// Rectangle's strip.
     var names: [String] = []
     /// A dot was tapped. Without it the dots only show where things stand.
     var onSelect: ((Int) -> Void)?

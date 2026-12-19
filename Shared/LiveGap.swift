@@ -2,8 +2,8 @@ import Foundation
 
 /// SIGNAL 2 of 2 that a line is not running: "No live trains", inferred from PATH's live
 /// feed. (Signal 1 is PATH's own alert, "Suspended": see `BoardPlan.apply(issues:)` and
-/// `BoardPlan.Group.status` in Board.swift.) Proposed 2026-11-30 on the owner's idea,
-/// awaiting his confirmation. The full write-up, including what to change when PATH
+/// `BoardPlan.Group.status` in Board.swift.) Proposed 2026-11-30 on the owner's idea and
+/// confirmed by him 2026-12-02. The full write-up, including what to change when PATH
 /// changes its feed, is docs/shared/data.md, "Two signals that a line is not running".
 ///
 /// WHY IT EXISTS

@@ -43,8 +43,9 @@ enum WarningSign {
 ///
 /// PATH has no field that says a line is suspended, so the app has two signals, worded
 /// differently because one is PATH's statement and the other a guess. Proposed
-/// 2026-11-30, awaiting the owner. Both are written up, with what to change if PATH
-/// changes its feeds, in docs/shared/data.md, "Two signals that a line is not running".
+/// 2026-11-30 and confirmed by the owner 2026-12-02. Both are written up, with what to
+/// change if PATH changes its feeds, in docs/shared/data.md, "Two signals that a line is
+/// not running".
 enum LineStatus: String, Hashable, Sendable {
     /// SIGNAL 1, from PATH's alert feed. An open alert thread of the suspension kind
     /// (its text says "suspend…" or "suspension": `IssueWording.saysSuspended`) names a
@@ -437,7 +438,7 @@ struct WidgetStyle: Hashable, Codable, Sendable {
     var compress = false
     /// The "From J Sq: 9:04 PM" row above the lines.
     var showsHeader = true
-    /// Minutes until each train ("4, 14, 24 min") instead of clock times.
+    /// Minutes until each train ("4 min, 14, 24": the unit on the first) instead of clock times.
     var showsMinutes = false
     /// "Number of lines to show", 1 to 3 on every preset, as the user set it. What is
     /// drawn is `lineCount`: the station row takes priority for the room it needs, so

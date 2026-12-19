@@ -5,7 +5,7 @@ import SwiftUI
 struct InlineLook: Hashable, Codable, Sendable {
     /// "JSQ → " before the line: the station the trains leave from.
     var showsFrom = true
-    /// "in 4, 24 min" instead of clock times.
+    /// "in 4 min, 14" instead of clock times: the unit on the first wait.
     var showsMinutes = false
     /// Follows the line's second train: for a walk too long to catch the next one.
     var skipNext = false
