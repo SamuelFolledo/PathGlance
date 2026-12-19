@@ -165,7 +165,7 @@ A preset: `id` (stable, stored), `name` (on screen, under its card), `detail` (a
 | `bignumber` | Big number | The wait as large as it goes | `showsFrom` false, `lineBelow` true | `4 min` / `33rd` |
 | `bare` | Bare | Minutes, with no circle behind them | `showsCircle` false | `JSQ` / `4 min` / `33rd` |
 | `ridetime` | Ride time | The wait, and how long the ride is under it | `showsFrom` false, `unitStyle` short, `showsRide` true (added 2026-12-10; the ride needs the station row off) | `33rd` / `4m` / `→22m` |
-| `nightowl` | Night owl | When the next train leaves, with AM or PM | `showsMinutes` false, `showsPeriod` true (added 2026-12-10) | `JSQ` / `9:20` / `AM` |
+| `nightowl` | Night owl | When the next train leaves, with AM or PM | `showsMinutes` false, `showsPeriod` true (added 2026-12-10; with the station on top, AM or PM sits beside the time and the line under it, as on Clock time: corrected 2026-12-18, the table had `JSQ` / `9:20` / `AM`, which the face never drew) | `JSQ` / `9:20 AM` / `33rd` |
 
 Every Round preset is at `density` regular and follows the Rectangle for neither font nor size. One becomes another when its settings are changed to match (`LineRangeTests.oneRoundPresetBecomesAnotherBySettingsAlone`).
 

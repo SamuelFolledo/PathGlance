@@ -208,30 +208,31 @@ Source: `WidgetPreset.builtIn`; each preset's exact `detail` string, every field
 
 ### What the smaller room changed
 
-Trains named on each line, on the sample trains, before (the whole slot) and after (the room inside it), from `RectangleFitTests.trains`. Nothing else about a preset changed: no font, size or row.
+Trains named on each line, on the sample trains, before (the whole slot) and after (the room inside it), from `RectangleFitTests.trains`. Nothing else about a preset changed: no font, size or row. The counts are as pinned since a line is tried 12% smaller before a train is dropped (`BoardFit`, 2026-12-12); this table still showed the counts of 2026-12-04 until 2026-12-18, when the test that checks it was first run since then.
 
-| Preset | Widest phones: 172 → 156 points | Other phones: 160 → 144 points (145 since 2026-12-11, the same counts) |
+| Preset | Widest phones: 172 → 156 points | Other phones: 160 → 145 points |
 |---|---|---|
-| Default | 3 → 3 | 3 → **2** |
-| Packed | 5 → **4** | 4 → 4 |
-| Large | 3 → 3 | 3 → **2** |
-| Next train | 1 → 1 | 1 → 1 |
-| Departure board | 4 → 4 | 4 → **3** |
-| Schedule | 3 → 3 | 3 → 3 |
-| Soft | 3 → 3 | 3 → **2** |
-| Commuter | 3 → **2** | 2 → 2 |
+| Default | 3 → 3 | 3 → 3 |
+| Packed | 6 → **5** | 5 → **4** |
+| Large | 3 → 3 | 3 → 3 |
+| Next train | 2 → **1** | 1 → 1 |
+| Departure board | 4 → 4 | 4 → 4 |
+| Schedule | 4 → 4 | 4 → **3** |
+| Soft | 3 → 3 | 3 → 3 |
+| Commuter | 3 → 3 | 3 → **2** |
 | Next two | 2 → 2 | 2 → 2 |
-| Terminal | 3 → **2** | 3 → **2** |
+| Terminal | 4 → **3** | 3 → 3 |
 | Headline | 3 → 3 | 3 → 3 |
-| Three lines | 3 → 3 | 3 → 3 |
-| Countdown | 5 → **4** | 4 → 4 |
-| Ride time | 3 → **2** | 2 → 2 |
-| My line | 3 → **2** | 2 → 2 |
-| Night owl | 2 → **1** | 1 → 1 |
+| Three lines | 4 → 4 | 4 → **3** |
+| Countdown | 5 → 5 | 5 → **4** |
+| Ride time | 4 → **3** | 3 → 3 |
+| My line | 3 → 3 | 3 → **2** |
+| Night owl | 2 → 2 | 2 → **1** |
+| Bold times | 3 → 3 | 3 → 3 |
 
-- **On the widest phones, the owner's among them, seven presets name one train fewer**: Packed, Commuter, Terminal, Countdown, Ride time, My line and Night owl. This is what the lock screen was already showing.
-- **On other phones five do**: Default, Large, Departure board, Soft and Terminal. That rests on the assumed room (144 points when this was counted, 145 since 2026-12-11); if iOS leaves those phones more, the preview now shows one train too few where it showed one too many.
-- Night owl, made to show AM and PM after every time, has room for one time a line on every phone.
+- **On the widest phones, the owner's among them, four presets name one train fewer**: Packed, Next train, Terminal and Ride time.
+- **On other phones seven do**: Packed, Schedule, Commuter, Three lines, Countdown, My line and Night owl. That rests on the assumed room (145 points); if iOS leaves those phones more, the preview shows one train too few. Ride time was among them until the line was tried smaller first (2026-12-12): it now names three in both (corrected here 2026-12-18).
+- Night owl, made to show AM and PM after every time, has room for one time a line on the smaller phones and two on the widest.
 
 ### Round presets
 

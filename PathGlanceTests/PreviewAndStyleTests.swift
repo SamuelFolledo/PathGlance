@@ -553,7 +553,8 @@ struct RectangleFitTests {
         )
         #expect(
             RectangleFitTests.trains.filter { $0.room != $0.slot }.map(\.id)
-            == ["packed", "timetable", "commuter", "threelines", "countdown", "ridetime", "myline", "nightowl"]
+            == ["packed", "timetable", "commuter", "threelines", "countdown", "myline", "nightowl"],
+            "Ride time names three in both on the other phones since a line is tried smaller first (2026-12-12)"
         )
     }
 }

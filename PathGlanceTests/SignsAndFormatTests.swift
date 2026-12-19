@@ -153,7 +153,7 @@ struct PresetTableTests {
         ("bignumber", "Big number", ["showsFrom": "false", "lineBelow": "true"], ["4 min", "33rd"]),
         ("bare", "Bare", ["showsCircle": "false"], ["JSQ", "4 min", "33rd"]),
         ("ridetime", "Ride time", ["showsFrom": "false", "unitStyle": "short", "showsRide": "true"], ["33rd", "4m", "→22m"]),
-        ("nightowl", "Night owl", ["showsPeriod": "true", "showsMinutes": "false"], ["JSQ", "9:20", "AM"]),
+        ("nightowl", "Night owl", ["showsPeriod": "true", "showsMinutes": "false"], ["JSQ", "9:20 AM", "33rd"]),
     ]
 
     @Test func theRoundPresetsAreTheseSevenInThisOrder() {
