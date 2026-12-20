@@ -24,6 +24,17 @@ import UIKit
 ///
 /// The limits are about twice what was measured, so a slower Mac passes and a change
 /// that brings back a cost that grows with the place does not.
+///
+/// **Every cost is the time the main thread ran, the least of several goes** (2026-12-20).
+/// A Mac loaded by other work (load averages of 38 to 330 seen on 16 cores while other
+/// sessions built) made a drawing take two to four times its cost by the clock on the
+/// wall, and seven checks failed with the code unchanged. Load only adds time: the time
+/// the main thread waited for a core (so it is not counted: `mainThreadTime`, the thread's
+/// own running time), and slower goes (so the least of several goes is taken: `least`).
+/// What is measured is still what the main thread spends on the drawing, the cost these
+/// limits were set for; a check fails only when every go is over its limit, which more
+/// work in the drawing does on any Mac (checked by making the rows' drawing do 250 ms
+/// more work: every cost check failed).
 @MainActor @Suite("What switching look costs")
 struct TrainLookCostTests {
     private let now = Fixture.date("2026-11-24 09:00")
@@ -41,13 +52,43 @@ struct TrainLookCostTests {
         )
     }
 
-    /// The quickest of three goes, in milliseconds: one slow go is the Mac, not the code.
+    /// The quickest of `goes` goes of the main thread's own time, in milliseconds: one
+    /// slow go is the Mac, not the code.
     private func quickest(_ body: () -> Void) -> Double {
-        (0..<3).map { _ in
-            let start = CACurrentMediaTime()
+        (0..<TrainLookCostTests.goes).map { _ in
+            let start = TrainLookCostTests.mainThreadTime()
             body()
-            return (CACurrentMediaTime() - start) * 1000
+            return TrainLookCostTests.mainThreadTime() - start
         }.min() ?? 0
+    }
+
+    /// How many goes a cost is given.
+    static let goes = 8
+
+    /// The time the calling thread has spent running, in milliseconds: its own work,
+    /// and not the time it waited while other processes had the Mac's cores.
+    static func mainThreadTime() -> Double {
+        var time = timespec()
+        clock_gettime(CLOCK_THREAD_CPUTIME_ID, &time)
+        return Double(time.tv_sec) * 1000 + Double(time.tv_nsec) / 1_000_000
+    }
+
+    /// The least of up to `goes` measurements, in milliseconds, stopping at the first
+    /// one under `limit`: a loaded Mac only adds time, so the least is the code's cost.
+    /// `again` puts things back as they were before the next go (a list put back where it
+    /// stood, a look put back); it is not measured.
+    static func least(
+        under limit: Double,
+        _ measure: () async throws -> Double,
+        again: () async throws -> Void = {}
+    ) async throws -> Double {
+        var best = Double.infinity
+        for go in 0..<goes {
+            if go > 0 { try await again() }
+            best = min(best, try await measure())
+            if best < limit { break }
+        }
+        return best
     }
 
     @Test func threeWeeksOfTrainsAreWorkedOutWellInsideAFrame() {
@@ -128,13 +169,14 @@ struct TrainLookCostTests {
             )
         }
 
-        /// Milliseconds the main thread is held by `body` and the drawing it causes.
+        /// Milliseconds the main thread spends on `body` and the drawing it causes: the
+        /// time it ran, not the time it waited for a core (`mainThreadTime`).
         func drawn(_ body: () -> Void) -> Double {
-            let start = CACurrentMediaTime()
+            let start = TrainLookCostTests.mainThreadTime()
             body()
             window.layoutIfNeeded()
             CATransaction.flush()
-            return (CACurrentMediaTime() - start) * 1000
+            return TrainLookCostTests.mainThreadTime() - start
         }
 
         /// Draws the list, or draws it again as it now is, and says what that cost.
@@ -227,21 +269,36 @@ struct TrainLookCostTests {
     @Test func aFirstDrawingAndAChangeOfLookCostTheSameWhereverTheListStands() async throws {
         let list = list
         for (name, place) in [("the present", list.rowID(for: now)), ("two weeks ahead", list.rowID(for: now.addingTimeInterval(14 * 86400)))] {
-            let host = try Host(list: list, at: place)
-            defer { host.close() }
-            let first = host.show()
+            // Each go of a first drawing is a list of its own, in a window of its own.
+            let first = try await Self.least(under: 170) {
+                let host = try Host(list: list, at: place)
+                defer { host.close() }
+                return host.show()
+            }
             #expect(
                 first < 170,
-                "A list's first drawing at \(name): measured 40 to 80 ms (310 to 750 before), took \(first)"
+                "A list's first drawing at \(name): measured 40 to 80 ms (310 to 750 before), least of \(Self.goes) took \(first)"
             )
+            let host = try Host(list: list, at: place)
+            defer { host.close() }
+            host.show()
             await host.rest()
             #expect(host.stands(at: place))
+            var previous = host.look
             for look in [TrainsLook.countdown, .cards, .timeline, .plain] {
-                host.look = look
-                let change = host.show()
+                let change = try await Self.least(under: 220) {
+                    host.look = look
+                    return host.show()
+                } again: {
+                    // Back to the look it came from, so each go is the same change.
+                    host.look = previous
+                    host.show()
+                    await host.rest()
+                }
+                previous = look
                 #expect(
                     change < 220,
-                    "To \(look.name) at \(name): measured 45 to 105 ms (260 to 630 before), took \(change)"
+                    "To \(look.name) at \(name): measured 45 to 105 ms (260 to 630 before), least of \(Self.goes) took \(change)"
                 )
                 await host.rest()
                 // The list still stands where it stood: the look changed, not the place.
@@ -277,11 +334,25 @@ struct TrainLookCostTests {
         host.show()
         await host.rest()
         // As `TrainListPage.move` does: the child is named, and the rows carry the move out.
+        var from = present
         for (place, animated) in [(ahead, false), (present, true), (back, true), (ahead, true), (present, false)] {
-            host.top = place
-            host.move = host.move.next(to: try #require(place), animated: animated)
-            let cost = host.show()
-            #expect(cost < 220, "A move costs what a drawing costs, however far: took \(cost)")
+            let target = try #require(place), origin = try #require(from)
+            let cost = try await Self.least(under: 220) {
+                host.top = target
+                host.move = host.move.next(to: target, animated: animated)
+                return host.show()
+            } again: {
+                // Back where the move starts, so each go is the same move.
+                host.top = origin
+                host.move = host.move.next(to: origin, animated: false)
+                host.show()
+                _ = await host.settles(at: origin)
+            }
+            from = place
+            #expect(
+                cost < 220,
+                "A move costs what a drawing costs, however far: least of \(Self.goes) took \(cost)"
+            )
             #expect(
                 await host.settles(at: place),
                 "Animated \(animated): top \(host.box.window.top)"
@@ -306,27 +377,35 @@ struct TrainLookCostTests {
         // touched: one small move first, so the steps counted are plain steps.
         scroll.contentOffset.y += 1
         await host.rest()
-        var kept = 0, costs: [Double] = []
-        for step in 1...60 {
-            let y = scroll.contentOffset.y + (step <= 40 ? 150 : -150)
-            costs.append(host.drawn { scroll.contentOffset.y = y })
-            await host.rest(0.02)
-            if abs(scroll.contentOffset.y - y) < 1 { kept += 1 }
+        var kept: Int?
+        // The walk is made again, from where the last one ended, while its average is over
+        // the limit: the least average of the walks is the code's cost.
+        let mean = try await Self.least(under: 30) {
+            var steadily = 0, costs: [Double] = []
+            for step in 1...60 {
+                let y = scroll.contentOffset.y + (step <= 40 ? 150 : -150)
+                costs.append(host.drawn { scroll.contentOffset.y = y })
+                await host.rest(0.02)
+                if abs(scroll.contentOffset.y - y) < 1 { steadily += 1 }
+            }
+            // Whether every step stays is asked of the first walk.
+            kept = kept ?? steadily
+            return costs.reduce(0, +) / Double(costs.count)
         }
+        let first = kept ?? 0
         // The suite's other tests open windows of their own meanwhile, and a window
         // opening can hand this one its margins again, which moves the list once: one
         // step of the sixty may be that (seen 2026-12-11, about one run in four).
-        #expect(kept >= 59, "Every step stays where it was put: \(kept) of 60")
+        #expect(first >= 59, "Every step stays where it was put: \(first) of 60")
         #expect(host.box.window.offset == scroll.contentOffset.y)
         #expect(
             host.top == slots[frame.topIndex(host.box.window)].id,
             "The child that leads the list is the one reported"
         )
         #expect(host.top != list.rowID(for: now))
-        let mean = costs.reduce(0, +) / Double(costs.count)
         #expect(
             mean < 30,
-            "A step of 150 points: measured 10 to 11 ms on average (10 before), took \(mean)"
+            "A step of 150 points: measured 10 to 11 ms on average (10 before), least of \(Self.goes) walks took \(mean)"
         )
     }
 
@@ -464,12 +543,20 @@ struct TrainLookCostTests {
         await host.rest()
         #expect(host.away, "Two weeks ahead the way back is offered")
         // "Back to now": the list is put two screens short of the present and scrolls the rest.
-        host.top = present
-        host.move = host.move.next(to: present, animated: true)
-        let cost = host.show()
+        let cost = try await Self.least(under: 220) {
+            host.top = present
+            host.move = host.move.next(to: present, animated: true)
+            return host.show()
+        } again: {
+            // Back two weeks ahead, so each go is the same move.
+            host.top = ahead
+            host.move = host.move.next(to: ahead, animated: false)
+            host.show()
+            _ = await host.settles(at: ahead)
+        }
         #expect(
             cost < 220,
-            "Starting a move across two weeks costs what a drawing costs: took \(cost)"
+            "Starting a move across two weeks costs what a drawing costs: least of \(Self.goes) took \(cost)"
         )
         #expect(await host.settles(at: present), "Top \(host.box.window.top)")
         await host.rest(0.3)
