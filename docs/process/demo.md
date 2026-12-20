@@ -6,7 +6,7 @@
 
 ## Summary
 
-- **Demo mode** is a Debug build launched with `-demo YES`: the clock stands at **Wednesday, December 16, 2026, 8:14 AM** (New York), the schedule, live trains and issues are **sample data in the repo**, nothing is fetched from PATH and nothing is stored. Every run looks the same.
+- **Demo mode** is a Debug build launched with `-demo YES`: the clock stands at **Wednesday, December 16, 2026, 8:14 AM** (New York), the schedule, live trains and issues are **sample data in the repo**, nothing is fetched from PATH and nothing is stored. Every run looks the same, except "Go to date" (`-demoOpen date`), which stands at **today** at 8:14 AM so the calendar's two marks agree (below).
 - **`scripts/shots.sh`** takes a picture of every screen worth showing, light and dark, upright and on its side, on an iPhone 17 Pro Max simulator (and a 402-point phone if asked). It is also step P0's picture tool for the move onto FolledoUI ([plan](folledoui-migration.md)).
 - **The reels already have a plan**, on the design page (the owner's assistant keeps it, not this repo): R1 "Don't unlock", R3 "Make it yours", R5 "I built my own PATH app", and the landing demo L2. Their drawn animatics are version 2 in `marketing/PathGlance Demos/review/version2/`, waiting for the owner. This doc says how to film them from the real app.
 - **The lock screen widgets cannot be put in demo mode**: they run in their own process and always draw PATH's live data and the phone's clock. Only the app, and its Widget tab's previews, follow demo mode.
@@ -84,7 +84,7 @@ xcrun simctl launch <udid> com.samuelfolledo.PathGlance -demo YES -skipWelcome Y
 | `-demoTarget worldTradeCenter` | The line the Trains tab opens on |
 | `-demoFavorites christopherStreet` | Favorite stops, each a column in the train list (comma-separated) |
 | `-demoShape round` | The shape the Widget tab opens on (`rectangle`, `round`, `inline`) |
-| `-demoOpen stops` | Opens a sheet 1.5 s after launch: `stops` (the next train's stops), `issue` (the delay), `suspension`, `settings`, `date` ("Go to date") |
+| `-demoOpen stops` | Opens a sheet 1.5 s after launch: `stops` (the next train's stops), `issue` (the delay), `suspension`, `settings`, `date` ("Go to date"). **With `date` the demo's moment is today's date at 8:14 AM New York**, not Dec 16, unless `-fixedNow` names one (decided 2026-12-20, [below](#go-to-date-stands-at-today)) |
 | `-forceLandscape YES` | Turns the app on its side; without it demo mode stands the app upright at launch, whatever the last launch left |
 
 With them, the app's own arguments ([UI tests › Launch arguments](ui-tests.md#launch-arguments)): `-skipWelcome YES` (no welcome note), `-forgetChoices YES` (every screen on its default), `-startTab trains|issues|widget`, `-trainsLook plain|timeline|countdown|cards`, `-issuesAsList YES`, `-widgetPreviewLive YES` (the previews draw the demo's trains) or `-sampleWidgetData YES` (the previews draw the built-in sample: R3's "Live off"), `-resetWidgetLooks YES`, `-bannerDismissals none`, `-foldedSections "(settings-lines)"`.
@@ -107,6 +107,10 @@ All of it is made up in `DemoFeed`, on PATH's real lines and stations, and label
 
 From Journal Square, 33rd Street has no issue, so R1 and R3 can be filmed on a clean line; WTC carries the delay for R6. The Issues tab's badge counts 3 (the elevator notice is muted).
 
+### "Go to date" stands at today
+
+The system's date picker always rings the real today, and nothing in the app can move that ring. With the demo's Wednesday selected, the calendar showed two marked days (Dec 16 selected, Dec 18 ringed, in the 2026-12-18 baseline). So for that one scene the demo's moment is **today at the demo's 8:14 AM in New York** (`DemoMode.moment(opening:real:)`; the owner, 2026-12-20, D9 option 1; [decision](../decisions/release.md#d-20261220-01)): the selected day and the ringed today are the same day. The sample feed follows the clock, so its trains and issues are today's. `-fixedNow` still wins, for a picture that must not change. Unit test: `DemoModeTests.goToDateStandsAtTodayAtTheDemosTimeUnlessAMomentIsNamed`. Its picture changes each day it is taken: **leave `trains-date` out of the FolledoUI before-and-after comparison** ([plan](folledoui-migration.md#proving-it-looks-the-same)).
+
 ## Pictures: scripts/shots.sh
 
 ```
@@ -123,7 +127,7 @@ It builds a Debug app (into `~/Library/Caches/PathGlance/shots-build`), makes a 
 | `trains-wtc-delay` | The WTC tab: the delay's banner and the late times |
 | `trains-hoboken-suspended` | From Hoboken, the WTC tab: "Suspended" |
 | `trains-stops` | The next train's stops |
-| `trains-date` | "Go to date" |
+| `trains-date` | "Go to date", at today's date (8:14 AM): **its date changes with each run**, so it is left out of the FolledoUI before-and-after comparison |
 | `issues`, `issues-list` | The Issues tab on its stops, and as a list |
 | `issue-delay`, `issue-suspended` | An issue's sheet |
 | `widget-rectangle`, `widget-round`, `widget-inline` | The Widget tab's three shapes, previews on the demo's trains |
@@ -173,7 +177,6 @@ The owner's demo folder is `marketing/PathGlance Demos/` (another workstream's f
 
 - **Settings' debug card**, "Widget room (debug)", exists in Debug builds only, which demo mode is: crop Settings above it. "Learned day types" shows only on a phone that has learned some; a fresh simulator has none.
 - **"Sample schedule"** in Settings › Schedule, and the sample issues, as if they were PATH's. A sample issue on screen in an ad carries "Example" (the animatic's way) until the owner answers MK7.
-- **The calendar's "today"** in "Go to date": the system's date picker rings the real day (Dec 18 in the baseline), not the demo's. Crop or skip it.
 - The welcome note, the loading screen's debug arguments, a simulator's frame or a Debug badge.
 - **Anything the app does not do today**: no notifications, no home screen widgets, no Watch app.
 - PATH's or the Port Authority's logo as branding; any claim of being official. The app is unofficial and not affiliated with PATH or the Port Authority.

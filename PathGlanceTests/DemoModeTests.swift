@@ -67,6 +67,48 @@ struct DemoModeTests {
         )
     }
 
+    /// "Go to date": the system's date picker rings the real today, so the demo stands
+    /// at today's date, at the demo's 8:14 AM in New York, and the two marks agree (the
+    /// owner, 2026-12-20, D9). `-fixedNow` still wins; every other scene keeps Dec 16.
+    @Test func goToDateStandsAtTodayAtTheDemosTimeUnlessAMomentIsNamed() throws {
+        // 11:40 PM in New York on Sunday, December 20, 2026: still the 20th there.
+        let real = Date(timeIntervalSince1970: 1_797_828_000)
+        let mode = try #require(
+            DemoMode.read(
+                { ["demo": "YES", "demoOpen": "date"][$0] },
+                setAt: real
+            )
+        )
+        let start = try #require(mode.clock?.start)
+        let parts = PathTime.calendar.dateComponents(
+            [.year, .month, .day, .hour, .minute],
+            from: start
+        )
+        let read = [parts.year, parts.month, parts.day, parts.hour, parts.minute]
+        #expect(read == [2026, 12, 20, 8, 14])
+        #expect(PathTime.calendar.isDate(start, inSameDayAs: real), "The real today, in New York")
+        #expect(
+            DemoMode.read(
+                { ["demo": "YES", "demoOpen": "date", "fixedNow": "2026-12-17T01:00:00Z"][$0] },
+                setAt: real
+            )?.clock?.start == Date(timeIntervalSince1970: 1_797_469_200),
+            "A named moment wins"
+        )
+        let stops = DemoMode.read(
+            { ["demo": "YES", "demoOpen": "stops"][$0] },
+            setAt: real
+        )
+        #expect(
+            stops?.clock?.start == DemoMode.defaultMoment,
+            "Every other scene keeps the demo's Wednesday"
+        )
+        #expect(DemoMode.moment(opening: nil, real: real) == DemoMode.defaultMoment)
+        #expect(
+            DemoMode.read({ ["demoOpen": "date"][$0] }, setAt: real)?.clock == nil,
+            "Without -demo the clock is the phone's own"
+        )
+    }
+
     @Test func theOtherArgumentsAreReadOneByOne() throws {
         let mode = try #require(
             read(

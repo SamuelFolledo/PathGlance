@@ -17,7 +17,8 @@ import Foundation
 /// - `-demoShape round` (or `rectangle`, `inline`): the shape the Widget tab opens on,
 ///   remembered afterwards as `-startTab`'s tab is.
 /// - `-demoOpen stops` (or `issue`, `suspension`, `settings`, `date`): opens that sheet once
-///   the app is up (`DemoOpen`).
+///   the app is up (`DemoOpen`). With `date`, the demo's moment is today's date at the
+///   demo's time (`moment(opening:real:)`), unless `-fixedNow` names one.
 /// - `-forceLandscape YES`: the app turns on its side, since a simulator cannot be turned
 ///   from the command line.
 struct DemoMode: Equatable {
@@ -42,6 +43,25 @@ struct DemoMode: Equatable {
         )
     ) ?? Date(timeIntervalSince1970: 1_797_426_840)
 
+    /// The moment the whole demo stands at when `-fixedNow` names none: `defaultMoment`,
+    /// except for "Go to date" (`-demoOpen date`), where it is **today** at the demo's
+    /// time of day, 8:14 AM in New York (`real` is the phone's own clock). The system's
+    /// date picker always rings the real today, which nothing can change; with the demo's
+    /// day selected, the picture showed two marked days (the owner, 2026-12-20, D9: this
+    /// scene's day is the real today, so the two marks agree). That picture's date then
+    /// changes with each run, so it is left out of the FolledoUI before-and-after
+    /// comparison.
+    static func moment(opening opens: DemoOpen?, real: Date) -> Date {
+        guard opens == .date else { return defaultMoment }
+        let parts = PathTime.calendar.dateComponents([.hour, .minute], from: defaultMoment)
+        return PathTime.calendar.date(
+            bySettingHour: parts.hour ?? 8,
+            minute: parts.minute ?? 14,
+            second: 0,
+            of: real
+        ) ?? defaultMoment
+    }
+
     /// The station the whole demo starts from when none is named.
     static let defaultStation = Station.journalSquare
 
@@ -61,7 +81,9 @@ struct DemoMode: Equatable {
 
         let isWhole = flag("demo")
         var mode = DemoMode()
-        if let start = text("fixedNow").flatMap(moment) ?? (isWhole ? defaultMoment : nil) {
+        let opens = text("demoOpen").flatMap(DemoOpen.init(rawValue:))
+        let demoMoment = moment(opening: opens, real: setAt)
+        if let start = text("fixedNow").flatMap(moment) ?? (isWhole ? demoMoment : nil) {
             mode.clock = FixedClock(start: start, runs: flag("clockRuns"), setAt: setAt)
         }
         mode.offlineFeed = isWhole || flag("offlineFeed")
@@ -72,7 +94,7 @@ struct DemoMode: Equatable {
             $0.split(separator: ",").compactMap { Station(rawValue: String($0)) }
         }
         mode.shape = text("demoShape").flatMap(WidgetShape.init(rawValue:))
-        mode.opens = text("demoOpen").flatMap(DemoOpen.init(rawValue:))
+        mode.opens = opens
         mode.forcesLandscape = flag("forceLandscape")
         return mode == DemoMode() ? nil : mode
     }

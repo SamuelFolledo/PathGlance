@@ -422,10 +422,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Release
 
-15 decisions, in [`release.md`](release.md).
+16 decisions, in [`release.md`](release.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-20 | [Demo mode's "Go to date" scene stands at today at 8:14 AM, so the picker's two marks agree](release.md#d-20261220-01) | built; unit-tested, seen in a simulator picture |
 | 2026-12-18 | [A Debug build's demo mode: a fixed clock, an offline sample feed, arguments for each screen; `scripts/shots.sh` pictures them](release.md#d-20261218-01) | built; unit-tested, seen in simulator pictures, not on a phone |
 | 2026-12-18 | [Pictures may be taken and compared without asking (FolledoUI's O10)](release.md#d-20261218-02) | decided |
 | 2026-12-09 | [`samuelfolledo.com/apps/pathglance/` is the portfolio site's app page; this repo uploads only the files under it](release.md#d-20261209-02) | built |
