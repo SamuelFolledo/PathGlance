@@ -184,8 +184,8 @@ Open work, in one list. No tickets, no board.
 - [x] Trains: the train whose stops were opened stays marked, the mark follows the sheet's arrows, and the list scrolls to it on closing only when it is out of view (2026-12-04)
 - [x] Trains: a button at the top right with a menu of seven looks for the list (Default, Plain, Timeline, Countdown, Compact, By hour, Cards), remembered (2026-12-04)
 	- [x] Owner to try the seven looks and say which to keep; each is one case of `TrainsLook` and one view to remove (2026-12-04)
-		- Kept: Default, Timeline, Countdown (a "maybe", still under the owner's consideration) and Cards. Removed: Grouped, Compact and By hour, with the hour headings; a rider stored on one opens on Default ([Trains](app/trains.md#looks), [decision](decisions/trains.md#d-20261218-01)) (2026-12-18)
-	- [ ] Owner to say whether Countdown stays; it is one case of `TrainsLook` and `CountdownTrainRow` to remove (2026-12-18)
+		- Kept: Default, Timeline, Countdown (a "maybe" until the owner kept it on 2026-12-20) and Cards. Removed: Grouped, Compact and By hour, with the hour headings; a rider stored on one opens on Default ([Trains](app/trains.md#looks), [decision](decisions/trains.md#d-20261218-01)) (2026-12-18)
+	- [x] Owner to say whether Countdown stays: **it stays** (the owner, 2026-12-20; [decision](decisions/trains.md#d-20261220-03)) (2026-12-18)
 	- [ ] The looks have not been seen with a favorite stop's column, a late train or large text; `TrainTimesLine` is the same code as before in two of the four (2026-12-04)
 
 - [x] The Trains tab's rows were in the accessibility tree while another tab showed, so VoiceOver and the UI tests could reach rows that are not on screen; the list's page now hides them itself (2026-12-04)
