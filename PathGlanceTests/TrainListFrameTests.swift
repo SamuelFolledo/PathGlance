@@ -267,6 +267,76 @@ struct ListFrameTests {
         #expect(ListFrame(count: 0, rowHeight: 44).pieces([0..<10]).isEmpty)
     }
 
+    /// VoiceOver reads the children that can be seen, with at least half of each in the
+    /// room under the header and the column names and above the tab bar; the rest drawn,
+    /// behind them or in the margin beyond the screen, are left out (the owner, 2026-12-20).
+    @Test func voiceOverHearsOnlyTheChildrenSeenBetweenTheHeaderAndTheTabBar() {
+        let frame = ListFrame(count: 2260, rowHeight: 44)
+        // The room runs from 45,000 down the list to 45,632 (874 high, 208 over it, 34 under).
+        let here = window(top: 45_000)
+        let heard = frame.heard(in: here)
+        // Child 1022 lies from 44,968 to 45,012: its middle is under the column names.
+        #expect(heard == 1023..<1037, "Fourteen rows of 44 in 632 points")
+        #expect(
+            frame.rows(around: here).lowerBound < heard.lowerBound && frame.rows(
+                around: here
+            ).upperBound > heard.upperBound,
+            "Rows are drawn beyond what is heard, at both ends"
+        )
+        // The tab bar over the list's bottom (it runs on under it) covers more than the inset.
+        var covered = here
+        covered.bottomCover = 90
+        #expect(frame.heard(in: covered) == 1023..<1036, "One row behind the tab bar is not heard")
+        // Half a row scrolled: the child half under the header is still heard, a point
+        // more and it is not.
+        #expect(frame.heard(in: window(top: 44 * 1023 + 22)).lowerBound == 1023)
+        #expect(frame.heard(in: window(top: 44 * 1023 + 23)).lowerBound == 1024)
+        // At the very top and the very end.
+        #expect(frame.heard(in: window(top: 0)).lowerBound == 0)
+        #expect(frame.heard(in: window(top: frame.height - 300)).upperBound == 2260)
+        // Not measured yet, every child; an empty list, none.
+        #expect(frame.heard(in: ListWindow()) == 0..<2260)
+        #expect(ListFrame(count: 0, rowHeight: 44).heard(in: here).isEmpty)
+        let full = window(
+            top: 45_000,
+            height: 300,
+            topInset: 300,
+            bottomInset: 0
+        )
+        #expect(
+            frame.heard(in: full).isEmpty,
+            "A header as high as the list leaves nothing to hear"
+        )
+    }
+
+    /// A block is told the part of what is heard inside it; a block wholly outside is told
+    /// the same empty part whichever side it lies on, so it is not drawn again for that.
+    @Test func aBlockIsToldOnlyItsOwnPartOfWhatIsHeard() {
+        let heard = 1023..<1037
+        #expect(ListFrame.heard(heard, in: 1020..<1024) == 1023..<1024)
+        #expect(ListFrame.heard(heard, in: 1024..<1028) == 1024..<1028)
+        #expect(ListFrame.heard(heard, in: 1036..<1040) == 1036..<1037)
+        #expect(ListFrame.heard(heard, in: 1040..<1044) == 1040..<1040)
+        #expect(ListFrame.heard(heard, in: 1000..<1004) == 1000..<1000)
+        #expect(
+            ListFrame.heard(1100..<1110, in: 1040..<1044) == ListFrame.heard(
+                1000..<1010,
+                in: 1040..<1044
+            ),
+            "Above or below the room, the same"
+        )
+        let frame = ListFrame(count: 2260, rowHeight: 44)
+        let here = window(top: 45_000)
+        let fresh = frame.heard(nil, in: here, isShown: true)
+        #expect(fresh == 1023..<1037, "Worked out where it stands")
+        let kept = frame.heard(1030..<1040, in: here, isShown: true)
+        #expect(kept == 1030..<1040, "As last worked out")
+        #expect(
+            frame.heard(1030..<1040, in: here, isShown: false).isEmpty,
+            "Another destination's list, drawn beside the screen, is heard nowhere"
+        )
+    }
+
     @Test func theChildrenDrawnForAPlaceAreTheOnesDrawnOnceThere() {
         let frame = ListFrame(count: 2260, rowHeight: 44)
         let here = window(top: 44 * 100)

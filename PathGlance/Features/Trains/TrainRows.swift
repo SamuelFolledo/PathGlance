@@ -71,6 +71,10 @@ struct TrainRows: View, Equatable {
     @State private var position = ScrollPosition()
     /// The children drawn for where the list stands, as its scroll view last said.
     @State private var shown: Range<Int>?
+    /// The children VoiceOver may read where the list stands, as its scroll view last
+    /// said (`ListFrame.heard`): the others drawn are left out of the accessibility tree.
+    /// It changes once a row scrolled, and only the blocks at its two ends hear of it.
+    @State private var heard: Range<Int>?
     /// Where the list is being put, until it is there.
     @State private var aim: ListAim?
     @State private var memo = SlotMemo()
@@ -112,6 +116,10 @@ struct TrainRows: View, Equatable {
         // About to be put in its place (a new list, another look, a move): what will be
         // there is drawn at once.
         let coming = coming(place, slots: slots)
+        // What VoiceOver may read, read here in the body and not inside the stack's
+        // closure: read only there, a change of it did not draw the rows again, and rows
+        // that had gone under the header stayed in the tree (seen 2026-12-20).
+        let heard = frame.heard(heard, in: window.window, isShown: settles)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(frame.pieces(drawn(coming ?? aim, frame: frame))) { piece in
@@ -143,6 +151,7 @@ struct TrainRows: View, Equatable {
                             sectionEnds: layout.sectionEnds,
                             sectionStarts: layout.sectionStarts,
                             rails: layout.rails.isEmpty ? [] : layout.rails[range],
+                            heard: ListFrame.heard(heard, in: range),
                             onSelectTrain: onSelectTrain,
                             onMenu: onMenu
                         )
@@ -257,7 +266,10 @@ struct TrainRows: View, Equatable {
         }
         .onChange(of: bottomCover, initial: true) {
             window.window.bottomCover = bottomCover
-            if aim == nil { watch(window.window, frame: frame, home: home) }
+            if aim == nil {
+                watch(window.window, frame: frame, home: home)
+                hear(frame.heard(in: window.window))
+            }
         }
         .refreshable { await onRefresh() }
     }
@@ -447,6 +459,7 @@ struct TrainRows: View, Equatable {
                 aim = nil
             case .follow:
                 show(frame.rows(around: place))
+                hear(frame.heard(in: place))
                 watch(place, frame: frame, home: home)
                 return
             case .again(let top):
@@ -464,6 +477,7 @@ struct TrainRows: View, Equatable {
             }
         }
         show(frame.rows(around: place))
+        hear(frame.heard(in: place))
         watch(place, frame: frame, home: home)
         guard !slots.isEmpty else { return }
         let top = slots[frame.topIndex(place)].id
@@ -485,6 +499,10 @@ struct TrainRows: View, Equatable {
             "drawn \(shown.map { "\($0)" } ?? "none")->\(rows) at offset \(window.window.offset)"
         )
         shown = rows
+    }
+
+    private func hear(_ rows: Range<Int>) {
+        if heard != rows { heard = rows }
     }
 
     /// Between two cards of the Cards look.

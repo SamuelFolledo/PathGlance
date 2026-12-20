@@ -204,9 +204,14 @@
 	- **Check:** at Exchange Place on a weekday, compare the next two live trains' colours with the trains.
 	- **Screenshot:**
 	- **Confirmed:**
-- [ ] **VoiceOver may reach "Now" while it is hidden** (seen 2026-12-18 in the UI tests, not on a phone). Hidden, "Now" waits behind the tab bar, transparent and with `accessibilityHidden(true)` (`TabBarRow.accessoryView`), yet XCTest still finds it there (`backToNow`, at the Widget tab's place) and calls it hittable; putting `accessibilityHidden` straight on the content did not change that. The UI tests now judge it by its frame (`nowIsOut`).
-	- **Could be wrong:** XCTest may list what VoiceOver skips; if VoiceOver does reach it, a hidden "Now" can be read out and activated.
-	- **Check:** with VoiceOver on, at the next train on the Trains tab, swipe through the tab bar: "Now" should not be read.
+- [ ] **VoiceOver may reach "Now" while it is hidden** (seen 2026-12-18 in the UI tests, not on a phone). **Fixed 2026-12-20, not tried with VoiceOver on a phone:** hidden, "Now" is taken out of the view hierarchy once it has slid behind the bar (`TabBarStack.isPresent`, `TabBarRow.accessoryView`); in the UI tests' element tree it is no longer there (`testBackToNowComesSixRowsOnAndGoesInsideThat`). Until then it waited behind the bar, transparent, with `accessibilityHidden(true)`, and XCTest found it there and called it hittable.
+	- **Could be wrong:** for the 0.25 s of its slide out it is still there; and drawn hidden once at launch, for its width.
+	- **Check:** with VoiceOver on, at the next train on the Trains tab, swipe through the tab bar: "Now" should not be read. Scroll seven rows on: it is read; tap it: once the list is back, it is not.
+	- **Screenshot:**
+	- **Confirmed:**
+- [ ] **VoiceOver reads only the trains that can be seen** (2026-12-20, the owner; `ListFrame.heard`, `TrainBlock.heard`). Rows drawn under the header and the column names, behind the tab bar or beyond the screen are hidden from VoiceOver; a row counts as seen with at least half of it in view. Seen in the UI tests' element tree (`onlyTheTrainsSeenAreInTheTree`), not with VoiceOver on a phone. **A guess:** half a row is where the owner wants the line drawn.
+	- **Could be wrong:** VoiceOver's own scrolling (three-finger swipe) pages by the scroll view's height, which includes the header; a page may leave a row half under the header unread at the page's top. And a row that is mostly under the header but still partly seen is skipped.
+	- **Check:** with VoiceOver on, on the Trains tab, swipe right through the rows from the column names: the first read is the top row in view, the last the row above the tab bar; scroll with three fingers and swipe again: nothing under the header is read.
 	- **Screenshot:**
 	- **Confirmed:**
 - [ ] **PATH yellow on white.** `#FDB827` is 1.7 : 1 against a white card, under the 3 : 1 a thin line wants.

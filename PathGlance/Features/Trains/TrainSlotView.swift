@@ -36,6 +36,10 @@ struct TrainBlock: View, Equatable {
     /// The Timeline look's rail beside each of `slots`, at the same indices; empty in
     /// other looks. Worked out from the slots and the look, like the edges.
     var rails: ArraySlice<TimelineRail> = []
+    /// The children of this block VoiceOver may read, by their index in the list
+    /// (`ListFrame.heard(_:in:)`); every one when not said. The others are left out of
+    /// the accessibility tree: under the header, behind the tab bar or off the screen.
+    var heard: Range<Int>?
     let onSelectTrain: (TrainTime) -> Void
     let onMenu: (TrainRowAction) -> Void
 
@@ -44,32 +48,16 @@ struct TrainBlock: View, Equatable {
             && lhs.look == rhs.look && lhs.rowHeight == rhs.rowHeight && lhs.skipped == rhs.skipped && lhs.hidesTarget == rhs.hidesTarget
             && lhs.showsPeriod == rhs.showsPeriod && lhs.hasHiddenColumns == rhs.hasHiddenColumns && lhs.dimsScheduled == rhs.dimsScheduled
             && lhs.chosenID == rhs.chosenID && lhs.origin == rhs.origin && lhs.target == rhs.target
+            && lhs.heard == rhs.heard
     }
 
     var body: some View {
+        let heardIDs = heard.map { Set(slots[$0].map(\.id)) }
         VStack(alignment: .leading, spacing: 0) {
             ForEach(slots) { slot in
-                // Equatable as well: a new mark changes two rows, not every row.
-                TrainSlotView(
-                    slot: slot,
-                    columns: columns,
-                    now: now,
-                    origin: origin,
-                    target: target,
-                    look: look,
-                    rowHeight: rowHeight,
-                    skipped: skipped,
-                    hidesTarget: hidesTarget,
-                    showsPeriod: showsPeriod,
-                    hasHiddenColumns: hasHiddenColumns,
-                    dimsScheduled: dimsScheduled,
-                    chosenID: chosenID,
-                    isFirst: slot.id == first || sectionStarts.contains(slot.id),
-                    isLast: slot.id == last || sectionEnds.contains(slot.id),
-                    onSelectTrain: onSelectTrain,
-                    onMenu: onMenu
-                )
-                .equatable()
+                // Outside the row, so a row that passes under the header is not made again.
+                row(slot)
+                    .accessibilityHidden(heardIDs.map { !$0.contains(slot.id) } ?? false)
             }
         }
         // The Timeline look's rail, one drawing for the whole block over the rows'
@@ -90,6 +78,30 @@ struct TrainBlock: View, Equatable {
                 .allowsHitTesting(false)
             }
         }
+    }
+
+    /// One child of the block. Equatable as well: a new mark changes two rows, not every row.
+    private func row(_ slot: TrainList.Slot) -> some View {
+        TrainSlotView(
+            slot: slot,
+            columns: columns,
+            now: now,
+            origin: origin,
+            target: target,
+            look: look,
+            rowHeight: rowHeight,
+            skipped: skipped,
+            hidesTarget: hidesTarget,
+            showsPeriod: showsPeriod,
+            hasHiddenColumns: hasHiddenColumns,
+            dimsScheduled: dimsScheduled,
+            chosenID: chosenID,
+            isFirst: slot.id == first || sectionStarts.contains(slot.id),
+            isLast: slot.id == last || sectionEnds.contains(slot.id),
+            onSelectTrain: onSelectTrain,
+            onMenu: onMenu
+        )
+        .equatable()
     }
 
     // MARK: The timeline's rail

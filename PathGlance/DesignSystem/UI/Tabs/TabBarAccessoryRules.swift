@@ -183,4 +183,14 @@ enum TabBarStack {
     static func showsAccessory(isHidden: Bool, isSheetUp: Bool, showsOverSheets: Bool) -> Bool {
         !isHidden && (!isSheetUp || showsOverSheets)
     }
+
+    /// Whether an accessory is in the view hierarchy at all: while it shows (and while
+    /// it slides out, which its transition keeps), and, hidden, only until its width has
+    /// been measured once (`isMeasured`), so its first slide in starts from where its
+    /// width puts it. Hidden and measured, it is not there, so VoiceOver and XCTest
+    /// cannot find it (2026-12-20: hidden behind the bar with `accessibilityHidden`, it
+    /// was still found).
+    static func isPresent(shows: Bool, isMeasured: Bool) -> Bool {
+        shows || !isMeasured
+    }
 }

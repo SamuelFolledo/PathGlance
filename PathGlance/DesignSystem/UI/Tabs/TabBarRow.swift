@@ -145,34 +145,46 @@ struct TabBarRow<Bar: View>: View {
             showsOverSheets: accessory.showsOverSheets
         )
         let hidden = layout.hiddenOffset(side, reduceMotion: reduceMotion)
-        accessory.content
-            .fixedSize()
-            .frame(minWidth: height)
-            // Its own width, for the row's rule, read from the one copy on screen. Until
-            // 2026-12-14 a second, hidden copy was laid out for it, and a popover the
-            // accessory carries (the station list) was asked of both copies and never
-            // appeared: the button turned blue and nothing opened.
-            .onGeometryChange(
-                for: CGFloat.self
-            ) { $0.size.width.rounded(.up) } action: { widths[side] = $0 }
-            .frame(width: spot.width, height: height)
-            .position(
-                x: spot.minX + spot.width / 2,
-                y: spot.isInRow ? height / 2 : -lift - height / 2
-            )
-            .offset(shows ? .zero : hidden)
-            .opacity(shows ? 1 : 0)
-            .allowsHitTesting(shows)
-            .accessibilityHidden(!shows)
-            // One that slides out from behind the bar: the bar is over it.
-            .zIndex(layout.placement(side) == .inner && spot.isInRow ? -1 : 1)
-            .animation(reduceMotion ? Theme.Motion.mark : Theme.Motion.row, value: shows)
-            // Rising over a footer and coming down again, and moving between the row
-            // and above it as the screen turns.
-            .animation(reduceMotion ? nil : Theme.Motion.sheet, value: lift)
-            .animation(reduceMotion ? nil : Theme.Motion.sheet, value: spot.isInRow)
-            // From beside the bar to the screen's edge as the phone turns on its side.
-            .animation(reduceMotion ? nil : Theme.Motion.sheet, value: spot.minX)
+        // Hidden, it is not there at all once it has slid out: `accessibilityHidden` on a
+        // transparent accessory behind the bar left it in the accessibility tree, where
+        // XCTest found it and VoiceOver could have read it (seen 2026-12-18). So it comes
+        // and goes as a transition, the same slide and fade as before, and is taken out of
+        // the hierarchy when its slide out ends (2026-12-20). It is drawn hidden only
+        // until its width has been read once, so its first slide in starts from the
+        // right place.
+        ZStack {
+            if TabBarStack.isPresent(shows: shows, isMeasured: widths[side] != nil) {
+                accessory.content
+                    .fixedSize()
+                    .frame(minWidth: height)
+                    // Its own width, for the row's rule, read from the one copy on screen.
+                    // Until 2026-12-14 a second, hidden copy was laid out for it, and a
+                    // popover the accessory carries (the station list) was asked of both
+                    // copies and never appeared: the button turned blue and nothing opened.
+                    .onGeometryChange(
+                        for: CGFloat.self
+                    ) { $0.size.width.rounded(.up) } action: { widths[side] = $0 }
+                    .frame(width: spot.width, height: height)
+                    .position(
+                        x: spot.minX + spot.width / 2,
+                        y: spot.isInRow ? height / 2 : -lift - height / 2
+                    )
+                    .offset(shows ? .zero : hidden)
+                    .opacity(shows ? 1 : 0)
+                    .allowsHitTesting(shows)
+                    .accessibilityHidden(!shows)
+                    .transition(.offset(hidden).combined(with: .opacity))
+            }
+        }
+        // One that slides out from behind the bar: the bar is over it.
+        .zIndex(layout.placement(side) == .inner && spot.isInRow ? -1 : 1)
+        .animation(reduceMotion ? Theme.Motion.mark : Theme.Motion.row, value: shows)
+        // Rising over a footer and coming down again, and moving between the row
+        // and above it as the screen turns.
+        .animation(reduceMotion ? nil : Theme.Motion.sheet, value: lift)
+        .animation(reduceMotion ? nil : Theme.Motion.sheet, value: spot.isInRow)
+        // From beside the bar to the screen's edge as the phone turns on its side.
+        .animation(reduceMotion ? nil : Theme.Motion.sheet, value: spot.minX)
     }
 }
 

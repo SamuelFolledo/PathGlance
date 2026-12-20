@@ -246,4 +246,19 @@ struct TabBarAccessoryTests {
             "Its owner's word comes first"
         )
     }
+
+    /// Hidden behind the bar it is taken out of the hierarchy, so VoiceOver cannot read
+    /// it; it stays, hidden, only until its width has been measured once.
+    @Test func aHiddenAccessoryIsNotThereOnceItsWidthIsKnown() {
+        #expect(TabBarStack.isPresent(shows: true, isMeasured: true))
+        #expect(TabBarStack.isPresent(shows: true, isMeasured: false))
+        #expect(
+            TabBarStack.isPresent(shows: false, isMeasured: false),
+            "Drawn hidden once, for its width"
+        )
+        #expect(
+            !TabBarStack.isPresent(shows: false, isMeasured: true),
+            "Hidden and measured: gone"
+        )
+    }
 }

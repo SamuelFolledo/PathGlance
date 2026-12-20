@@ -100,6 +100,46 @@ struct ListFrame: Equatable, Sendable {
         return lower..<max(upper, lower)
     }
 
+    /// The children VoiceOver may read while the list stands at `window`: those that can
+    /// be seen, with at least half their height in the room the header, the pinned column
+    /// names and the tab bar leave free (the owner, 2026-12-20: "VoiceOver should only
+    /// say the currently visible trains, not including the items behind the header").
+    /// The others drawn, under the header, behind the tab bar or in the margin beyond the
+    /// screen, are left out of the accessibility tree. Before the scroll view has said
+    /// its height nothing is known, and every child is.
+    func heard(in window: ListWindow) -> Range<Int> {
+        guard count > 0, window.height > 0 else { return 0..<count }
+        let top = window.top
+        let bottom = window.offset + window.height - max(window.bottomInset, window.bottomCover)
+        // A child's middle, (i + ½) × height, lies between the room's top and its bottom.
+        let lower = Int((top / rowHeight - 0.5).rounded(.up))
+        let upper = Int((bottom / rowHeight - 0.5).rounded(.down)) + 1
+        let first = min(max(lower, 0), count), last = min(max(upper, 0), count)
+        return first..<max(first, last)
+    }
+
+    /// The part of `heard` inside one block of children, as the block is told it: an
+    /// empty part is always written at the block's start, so a block wholly out of the
+    /// room is the same block whichever side of the room it lies on, and is not drawn
+    /// again for passing from one side to the other.
+    static func heard(_ heard: Range<Int>, in block: Range<Int>) -> Range<Int> {
+        let part = heard.clamped(to: block)
+        return part.isEmpty ? block.lowerBound..<block.lowerBound : part
+    }
+
+    /// What VoiceOver may read of the list now: what was last worked out where it stood
+    /// (`remembered`), or, before that, what `window` gives. A list that is not the one on
+    /// screen (`isShown` false: another destination's page, which the pager keeps drawn
+    /// beside the screen) is heard nowhere; it is heard once it is chosen.
+    func heard(
+        _ remembered: Range<Int>?,
+        in window: ListWindow,
+        isShown: Bool
+    ) -> Range<Int> {
+        guard isShown else { return 0..<0 }
+        return remembered ?? heard(in: window)
+    }
+
     /// The children to draw for the list to be put with child `index` leading it.
     func rows(top index: Int, in window: ListWindow) -> Range<Int> {
         var there = window

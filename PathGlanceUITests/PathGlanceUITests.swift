@@ -59,12 +59,43 @@ final class PathGlanceUITests: XCTestCase {
         )
     }
 
-    /// "Now" stands out beside the tab bar. Hidden, it waits behind the bar, transparent,
-    /// and XCTest still finds it and calls it hittable (seen 2026-12-18), so `exists`
-    /// says nothing: offered means its frame is clear of the bar's last tab.
-    private func nowIsOut() -> Bool {
+    /// "Now" is offered: it is in the tree, out beside the tab bar. Hidden, it is taken
+    /// out of the hierarchy once it has slid behind the bar (2026-12-20), so VoiceOver and
+    /// XCTest do not find it; until then it was found there, transparent (2026-12-18).
+    private func nowIsOffered() -> Bool {
         let now = app.buttons["backToNow"], last = app.buttons["tab-widget"]
-        return now.exists && last.exists && now.frame.minX >= last.frame.maxX - 1
+        guard now.exists else { return false }
+        XCTAssertTrue(
+            last.exists && now.frame.minX >= last.frame.maxX - 1,
+            "Now, when it is in the tree, stands out beside the tab bar"
+        )
+        return true
+    }
+
+    /// Only the trains that can be seen are in the accessibility tree: none under the
+    /// header and the column names, none behind the tab bar, none drawn beyond the screen
+    /// (the owner, 2026-12-20: "VoiceOver should only say the currently visible trains").
+    /// A row counts as seen with its middle in that room (`ListFrame.heard`).
+    private func onlyTheTrainsSeenAreInTheTree(_ context: String) {
+        let rows = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Depart'")
+        ).allElementsBoundByIndex
+        let names = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'column-'"))
+        let headerBottom = names.firstMatch.frame.maxY
+        let barTop = app.buttons["tab-trains"].frame.minY
+        XCTAssertFalse(rows.isEmpty, "\(context): trains are in the tree")
+        for row in rows {
+            XCTAssertGreaterThanOrEqual(
+                row.frame.midY,
+                headerBottom,
+                "\(context): \(row.label) is under the header"
+            )
+            XCTAssertLessThanOrEqual(
+                row.frame.midY,
+                barTop,
+                "\(context): \(row.label) is behind the tab bar"
+            )
+        }
     }
 
     /// Guides explain an action the first time. Accept one if it is showing.
@@ -619,18 +650,22 @@ final class PathGlanceUITests: XCTestCase {
             _ seconds: TimeInterval = 0.8
         ) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
         let back = app.buttons["backToNow"]
-        // Hidden, "Now" waits behind the tab bar, transparent, and is still in the
-        // accessibility tree and "hittable" (seen 2026-12-18): offered means out from
-        // behind the bar.
+        // Hidden, "Now" is not in the accessibility tree at all (2026-12-20), so VoiceOver
+        // cannot read it: offered is in the tree.
         func offered(within seconds: TimeInterval = 0) -> Bool {
             let deadline = Date().addingTimeInterval(seconds)
             repeat {
-                if nowIsOut() { return true }
+                if nowIsOffered() { return true }
                 if seconds > 0 { pause(0.3) }
             } while Date() < deadline
             return false
         }
-        XCTAssertFalse(offered(), "At the next train there is nothing to go back to")
+        pause()
+        XCTAssertFalse(
+            back.exists,
+            "At the next train there is nothing to go back to: Now is not there"
+        )
+        onlyTheTrainsSeenAreInTheTree("At the next train")
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
         // Three rows of 44 on: not yet.
         start.press(
@@ -640,7 +675,7 @@ final class PathGlanceUITests: XCTestCase {
             thenHoldForDuration: 0.3
         )
         pause()
-        XCTAssertFalse(offered(), "Three rows on is not far enough")
+        XCTAssertFalse(back.exists, "Three rows on is not far enough: Now is not there")
         shot("H1-back-to-now-three-rows-on-hidden")
         // Four more: seven rows on.
         start.press(
@@ -651,6 +686,11 @@ final class PathGlanceUITests: XCTestCase {
         )
         XCTAssertTrue(offered(within: 3), "Seven rows on it is offered")
         shot("H2-back-to-now-seven-rows-on-shown")
+        // Seven rows on, the next train and the rows after it are under the header: they
+        // are drawn, and not in the tree. Asked once the list has come to rest: while it
+        // still coasts, the tree XCTest reads can be a frame behind the rows' places.
+        pause(1.5)
+        onlyTheTrainsSeenAreInTheTree("Seven rows on")
         // In Cards the same train leads the list: seven rows of 72, still offered.
         app.buttons["trainsLookButton"].tap()
         app.buttons["trainsLook-cards"].tap()
@@ -660,8 +700,10 @@ final class PathGlanceUITests: XCTestCase {
         app.buttons["trainsLook-plain"].tap()
         pause(1.2)
         back.tap()
-        pause(1.5)
-        XCTAssertFalse(offered(), "Back at the next train it goes")
+        XCTAssertTrue(
+            back.waitForNonExistence(timeout: 5),
+            "Back at the next train it goes, out of the tree once it has slid away"
+        )
         XCTAssertTrue(app.buttons["dayBar"].label.hasPrefix("Today"))
     }
 
@@ -821,8 +863,8 @@ final class PathGlanceUITests: XCTestCase {
             // The opened train leads the list since 2026-12-11, so the list may stand
             // several rows past the next train: "Now" takes it back when it is offered.
             let now = app.buttons["backToNow"]
-            // Hidden, it waits behind the tab bar and is still in the tree: tap it only when out.
-            if nowIsOut() {
+            // Hidden, it is not in the tree: tap it only when it is.
+            if nowIsOffered() {
                 now.tap()
                 pause(1.2)
             }
@@ -910,7 +952,7 @@ final class PathGlanceUITests: XCTestCase {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 230)))
             pause(1.2)
-            XCTAssertTrue(nowIsOut(), "\(look): Now is offered a day away")
+            XCTAssertTrue(nowIsOffered(), "\(look): Now is offered a day away")
             shot("G\(number + 1)-\(look)-where-a-day-begins")
             start.withOffset(CGVector(dx: 0, dy: 230)).press(forDuration: 0.05, thenDragTo: start)
             pause(1.2)
