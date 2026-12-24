@@ -2138,13 +2138,33 @@ final class PathGlanceUITests: XCTestCase {
             44,
             "A dot's touch is tall enough to hit"
         )
+        let dotsAtRest = app.descendants(matching: .any)["lockScreenPreview"].firstMatch
+            .descendants(matching: .any)["pageDots"].firstMatch.frame
+        let cardAtRest = presetCard("threelines").frame
         lastRectangle.tap()
         // Default first, then A to Z (2026-12-10): Three lines is last.
         XCTAssertTrue(
             presetCard("threelines").waitForSelected(timeout: 5),
             "The dot chose the last preset"
         )
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5), "A new choice brings Cancel and Save")
         pause()
+        // Cancel and Save coming do not move the strip or its dots (2026-12-24): the page's
+        // bottom room once reached the strip's own scroll view and grew under the cards.
+        let dotsWithSave = app.descendants(matching: .any)["lockScreenPreview"].firstMatch
+            .descendants(matching: .any)["pageDots"].firstMatch.frame
+        XCTAssertEqual(
+            dotsWithSave.minY,
+            dotsAtRest.minY,
+            accuracy: 0.5,
+            "The dots moved when Cancel and Save came"
+        )
+        XCTAssertEqual(
+            presetCard("threelines").frame.minY,
+            cardAtRest.minY,
+            accuracy: 0.5,
+            "The cards moved when Cancel and Save came"
+        )
         let width = app.frame.width
         shot("C1-rectangle-dot-chose-last")
         let landed = presetCard("threelines").frame
@@ -2223,7 +2243,8 @@ final class PathGlanceUITests: XCTestCase {
             "The strip moved on to Arrival"
         )
         shot("C3a-inline-swiped-to-arrival")
-        dot(5, strip: "inlinePreview").tap()
+        // Eight Inline presets since Night owl and Ride time came: Two lines is the last.
+        dot(7, strip: "inlinePreview").tap()
         XCTAssertTrue(presetCard("inline-bothlines").waitForSelected(timeout: 5))
         pause()
         shot("C3b-inline-dot-chose-last")

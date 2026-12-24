@@ -374,6 +374,11 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **The Widget tab's strip and dots no longer drop when Cancel and Save come** (2026-12-24, `Carousel`). Seen in simulator frames, not on the phone: the page's bottom room reached the strip's scroll view and grew under the cards by about 72 points. `testDefaultLeadsEveryStripAndDotsChooseAPreset` holds the dots' place. At rest the strip is 5 to 6 points higher than before.
+	- **Check:** Widget tab, Rectangle: change any option (or tap another preset's dot). Cancel and Save slide up; the cards, the dots and the first setting do not move. Do the same on Round and Inline.
+	- **Screenshot:**
+	- **Confirmed:**
+
 - [ ] **Demo mode on the phone** (2026-12-18, `DemoMode`, `DemoFeed`). Seen only in the iPhone 17 Pro Max simulator: the fixed clock, the sample trains and issues, every scene of `scripts/shots.sh`, light and dark, upright and on its side. Not tried: a Debug build on the phone with the arguments in the scheme, and that a normal launch afterwards shows the phone's own station, schedule and issues again (nothing is stored, by the code and `DemoModelTests`).
 	- **Check:** Xcode › Edit Scheme › Run › Arguments: `-demo YES -skipWelcome YES`; run on the phone: Trains says "Today · Wed, Dec 16" and 33rd in 4 min. Remove the arguments and run again: today's date, PATH's trains, your station.
 	- **Screenshot:**

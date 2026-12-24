@@ -4,6 +4,10 @@ Decisions about the lock screen widgets and the Widget tab: shapes, presets, pre
 
 Newest first, one bullet per decision, worded as it was written on the day. A bullet marked **Replaced** links to the decision that took its place. The index of every decision is [`README.md`](README.md); the owning doc under [`app/`](../app/README.md) or [`shared/`](../shared/README.md) says how it works now and wins when the two disagree.
 
+## 2026-12-24
+
+- <a id="d-20261224-01"></a>**The preset strip's scroll view takes no content margin above or below its cards, so the strip and its dots stay put when Cancel and Save come.** Found 2026-12-21 in simulator video frames: the Widget page's bottom room (`bottomRoom()`, a content margin) reached the strip's own sideways scroll view in the pinned header bar and grew by about 72 points as Cancel and Save came, so the dots dropped, a gap opened and the rows jumped. `Carousel` sets `.contentMargins(.vertical, 0, for: .scrollContent)`. Side effect, accepted by default: at rest the strip sits 5 to 6 points higher, the gap under the cards being just `Theme.Spacing.sm`. Held by `testDefaultLeadsEveryStripAndDotsChooseAPreset` (failed by 72 points without the fix, passes with it). Not seen on a phone. → [Widget](../app/widget.md#preview-and-presets), [Components](../shared/components.md#carousel)
+
 ## 2026-12-15
 
 - <a id="d-20261215-03"></a>**A screen from 428 points wide up to 430 takes the 430-point row of the lock screen table, not the nearest smaller.** The owner answered A-Q1 with A-Q1b. So 428 × 926 (iPhone 14 Plus, 13 and 12 Pro Max) gets the 430 phones' 174 × 76 slot, 158 × 60 room, 76 → 60 circle and Inline line, where it took the iPhone Air's fractional 153 × 57.5. `LockScreenRoom.roundsUpFrom`; unit-tested (`LockScreenRoomTests.aScreenFrom428PointsTakesThe430RowNotTheNearestSmaller`). Not verified: no 428-point screen measured. Replaces, for that width, the nearest smaller row of [the table](#d-20261215-01). → [Lock screen metrics](../shared/lock-screen-metrics.md#in-the-code-2026-12-15), [Widget rules](../shared/rules-widgets.md#the-room)

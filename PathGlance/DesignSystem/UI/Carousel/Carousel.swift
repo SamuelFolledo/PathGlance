@@ -182,6 +182,12 @@ struct Carousel<Item: Identifiable, Card: View>: View {
             }
             .contentMargins(.leading, rest?.leading ?? metrics.sideMargin, for: .scrollContent)
             .contentMargins(.trailing, rest?.trailing ?? metrics.sideMargin, for: .scrollContent)
+            // None above or below the cards, whatever a page sets around the strip: a
+            // page's bottom room (`bottomRoom()`, a content margin) reached this scroll
+            // view too, and grew under the cards as Cancel and Save came, pushing the
+            // dots down (2026-12-21).
+            // TODO: iOS-65 FolledoUI's carousel sets its own content margins on every edge; inherited ones never reach it.
+            .contentMargins(.vertical, 0, for: .scrollContent)
             .scrollTargetBehavior(
                 rest.map { AnyScrollTargetBehavior(
                     StripRestBehavior(rest: $0)
