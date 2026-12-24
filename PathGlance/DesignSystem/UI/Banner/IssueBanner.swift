@@ -153,6 +153,12 @@ struct IssueBannerStack: View {
                 .scrollPosition(id: $page)
                 .scrollIndicators(.hidden)
                 .scrollDisabled(items.count < 2)
+                // No margin above or below the banners, whatever a page around the stack
+                // sets for its own scroll view: a content margin reaches every scroll view
+                // inside the view it is set on, and the Widget tab's bottom room grew under
+                // its preset strip that way (2026-12-24, as `Carousel`).
+                // TODO: iOS-65 FolledoUI's sideways strips set their own content margins on every edge; inherited ones never reach them.
+                .contentMargins(.vertical, 0, for: .scrollContent)
                 // As tall as the tallest banner and no taller; each banner keeps its own height.
                 .fixedSize(horizontal: false, vertical: true)
 
