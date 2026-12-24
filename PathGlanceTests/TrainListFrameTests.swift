@@ -828,6 +828,32 @@ struct ListPlaceTests {
         grown.topInset += 60
         #expect(grown.keepingTop(of: pulled) == CGFloat(0))
     }
+
+    @Test func theScrollViewCountingTheHeaderAsItsInsetIsNotTheHeaderGrowing() {
+        // As logged on a 956-point phone (2026-12-24): the first reports leave the
+        // header's 306.67 points out of the inset and the height; the first touch, a
+        // finger already 3 points into a drag, brings a report that counts them in.
+        let first = ListWindow(
+            offset: 44_088,
+            height: 649.33,
+            topInset: 0,
+            bottomInset: 102
+        )
+        let counted = ListWindow(
+            offset: 44_091 - 306.67,
+            height: 956,
+            topInset: 306.67,
+            bottomInset: 102
+        )
+        #expect(
+            counted.keepingTop(of: first) == nil,
+            "the drag goes on: nothing over the list moved"
+        )
+        // The same room, a banner's 60 points more of header: the train is kept.
+        var grown = counted
+        grown.topInset += 60
+        #expect(grown.keepingTop(of: counted) == counted.top)
+    }
 }
 
 /// A list that is not on screen is left alone until it is.

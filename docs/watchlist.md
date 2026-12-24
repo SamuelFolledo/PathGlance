@@ -374,6 +374,11 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **The first drag on the Trains list after launch scrolls** (2026-12-24, `ListWindow.keepingTop`). It could snap back under the header and lose the drag: the scroll view began counting the header as its inset at the first touch, which read as a banner coming. Seen fixed in the simulator only (UI test three runs in a row, the `listAim` log).
+	- **Check:** launch the app fresh on Trains, with a banner showing; the very first thing you do is drag the list up slowly by three or four rows. It follows the finger and stays there; it does not jump back to the next train. Then close a banner with its X while the list is at rest: the same train stays under the column names.
+	- **Screenshot:**
+	- **Confirmed:**
+
 - [ ] **The Widget tab's strip and dots no longer drop when Cancel and Save come** (2026-12-24, `Carousel`). Seen in simulator frames, not on the phone: the page's bottom room reached the strip's scroll view and grew under the cards by about 72 points. `testDefaultLeadsEveryStripAndDotsChooseAPreset` holds the dots' place. At rest the strip is 5 to 6 points higher than before.
 	- **Check:** Widget tab, Rectangle: change any option (or tap another preset's dot). Cancel and Save slide up; the cards, the dots and the first setting do not move. Do the same on Round and Inline.
 	- **Screenshot:**

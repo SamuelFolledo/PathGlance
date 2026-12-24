@@ -9,10 +9,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Trains
 
-64 decisions, in [`trains.md`](trains.md).
+65 decisions, in [`trains.md`](trains.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-24 | [The first drag on the Trains list always scrolls: the scroll view counting the header as its inset is not the header growing](trains.md#d-20261224-01) | built; unit-tested, UI test passed 3 of 3, not tried on a phone |
 | 2026-12-20 | [VoiceOver reads only the trains that can be seen, not the rows under the header, behind the tab bar or beyond the screen](trains.md#d-20261220-01) | built; unit-tested, seen in the UI tests' element tree, VoiceOver not tried on a phone |
 | 2026-12-20 | ["Now", hidden, is taken out of the view hierarchy once it has slid behind the tab bar](trains.md#d-20261220-02) | built; unit-tested, seen in the UI tests' element tree, VoiceOver not tried on a phone |
 | 2026-12-20 | [Countdown stays among the train list's looks](trains.md#d-20261220-03) | decided; nothing to build |

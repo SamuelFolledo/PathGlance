@@ -320,10 +320,22 @@ extension ListWindow {
     /// banner came or went): where the list's free top has to be put to keep the same
     /// train right under them, or `nil` when it is there already or nothing over the
     /// list changed.
+    ///
+    /// The room left to the rows between the insets staying the same is not a change
+    /// over the list: the scroll view has only begun to count, as its inset, room it
+    /// already kept clear. A list's first reports leave the header's room out of both
+    /// the inset and the height, and the scroll view counts it in at some later
+    /// layout, often the first touch; taken for the header growing, that put the list
+    /// back and cancelled the first drag (2026-12-24).
     func keepingTop(of old: ListWindow) -> CGFloat? {
         guard topInset != old.topInset, abs(old.top - top) > 0.5 else { return nil }
+        guard abs(rowRoom - old.rowRoom) > 0.5 else { return nil }
         return max(old.top, 0)
     }
+
+    /// The height between the top and bottom insets: what the scroll view itself
+    /// reports as its size.
+    var rowRoom: CGFloat { height - topInset - bottomInset }
 }
 
 /// What says where a list's children lie and where it was last told to go. When it
