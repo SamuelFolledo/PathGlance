@@ -234,6 +234,11 @@ struct WidgetView: View {
                 if pinsPreview {
                     carousel(shape)
                         .padding(.top, Theme.Spacing.xs)
+                        // Said here as well as on the tab's page (`ContentView.page`): from
+                        // there it does not reach the pinned bar, and a preset card stayed
+                        // in the accessibility tree, at its place, while another tab
+                        // showed (seen in a UI test's tree, 2026-12-24; as `TrainListPage`).
+                        .accessibilityHidden(model.tab != .widget)
                 }
             }
             // The room under the last option: the top padding above Cancel and Save, the

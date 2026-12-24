@@ -26,7 +26,7 @@
 | Settings button | A round gear button at the title's right; opens the Settings sheet | `settingsButton` | "Settings" |
 | Shape tabs | "Rectangle", "Round", "Inline" as underline tabs | `shapePicker` | "Rectangle widget", "Round widget", "Inline widget" |
 | Pages | Three pages side by side, one per shape, in that order; one is on screen | | |
-| Preset strip (per page, pinned) | The shape's presets as cards at lock screen size, each with its name under it | `lockScreenPreview`, `roundPreview`, `inlinePreview` | Only the chosen card's widget is read; the others are hidden from VoiceOver |
+| Preset strip (per page, pinned) | The shape's presets as cards at lock screen size, each with its name under it | `lockScreenPreview`, `roundPreview`, `inlinePreview` | Only the chosen card's widget is read; the others are hidden from VoiceOver. While another tab shows, the whole strip is hidden from VoiceOver (decided 2026-12-24): pinned in the page's header bar, it was out of reach of the tab's own hiding, and a preset card ("Departure board") stayed in the tree over the Trains tab |
 | Preset name | Under each card: "Packed", "Packed · Edited", or "Packed · Unsaved" with a dashed outline round the card | `preset-<id>`, `preset-round-<id>`, `preset-inline-<id>` | "Packed", "Packed, edited" or "Packed, unsaved changes"; a button; "selected" on the chosen one |
 | Page dots | One dot per preset under the strip | `pageDots`, each `pageDot-<index from 0>` | "Preset 2 of 16, Packed"; "selected" on the current one |
 | Legend (until closed) | A grey banner of marks and their meanings | `widgetLegend`; entries `legend-…`; the X `widgetLegendDismiss` | each entry's title and subtitle together; the X reads "Close the legend" |

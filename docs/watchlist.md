@@ -374,6 +374,11 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **VoiceOver on the Trains tab no longer reads a Widget preset** (2026-12-24, `WidgetView`). The Widget tab's pinned strip kept a preset card in the accessibility tree while another tab showed. Seen gone in the UI test's tree only.
+	- **Check:** turn VoiceOver on, open Trains and swipe through everything on screen: nothing names a widget preset ("Departure board", "Default"). Open the Widget tab: the chosen preset is read there.
+	- **Screenshot:**
+	- **Confirmed:**
+
 - [ ] **The first drag on the Trains list after launch scrolls** (2026-12-24, `ListWindow.keepingTop`). It could snap back under the header and lose the drag: the scroll view began counting the header as its inset at the first touch, which read as a banner coming. Seen fixed in the simulator only (UI test three runs in a row, the `listAim` log).
 	- **Check:** launch the app fresh on Trains, with a banner showing; the very first thing you do is drag the list up slowly by three or four rows. It follows the finger and stays there; it does not jump back to the next train. Then close a banner with its X while the list is at rest: the same train stays under the column names.
 	- **Screenshot:**

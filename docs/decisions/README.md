@@ -110,10 +110,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Widget
 
-147 decisions, in [`widget.md`](widget.md).
+148 decisions, in [`widget.md`](widget.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-24 | [The pinned preset strip is hidden from VoiceOver while another tab shows](widget.md#d-20261224-02) | built; seen in the UI test's tree, VoiceOver not tried on a phone |
 | 2026-12-24 | [The preset strip takes no content margin above or below its cards: the dots stay put when Cancel and Save come](widget.md#d-20261224-01) | built; UI-tested, seen in simulator frames, not on a phone |
 | 2026-12-15 | [A screen from 428 points wide takes the 430 row of the lock screen table, not the nearest smaller](widget.md#d-20261215-03) | built; unit-tested, no 428-point screen measured |
 | 2026-12-15 | [The Inline room keeps the low end of what was measured to fit](widget.md#d-20261215-04) | decided; no change |
