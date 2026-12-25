@@ -91,6 +91,15 @@ struct CountEntry: Equatable {
     /// What the field holds when editing starts, and what the row reads at rest: the number.
     func editing(_ value: Int) -> String { "\(clamped(value))" }
 
+    /// Whether the next digit typed takes the place of the whole number (`proposed`'s
+    /// `isFresh`) after `typed`. A number the field was corrected to is not one the rider
+    /// typed, so the next digit replaces it: the owner's sequence of 2026-12-04, 9 read
+    /// as 8 and then 2 read as 2 (until 2026-12-24 it joined it, "82", and read 8 again).
+    /// A refused zero typed nothing and leaves it as it was; anything else was typed.
+    static func isFresh(after typed: Typed, wasFresh: Bool) -> Bool {
+        typed.corrected || (typed.refused && wasFresh)
+    }
+
     /// What the field holds after a change the keyboard proposes, before the row's rules
     /// are applied (`typed`), or `nil` when the change is refused. Something with no
     /// digit in it at all (a pasted word) changes nothing: it does not even clear what

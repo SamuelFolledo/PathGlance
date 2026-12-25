@@ -319,6 +319,37 @@ struct TypedCountTests {
         #expect(count == 8, "Erased again: the saved number, not the 3 that was there")
     }
 
+    /// The field as the keypad builds it: each digit joins the text there unless the
+    /// next one is to take its place (`isFresh`), as `DigitField` does it.
+    @Test func aDigitAfterACorrectionTakesThePlaceOfTheMost() {
+        var field = "8", fresh = true
+        func key(_ digit: String) {
+            let proposed = CountEntry.proposed(
+                current: field,
+                range: NSRange(location: field.utf16.count, length: 0),
+                replacement: digit,
+                isFresh: fresh
+            ) ?? field
+            let typed = trains.typed(proposed, from: field)
+            fresh = CountEntry.isFresh(after: typed, wasFresh: fresh)
+            field = typed.text
+        }
+        key("9")
+        #expect(field == "8", "9 is over the most")
+        key("2")
+        #expect(field == "2", "The 8 was not typed: the 2 takes its place, it does not make 82")
+        key("4")
+        #expect(field == "8", "24 was typed: over the most, 8")
+        key("0")
+        #expect(field == "8", "The 0 would take the 8's place alone: zero is refused, the 8 stays")
+        #expect(
+            CountEntry.isFresh(after: trains.typed("0", from: "3"), wasFresh: false) == false,
+            "A refused zero leaves a field that was being typed into as it was"
+        )
+        #expect(CountEntry.isFresh(after: trains.typed("0", from: "3"), wasFresh: true))
+        #expect(CountEntry.isFresh(after: trains.typed("3"), wasFresh: true) == false)
+    }
+
     @Test func anErasedFieldGoesBackToASavedNumberHeldToTheRange() {
         #expect(trains.count(after: trains.typed(""), saved: 12) == 8)
         #expect(trains.count(after: trains.typed("5"), saved: 2) == 5)

@@ -714,7 +714,7 @@ The owner, 2026-12-13: "Let's make the top padding the same as bottom padding on
 	| Typed | Field then reads | With a warning tap |
 	|---|---|---|
 	| A number from 1 to the most | That number | No |
-	| A number over the most (most 8: "9", "12", "999") | The most ("8") | Yes |
+	| A number over the most (most 8: "9", "12", "999") | The most ("8"); the next digit takes its place, as the first one does (decided 2026-12-24: the owner's sequence 9, then 2, reads 2; until then the 2 joined the 8 and read 8 again, `CountEntry.isFresh(after:wasFresh:)`) | Yes |
 	| Something that would leave zero ("0", "00") | What it held before: the change is refused | Yes |
 	| A zero in front of a digit ("05") | The digit ("5") | No |
 	| Everything deleted | Empty, until typing ends | No |

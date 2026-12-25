@@ -311,9 +311,9 @@ private struct DigitField: UIViewRepresentable {
 
         private func apply(_ proposed: String, to field: UITextField) {
             let typed = parent.change(proposed)
-            // A zero that was refused has typed nothing: the next digit still takes the
-            // place of the number that is there.
-            if !typed.refused { isFresh = false }
+            // A zero that was refused has typed nothing, and a number corrected to the
+            // most was not typed: the next digit takes the place of the number there.
+            isFresh = CountEntry.isFresh(after: typed, wasFresh: isFresh)
             if field.text != typed.text { field.text = typed.text }
             let end = field.endOfDocument
             field.selectedTextRange = field.textRange(from: end, to: end)

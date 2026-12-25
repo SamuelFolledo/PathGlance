@@ -379,6 +379,11 @@
 	- **Screenshot:**
 	- **Confirmed:**
 
+- [ ] **Typing over the most, then another digit** (2026-12-24, `CountEntry.isFresh(after:wasFresh:)`). 9 in Number of trains to show reads 8; the next digit now takes that 8's place (2 reads 2) where it joined it (82, read 8). Unit- and UI-tested in the simulator only.
+	- **Check:** open the field, delete, type 9 (it reads 8, the phone taps), then 2: it reads 2 and Cancel and Save show.
+	- **Screenshot:**
+	- **Confirmed:**
+
 - [ ] **A delete right after opening a count's field erases the number** (2026-12-24, `DigitField`). Tapped on the left of the digit, the caret went in front of it and a delete did nothing. Now the caret starts after the number. UI-tested in the simulator only.
 	- **Check:** on the Widget tab tap the very left edge of Number of trains to show's field, then delete: the field is empty. Tap again elsewhere and type 4: it reads 4.
 	- **Screenshot:**

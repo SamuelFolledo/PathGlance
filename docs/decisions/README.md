@@ -301,10 +301,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-120 decisions, in [`shared.md`](shared.md).
+121 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-24 | [After a count is corrected to the most, the next digit takes its place](shared.md#d-20261224-05) | built; unit- and UI-tested, not seen on a phone |
 | 2026-12-24 | [A count's field opens with the caret after the number](shared.md#d-20261224-04) | built; UI-tested, not seen on a phone |
 | 2026-12-24 | [While a count is typed the tab bar is taken out, its room kept empty](shared.md#d-20261224-03) | built; UI-tested, not seen on a phone |
 | 2026-12-24 | [Each tab's page is an accessibility container, the one showing on top](shared.md#d-20261224-02) | built; UI-tested; the hidden tabs are still in the tree; VoiceOver not tried on a phone |
