@@ -11,6 +11,7 @@
 - Issues and Widget have a small centered title pinned over the content with no background, so the list shows through above it (`glassHeader`, `TabTitle`; see [Glass headers](../shared/ui.md#glass-headers)). (decided 2026-11-23)
 - The first thing a new user sees is the welcome note. See [Welcome note and guides](welcome-and-guides.md). (decided 2026-11-23)
 - On a fresh install, a blue loading screen covers the app until the first schedule download ends. See [Loading screen](loading.md). (decided 2026-12-08)
+- All three tabs stay alive, one showing (`ContentView.page`). Each page is an accessibility container of its own, and the one showing is on top, so a touch (VoiceOver's, or XCTest's hit test) reaches what is drawn there first and not a hidden tab's header lying at the same place. The hidden tabs' contents are still in the accessibility tree: `accessibilityHidden` on the page (asked since 2026-12-04) and folding the page into one element (`children: .ignore`, asked since 2026-12-24) did not take them out in the iOS 27 simulator, as with "Now" behind the tab bar before it was taken out of the hierarchy. (decided 2026-12-24)
 
 ## Pages
 

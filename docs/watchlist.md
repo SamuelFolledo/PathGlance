@@ -374,6 +374,11 @@
 
 ## 3. Fixed, but never seen fixed on a device
 
+- [ ] **VoiceOver's touch finds what the tab showing draws** (2026-12-24, `ContentView.page`). The other two tabs' headers lay in the accessibility tree at the same places, and a touch on the Widget shape tabs found the Issues line tabs. Each page is now a container, the one showing on top. **Still a guess:** the hidden tabs' contents are still in the tree (the simulator would not drop them), so VoiceOver's swipe from item to item may still reach them.
+	- **Check:** turn VoiceOver on, open the Widget tab and touch "Rectangle" with one finger: VoiceOver says "Rectangle widget", not an Issues line. Then swipe right from the title through everything: say whether anything from Trains (the station, the date, "33rd Street") or Issues (a line, an issue, "Archived") is read.
+	- **Screenshot:**
+	- **Confirmed:**
+
 - [ ] **VoiceOver on the Trains tab no longer reads a Widget preset** (2026-12-24, `WidgetView`). The Widget tab's pinned strip kept a preset card in the accessibility tree while another tab showed. Seen gone in the UI test's tree only.
 	- **Check:** turn VoiceOver on, open Trains and swipe through everything on screen: nothing names a widget preset ("Departure board", "Default"). Open the Widget tab: the chosen preset is read there.
 	- **Screenshot:**

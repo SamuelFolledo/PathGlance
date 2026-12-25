@@ -135,6 +135,13 @@ struct ContentView: View {
         return content()
             .opacity(isShowing ? 1 : 0)
             .allowsHitTesting(isShowing)
+            // Each page is an accessibility container of its own, so the one showing (on
+            // top) answers a touch first: flat, the three tabs' headers lay side by side in
+            // the tree and a touch on the Widget shape tabs found the Issues line tabs
+            // (2026-12-24). The hidden pages' contents stay in the tree all the same:
+            // neither the fold nor `accessibilityHidden` took them out in the iOS 27
+            // simulator (`docs/decisions/shared.md`, 2026-12-24).
+            .accessibilityElement(children: isShowing ? .contain : .ignore)
             .accessibilityHidden(!isShowing)
             // The page showing is always on top, so nothing hidden ever lies over it.
             .zIndex(isShowing ? 1 : 0)
