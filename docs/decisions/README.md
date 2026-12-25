@@ -301,10 +301,11 @@ Every decision made about PathGlance, one file per screen, with this page as the
 
 ## Shared
 
-118 decisions, in [`shared.md`](shared.md).
+119 decisions, in [`shared.md`](shared.md).
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-12-24 | [While a count is typed the tab bar is taken out, its room kept empty](shared.md#d-20261224-03) | built; UI-tested, not seen on a phone |
 | 2026-12-24 | [Each tab's page is an accessibility container, the one showing on top](shared.md#d-20261224-02) | built; UI-tested; the hidden tabs are still in the tree; VoiceOver not tried on a phone |
 | 2026-12-24 | [A sideways strip nested in a page takes no content margin from the page; a pager does](shared.md#d-20261224-01) | built; pictured before and after in the simulator (no change), not on a phone |
 | 2026-12-18 | [PathGlance's move onto FolledoUI: separate sessions, P0 now, P1 after UsualSpots' M14, pictures without asking, pieces moved unchanged, PathGlance proves Skip](shared.md#d-20261218-04) | decided; P0 under way |

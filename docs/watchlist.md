@@ -379,6 +379,11 @@
 	- **Screenshot:**
 	- **Confirmed:**
 
+- [ ] **The tab bar is gone for VoiceOver while a count is typed** (2026-12-24, `PinnedFooterBar`). It stayed there unseen, its buttons readable. Now its room is kept empty and the bar drawn again when the keypad goes. UI-tested in the simulator only.
+	- **Check:** on the Widget tab tap a count's field; with the keypad up nothing moves above it and Cancel and Save ride on the keypad once the number differs. Put the keypad away: the tab bar is back where it was, with no jump. With VoiceOver on and the keypad up, no tab is read.
+	- **Screenshot:**
+	- **Confirmed:**
+
 - [ ] **VoiceOver on the Trains tab no longer reads a Widget preset** (2026-12-24, `WidgetView`). The Widget tab's pinned strip kept a preset card in the accessibility tree while another tab showed. Seen gone in the UI test's tree only.
 	- **Check:** turn VoiceOver on, open Trains and swipe through everything on screen: nothing names a widget preset ("Departure board", "Default"). Open the Widget tab: the chosen preset is read there.
 	- **Screenshot:**

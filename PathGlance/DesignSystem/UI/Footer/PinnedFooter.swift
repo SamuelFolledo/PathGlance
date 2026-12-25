@@ -139,9 +139,10 @@ extension View {
         )
     }
 
-    /// For the root's bottom bar: while a keyboard is up the bar keeps its place, unseen,
-    /// and `footer` stands in it, riding on the keyboard. `onFrame` is told where the
-    /// footer is on screen while it can be touched there, and `nil` when it cannot.
+    /// For the root's bottom bar: while a keyboard is up the bar's room stays, empty (the
+    /// bar is taken out, so VoiceOver cannot find it), and `footer` stands in it, riding
+    /// on the keyboard. `onFrame` is told where the footer is on screen while it can be
+    /// touched there, and `nil` when it cannot.
     func pinnedFooterBar(
         _ footer: PinnedFooterItem?,
         isKeyboardUp: Bool,
@@ -233,34 +234,51 @@ private struct PinnedFooterBar: ViewModifier {
     let isKeyboardUp: Bool
     let onFrame: (CGRect?) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The bar's height, as last measured on screen.
+    @State private var barHeight: CGFloat?
 
     private var place: PinnedFooterRules.Place {
         PinnedFooterRules.place(hasFooter: footer != nil, isKeyboardUp: isKeyboardUp)
     }
 
     func body(content: Content) -> some View {
-        content
-            // The bar keeps its place, unseen, while a keyboard is up: the bottom edge
-            // keeps one height and nothing above it is laid out again.
-            .opacity(isKeyboardUp ? 0 : 1)
-            .allowsHitTesting(!isKeyboardUp)
-            .accessibilityHidden(isKeyboardUp)
-            .overlay {
-                ZStack {
-                    if place == .overKeyboard, let footer {
-                        FooterLane {
-                            PinnedFooterRow(footer: footer, place: .overKeyboard)
-                                .onGeometryChange(
-                                    for: CGRect.self
-                                ) { $0.frame(in: .global) } action: { onFrame($0) }
-                        }
-                        .onDisappear { onFrame(nil) }
-                        .transition(.opacity)
-                    }
-                }
-                .animation(reduceMotion ? nil : Theme.Motion.mark, value: place)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        ZStack {
+            // The bar's room stays while a keyboard is up, empty: the bottom edge keeps
+            // one height and nothing above it is laid out again. The bar itself is taken
+            // out: kept there transparent and hidden from VoiceOver (until 2026-12-24),
+            // its buttons stayed in the accessibility tree, where XCTest found them and
+            // VoiceOver could have read them, as "Now" behind the bar did (2026-12-18).
+            if isKeyboardUp, let barHeight {
+                Color.clear
+                    .frame(maxWidth: .infinity)
+                    .frame(height: barHeight)
+            } else {
+                content
+                    .onGeometryChange(
+                        for: CGFloat.self
+                    ) { $0.size.height } action: { barHeight = $0 }
+                    // Before its first measure (a keyboard up at the very start), unseen.
+                    .opacity(isKeyboardUp ? 0 : 1)
+                    .allowsHitTesting(!isKeyboardUp)
+                    .accessibilityHidden(isKeyboardUp)
             }
+        }
+        .overlay {
+            ZStack {
+                if place == .overKeyboard, let footer {
+                    FooterLane {
+                        PinnedFooterRow(footer: footer, place: .overKeyboard)
+                            .onGeometryChange(
+                                for: CGRect.self
+                            ) { $0.frame(in: .global) } action: { onFrame($0) }
+                    }
+                    .onDisappear { onFrame(nil) }
+                    .transition(.opacity)
+                }
+            }
+            .animation(reduceMotion ? nil : Theme.Motion.mark, value: place)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 }
 
