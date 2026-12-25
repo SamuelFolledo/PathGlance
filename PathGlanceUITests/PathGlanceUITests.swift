@@ -2825,6 +2825,15 @@ final class PathGlanceUITests: XCTestCase {
         /// The chosen Rectangle card's spoken lines: what the preview draws.
         func previewText() -> String {
             app.descendants(matching: .any)["lockScreenPreview"].firstMatch.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "|")
+        /// A tap on the tab's title, halfway between the top of the screen's content and
+        /// the shape tabs. Until 2026-12-24 a fixed 12% of the screen's height, which on a
+        /// 956-point screen is the shape tabs' top edge and turned the page to Round.
+        func tapTitle() {
+            let tabs = shapes.frame
+            app.coordinate(withNormalizedOffset: .zero).withOffset(
+                CGVector(dx: tabs.midX, dy: tabs.minY - 30)
+            ).tap()
+        }
         }
 
         // Rectangle, Number of trains. The saved number is 8, the most.
@@ -2876,7 +2885,7 @@ final class PathGlanceUITests: XCTestCase {
             previewAtEight,
             "The preview shows the 2 at once, before Save"
         )
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        tapTitle()
         expectClosed("A tap on the title put the keypad away", buttons: true)
         XCTAssertEqual(
             stepperValue(trains),
@@ -2925,7 +2934,7 @@ final class PathGlanceUITests: XCTestCase {
             shot: "D1-10-erased-no-buttons"
         )
         // An empty field shows the saved number again once the keypad goes.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        tapTitle()
         expectClosed("A tap on the title put the keypad away", buttons: false)
         XCTAssertEqual(stepperValue(trains), "8")
         XCTAssertEqual(
@@ -3056,7 +3065,13 @@ final class PathGlanceUITests: XCTestCase {
         let strip = app.descendants(matching: .any)["lockScreenPreview"].firstMatch
         let packed = presetCard("packed").frame.minX
         swipeStrip(strip, forward: true)
-        expectClosed("A swipe on the strip put the keypad away", buttons: false)
+        // A swipe of more than a card's width takes Default off the screen, and the choice
+        // goes to the leftmost whole card (`testWidgetLookIsEditedThenSaved`): that is a
+        // preset viewed, which waits for Save. Either way the keypad has gone.
+        expectClosed(
+            "A swipe on the strip put the keypad away",
+            buttons: !presetCard("default").isSelected
+        )
         XCTAssertLessThan(
             presetCard("packed").frame.minX,
             packed - 40,
@@ -3066,6 +3081,10 @@ final class PathGlanceUITests: XCTestCase {
 
         // Number of lines on the Rectangle, 1 to 3.
         let lines = "linesStepper"
+        if cancelLook.exists {
+            cancelLook.tap()
+            XCTAssertTrue(saveLook.waitForNonExistence(timeout: 5))
+        }
         open(
             lines,
             preview: "lockScreenPreview",
