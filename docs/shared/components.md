@@ -707,7 +707,7 @@ The owner, 2026-12-13: "Let's make the top padding the same as bottom padding on
 
 **Typing.**
 
-1. **A tap on the field** opens a numbers-only keypad. The field shows the row's number; the first digit typed takes the place of the whole number (as if it had been selected), and later digits go where the caret is. Deleting deletes.
+1. **A tap on the field** opens a numbers-only keypad. The field shows the row's number with the caret after it, wherever the finger landed (decided 2026-12-24: a tap on the left of a single digit put the caret in front, and a delete there did nothing); the first digit typed takes the place of the whole number (as if it had been selected), and later digits go where the caret is. Deleting deletes.
 2. **Only digits get in**, whatever is typed, pasted or dictated: letters, spaces, signs and a decimal point are dropped, digits of other scripts become 0 to 9, and anything past three digits is cut (`CountEntry.digits`, `maxDigits`). Something with no digit in it at all changes nothing; it does not even clear what it was pasted over.
 3. **Each change is put right as it is made** (`CountEntry.typed`); only the field changes:
 

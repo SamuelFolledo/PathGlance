@@ -273,6 +273,14 @@ private struct DigitField: UIViewRepresentable {
             parent.onBegin()
             isFresh = true
             watch(field)
+            // The caret starts after the number, wherever the finger landed: a tap on the
+            // left of a single digit put it in front, and a delete there did nothing
+            // (seen in a UI test, 2026-12-24). Set once the tap has placed it.
+            DispatchQueue.main.async { [weak field] in
+                guard let field else { return }
+                let end = field.endOfDocument
+                field.selectedTextRange = field.textRange(from: end, to: end)
+            }
         }
 
         func textFieldDidEndEditing(_ field: UITextField) {
