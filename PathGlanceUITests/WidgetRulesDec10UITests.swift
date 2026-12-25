@@ -10,7 +10,9 @@ final class WidgetRulesDec10UITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-startTab", "widget", "-skipWelcome", "YES", "-sampleWidgetData", "YES",
+        // `-forgetChoices`: the Widget tab opens on Rectangle, whatever shape an earlier
+        // test left showing (the tap below aims at the Rectangle strip).
+        app.launchArguments = ["-startTab", "widget", "-skipWelcome", "YES", "-forgetChoices", "YES", "-sampleWidgetData", "YES",
                                "-resetWidgetLooks", "YES", "-widgetLegendHidden", "YES", "-foldedSections", "()"]
         app.launch()
         XCTAssertTrue(
@@ -46,7 +48,10 @@ final class WidgetRulesDec10UITests: XCTestCase {
         line.tap()
         pause()
         XCTAssertTrue(element("shapePicker").isHittable, "Still on the Widget tab")
-        XCTAssertFalse(app.otherElements["destinationPicker"].exists, "The Trains tab did not open")
+        // By the tab bar: the Trains tab's header is in the accessibility tree even while
+        // another tab shows (`ContentView.page`, 2026-12-24), so its presence says nothing.
+        XCTAssertTrue(app.buttons["tab-widget"].isSelected, "The Trains tab did not open")
+        XCTAssertFalse(app.buttons["tab-trains"].isSelected)
     }
 
     func testRowsUnderAnOffParentAreDisabledButStillExplain() {
