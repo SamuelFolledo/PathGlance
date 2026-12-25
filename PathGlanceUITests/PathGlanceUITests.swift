@@ -231,7 +231,11 @@ final class PathGlanceUITests: XCTestCase {
     /// Chooses a preset the way a person does: swipes the strip until its card is whole
     /// on screen, then taps it. Several cards show at once and the rest are off screen,
     /// where a tap cannot land.
-    private func choosePreset(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+    private func choosePreset(
+        _ id: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         let card = presetCard(id)
         XCTAssertTrue(
             card.waitForExistence(timeout: 5),
@@ -324,7 +328,11 @@ final class PathGlanceUITests: XCTestCase {
             )
             XCTAssertTrue(title.exists, "The station title shows at rest")
             XCTAssertTrue(date.exists && date.label.hasPrefix("Today"), "The date shows at rest")
-            XCTAssertLessThan(title.frame.maxY, date.frame.maxY, "The date sits under the title")
+            XCTAssertLessThan(
+                title.frame.maxY,
+                date.frame.maxY,
+                "The date sits under the title"
+            )
             shot("\(name)-rest")
 
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
@@ -336,7 +344,11 @@ final class PathGlanceUITests: XCTestCase {
                 "Scrolled on, the station title leaves"
             )
             XCTAssertTrue(date.exists && date.isHittable, "The date is always there")
-            XCTAssertEqual(picker.buttons.count, 3, "The tabs stay")
+            XCTAssertEqual(
+                picker.buttons.count,
+                3,
+                "The tabs stay"
+            )
             shot("\(name)-scrolled")
 
             // Back up past the next train: the title returns.
@@ -549,7 +561,11 @@ final class PathGlanceUITests: XCTestCase {
             NSPredicate(format: "label BEGINSWITH 'Depart' AND isSelected == true")
         )
         XCTAssertTrue(trains.firstMatch.waitForExistence(timeout: 10))
-        XCTAssertEqual(marked.count, 0, "Nothing is marked before a train is opened")
+        XCTAssertEqual(
+            marked.count,
+            0,
+            "Nothing is marked before a train is opened"
+        )
         let columnNames = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH 'column-'")
         ).firstMatch
@@ -600,11 +616,19 @@ final class PathGlanceUITests: XCTestCase {
         pause(1.5)
         let time = app.descendants(matching: .any)["stopsTime"].firstMatch.label
         let restY = marked.firstMatch.frame.minY
-        XCTAssertEqual(restY, top, accuracy: 12)
+        XCTAssertEqual(
+            restY,
+            top,
+            accuracy: 12
+        )
         app.buttons["Close"].tap()
         XCTAssertTrue(later.waitForNonExistence(timeout: 5))
         pause(1.2)
-        XCTAssertEqual(marked.count, 1, "One row is marked once the sheet has closed")
+        XCTAssertEqual(
+            marked.count,
+            1,
+            "One row is marked once the sheet has closed"
+        )
         let far = marked.firstMatch
         XCTAssertEqual(
             far.frame.minY,
@@ -632,10 +656,18 @@ final class PathGlanceUITests: XCTestCase {
         if tabs.count > 1 {
             tabs[1].tap()
             pause(1.2)
-            XCTAssertEqual(marked.count, 0, "Another destination's list has no marked row")
+            XCTAssertEqual(
+                marked.count,
+                0,
+                "Another destination's list has no marked row"
+            )
             tabs[0].tap()
             pause(1.2)
-            XCTAssertEqual(marked.count, 0, "And the mark does not come back")
+            XCTAssertEqual(
+                marked.count,
+                0,
+                "And the mark does not come back"
+            )
         }
     }
 
@@ -777,7 +809,11 @@ final class PathGlanceUITests: XCTestCase {
             accuracy: 1,
             "And as far right"
         )
-        XCTAssertEqual(settings.frame.size.width, place.size.width, accuracy: 1)
+        XCTAssertEqual(
+            settings.frame.size.width,
+            place.size.width,
+            accuracy: 1
+        )
         app.buttons["tab-trains"].tap()
         XCTAssertTrue(button.waitForExistence(timeout: 10))
         let trains = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Depart'"))
@@ -876,7 +912,11 @@ final class PathGlanceUITests: XCTestCase {
         app.terminate()
         launch(extra: ["-sampleBanners", "NO"], keepsLook: true)
         XCTAssertTrue(button.waitForExistence(timeout: 30))
-        XCTAssertEqual(button.value as? String, "Cards", "The look is remembered")
+        XCTAssertEqual(
+            button.value as? String,
+            "Cards",
+            "The look is remembered"
+        )
 
         // The same four in light mode.
         XCUIDevice.shared.appearance = .light
@@ -915,12 +955,20 @@ final class PathGlanceUITests: XCTestCase {
         let dayBar = app.buttons["dayBar"].firstMatch
         XCTAssertTrue(dayBar.waitForExistence(timeout: 10))
         // Tomorrow, or yesterday on the month's last day: the calendar shows one month.
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
+        let tomorrow = calendar.date(
+            byAdding: .day,
+            value: 1,
+            to: today
+        )!
         let sameMonth = calendar.component(
             .month,
             from: tomorrow
         ) == calendar.component(.month, from: today)
-        let other = sameMonth ? tomorrow : calendar.date(byAdding: .day, value: -1, to: today)!
+        let other = sameMonth ? tomorrow : calendar.date(
+            byAdding: .day,
+            value: -1,
+            to: today
+        )!
         let spoken = DateFormatter()
         spoken.calendar = calendar
         spoken.timeZone = calendar.timeZone
@@ -983,12 +1031,20 @@ final class PathGlanceUITests: XCTestCase {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "America/New_York")!
         let today = Date()
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
+        let tomorrow = calendar.date(
+            byAdding: .day,
+            value: 1,
+            to: today
+        )!
         let sameMonth = calendar.component(
             .month,
             from: tomorrow
         ) == calendar.component(.month, from: today)
-        let other = sameMonth ? tomorrow : calendar.date(byAdding: .day, value: -1, to: today)!
+        let other = sameMonth ? tomorrow : calendar.date(
+            byAdding: .day,
+            value: -1,
+            to: today
+        )!
         let spoken = DateFormatter()
         spoken.calendar = calendar
         spoken.timeZone = calendar.timeZone
@@ -1148,7 +1204,11 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(trains.firstMatch.waitForExistence(timeout: 10))
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
-        XCTAssertEqual(picker.buttons.count, 3, "Every tab is still there")
+        XCTAssertEqual(
+            picker.buttons.count,
+            3,
+            "Every tab is still there"
+        )
         XCTAssertTrue(trains.firstMatch.waitForExistence(timeout: 5), "And so are the trains")
         XCTAssertTrue(
             trains.allElementsBoundByIndex.contains(where: \.isHittable),
@@ -1194,8 +1254,16 @@ final class PathGlanceUITests: XCTestCase {
             preset("default").frame.minX > 0 && preset("packed").frame.maxX < width,
             "Default and Packed are both whole on screen"
         )
-        XCTAssertLessThan(preset("default").frame.maxX, preset("packed").frame.minX, "side by side")
-        XCTAssertGreaterThan(preset("large").frame.maxX, width, "Large only peeks in")
+        XCTAssertLessThan(
+            preset("default").frame.maxX,
+            preset("packed").frame.minX,
+            "side by side"
+        )
+        XCTAssertGreaterThan(
+            preset("large").frame.maxX,
+            width,
+            "Large only peeks in"
+        )
         XCTAssertGreaterThanOrEqual(preset("large").frame.minX, preset("packed").frame.maxX)
 
         // Tapping a card in the strip chooses it and offers Save; Cancel puts it back.
@@ -1222,7 +1290,11 @@ final class PathGlanceUITests: XCTestCase {
         // A swipe that lands while the strip is still settling from Cancel is lost.
         if !preset("packed").waitForSelected(timeout: 3), preset("default").isSelected, preset("default").frame.minX > 0 { swipeStrip(rectangles, forward: true) }
         expectSelected(preset("packed"))
-        XCTAssertLessThan(preset("default").frame.minX, 0, "Default has left the screen")
+        XCTAssertLessThan(
+            preset("default").frame.minX,
+            0,
+            "Default has left the screen"
+        )
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         save.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
@@ -1419,7 +1491,11 @@ final class PathGlanceUITests: XCTestCase {
     /// The app opens the way it was left: the main tab, the shape on the Widget tab and
     /// the line on the Issues tab come back after a relaunch.
     func testTheAppOpensWhereItWasLeft() {
-        launch(tab: "widget", extra: ["-sampleWidgetData", "YES"], remembers: true)
+        launch(
+            tab: "widget",
+            extra: ["-sampleWidgetData", "YES"],
+            remembers: true
+        )
         let shapes = app.descendants(matching: .any)["shapePicker"].firstMatch
         XCTAssertTrue(shapes.waitForExistence(timeout: 30))
         shapes.buttons["Inline widget"].tap()
@@ -1434,7 +1510,11 @@ final class PathGlanceUITests: XCTestCase {
         app.terminate()
 
         // No tab named: the one last showing, on the line last showing.
-        launch(tab: nil, extra: ["-sampleWidgetData", "YES"], remembers: true)
+        launch(
+            tab: nil,
+            extra: ["-sampleWidgetData", "YES"],
+            remembers: true
+        )
         XCTAssertTrue(
             lines.waitForExistence(timeout: 30),
             "The app opens on Issues, where it was left"
@@ -1570,7 +1650,11 @@ final class PathGlanceUITests: XCTestCase {
         shot("41-rectangle-three-lines")
         let lineCount = app.descendants(matching: .any)["linesStepper"].firstMatch
         revealBelowPreview(lineCount)
-        XCTAssertEqual(stepperValue("linesStepper"), "3", "Three lines shows three")
+        XCTAssertEqual(
+            stepperValue("linesStepper"),
+            "3",
+            "Three lines shows three"
+        )
         XCTAssertFalse(app.buttons["showsHeader"].isSelected, "Three lines has no station row")
         XCTAssertFalse(preset("roomy").exists, "Roomy is gone")
         cancel.tap()
@@ -1721,7 +1805,11 @@ final class PathGlanceUITests: XCTestCase {
         shot("14b-trains-toward-unsaved")
         cancel.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(follow.isSelected, wasFollowing, "Cancel puts the line back")
+        XCTAssertEqual(
+            follow.isSelected,
+            wasFollowing,
+            "Cancel puts the line back"
+        )
     }
 
     /// The legend closes for good and comes back from Settings; hiding the station row
@@ -1910,7 +1998,11 @@ final class PathGlanceUITests: XCTestCase {
             )["lockScreenPreview"].firstMatch.waitForExistence(timeout: 30)
         )
         func card(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: "preset-\(id)").firstMatch }
-        func walk(_ ids: [String], prefix: String, tag: String) {
+        func walk(
+            _ ids: [String],
+            prefix: String,
+            tag: String
+        ) {
             for (index, id) in ids.enumerated() {
                 let name = card(prefix + id)
                 XCTAssertTrue(name.waitForExistence(timeout: 5), "\(prefix)\(id) has a card")
@@ -2002,14 +2094,22 @@ final class PathGlanceUITests: XCTestCase {
         drag(-150)
         shot("95-trains-scrolled")
         XCTAssertTrue(app.buttons["dayBar"].isHittable, "The date stays in reach over the rows")
-        XCTAssertEqual(picker.buttons.count, 3, "The tabs stay")
+        XCTAssertEqual(
+            picker.buttons.count,
+            3,
+            "The tabs stay"
+        )
 
         // A day's heading in the list reads much like the date in the header. Put one
         // behind the header, where under the station title it once showed as a ghost of the date:
         // yesterday's first train at the top, then the list moved up by the difference.
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "America/New_York")!
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: Date())!
+        let yesterday = calendar.date(
+            byAdding: .day,
+            value: -1,
+            to: Date()
+        )!
         guard calendar.component(
             .month,
             from: yesterday
@@ -2280,7 +2380,11 @@ final class PathGlanceUITests: XCTestCase {
             _ seconds: TimeInterval = 0.8
         ) { _ = app.buttons["no-such-button"].waitForExistence(timeout: seconds) }
         func note(_ text: String) -> XCUIElement { app.staticTexts[text].firstMatch }
-        func expectRows(_ rows: [String], presets: [String], prefix: String) {
+        func expectRows(
+            _ rows: [String],
+            presets: [String],
+            prefix: String
+        ) {
             for id in presets {
                 choosePreset(prefix + id)
                 pause(0.6)
@@ -2291,11 +2395,19 @@ final class PathGlanceUITests: XCTestCase {
         }
         func stepToTop(_ id: String, most: Int) {
             for _ in 0..<most + 1 { step(id, up: true) }
-            XCTAssertEqual(stepperValue(id), "\(most)", "\(id) stops at \(most)")
+            XCTAssertEqual(
+                stepperValue(id),
+                "\(most)",
+                "\(id) stops at \(most)"
+            )
         }
         func stepToOne(_ id: String, most: Int) {
             for _ in 0..<most + 1 { step(id, up: false) }
-            XCTAssertEqual(stepperValue(id), "1", "\(id) starts at 1")
+            XCTAssertEqual(
+                stepperValue(id),
+                "1",
+                "\(id) starts at 1"
+            )
         }
 
         // Rectangle.
@@ -2366,7 +2478,11 @@ final class PathGlanceUITests: XCTestCase {
         roundFrom.tap()
         XCTAssertFalse(roundFrom.isSelected)
         XCTAssertTrue(note("Showing 1: the station takes a row.").waitForNonExistence(timeout: 5))
-        XCTAssertEqual(stepperValue("roundLines"), "2", "The number set is kept")
+        XCTAssertEqual(
+            stepperValue("roundLines"),
+            "2",
+            "The number set is kept"
+        )
         revealBelowPreview(roundLines, preview: "roundPreview")
         pause(1.5)
         shot("A2b-round-line-format-2-shown")
@@ -2379,7 +2495,11 @@ final class PathGlanceUITests: XCTestCase {
         let inlineRows = ["inlineTimesClock", "inlineShowsPeriod", "inlineShowArrival", "inlineTimesMinutes", "inlineShowsUnits",
                           "inlineShowsUnits-long", "inlineShowsUnits-short", "inlineShowsRide", "inlineMaxTrains", "inlineSkipNext", "inlineCompress",
                           "inlineLines", "inlineLine-first", "inlineShowsFrom", "inlineShowsIssueMark", "restoreInlinePreset"]
-        expectRows(inlineRows, presets: ["default", "minutes", "bothlines"], prefix: "inline-")
+        expectRows(
+            inlineRows,
+            presets: ["default", "minutes", "bothlines"],
+            prefix: "inline-"
+        )
         choosePreset("inline-default")
         let inlineLines = app.descendants(matching: .any)["inlineLines"].firstMatch
         revealBelowPreview(inlineLines, preview: "inlinePreview")
@@ -2415,13 +2535,21 @@ final class PathGlanceUITests: XCTestCase {
             }
             pause(2.5)
         }
-        func change(_ id: String, preview: String = "lockScreenPreview", name: String) {
+        func change(
+            _ id: String,
+            preview: String = "lockScreenPreview",
+            name: String
+        ) {
             let row = app.buttons[id]
             revealBelowPreview(row, preview: preview)
             let was = row.isSelected
             row.tap()
             burst(name)
-            XCTAssertNotEqual(row.isSelected, was, "\(id) changed")
+            XCTAssertNotEqual(
+                row.isSelected,
+                was,
+                "\(id) changed"
+            )
         }
         change("showsPeriod", name: "B1a-rectangle-am-pm-on")
         change("showArrival", name: "B1b-rectangle-arrival-on")
@@ -2439,11 +2567,31 @@ final class PathGlanceUITests: XCTestCase {
         shapes.buttons["Inline widget"].tap()
         XCTAssertTrue(presetCard("inline-default").waitForExistence(timeout: 10))
         pause(3)
-        change("inlineShowsPeriod", preview: "inlinePreview", name: "B2a-inline-am-pm-on")
-        change("inlineShowsFrom", preview: "inlinePreview", name: "B2b-inline-station-off")
-        change("inlineShowArrival", preview: "inlinePreview", name: "B2c-inline-arrival-on")
-        change("inlineCompress", preview: "inlinePreview", name: "B2d-inline-compact-on")
-        change("inlineTimesMinutes", preview: "inlinePreview", name: "B2e-inline-minutes")
+        change(
+            "inlineShowsPeriod",
+            preview: "inlinePreview",
+            name: "B2a-inline-am-pm-on"
+        )
+        change(
+            "inlineShowsFrom",
+            preview: "inlinePreview",
+            name: "B2b-inline-station-off"
+        )
+        change(
+            "inlineShowArrival",
+            preview: "inlinePreview",
+            name: "B2c-inline-arrival-on"
+        )
+        change(
+            "inlineCompress",
+            preview: "inlinePreview",
+            name: "B2d-inline-compact-on"
+        )
+        change(
+            "inlineTimesMinutes",
+            preview: "inlinePreview",
+            name: "B2e-inline-minutes"
+        )
         cancel.tap()
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 10))
 
@@ -2516,7 +2664,11 @@ final class PathGlanceUITests: XCTestCase {
             accuracy: 0.5,
             "The stepper stays where it was"
         )
-        XCTAssertEqual(plus.frame.minY, plusAtMost.minY, accuracy: 0.5)
+        XCTAssertEqual(
+            plus.frame.minY,
+            plusAtMost.minY,
+            accuracy: 0.5
+        )
         shot("99b-count-row-digit")
         // The lines stepper under it keeps its note, and the same rows on Round and Inline.
         let lines = app.descendants(matching: .any)["linesStepper"].firstMatch
@@ -2608,7 +2760,11 @@ final class PathGlanceUITests: XCTestCase {
         ) {
             let before = field(id).frame
             field(id).typeText(keys)
-            XCTAssertEqual(reads(id), expected, "\(id): after \(keys)")
+            XCTAssertEqual(
+                reads(id),
+                expected,
+                "\(id): after \(keys)"
+            )
             if buttons {
                 XCTAssertTrue(
                     save.waitForExistence(timeout: 5),
@@ -2678,7 +2834,11 @@ final class PathGlanceUITests: XCTestCase {
         let previewAtEight = previewText()
 
         // The owner's sequence.
-        open(trains, preview: "lockScreenPreview", shot: "D1-01-opened-8-no-buttons")
+        open(
+            trains,
+            preview: "lockScreenPreview",
+            shot: "D1-01-opened-8-no-buttons"
+        )
         XCTAssertEqual(reads(trains), "8")
         XCTAssertEqual(
             row.frame.height,
@@ -2714,8 +2874,16 @@ final class PathGlanceUITests: XCTestCase {
         )
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         expectClosed("A tap on the title put the keypad away", buttons: true)
-        XCTAssertEqual(stepperValue(trains), "2", "The field still reads 2")
-        XCTAssertNotEqual(previewText(), previewAtEight, "and the preview still shows it")
+        XCTAssertEqual(
+            stepperValue(trains),
+            "2",
+            "The field still reads 2"
+        )
+        XCTAssertNotEqual(
+            previewText(),
+            previewAtEight,
+            "and the preview still shows it"
+        )
         shot("D1-05-keypad-gone-2-pending-buttons")
         open(
             trains,
@@ -2756,7 +2924,11 @@ final class PathGlanceUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         expectClosed("A tap on the title put the keypad away", buttons: false)
         XCTAssertEqual(stepperValue(trains), "8")
-        XCTAssertEqual(previewText(), previewAtEight, "and the preview is the saved one's again")
+        XCTAssertEqual(
+            previewText(),
+            previewAtEight,
+            "and the preview is the saved one's again"
+        )
 
         // Save: the number becomes the saved one; the preview has shown it since it was typed.
         open(trains, preview: "lockScreenPreview")
@@ -2824,7 +2996,11 @@ final class PathGlanceUITests: XCTestCase {
             "The one tap that closed the keypad also ticked the row under it"
         )
         expectClosed("A tap elsewhere put the keypad away", buttons: true)
-        XCTAssertEqual(stepperValue(trains), "2", "and the typed number is still in the field")
+        XCTAssertEqual(
+            stepperValue(trains),
+            "2",
+            "and the typed number is still in the field"
+        )
         // Straight away, with no wait, the next tap works too.
         skip.tap()
         pause(0.5)
@@ -2832,7 +3008,11 @@ final class PathGlanceUITests: XCTestCase {
 
         // A touch that begins on a row and travels is a scroll: the keypad goes, the
         // page moves, and the row it began on is not also tapped.
-        open(trains, preview: "lockScreenPreview", pending: true)
+        open(
+            trains,
+            preview: "lockScreenPreview",
+            pending: true
+        )
         type(
             trains,
             "5",
@@ -2844,9 +3024,17 @@ final class PathGlanceUITests: XCTestCase {
         from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 70)))
         expectClosed("A scroll put the keypad away", buttons: true)
         pause()
-        XCTAssertEqual(stepperValue(trains), "5", "The number is still pending")
+        XCTAssertEqual(
+            stepperValue(trains),
+            "5",
+            "The number is still pending"
+        )
         XCTAssertFalse(skip.isSelected, "A touch that became a scroll is not a tap where it began")
-        XCTAssertGreaterThan(row.frame.minY, rowBefore + 20, "and it scrolled the page")
+        XCTAssertGreaterThan(
+            row.frame.minY,
+            rowBefore + 20,
+            "and it scrolled the page"
+        )
 
         // The stepper counts from the pending number and changes only that.
         revealBelowPreview(row)
@@ -2865,12 +3053,20 @@ final class PathGlanceUITests: XCTestCase {
         let packed = presetCard("packed").frame.minX
         swipeStrip(strip, forward: true)
         expectClosed("A swipe on the strip put the keypad away", buttons: false)
-        XCTAssertLessThan(presetCard("packed").frame.minX, packed - 40, "and moved the strip")
+        XCTAssertLessThan(
+            presetCard("packed").frame.minX,
+            packed - 40,
+            "and moved the strip"
+        )
         swipeStrip(strip, forward: false)
 
         // Number of lines on the Rectangle, 1 to 3.
         let lines = "linesStepper"
-        open(lines, preview: "lockScreenPreview", shot: "D1c-rectangle-lines-keypad-no-bar")
+        open(
+            lines,
+            preview: "lockScreenPreview",
+            shot: "D1c-rectangle-lines-keypad-no-bar"
+        )
         type(
             lines,
             "7",
@@ -2890,8 +3086,16 @@ final class PathGlanceUITests: XCTestCase {
             preview: "roundPreview"
         )
         shot("D2-round-trains-at-rest")
-        XCTAssertEqual(stepperValue("roundMaxTrains"), "2", "Round's Default names two trains")
-        open("roundMaxTrains", preview: "roundPreview", shot: "D2a-round-trains-keypad-no-bar")
+        XCTAssertEqual(
+            stepperValue("roundMaxTrains"),
+            "2",
+            "Round's Default names two trains"
+        )
+        open(
+            "roundMaxTrains",
+            preview: "roundPreview",
+            shot: "D2a-round-trains-keypad-no-bar"
+        )
         type(
             "roundMaxTrains",
             "5",
@@ -2921,7 +3125,11 @@ final class PathGlanceUITests: XCTestCase {
         cancel.tap()
         expectClosed("Cancel puts the keypad away", buttons: false)
         XCTAssertEqual(stepperValue("roundLines"), "1")
-        XCTAssertEqual(stepperValue("roundMaxTrains"), "2", "Cancel put back both rows")
+        XCTAssertEqual(
+            stepperValue("roundMaxTrains"),
+            "2",
+            "Cancel put back both rows"
+        )
 
         shapes.buttons["Inline widget"].tap()
         XCTAssertTrue(presetCard("inline-default").waitForSelected(timeout: 10))
@@ -2932,7 +3140,11 @@ final class PathGlanceUITests: XCTestCase {
         shot("D3-inline-trains-at-rest")
         let inlineSaved = stepperValue("inlineMaxTrains")
         let inlineOther = inlineSaved == "1" ? "2" : "1"
-        open("inlineMaxTrains", preview: "inlinePreview", shot: "D3a-inline-trains-keypad-no-bar")
+        open(
+            "inlineMaxTrains",
+            preview: "inlinePreview",
+            shot: "D3a-inline-trains-keypad-no-bar"
+        )
         type(
             "inlineMaxTrains",
             "9",
@@ -2949,7 +3161,11 @@ final class PathGlanceUITests: XCTestCase {
         save.tap()
         expectClosed("Save puts the keypad away", buttons: false)
         XCTAssertEqual(stepperValue("inlineMaxTrains"), inlineOther)
-        open("inlineLines", preview: "inlinePreview", shot: "D3c-inline-lines-keypad-no-bar")
+        open(
+            "inlineLines",
+            preview: "inlinePreview",
+            shot: "D3c-inline-lines-keypad-no-bar"
+        )
         type(
             "inlineLines",
             "2",
@@ -3063,7 +3279,11 @@ final class PathGlanceUITests: XCTestCase {
         app.buttons["tab-issues"].tap()
         let toggle = app.buttons["issuesViewToggle"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
-        XCTAssertEqual(toggle.frame.size, look.frame.size, "The same button on both tabs")
+        XCTAssertEqual(
+            toggle.frame.size,
+            look.frame.size,
+            "The same button on both tabs"
+        )
         shot("H2-header-button-issues")
         let label = toggle.label
         toggle.tap()
@@ -3402,7 +3622,11 @@ final class PathGlanceUITests: XCTestCase {
         bring(phoneSize)
         XCTAssertTrue(phoneSize.isEnabled, "Away from the phone's size, there is a way back")
         XCTAssertEqual(phoneSize.label, "Reset to phone's text size")
-        XCTAssertEqual(slider.value as? String, "+3", "The slider reaches its last stop")
+        XCTAssertEqual(
+            slider.value as? String,
+            "+3",
+            "The slider reaches its last stop"
+        )
 
         let restore = app.buttons["restoreDefaults"]
         bring(restore)
@@ -3688,7 +3912,11 @@ final class PathGlanceUITests: XCTestCase {
             _ = app.buttons["no-such-button"].waitForExistence(timeout: 1)
         }
         shot("26-lines-reordered")
-        XCTAssertLessThan(wtc.frame.minY, first.frame.minY, "The dragged line is now first")
+        XCTAssertLessThan(
+            wtc.frame.minY,
+            first.frame.minY,
+            "The dragged line is now first"
+        )
 
         // The Trains tabs lead with the line put first, and the list under them is its list.
         app.buttons["Close"].firstMatch.tap()
@@ -3709,7 +3937,11 @@ final class PathGlanceUITests: XCTestCase {
         app.terminate()
         launch(tab: "widget")
         openLines(expectFolded: false)
-        XCTAssertLessThan(wtc.frame.minY, first.frame.minY, "The order is remembered")
+        XCTAssertLessThan(
+            wtc.frame.minY,
+            first.frame.minY,
+            "The order is remembered"
+        )
         first.press(forDuration: 0.1, thenDragTo: wtc)
         // Let the row settle before looking; a drag begun too soon after the scroll is lost.
         _ = app.buttons["no-such-button"].waitForExistence(timeout: 1)
@@ -3717,7 +3949,11 @@ final class PathGlanceUITests: XCTestCase {
             first.press(forDuration: 0.3, thenDragTo: wtc)
             _ = app.buttons["no-such-button"].waitForExistence(timeout: 1)
         }
-        XCTAssertLessThan(first.frame.minY, wtc.frame.minY, "33rd Street leads again")
+        XCTAssertLessThan(
+            first.frame.minY,
+            wtc.frame.minY,
+            "33rd Street leads again"
+        )
 
         // Hiding a line is explained first.
         let newark = app.buttons["line-newark"].firstMatch
@@ -3741,7 +3977,11 @@ final class PathGlanceUITests: XCTestCase {
         app.buttons["Close"].firstMatch.tap()
         app.buttons["tab-trains"].tap()
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
-        XCTAssertEqual(picker.buttons.count, 2, "Journal Square is left with two tabs")
+        XCTAssertEqual(
+            picker.buttons.count,
+            2,
+            "Journal Square is left with two tabs"
+        )
         XCTAssertFalse(
             picker.buttons.allElementsBoundByIndex.contains { $0.label.contains("Newark") },
             "Newark's tab is gone"
@@ -3756,7 +3996,11 @@ final class PathGlanceUITests: XCTestCase {
         app.buttons["Close"].firstMatch.tap()
         app.buttons["tab-trains"].tap()
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
-        XCTAssertEqual(picker.buttons.count, 3, "Newark's tab is back")
+        XCTAssertEqual(
+            picker.buttons.count,
+            3,
+            "Newark's tab is back"
+        )
     }
 
     // MARK: Issues
@@ -3766,7 +4010,11 @@ final class PathGlanceUITests: XCTestCase {
         launch(tab: "issues", extra: ["-sampleBanners", "YES", "-issuesAsList", "NO"])
         let tabs = app.otherElements["issueTabs"]
         XCTAssertTrue(tabs.waitForExistence(timeout: 20))
-        XCTAssertEqual(tabs.buttons.count, 3, "A tab per line, the two Hoboken lines together")
+        XCTAssertEqual(
+            tabs.buttons.count,
+            3,
+            "A tab per line, the two Hoboken lines together"
+        )
         let first = tabs.buttons.element(boundBy: 0)
         XCTAssertTrue(first.isSelected)
         XCTAssertTrue(
@@ -3776,7 +4024,11 @@ final class PathGlanceUITests: XCTestCase {
         // The signal problem is written out at each stop it names.
         let signal = app.buttons.matching(identifier: "stopIssue-sample-signal")
         XCTAssertTrue(signal.firstMatch.waitForExistence(timeout: 5))
-        XCTAssertEqual(signal.count, 2, "Grove Street and Newport")
+        XCTAssertEqual(
+            signal.count,
+            2,
+            "Grove Street and Newport"
+        )
         XCTAssertTrue(
             signal.firstMatch.label.contains("Crews on site"),
             "Every update shows, label is \(signal.firstMatch.label)"

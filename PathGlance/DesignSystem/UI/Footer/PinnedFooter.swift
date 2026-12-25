@@ -78,7 +78,11 @@ extension View {
     /// Gives this page a footer of buttons (the built-in form), shown while `isShown`.
     /// The page draws it over its bottom edge: put this before the page's sheets, so
     /// they cover it.
-    func pinnedFooter(id: String, isShown: Bool, buttons: [PinnedFooterButton]) -> some View {
+    func pinnedFooter(
+        id: String,
+        isShown: Bool,
+        buttons: [PinnedFooterButton]
+    ) -> some View {
         modifier(
             PinnedFooterHost(
                 footer: isShown ? PinnedFooterItem(
@@ -126,7 +130,13 @@ extension View {
         isKeyboardUp: Bool,
         onFrame: @escaping (CGRect?) -> Void = { _ in }
     ) -> some View {
-        modifier(PinnedFooterArea(footer: footer, isKeyboardUp: isKeyboardUp, onFrame: onFrame))
+        modifier(
+            PinnedFooterArea(
+                footer: footer,
+                isKeyboardUp: isKeyboardUp,
+                onFrame: onFrame
+            )
+        )
     }
 
     /// For the root's bottom bar: while a keyboard is up the bar keeps its place, unseen,
@@ -137,7 +147,13 @@ extension View {
         isKeyboardUp: Bool,
         onFrame: @escaping (CGRect?) -> Void = { _ in }
     ) -> some View {
-        modifier(PinnedFooterBar(footer: footer, isKeyboardUp: isKeyboardUp, onFrame: onFrame))
+        modifier(
+            PinnedFooterBar(
+                footer: footer,
+                isKeyboardUp: isKeyboardUp,
+                onFrame: onFrame
+            )
+        )
     }
 }
 
@@ -257,10 +273,22 @@ private struct FooterLane<Content: View>: View {
     @State private var room = LaneRoom()
 
     var body: some View {
-        let housing = SensorHousing(turn: turn, left: room.left, right: room.right)
-        let sides = PageSides(left: room.left, right: room.right, housing: housing)
+        let housing = SensorHousing(
+            turn: turn,
+            left: room.left,
+            right: room.right
+        )
+        let sides = PageSides(
+            left: room.left,
+            right: room.right,
+            housing: housing
+        )
         let rule = ContentWidth.footer
-        let width = rule.width(page: room.width, sides: sides, margin: Theme.Spacing.contentSide)
+        let width = rule.width(
+            page: room.width,
+            sides: sides,
+            margin: Theme.Spacing.contentSide
+        )
         content
             .frame(width: room.width > 0 ? width : nil)
             .padding(

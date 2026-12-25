@@ -57,11 +57,19 @@ struct ContentView: View {
         .onPinnedFooterChange { footer = $0 }
         .pinnedFooterArea(footer, isKeyboardUp: counts.isEditing) { footerFrame = $0 }
         // The sheets more than one tab opens, over whichever tab or sheet asked.
-        .appSheet(item: $model.popup, isCovered: model.guide != nil, title: \.title) { popup in
+        .appSheet(
+            item: $model.popup,
+            isCovered: model.guide != nil,
+            title: \.title
+        ) { popup in
             AppPopupContentView(popup: popup)
         }
         // Over whichever tab or sheet asked the question.
-        .appSheet(item: $model.guide, style: .popup, title: \.title) { guide in
+        .appSheet(
+            item: $model.guide,
+            style: .popup,
+            title: \.title
+        ) { guide in
             GuideView(guide: guide) { model.guide = nil }
         }
         .onSheetUpChange { isSheetUp = $0 }
@@ -153,7 +161,11 @@ private struct BottomBar: View {
     let onLifted: (CGFloat?) -> Void
 
     var body: some View {
-        AppTabBar(footerHeight: footerHeight, isSheetUp: isSheetUp, onLifted: onLifted)
+        AppTabBar(
+            footerHeight: footerHeight,
+            isSheetUp: isSheetUp,
+            onLifted: onLifted
+        )
             .pinnedFooterBar(footer, isKeyboardUp: counts.isEditing) { counts.barFrame = $0 }
             // Clear behind the tab bar: it floats over the rows. (The same container can
             // be asked for the header's blur, `blurs: true`; nothing asks today.)

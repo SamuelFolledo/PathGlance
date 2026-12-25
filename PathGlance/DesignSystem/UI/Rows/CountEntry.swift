@@ -72,7 +72,11 @@ struct CountEntry: Equatable {
                 refused: true
             )
         }
-        if number > most { return Typed(text: "\(most)", value: most, corrected: true) }
+        if number > most { return Typed(
+            text: "\(most)",
+            value: most,
+            corrected: true
+        ) }
         return Typed(text: text, value: number)
     }
 
@@ -125,7 +129,11 @@ struct OutsideTouch: Equatable {
     /// A finger landed. Returns whether it is followed: not on the field, not on the bar
     /// (`nil` while the bar is not showing), and not while another finger is followed.
     @discardableResult
-    mutating func began(at point: CGPoint, field: CGRect, bar: CGRect?) -> Bool {
+    mutating func began(
+        at point: CGPoint,
+        field: CGRect,
+        bar: CGRect?
+    ) -> Bool {
         guard start == nil, !field.contains(point), !(
             bar?.contains(point) ?? false
         ) else { return false }

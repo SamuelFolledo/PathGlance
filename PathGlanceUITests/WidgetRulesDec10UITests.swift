@@ -57,7 +57,11 @@ final class WidgetRulesDec10UITests: XCTestCase {
         let wasOn = units.isSelected
         units.tap()
         pause()
-        XCTAssertEqual(units.isSelected, wasOn, "A tap leaves a disabled row as it was")
+        XCTAssertEqual(
+            units.isSelected,
+            wasOn,
+            "A tap leaves a disabled row as it was"
+        )
         XCTAssertFalse(
             app.buttons["saveLook"].exists,
             "Nothing was changed, so there is nothing to save"
@@ -77,7 +81,11 @@ final class WidgetRulesDec10UITests: XCTestCase {
         reveal(units)
         units.tap()
         pause()
-        XCTAssertNotEqual(units.isSelected, wasOn, "Under the chosen radio the row toggles")
+        XCTAssertNotEqual(
+            units.isSelected,
+            wasOn,
+            "Under the chosen radio the row toggles"
+        )
         app.buttons["cancelLook"].tap()
     }
 

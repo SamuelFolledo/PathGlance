@@ -33,8 +33,20 @@ struct CountEntryTests {
     }
 
     @Test func aNumberOverTheMostBecomesTheMostAndSaysSo() {
-        #expect(lines.typed("9") == CountEntry.Typed(text: "3", value: 3, corrected: true))
-        #expect(trains.typed("12") == CountEntry.Typed(text: "8", value: 8, corrected: true))
+        #expect(
+            lines.typed("9") == CountEntry.Typed(
+                text: "3",
+                value: 3,
+                corrected: true
+            )
+        )
+        #expect(
+            trains.typed("12") == CountEntry.Typed(
+                text: "8",
+                value: 8,
+                corrected: true
+            )
+        )
         #expect(
             trains.typed("8") == CountEntry.Typed(text: "8", value: 8),
             "The most itself is not a correction"
@@ -64,14 +76,28 @@ struct CountEntryTests {
     @Test(arguments: ["0", "00", "000", "0x", "٠"])
     func zeroIsRefusedAtOnceAndTheFieldGoesBackToWhatItHeld(raw: String) {
         #expect(
-            trains.typed(raw, from: "3") == CountEntry.Typed(text: "3", value: 3, refused: true)
+            trains.typed(raw, from: "3") == CountEntry.Typed(
+                text: "3",
+                value: 3,
+                refused: true
+            )
         )
         #expect(trains.typed(raw, from: "3").warns, "With the warning tap, as over the most")
         #expect(
-            trains.typed(raw, from: "") == CountEntry.Typed(text: "", value: nil, refused: true),
+            trains.typed(raw, from: "") == CountEntry.Typed(
+                text: "",
+                value: nil,
+                refused: true
+            ),
             "An emptied field stays empty"
         )
-        #expect(trains.typed(raw) == CountEntry.Typed(text: "", value: nil, refused: true))
+        #expect(
+            trains.typed(raw) == CountEntry.Typed(
+                text: "",
+                value: nil,
+                refused: true
+            )
+        )
     }
 
     @Test func aZeroInFrontOfADigitIsDroppedAndAZeroAfterOneIsPartOfTheNumber() {
@@ -88,7 +114,11 @@ struct CountEntryTests {
             CountEntry(most: 12).typed("10", from: "1") == CountEntry.Typed(text: "10", value: 10)
         )
         #expect(
-            trains.typed("30", from: "3") == CountEntry.Typed(text: "8", value: 8, corrected: true),
+            trains.typed("30", from: "3") == CountEntry.Typed(
+                text: "8",
+                value: 8,
+                corrected: true
+            ),
             "30 is over the most, like any other number"
         )
         #expect(!trains.typed("5", from: "3").warns && trains.typed("9", from: "3").warns)
@@ -127,7 +157,11 @@ struct OutsideTouchTests {
         height: 40
     )
 
-    private enum Step { case down(CGFloat, CGFloat, bar: Bool), move(CGFloat, CGFloat), up }
+    private enum Step { case down(
+        CGFloat,
+        CGFloat,
+        bar: Bool
+    ), move(CGFloat, CGFloat), up }
 
     /// What each step of a touch answers: followed, or the keypad goes.
     private func run(_ steps: [Step]) -> [Bool] {
@@ -149,7 +183,11 @@ struct OutsideTouchTests {
         // A finger that only trembles is still a tap; the keypad goes once.
         #expect(
             run(
-                [.down(50, 200, bar: false), .move(53, 204), .up, .up]
+                [.down(
+                    50,
+                    200,
+                    bar: false
+                ), .move(53, 204), .up, .up]
             ) == [true, false, true, false]
         )
     }
@@ -158,24 +196,54 @@ struct OutsideTouchTests {
         // Past the slop it is a scroll or a swipe: said then, and not again on the lift.
         #expect(
             run(
-                [.down(50, 200, bar: false), .move(50, 209), .move(50, 211), .move(50, 300), .up]
+                [.down(
+                    50,
+                    200,
+                    bar: false
+                ), .move(50, 209), .move(50, 211), .move(50, 300), .up]
             ) == [true, false, true, false, false]
         )
         #expect(
-            run([.down(50, 200, bar: false), .move(58, 207)]) == [true, true],
+            run(
+                [.down(
+                    50,
+                    200,
+                    bar: false
+                ), .move(58, 207)]
+            ) == [true, true],
             "Counted along the diagonal"
         )
         #expect(OutsideTouch.slop == 10)
     }
 
     @Test func aTouchOnTheFieldOrOnTheBarIsNotElsewhere() {
-        #expect(run([.down(260, 410, bar: true), .move(260, 300), .up]) == [false, false, false])
         #expect(
-            run([.down(150, 520, bar: true), .up]) == [false, false],
+            run(
+                [.down(
+                    260,
+                    410,
+                    bar: true
+                ), .move(260, 300), .up]
+            ) == [false, false, false]
+        )
+        #expect(
+            run(
+                [.down(
+                    150,
+                    520,
+                    bar: true
+                ), .up]
+            ) == [false, false],
             "Cancel and Save are showing"
         )
         #expect(
-            run([.down(150, 520, bar: false), .up]) == [true, true],
+            run(
+                [.down(
+                    150,
+                    520,
+                    bar: false
+                ), .up]
+            ) == [true, true],
             "The bar is not showing: that place is the page's"
         )
     }
@@ -187,12 +255,28 @@ struct OutsideTouchTests {
                     50,
                     200,
                     bar: false
-                ), .down(80, 600, bar: false), .up, .down(80, 600, bar: false)]
+                ), .down(
+                    80,
+                    600,
+                    bar: false
+                ), .up, .down(
+                    80,
+                    600,
+                    bar: false
+                )]
             ) == [true, false, true, true]
         )
         var touch = OutsideTouch()
-        touch.began(at: CGPoint(x: 50, y: 200), field: field, bar: nil)
-        touch.began(at: CGPoint(x: 80, y: 600), field: field, bar: nil)
+        touch.began(
+            at: CGPoint(x: 50, y: 200),
+            field: field,
+            bar: nil
+        )
+        touch.began(
+            at: CGPoint(x: 80, y: 600),
+            field: field,
+            bar: nil
+        )
         #expect(touch.start == CGPoint(x: 50, y: 200))
     }
 }
