@@ -1255,30 +1255,30 @@ final class PathGlanceUITests: XCTestCase {
         // leading with nothing peeking in at its left; the third only peeks in at the right.
         let width = app.frame.width
         XCTAssertTrue(
-            preset("default").frame.minX > 0 && preset("packed").frame.maxX < width,
-            "Default and Packed are both whole on screen"
+            preset("default").frame.minX > 0 && preset("boldtimes").frame.maxX < width,
+            "Default and Bold times are both whole on screen"
         )
         XCTAssertLessThan(
             preset("default").frame.maxX,
-            preset("packed").frame.minX,
+            preset("boldtimes").frame.minX,
             "side by side"
         )
         XCTAssertGreaterThan(
-            preset("large").frame.maxX,
+            preset("commuter").frame.maxX,
             width,
-            "Large only peeks in"
+            "Commuter only peeks in"
         )
-        XCTAssertGreaterThanOrEqual(preset("large").frame.minX, preset("packed").frame.maxX)
+        XCTAssertGreaterThanOrEqual(preset("commuter").frame.minX, preset("boldtimes").frame.maxX)
 
         // Tapping a card in the strip chooses it and offers Save; Cancel puts it back.
-        preset("packed").tap()
+        preset("boldtimes").tap()
         XCTAssertTrue(
             save.waitForExistence(timeout: 5),
             "Choosing another preset should offer Save"
         )
-        XCTAssertTrue(preset("large").waitForExistence(timeout: 5))
-        choosePreset("large")
-        expectSelected(preset("large"))
+        XCTAssertTrue(preset("commuter").waitForExistence(timeout: 5))
+        choosePreset("commuter")
+        expectSelected(preset("commuter"))
         shot("10-presets")
         app.buttons["cancelLook"].tap()
         XCTAssertTrue(
@@ -1288,12 +1288,12 @@ final class PathGlanceUITests: XCTestCase {
         expectSelected(preset("default"))
 
         // Swiped one card on, Default leaves the screen at the left and the leftmost card
-        // still whole on it, Packed, is chosen in its place. Save sends it to the widget.
+        // still whole on it, Bold times, is chosen in its place. Save sends it to the widget.
         let rectangles = app.descendants(matching: .any)["lockScreenPreview"].firstMatch
         swipeStrip(rectangles, forward: true)
         // A swipe that lands while the strip is still settling from Cancel is lost.
-        if !preset("packed").waitForSelected(timeout: 3), preset("default").isSelected, preset("default").frame.minX > 0 { swipeStrip(rectangles, forward: true) }
-        expectSelected(preset("packed"))
+        if !preset("boldtimes").waitForSelected(timeout: 3), preset("default").isSelected, preset("default").frame.minX > 0 { swipeStrip(rectangles, forward: true) }
+        expectSelected(preset("boldtimes"))
         XCTAssertLessThan(
             preset("default").frame.minX,
             0,
@@ -1304,15 +1304,15 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
 
         // An edit stays with the preset in hand, which says so once it differs.
-        XCTAssertFalse(preset("packed").label.contains("edited"))
+        XCTAssertFalse(preset("boldtimes").label.contains("edited"))
         let serif = app.buttons["font-serif"]
         revealBelowPreview(serif)
         serif.tap()
         XCTAssertTrue(save.waitForExistence(timeout: 5))
-        expectSelected(preset("packed"))
+        expectSelected(preset("boldtimes"))
         XCTAssertTrue(
-            preset("packed").label.contains("edited"),
-            "label is \(preset("packed").label)"
+            preset("boldtimes").label.contains("edited"),
+            "label is \(preset("boldtimes").label)"
         )
         save.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
@@ -1321,16 +1321,16 @@ final class PathGlanceUITests: XCTestCase {
         // The edit waits with its preset while another is looked at.
         choosePreset("default")
         expectSelected(preset("default"))
-        XCTAssertTrue(preset("packed").label.contains("edited"))
+        XCTAssertTrue(preset("boldtimes").label.contains("edited"))
         app.buttons["cancelLook"].tap()
-        expectSelected(preset("packed"))
+        expectSelected(preset("boldtimes"))
 
         // Restore preset undoes it, on Save like any other change.
         revealBelowPreview(restore)
         XCTAssertTrue(restore.isEnabled)
         restore.tap()
         XCTAssertTrue(save.waitForExistence(timeout: 5))
-        XCTAssertFalse(preset("packed").label.contains("edited"))
+        XCTAssertFalse(preset("boldtimes").label.contains("edited"))
         save.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
         XCTAssertFalse(restore.isEnabled, "Nothing left to restore")
@@ -1607,8 +1607,9 @@ final class PathGlanceUITests: XCTestCase {
         )
         picker.buttons["Rectangle widget"].tap()
         XCTAssertTrue(save.waitForExistence(timeout: 5))
-        presetCard("packed").tap()
-        expectSelected(presetCard("packed"))
+        // The card beside Default: Default first, then A to Z (2026-12-10).
+        presetCard("boldtimes").tap()
+        expectSelected(presetCard("boldtimes"))
         XCTAssertTrue(presetCard("default").label.contains("unsaved changes"))
         shot("P1-04-rectangleB-viewed-rectangleA-unsaved")
         // Cancel on B goes back to A, which still holds its draft; Cancel there drops it.
@@ -2018,9 +2019,11 @@ final class PathGlanceUITests: XCTestCase {
                 )
             }
         }
+        // Each strip in its order, Default first and then A to Z (2026-12-10), so each
+        // card is the next one along.
         walk(
-            ["default", "packed", "large", "arrivals", "board", "timetable", "soft", "commuter", "nexttwo", "terminal", "headline", "threelines",
-            "countdown", "ridetime", "myline", "nightowl"],
+            ["default", "boldtimes", "commuter", "countdown", "board", "headline", "large", "myline", "arrivals", "nexttwo", "nightowl",
+            "packed", "ridetime", "timetable", "soft", "terminal", "threelines"],
             prefix: "",
             tag: "0"
         )
@@ -2028,14 +2031,14 @@ final class PathGlanceUITests: XCTestCase {
         app.buttons["cancelLook"].tap()
         app.descendants(matching: .any)["shapePicker"].firstMatch.buttons["Round widget"].tap()
         walk(
-            ["default", "clock", "nexttwo", "twolines", "arrival", "bignumber", "bare"],
+            ["default", "arrival", "bare", "bignumber", "clock", "nexttwo", "nightowl", "ridetime", "twolines"],
             prefix: "round-",
             tag: "1"
         )
         app.buttons["cancelLook"].tap()
         app.descendants(matching: .any)["shapePicker"].firstMatch.buttons["Inline widget"].tap()
         walk(
-            ["default", "arrival", "minutes", "packed", "three", "bothlines"],
+            ["default", "arrival", "minutes", "nightowl", "packed", "ridetime", "three", "bothlines"],
             prefix: "inline-",
             tag: "2"
         )
@@ -2822,9 +2825,6 @@ final class PathGlanceUITests: XCTestCase {
                 )
             }
         }
-        /// The chosen Rectangle card's spoken lines: what the preview draws.
-        func previewText() -> String {
-            app.descendants(matching: .any)["lockScreenPreview"].firstMatch.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "|")
         /// A tap on the tab's title, halfway between the top of the screen's content and
         /// the shape tabs. Until 2026-12-24 a fixed 12% of the screen's height, which on a
         /// 956-point screen is the shape tabs' top edge and turned the page to Round.
@@ -2834,6 +2834,9 @@ final class PathGlanceUITests: XCTestCase {
                 CGVector(dx: tabs.midX, dy: tabs.minY - 30)
             ).tap()
         }
+        /// The chosen Rectangle card's spoken lines: what the preview draws.
+        func previewText() -> String {
+            app.descendants(matching: .any)["lockScreenPreview"].firstMatch.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "|")
         }
 
         // Rectangle, Number of trains. The saved number is 8, the most.
@@ -3078,13 +3081,13 @@ final class PathGlanceUITests: XCTestCase {
             "and moved the strip"
         )
         swipeStrip(strip, forward: false)
-
-        // Number of lines on the Rectangle, 1 to 3.
-        let lines = "linesStepper"
         if cancelLook.exists {
             cancelLook.tap()
             XCTAssertTrue(saveLook.waitForNonExistence(timeout: 5))
         }
+
+        // Number of lines on the Rectangle, 1 to 3.
+        let lines = "linesStepper"
         open(
             lines,
             preview: "lockScreenPreview",
@@ -3212,17 +3215,22 @@ final class PathGlanceUITests: XCTestCase {
         XCTAssertTrue(strip.waitForExistence(timeout: 30))
         XCTAssertTrue(presetCard("default").waitForSelected(timeout: 10))
         // Two cards whole on screen, a slot's width each and a slot's pitch apart, as before.
+        // The slot is the lock screen's own for this screen (`LockScreenRoom.table`,
+        // 2026-12-15): 174 wide on 430 and 440 points, 162 on 402. An unchosen card's
+        // name reports the whole card (its widget is hidden from VoiceOver); the chosen
+        // one's reports only its words, so the cards beside Default are measured.
         let wide = app.frame.width >= 430
+        let slot: CGFloat = wide ? 174 : 162
         XCTAssertEqual(
-            presetCard("default").frame.width,
-            wide ? 172 : 160,
+            presetCard("boldtimes").frame.width,
+            slot,
             accuracy: 0.5,
             "The card is the slot's width"
         )
         XCTAssertEqual(
-            presetCard("packed").frame.minX - presetCard("default").frame.minX,
+            presetCard("commuter").frame.minX - presetCard("boldtimes").frame.minX,
             wide ? 196 : 184,
-            accuracy: 24,
+            accuracy: wide ? 1 : 24,
             "and a slot's pitch from the next"
         )
         // The chosen card's top row is the widget's own: it starts the margin in from the card's edge.
@@ -3230,17 +3238,19 @@ final class PathGlanceUITests: XCTestCase {
         if refresh.exists {
             XCTAssertEqual(
                 refresh.frame.width,
-                wide ? 156 : 144,
+                slot - 16,
                 accuracy: 1,
                 "The widget's top row is as wide as the room: the slot less 8 points at each side"
             )
         }
-        let ids = ["default", "packed", "large", "arrivals", "board", "timetable", "soft", "commuter", "nexttwo", "terminal", "headline", "threelines",
-                   "countdown", "ridetime", "myline", "nightowl"]
+        // Default first, then A to Z (2026-12-10).
+        let ids = ["default", "boldtimes", "commuter", "countdown", "board", "headline", "large", "myline", "arrivals", "nexttwo", "nightowl",
+                   "packed", "ridetime", "timetable", "soft", "terminal", "threelines"]
         for (index, id) in ids.enumerated() where index % 2 == 0 {
             choosePreset(id)
             _ = app.buttons["no-such-button"].waitForExistence(timeout: 1.2)
-            shot("R\(index / 2 + 1)-rectangle-\(id)-\(ids[index + 1])")
+            let pair = index + 1 < ids.count ? "\(id)-\(ids[index + 1])" : id
+            shot("R\(index / 2 + 1)-rectangle-\(pair)")
         }
         app.buttons["cancelLook"].tap()
     }
@@ -3641,6 +3651,9 @@ final class PathGlanceUITests: XCTestCase {
         let slider = app.sliders["textSizeSlider"]
         bring(slider)
         slider.adjust(toNormalizedSliderPosition: 1)
+        // The text grows at every stop the knob crosses (2026-12-13), and the sheet is laid
+        // out again under XCTest's drag, which can let go a stop short: once more from there.
+        if slider.value as? String != "+3" { slider.adjust(toNormalizedSliderPosition: 1) }
         let phoneSize = app.buttons["restoreTextSize"]
         bring(phoneSize)
         XCTAssertTrue(phoneSize.isEnabled, "Away from the phone's size, there is a way back")
@@ -3670,9 +3683,6 @@ final class PathGlanceUITests: XCTestCase {
         app.buttons["guideOption-mutedIssues"].tap()
         XCTAssertTrue(app.buttons["guideOption-mutedIssues"].isSelected)
         shot("13-restore-guide")
-        // The text grows at every stop the knob crosses (2026-12-13), and the sheet is laid
-        // out again under XCTest's drag, which can let go a stop short: once more from there.
-        if slider.value as? String != "+3" { slider.adjust(toNormalizedSliderPosition: 1) }
         app.buttons["guideConfirm"].tap()
 
         XCTAssertTrue(app.buttons["guideConfirm"].waitForNonExistence(timeout: 5))

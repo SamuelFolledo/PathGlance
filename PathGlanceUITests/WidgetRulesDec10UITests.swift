@@ -100,7 +100,9 @@ final class WidgetRulesDec10UITests: XCTestCase {
         }
         packed.tap()
         pause()
-        let label = strip.label
+        // The strip is a container with no words of its own; the chosen card's line is
+        // the only one VoiceOver reads in it (the others are hidden), so read its texts.
+        let label = strip.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " ")
         XCTAssertTrue(label.contains("33rd") && label.contains("WTC"), "Both lines: \(label)")
     }
 
