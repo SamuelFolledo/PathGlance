@@ -3651,16 +3651,17 @@ final class PathGlanceUITests: XCTestCase {
         app.buttons["guideOption-mutedIssues"].tap()
         XCTAssertTrue(app.buttons["guideOption-mutedIssues"].isSelected)
         shot("13-restore-guide")
+        // The text grows at every stop the knob crosses (2026-12-13), and the sheet is laid
+        // out again under XCTest's drag, which can let go a stop short: once more from there.
+        if slider.value as? String != "+3" { slider.adjust(toNormalizedSliderPosition: 1) }
         app.buttons["guideConfirm"].tap()
 
         XCTAssertTrue(app.buttons["guideConfirm"].waitForNonExistence(timeout: 5))
         // The text size went back; the muted kind was kept.
         bring(phoneSize)
         XCTAssertFalse(phoneSize.isEnabled, "Restored: the app is at the phone's text size again")
-        XCTAssertTrue(
-            phoneSize.label.contains("at your phone's text size"),
-            "label is \(phoneSize.label)"
-        )
+        // One line, the same words at the phone's size, disabled there (2026-12-12).
+        XCTAssertEqual(phoneSize.label, "Reset to phone's text size")
         bring(muted)
         if !muteDelays.exists { muted.tap() }
         XCTAssertTrue(muteDelays.waitForExistence(timeout: 5))
