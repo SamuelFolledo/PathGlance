@@ -528,14 +528,10 @@ final class PathGlanceUITests: XCTestCase {
         let time = app.descendants(matching: .any)["stopsTime"].firstMatch
         XCTAssertTrue(app.buttons["laterTrain"].waitForExistence(timeout: 5))
         shot("04-stops-sheet")
-        // Pushing the content up shows the last stop whole, above the tab bar.
-        let stopsStart = time.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        stopsStart.press(
-            forDuration: 0.05,
-            thenDragTo: stopsStart.withOffset(CGVector(dx: 0, dy: -250))
-        )
-        shot("04b-stops-scrolled")
-        // The arrow turns to the next train without closing the sheet.
+        // The arrow turns to the next train without closing the sheet. Tapped first: once
+        // the content is pushed up, the arrows' row has passed up under the sheet's title
+        // with the rest, and a tap where it was lands at the sheet's top edge or above it,
+        // which closes the sheet (seen 2026-12-24).
         let before = time.label
         app.buttons["laterTrain"].tap()
         XCTAssertTrue(
@@ -544,6 +540,14 @@ final class PathGlanceUITests: XCTestCase {
         )
         XCTAssertTrue(app.buttons["Close"].exists)
         shot("05-next-train")
+        // Pushing the content up shows the last stop whole, above the tab bar.
+        let stopsStart = time.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        stopsStart.press(
+            forDuration: 0.05,
+            thenDragTo: stopsStart.withOffset(CGVector(dx: 0, dy: -250))
+        )
+        shot("04b-stops-scrolled")
+        XCTAssertTrue(app.buttons["Close"].exists, "Pushed up, the sheet is still open")
         app.buttons["Close"].tap()
     }
 
